@@ -54,6 +54,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 import java.util.Set;
@@ -210,7 +211,9 @@ class StackTest {
         var bear = scenario.permanent(ALICE, creature(2, 2));
         var strength = aura(
                 type(CardType.CREATURE),
-                always(new Selection.Attached(), new Modification.AddPowerToughness(Amount.of(2), Amount.of(1))));
+                always(
+                        new Selection.Attached(),
+                        new Modification.AddPowerAndToughness(Size.of(Amount.of(2), Amount.of(1)))));
         scenario.resolve(ALICE, scenario.hand(ALICE, strength));
         assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(4);
 

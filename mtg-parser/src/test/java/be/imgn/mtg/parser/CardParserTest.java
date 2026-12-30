@@ -48,6 +48,7 @@ import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
@@ -227,7 +228,7 @@ class CardParserTest {
                         new Continuous.Modify(
                                 new Selection.Every(new Objects(Zone.BATTLEFIELD, others)),
                                 List.of(
-                                        new Modification.AddPowerToughness(Amount.of(1), Amount.of(1)),
+                                        new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))),
                                         new Modification.GainAbility(new KeywordAbility.Landwalk(
                                                 new ObjectFilter.OfSubtype(LandType.MOUNTAIN)))))));
     }
@@ -241,7 +242,7 @@ class CardParserTest {
                         List.of(new Effect.Apply(
                                 new Continuous.Modify(
                                         new Selection.Target(0),
-                                        List.of(new Modification.AddPowerToughness(Amount.of(3), Amount.of(3)))),
+                                        List.of(new Modification.AddPowerAndToughness(new Size.Each(Amount.of(3))))),
                                 Duration.Fixed.UNTIL_END_OF_TURN)))));
     }
 
@@ -444,7 +445,7 @@ class CardParserTest {
                         new Continuous.Modify(
                                 new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
                                 List.of(new Modification.ForEach(
-                                        count, new Modification.AddPowerToughness(Amount.of(1), Amount.of(1)))))));
+                                        count, new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))))))));
         assertThat(parse("Artifact", "Each creature gets +1/+1 for each other creature that shares a color with it."))
                 .isInstanceOf(ParseResult.Failed.class);
     }

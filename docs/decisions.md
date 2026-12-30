@@ -165,3 +165,10 @@ Pole's "Tap Fishing Pole" is about the Equipment that gives the ability, so it i
 A `ZoneChange` had sets of zones, so "enters" listed all the zones but one, and a token, which comes from no zone, matched
 only if all of them were there. Each side is now a `Place`: a `Zone`, or `ANYWHERE` if it does not matter. That also keeps
 "into a graveyard from anywhere" apart from "from the battlefield", as rule 603.6c asks.
+
+## 2026-12-30: The size that an effect sets or adds
+
+`SetPowerAndToughness` and `AddPowerAndToughness` have a `Size`: `Each` for one amount for both, `PowerAndToughness` for two
+different ones, and `Power` for only the power. "Power and toughness are each equal to the number of cards in your hand" is
+thus counted once. `PowerAndToughness` refuses two equal amounts, so each text has one model. Only a size that is set can be
+`Power`, because "+1/+0" says both.

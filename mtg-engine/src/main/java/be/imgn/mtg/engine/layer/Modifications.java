@@ -12,6 +12,7 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Size;
 import java.util.Set;
 
 /** What each modification does, and in which layer. */
@@ -115,22 +116,31 @@ final class Modifications {
 
     @Provides
     @Rule({"613.4a", "613.4b"})
-    @IntoMap(value = ModificationHandler.class, key = "SetPowerToughness")
-    static ModificationHandler setPowerToughness() {
-        return ModificationHandler.of(
-                Modification.SetPowerToughness.class,
-                (modification, context, origin) -> new Change.SetPowerToughness(
-                        origin.defining() ? Layer.DEFINED_POWER_TOUGHNESS : Layer.SET_POWER_TOUGHNESS,
-                        context.queries().count(modification.power(), context),
-                        context.queries().count(modification.toughness(), context)));
+    @IntoMap(value = ModificationHandler.class, key = "SetPowerAndToughness")
+    static ModificationHandler setPowerAndToughness() {
+        return ModificationHandler.of(Modification.SetPowerAndToughness.class, (modification, context, origin) -> {
+            var queries = context.queries();
+            var layer = origin.defining() ? Layer.DEFINED_POWER_TOUGHNESS : Layer.SET_POWER_TOUGHNESS;
+            return switch (modification.size()) {
+                case Size.Each(var amount) -> {
+                    var both = queries.count(amount, context);
+                    yield new Change.SetPowerToughness(layer, both, both);
+                }
+                case Size.PowerAndToughness(var power, var toughness) ->
+                    new Change.SetPowerToughness(
+                            layer, queries.count(power, context), queries.count(toughness, context));
+                case Size.Power(var power) -> new Change.SetPower(layer, queries.count(power, context));
+            };
+        });
     }
 
     @Provides
     @Rule("613.4c")
-    @IntoMap(value = ModificationHandler.class, key = "AddPowerToughness")
-    static ModificationHandler addPowerToughness() {
+    @IntoMap(value = ModificationHandler.class, key = "AddPowerAndToughness")
+    static ModificationHandler addPowerAndToughness() {
         return ModificationHandler.of(
-                Modification.AddPowerToughness.class, (modification, context, origin) -> add(modification, 1, context));
+                Modification.AddPowerAndToughness.class,
+                (modification, context, origin) -> add(modification, 1, context));
     }
 
     @Provides
@@ -143,10 +153,17 @@ final class Modifications {
                         add(modification.change(), context.queries().count(modification.count(), context), context));
     }
 
-    private static Change add(Modification.AddPowerToughness change, int times, Context context) {
+    private static Change add(Modification.AddPowerAndToughness change, int times, Context context) {
         var queries = context.queries();
-        return new Change.AddPowerToughness(
-                times * queries.count(change.power(), context), times * queries.count(change.toughness(), context));
+        return switch (change.size()) {
+            case Size.Each(var amount) -> {
+                var both = times * queries.count(amount, context);
+                yield new Change.AddPowerToughness(both, both);
+            }
+            case Size.PowerAndToughness(var power, var toughness) ->
+                new Change.AddPowerToughness(
+                        times * queries.count(power, context), times * queries.count(toughness, context));
+        };
     }
 
     @Provides
@@ -169,17 +186,6 @@ final class Modifications {
                         context.frame().memory().get(Memory.CHOSEN).get(Characteristic.COLOR) instanceof Color color
                                 ? new Change.SetColors(Set.of(color))
                                 : new Change.AddColors(Set.of()));
-    }
-
-    @Provides
-    @Rule({"613.4a", "613.4b"})
-    @IntoMap(value = ModificationHandler.class, key = "SetPower")
-    static ModificationHandler setPower() {
-        return ModificationHandler.of(
-                Modification.SetPower.class,
-                (modification, context, origin) -> new Change.SetPower(
-                        origin.defining() ? Layer.DEFINED_POWER_TOUGHNESS : Layer.SET_POWER_TOUGHNESS,
-                        context.queries().count(modification.power(), context)));
     }
 
     @Provides

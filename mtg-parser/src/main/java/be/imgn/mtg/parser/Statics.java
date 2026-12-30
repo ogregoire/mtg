@@ -32,6 +32,7 @@ import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -115,17 +116,18 @@ final class Statics {
 
     @Rule({"208.2a", "604.3"})
     static final Parser<Continuous> DEFINED_SIZE = string("'s")
-            .then(Parser.<Modification>anyOf(
+            .then(Parser.<Size>anyOf(
                     phrase("power and toughness are each equal to")
                             .then(Amounts.THE_NUMBER_OF)
-                            .map(number -> new Modification.SetPowerToughness(number, number)),
+                            .map(Size.Each::new),
                     phrase("power is equal to")
                             .then(Amounts.THE_NUMBER_OF)
                             .followedBy(phrase("and its toughness is equal to that number plus 1"))
-                            .map(number -> new Modification.SetPowerToughness(
-                                    number, new Amount.Sum(List.of(number, Amount.of(1))))),
-                    phrase("power is equal to").then(Amounts.THE_NUMBER_OF).map(Modification.SetPower::new)))
-            .map(size -> new Continuous.Modify(new Selection.This(), List.of(size)));
+                            .map(number ->
+                                    new Size.PowerAndToughness(number, new Amount.Sum(List.of(number, Amount.of(1))))),
+                    phrase("power is equal to").then(Amounts.THE_NUMBER_OF).map(Size.Power::new)))
+            .map(size ->
+                    new Continuous.Modify(new Selection.This(), List.of(new Modification.SetPowerAndToughness(size))));
 
     /** What a permanent is besides its other types, as in "is a 5/6 green Treefolk creature that's still a land". */
     @Rule({"205.1b", "613.1d"})

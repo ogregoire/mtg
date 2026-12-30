@@ -34,6 +34,7 @@ import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Size;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -122,7 +123,7 @@ class TurnsTest {
                         new Effect.Apply(
                                 new Continuous.Modify(
                                         permanents(type(CardType.CREATURE)),
-                                        List.of(new Modification.AddPowerToughness(Amount.of(3), Amount.of(3)))),
+                                        List.of(new Modification.AddPowerAndToughness(new Size.Each(Amount.of(3))))),
                                 Duration.Fixed.UNTIL_END_OF_TURN),
                         new Effect.DealDamage(
                                 new Selection.This(), Amount.of(4), permanents(type(CardType.CREATURE)))));

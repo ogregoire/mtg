@@ -46,6 +46,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -91,7 +92,7 @@ class ReferencesTest {
                         permanents(type(CardType.CREATURE)),
                         new Modification.ForEach(
                                 new Amount.Count(others),
-                                new Modification.AddPowerToughness(Amount.of(1), Amount.of(1))))));
+                                new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1)))))));
         assertThat(List.of(power(elf), power(warrior), power(both), power(twin), power(alone)))
                 .containsExactly(3, 3, 4, 4, 1);
     }

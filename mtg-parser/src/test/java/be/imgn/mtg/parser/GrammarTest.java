@@ -24,6 +24,7 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -180,7 +181,7 @@ class GrammarTest {
     void changes() {
         assertThat(parse(Changes.CHANGES, "gets +2/-1 and gains trample"))
                 .containsExactly(
-                        new Modification.AddPowerToughness(Amount.of(2), Amount.of(-1)),
+                        new Modification.AddPowerAndToughness(Size.of(Amount.of(2), Amount.of(-1))),
                         new Modification.GainAbility(KeywordAbility.Simple.TRAMPLE));
     }
 }

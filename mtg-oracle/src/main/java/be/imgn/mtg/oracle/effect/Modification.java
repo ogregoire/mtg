@@ -11,6 +11,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Size;
 import java.util.Set;
 
 /** A change to the characteristics or the controller of an object. */
@@ -129,30 +130,26 @@ public sealed interface Modification {
     record LoseAllAbilities() implements Modification {}
 
     /**
-     * It has this base power and toughness.
+     * It has this base power, toughness, or both.
      *
-     * @param power the power
-     * @param toughness the toughness
+     * @param size the power, the toughness, or both
      */
-    @Rule("613.4b")
-    record SetPowerToughness(Amount power, Amount toughness) implements Modification {
-        public SetPowerToughness {
-            requireNonNull(power, "power");
-            requireNonNull(toughness, "toughness");
+    @Rule({"613.4a", "613.4b"})
+    record SetPowerAndToughness(Size size) implements Modification {
+        public SetPowerAndToughness {
+            requireNonNull(size, "size");
         }
     }
 
     /**
      * It gets more or less power and toughness.
      *
-     * @param power what is added to power
-     * @param toughness what is added to toughness
+     * @param size what is added to both
      */
     @Rule("613.4c")
-    record AddPowerToughness(Amount power, Amount toughness) implements Modification {
-        public AddPowerToughness {
-            requireNonNull(power, "power");
-            requireNonNull(toughness, "toughness");
+    record AddPowerAndToughness(Size.Both size) implements Modification {
+        public AddPowerAndToughness {
+            requireNonNull(size, "size");
         }
     }
 
@@ -163,7 +160,7 @@ public sealed interface Modification {
      * @param change what it gets each time
      */
     @Rule("613.4c")
-    record ForEach(Amount count, AddPowerToughness change) implements Modification {
+    record ForEach(Amount count, AddPowerAndToughness change) implements Modification {
         public ForEach {
             requireNonNull(count, "count");
             requireNonNull(change, "change");
@@ -177,18 +174,6 @@ public sealed interface Modification {
     /** Is only the color that a player chose. */
     @Rule({"105.3", "607.2d", "613.1e"})
     record SetChosenColor() implements Modification {}
-
-    /**
-     * Has a certain base power.
-     *
-     * @param power the power
-     */
-    @Rule("613.4b")
-    record SetPower(Amount power) implements Modification {
-        public SetPower {
-            requireNonNull(power, "power");
-        }
-    }
 
     /** Every instance of the chosen word in the text becomes the other chosen word. */
     @Rule({"612.1", "613.1c"})

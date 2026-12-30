@@ -40,6 +40,7 @@ import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -65,7 +66,7 @@ class RandomGamesTest {
         var draw = sorcery(new Effect.Draw(new Selection.You(), Amount.of(2)));
         var pump = aura(
                 type(CardType.CREATURE),
-                always(new Selection.Attached(), new Modification.AddPowerToughness(Amount.of(2), Amount.of(2))));
+                always(new Selection.Attached(), new Modification.AddPowerAndToughness(new Size.Each(Amount.of(2)))));
         var drain = creature(
                 2,
                 1,

@@ -50,6 +50,7 @@ import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -112,7 +113,7 @@ class ChoicesTest {
         var bear = scenario.permanent(BOB, creature(2, 2));
         var bonus = always(
                 permanents(new ObjectFilter.OfChosen(Characteristic.CREATURE_TYPE)),
-                new Modification.AddPowerToughness(Amount.of(1), Amount.of(1)));
+                new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))));
         scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
         scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(Characteristic.CREATURE_TYPE), bonus)));
         assertThat(view(bear).characteristics().power()).hasValue(2);
@@ -303,7 +304,7 @@ class ChoicesTest {
     @Rule({"208.2a", "604.3", "613.4a"})
     void aDefinedPowerLeavesThePrintedToughness() {
         var cards = new Amount.Count(new Objects(Zone.LIBRARY, new ObjectFilter.OwnedBy(YOU)));
-        var defining = always(new Selection.This(), new Modification.SetPower(cards));
+        var defining = always(new Selection.This(), new Modification.SetPowerAndToughness(new Size.Power(cards)));
         var rat = scenario.permanent(ALICE, creature(0, 3, defining));
         assertThat(view(rat).characteristics().power()).hasValue(20);
         assertThat(view(rat).characteristics().toughness()).hasValue(3);

@@ -48,6 +48,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Size;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -87,8 +88,8 @@ class LayersTest {
     @Test
     @Rule({"613.3", "613.4a", "604.3"})
     void aDefinedPowerAppliesInEveryZoneBeforeOtherEffects() {
-        var defined = always(
-                new Selection.This(), new Modification.SetPowerToughness(countOf(CREATURES), countOf(CREATURES)));
+        var defined =
+                always(new Selection.This(), new Modification.SetPowerAndToughness(new Size.Each(countOf(CREATURES))));
         var onBattlefield = permanent(starCreature(defined));
         var inHand =
                 state.create(starCreature(defined), ALICE, ALICE, Zone.HAND).id();
@@ -310,10 +311,10 @@ class LayersTest {
     }
 
     private static Modification setPowerToughness(int power, int toughness) {
-        return new Modification.SetPowerToughness(Amount.of(power), Amount.of(toughness));
+        return new Modification.SetPowerAndToughness(Size.of(Amount.of(power), Amount.of(toughness)));
     }
 
     private static Modification addPowerToughness(int power, int toughness) {
-        return new Modification.AddPowerToughness(Amount.of(power), Amount.of(toughness));
+        return new Modification.AddPowerAndToughness(Size.of(Amount.of(power), Amount.of(toughness)));
     }
 }

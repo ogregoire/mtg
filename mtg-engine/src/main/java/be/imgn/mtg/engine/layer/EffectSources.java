@@ -190,8 +190,7 @@ final class EffectSources {
                 && ability.condition() instanceof Condition.Always
                 && modify.objects() instanceof Selection.This
                 && modify.modifications().stream()
-                        .allMatch(modification -> modification instanceof Modification.SetPowerToughness
-                                || modification instanceof Modification.SetPower
+                        .allMatch(modification -> modification instanceof Modification.SetPowerAndToughness
                                 || modification instanceof Modification.SetColors
                                 || modification instanceof Modification.AddColors);
     }

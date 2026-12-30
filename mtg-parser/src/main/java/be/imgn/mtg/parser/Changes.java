@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Size;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
@@ -28,8 +29,8 @@ final class Changes {
             }));
 
     @Rule("613.4c")
-    static final Parser<Modification.AddPowerToughness> SIZE =
-            sequence(SIGNED, string("/").then(SIGNED), Modification.AddPowerToughness::new);
+    static final Parser<Modification.AddPowerAndToughness> SIZE =
+            sequence(SIGNED, string("/").then(SIGNED), Size::of).map(Modification.AddPowerAndToughness::new);
 
     private static final Parser<String> GET = phrase("gets", "get");
 
@@ -41,7 +42,8 @@ final class Changes {
     static final Parser<Modification> GETS = GET.then(sequence(
             SIZE,
             Amounts.FOR_EACH
-                    .<Function<Modification.AddPowerToughness, Modification>>map(count -> size -> forEach(size, count))
+                    .<Function<Modification.AddPowerAndToughness, Modification>>map(
+                            count -> size -> forEach(size, count))
                     .orElse(size -> size),
             (size, change) -> change.apply(size)));
 
@@ -54,10 +56,8 @@ final class Changes {
     /** What makes something a creature besides its other types, as in "5/6 green Treefolk creature". */
     @Rule({"205.1b", "105.3"})
     static final Parser<List<Modification>> CREATURE = sequence(
-            sequence(
-                    digits().map(Changes::fixed),
-                    string("/").then(digits()).map(Changes::fixed),
-                    Modification.SetPowerToughness::new),
+            sequence(digits().map(Changes::fixed), string("/").then(digits()).map(Changes::fixed), Size::of)
+                    .map(Modification.SetPowerAndToughness::new),
             Nouns.COLOR.zeroOrMore(),
             Types.SUBTYPE.zeroOrMore().followedBy(phrase("creatures", "creature")),
             (size, colors, subtypes) -> {
@@ -88,7 +88,7 @@ final class Changes {
                 digits().map(Integer::parseInt).map(Amount::of));
     }
 
-    static Modification forEach(Modification.AddPowerToughness size, Amount count) {
+    static Modification forEach(Modification.AddPowerAndToughness size, Amount count) {
         return new Modification.ForEach(count, size);
     }
 }
