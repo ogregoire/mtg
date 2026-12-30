@@ -1,0 +1,11 @@
+target/
+.mtg/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/

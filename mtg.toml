@@ -1,0 +1,7 @@
+# The runtime configuration. Every setting is optional: its default is the value shown here.
+
+[db]
+# How long ./mtg db sync reuses the downloaded card data before it asks Scryfall for a newer version. Scryfall suggests
+# a week, and asks for at least 24 hours: a shorter duration is an error. When a set has been released since the last
+# download, 24 hours are enough whatever this value.
+refresh-after = "7d"

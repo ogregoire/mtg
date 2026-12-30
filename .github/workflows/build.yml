@@ -1,0 +1,25 @@
+name: Build
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: ./mtg build
+      - if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: logs
+          path: .mtg/logs/
+          include-hidden-files: true

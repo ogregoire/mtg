@@ -1,0 +1,198 @@
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * What {@code ./mtg} and {@code mtg.cmd} run. It only uses the JDK and is run from source, so that it works when the
+ * project does not compile.
+ *
+ * <p>{@code build} only runs Maven. Every other command first compiles the project, then runs in {@code mtg-cli}.
+ */
+final class Launcher {
+    private static final int LOGS_KEPT = 10;
+    private static final int PROBLEMS_SHOWN = 80;
+    private static final Pattern TEST_TOTAL =
+            Pattern.compile("\\[(?:INFO|WARNING|WARN|ERROR)\\] Tests run: (\\d+), Failures: \\d+, Errors: \\d+, Skipped: \\d+$");
+    /** The lines of Maven that say nothing about the problem itself. */
+    private static final Pattern NOISE = Pattern.compile(String.join(
+            "|",
+            "\\[ERROR\\]\\s*$",
+            "^\\[ERROR\\] \\[Help \\d+\\]",
+            "Re-run Maven|To see the full stack trace|possible solutions|After correcting the problems|mvn <args>",
+            "\\[ERROR\\] See .*surefire|-Dsurefire|\\[ERROR\\] See dump files|^\\[ERROR\\] Tests run:.*<<<",
+            "Picked up |BUILD FAILURE|COMPILATION ERROR|warnings found and -Werror|\\(see https://errorprone",
+            "Failed to execute goal .*Compilation failure( -> .*)?$"));
+
+    private static final Pattern PREFIX_AND_HELP =
+            Pattern.compile("^\\[(?:ERROR|WARN|WARNING)\\] | -> \\[Help \\d+\\]$");
+
+    private final Path root;
+
+    private Launcher(Path root) {
+        this.root = root;
+    }
+
+    public static void main(String[] args) throws IOException, InterruptedException {
+        var arguments = List.of(args).subList(1, args.length);
+        System.exit(new Launcher(Path.of(args[0]).toAbsolutePath().normalize()).run(arguments));
+    }
+
+    private int run(List<String> arguments) throws IOException, InterruptedException {
+        if (!arguments.isEmpty() && arguments.getFirst().equals("build")) {
+            return build(arguments.subList(1, arguments.size()));
+        }
+        // Checkstyle does not affect the classes: only the builds run it. Error Prone stays, because a class compiled
+        // without it would be up to date for the next build, which would then never check it.
+        var compilation = maven("compile", List.of("-q", "process-classes", "-Dcheckstyle.skip"));
+        if (compilation.exitCode() != 0) {
+            compilation.reportFailure("The project does not compile.");
+            return compilation.exitCode();
+        }
+        return cli(arguments);
+    }
+
+    private int build(List<String> arguments) throws IOException, InterruptedException {
+        var goals = new ArrayList<>(List.of("--fail-at-end", "verify"));
+        if (arguments.size() > 1 || arguments.stream().anyMatch(argument -> argument.startsWith("-"))) {
+            System.err.println("Usage: ./mtg build [<module>]");
+            return 2;
+        }
+        for (var module : arguments) {
+            if (!module.matches("[a-z-]+") || !Files.exists(root.resolve(module).resolve("pom.xml"))) {
+                System.err.println("There is no module \"" + module + "\". The modules are: " + modules());
+                return 2;
+            }
+            goals.addAll(List.of("--projects", module, "--also-make"));
+        }
+        var build = maven("build", goals);
+        if (build.exitCode() != 0) {
+            build.reportFailure("The build failed.");
+        } else {
+            build.reportSuccess();
+        }
+        return build.exitCode();
+    }
+
+    private String modules() throws IOException {
+        try (var directories = Files.list(root)) {
+            return String.join(
+                    ", ",
+                    directories
+                            .filter(directory -> Files.exists(directory.resolve("pom.xml")))
+                            .map(directory -> directory.getFileName().toString())
+                            .sorted()
+                            .toList());
+        }
+    }
+
+    /** Runs the command in the compiled {@code mtg-cli}, on the module path. */
+    private int cli(List<String> arguments) throws IOException, InterruptedException {
+        var modulePath = Files.readString(root.resolve("mtg-cli/target/module-path.txt")).strip();
+        var command = new ArrayList<>(List.of(
+                ProcessHandle.current().info().command().orElse("java"),
+                "-XX:+UseSerialGC",
+                "-XX:TieredStopAtLevel=1",
+                "-Dmtg.root=" + root,
+                "--module-path",
+                root.resolve("mtg-cli/target/classes") + System.getProperty("path.separator") + modulePath,
+                "--module",
+                "be.imgn.mtg.cli/be.imgn.mtg.cli.Main"));
+        command.addAll(arguments);
+        return new ProcessBuilder(command).inheritIO().start().waitFor();
+    }
+
+    /** Runs Maven alone in this worktree, with all its output in a new log. */
+    private Run maven(String name, List<String> arguments) throws IOException, InterruptedException {
+        var local = Files.createDirectories(root.resolve(".mtg"));
+        try (var channel = FileChannel.open(
+                        local.resolve("maven.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                var _ = lock(channel)) {
+            var logs = Files.createDirectories(local.resolve("logs").resolve(name));
+            var log = logs.resolve(
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH-mm-ss-SSS")) + ".log");
+            var windows = System.getProperty("os.name").startsWith("Windows");
+            var command = new ArrayList<>(List.of(
+                    root.resolve(windows ? "mvnw.cmd" : "mvnw").toString(),
+                    "--batch-mode",
+                    "--no-transfer-progress",
+                    "-Dstyle.color=never"));
+            command.addAll(arguments);
+            var start = Instant.now();
+            var exitCode = new ProcessBuilder(command)
+                    .directory(root.toFile())
+                    .redirectErrorStream(true)
+                    .redirectOutput(log.toFile())
+                    .start()
+                    .waitFor();
+            deleteOldLogs(logs);
+            return new Run(exitCode, log, Duration.between(start, Instant.now()));
+        }
+    }
+
+    private static FileLock lock(FileChannel channel) throws IOException {
+        var lock = channel.tryLock();
+        if (lock == null) {
+            System.err.println("Waiting for another Maven run in this worktree...");
+            lock = channel.lock();
+        }
+        return lock;
+    }
+
+    private static void deleteOldLogs(Path logs) throws IOException {
+        try (var files = Files.list(logs)) {
+            for (var old : files.sorted(Comparator.reverseOrder()).skip(LOGS_KEPT).toList()) {
+                Files.deleteIfExists(old);
+            }
+        }
+    }
+
+    private record Run(int exitCode, Path log, Duration duration) {
+        private List<String> lines() throws IOException {
+            return new String(Files.readAllBytes(log), StandardCharsets.UTF_8).lines().toList();
+        }
+
+        private void reportFailure(String title) throws IOException {
+            var problems = new LinkedHashSet<String>();
+            for (var line : lines()) {
+                // A warning fails the build too, because of -Werror, and only the first one has a prefix.
+                var warning = line.contains(".java:[") || line.startsWith("[WARN") && line.contains(".java:");
+                if ((line.startsWith("[ERROR]") || warning) && !NOISE.matcher(line).find()) {
+                    problems.add(PREFIX_AND_HELP.matcher(line).replaceAll(""));
+                }
+            }
+            System.err.println(title);
+            problems.stream().limit(PROBLEMS_SHOWN).forEach(System.err::println);
+            if (problems.size() > PROBLEMS_SHOWN) {
+                System.err.println("... and " + (problems.size() - PROBLEMS_SHOWN) + " more");
+            }
+            if (problems.isEmpty()) {
+                lines().stream().skip(Math.max(0, lines().size() - 20)).forEach(System.err::println);
+            }
+            System.err.println("Log: " + log);
+        }
+
+        private void reportSuccess() throws IOException {
+            var tests = 0;
+            for (var line : lines()) {
+                var total = TEST_TOTAL.matcher(line);
+                if (total.matches()) {
+                    tests += Integer.parseInt(total.group(1));
+                }
+            }
+            System.out.printf("%d tests passed in %d s%nLog: %s%n", tests, duration.toSeconds(), log);
+        }
+    }
+}
