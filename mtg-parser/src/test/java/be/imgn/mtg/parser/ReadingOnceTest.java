@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.google.common.labs.parse.Parser;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,14 @@ class ReadingOnceTest {
         }
 
         assertThat(wasteful).isEmpty();
+    }
+
+    /** The parser looks for the opening brace, the text and the closing brace, whatever the symbol is. */
+    @Test
+    void readsManaSymbolsInOnePass() {
+        assertThat(List.of("{W}", "{C}", "{X}", "{S}", "{16}", "{G/U}", "{2/G}", "{C/G}", "{G/P}", "{G/U/P}"))
+                .allSatisfy(
+                        symbol -> assertThat(attempts(Costs.SYMBOLS, symbol)).isEqualTo(3));
     }
 
     /** Counts how often the parser checks for a space, which it does before everything that it looks for. */
