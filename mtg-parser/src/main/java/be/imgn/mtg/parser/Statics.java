@@ -110,11 +110,11 @@ final class Statics {
                         Uses.ALWAYS);
             });
 
-    static final Parser<Continuous> CHANGES = sequence(SUBJECT, Changes.CHANGES, Continuous.Modify::new);
+    static final Parser<Function<Selection.OfObjects, Continuous>> CHANGES =
+            Changes.CHANGES.map(changes -> objects -> new Continuous.Modify(objects, changes));
 
     @Rule({"208.2a", "604.3"})
-    static final Parser<Continuous> DEFINED_SIZE = References.THIS
-            .then(string("'s"))
+    static final Parser<Continuous> DEFINED_SIZE = string("'s")
             .then(Parser.<Modification>anyOf(
                     phrase("power and toughness are each equal to")
                             .then(Amounts.THE_NUMBER_OF)
@@ -129,14 +129,15 @@ final class Statics {
 
     /** What a permanent is besides its other types, as in "is a 5/6 green Treefolk creature that's still a land". */
     @Rule({"205.1b", "613.1d"})
-    static final Parser<Continuous> ANIMATION = sequence(
-            SUBJECT.followedBy(phrase("is a", "is an")),
-            Changes.CREATURE.followedBy(phrase("that's still a")).followedBy(Nouns.TYPE),
-            Continuous.Modify::new);
+    static final Parser<Function<Selection.OfObjects, Continuous>> ANIMATION = phrase("is a", "is an")
+            .then(Changes.CREATURE)
+            .followedBy(phrase("that's still a"))
+            .followedBy(Nouns.TYPE)
+            .map(changes -> objects -> new Continuous.Modify(objects, changes));
 
     @Rule({"105.3", "607.2d"})
-    static final Parser<Continuous> CHOSEN_COLOR = SUBJECT.followedBy(phrase("are the chosen color"))
-            .map(objects -> new Continuous.Modify(objects, List.of(new Modification.SetChosenColor())));
+    static final Parser<Function<Selection.OfObjects, Continuous>> CHOSEN_COLOR = phrase("are the chosen color")
+            .thenReturn(objects -> new Continuous.Modify(objects, List.of(new Modification.SetChosenColor())));
 
     @Rule({"607.2d", "614.12"})
     static final Parser<Continuous> CHOICE = phrase("As")
@@ -153,29 +154,24 @@ final class Statics {
             phrase("You have shroud").thenReturn(new Continuous.PlayersCantBeTargeted(new Selection.You(), ANY));
 
     @Rule({"508.1c", "508.1d", "509.1b"})
-    static final Parser<Continuous> COMBAT = sequence(
-            SUBJECT.map(Statics::filter),
-            Parser.<Function<ObjectFilter, Continuous>>anyOf(
-                    phrase("can't be blocked except by")
-                            .then(Nouns.PERMANENT)
-                            .map(blockers ->
-                                    attackers -> new Continuous.CantBlock(new ObjectFilter.Not(blockers), attackers)),
-                    phrase("can't be blocked by")
-                            .then(Nouns.PERMANENT)
-                            .map(blockers -> attackers -> new Continuous.CantBlock(blockers, attackers)),
-                    phrase("can't be blocked").thenReturn(attackers -> new Continuous.CantBlock(ANY, attackers)),
-                    phrase("can't block")
-                            .then(Nouns.PERMANENT)
-                            .map(attackers -> blockers -> new Continuous.CantBlock(blockers, attackers)),
-                    phrase("can't block").thenReturn(blockers -> new Continuous.CantBlock(blockers, ANY)),
-                    phrase("can't attack").thenReturn(Continuous.CantAttack::new),
-                    phrase("attacks each combat if able", "attack each combat if able")
-                            .thenReturn(Continuous.MustAttack::new)),
-            (creatures, restriction) -> restriction.apply(creatures));
+    static final Parser<Function<ObjectFilter, Continuous>> COMBAT = Parser.<Function<ObjectFilter, Continuous>>anyOf(
+            phrase("can't be blocked except by")
+                    .then(Nouns.PERMANENT)
+                    .map(blockers -> attackers -> new Continuous.CantBlock(new ObjectFilter.Not(blockers), attackers)),
+            phrase("can't be blocked by")
+                    .then(Nouns.PERMANENT)
+                    .map(blockers -> attackers -> new Continuous.CantBlock(blockers, attackers)),
+            phrase("can't be blocked").thenReturn(attackers -> new Continuous.CantBlock(ANY, attackers)),
+            phrase("can't block")
+                    .then(Nouns.PERMANENT)
+                    .map(attackers -> blockers -> new Continuous.CantBlock(blockers, attackers)),
+            phrase("can't block").thenReturn(blockers -> new Continuous.CantBlock(blockers, ANY)),
+            phrase("can't attack").thenReturn(Continuous.CantAttack::new),
+            phrase("attacks each combat if able", "attack each combat if able").thenReturn(Continuous.MustAttack::new));
 
     /** What a creature can only do under a condition. */
     @Rule({"508.1c", "508.5", "509.1b"})
-    static final Parser<Continuous> COMBAT_WITH_EXCEPTION = References.THIS.then(Parser.<Continuous>anyOf(
+    static final Parser<Continuous> COMBAT_WITH_EXCEPTION = Parser.<Continuous>anyOf(
             phrase("can't attack unless a creature with greater power also attacks")
                     .thenReturn(new Continuous.CantAttack(
                             ObjectFilter.self(), withGreaterPower(ObjectFilter.State.ATTACKING))),
@@ -188,21 +184,17 @@ final class Statics {
                     .then(Nouns.PERMANENT)
                     .map(filter -> new Continuous.CantAttack(
                             ObjectFilter.self(),
-                            exists(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer()))))));
+                            exists(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer())))));
 
-    static final Parser<Continuous> BLOCKING = sequence(
-            SUBJECT.map(Statics::filter),
-            Parser.<Function<ObjectFilter, Continuous>>anyOf(
-                    phrase("can't be blocked except by")
-                            .then(number())
-                            .followedBy(phrase("or more creatures"))
-                            .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, minimum)),
-                    phrase("can block an additional creature each combat")
-                            .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Quantity.exactly(1))),
-                    phrase("can block any number of creatures")
-                            .thenReturn(
-                                    blockers -> new Continuous.AdditionalBlocks(blockers, new Quantity.AnyNumber()))),
-            (creatures, change) -> change.apply(creatures));
+    static final Parser<Function<ObjectFilter, Continuous>> BLOCKING = Parser.<Function<ObjectFilter, Continuous>>anyOf(
+            phrase("can't be blocked except by")
+                    .then(number())
+                    .followedBy(phrase("or more creatures"))
+                    .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, minimum)),
+            phrase("can block an additional creature each combat")
+                    .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Quantity.exactly(1))),
+            phrase("can block any number of creatures")
+                    .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, new Quantity.AnyNumber())));
 
     @Rule("509.1c")
     static final Parser<Continuous> LURE = phrase("All creatures able to block")
@@ -211,10 +203,9 @@ final class Statics {
             .map(attacker -> new Continuous.MustBlock(ANY, new ObjectFilter.Among(attacker)));
 
     @Rule({"609.4", "702.3b"})
-    static final Parser<Continuous> DESPITE_DEFENDER = SUBJECT.map(Statics::filter)
-            .followedBy(phrase(
-                    "can attack as though they didn't have defender", "can attack as though it didn't have defender"))
-            .map(Continuous.AttackDespiteDefender::new);
+    static final Parser<Function<ObjectFilter, Continuous>> DESPITE_DEFENDER = phrase(
+                    "can attack as though they didn't have defender", "can attack as though it didn't have defender")
+            .thenReturn(Continuous.AttackDespiteDefender::new);
 
     @Rule({"510.1b", "609.4"})
     static final Parser<Continuous> AS_UNBLOCKED = phrase("You may have")
@@ -243,14 +234,12 @@ final class Statics {
                     new Continuous.Modify(attached, List.of(new Modification.ChangeController(new Selection.You()))));
 
     @Rule("614.1d")
-    static final Parser<Continuous> ENTERS_TAPPED = References.THIS
-            .then(phrase("enters tapped"))
+    static final Parser<Continuous> ENTERS_TAPPED = phrase("enters tapped")
             .thenReturn(new Continuous.Replace(
                     EventPattern.enters(ObjectFilter.self()), new Replacement.EnterTapped(), Uses.ALWAYS));
 
     @Rule("614.1c")
-    static final Parser<Continuous> ENTERS_WITH_COUNTERS = References.THIS
-            .then(phrase("enters with"))
+    static final Parser<Continuous> ENTERS_WITH_COUNTERS = phrase("enters with")
             .then(sequence(
                     anyOf(phrase("a").thenReturn(Amount.of(1)), Amounts.NUMBER),
                     Clauses.COUNTER.followedBy(phrase("counters on it", "counter on it")),
@@ -268,17 +257,15 @@ final class Statics {
             phrase("You have no maximum hand size").thenReturn(new Continuous.NoMaximumHandSize(new Selection.You()));
 
     @Rule("502.3")
-    static final Parser<Continuous> UNTAPPING = SUBJECT.map(Statics::filter)
-            .followedBy(phrase(
+    static final Parser<Function<ObjectFilter, Continuous>> UNTAPPING = phrase(
                     "don't untap during their controllers' untap steps",
                     "doesn't untap during its controller's untap step",
-                    "doesn't untap during your untap step"))
-            .map(Continuous.DoesntUntap::new);
+                    "doesn't untap during your untap step")
+            .thenReturn(Continuous.DoesntUntap::new);
 
     @Rule({"101.2", "109.2b"})
-    static final Parser<Continuous> COUNTERING = anyOf(References.THIS.thenReturn(ObjectFilter.self()), Nouns.SPELL)
-            .followedBy(phrase("can't be countered"))
-            .map(Continuous.CantBeCountered::new);
+    static final Parser<Continuous> COUNTERING =
+            Nouns.SPELL.followedBy(phrase("can't be countered")).map(Continuous.CantBeCountered::new);
 
     /** A static ability that instants and sorceries can also have. */
     @Rule({"113.6g", "701.6a"})
@@ -304,48 +291,19 @@ final class Statics {
                                     Uses.ALWAYS))));
 
     @Rule("305.7")
-    static final Parser<Continuous> LAND_TYPES = sequence(
-            SUBJECT.followedBy(phrase("are")),
-            anyOf(
+    static final Parser<Function<Selection.OfObjects, Continuous>> LAND_TYPES = phrase("are")
+            .then(anyOf(
                     phrase("Plains").thenReturn(LandType.PLAINS),
                     phrase("Islands").thenReturn(LandType.ISLAND),
                     phrase("Swamps").thenReturn(LandType.SWAMP),
                     phrase("Mountains").thenReturn(LandType.MOUNTAIN),
-                    phrase("Forests").thenReturn(LandType.FOREST)),
-            (lands, type) -> new Continuous.Modify(lands, List.of(new Modification.SetBasicLandTypes(Set.of(type)))));
-
-    static final Parser<Continuous> EFFECT = anyOf(
-            LAND_PLAYS,
-            HAND_SIZE,
-            DAMAGE_REPLACEMENT,
-            CONTROL,
-            ENTERS_TAPPED,
-            ENTERS_WITH_COUNTERS,
-            DEFINED_SIZE,
-            ANIMATION,
-            CHOSEN_COLOR,
-            CHOICE,
-            SHROUD,
-            MINIMUM_LIFE,
-            DRAW_REPLACEMENT,
-            REVEALED_HANDS,
-            CHANGE_OF_EACH,
-            CHANGES,
-            UNTAPPING,
-            COUNTERING,
-            LAND_TYPES,
-            LURE,
-            DESPITE_DEFENDER,
-            AS_UNBLOCKED,
-            SPELL_COST,
-            COMBAT_WITH_EXCEPTION,
-            BLOCKING,
-            COMBAT);
+                    phrase("Forests").thenReturn(LandType.FOREST)))
+            .map(type ->
+                    lands -> new Continuous.Modify(lands, List.of(new Modification.SetBasicLandTypes(Set.of(type)))));
 
     /** One sentence that forbids both attacking and blocking, or both blocking and being blocked. */
     @Rule({"508.1c", "509.1b"})
-    static final Parser<List<Continuous>> TWO_RESTRICTIONS = sequence(
-            SUBJECT.map(Statics::filter),
+    static final Parser<Function<ObjectFilter, List<Continuous>>> TWO_RESTRICTIONS =
             Parser.<Function<ObjectFilter, List<Continuous>>>anyOf(
                     phrase("can't attack or block")
                             .thenReturn(creatures -> List.of(
@@ -354,10 +312,44 @@ final class Statics {
                             .then(Nouns.PERMANENT)
                             .map(others -> creatures -> List.of(
                                     new Continuous.CantBlock(creatures, others),
-                                    new Continuous.CantBlock(others, creatures)))),
-            (creatures, restrictions) -> restrictions.apply(creatures));
+                                    new Continuous.CantBlock(others, creatures))));
 
-    static final Parser<List<Continuous>> EFFECTS = anyOf(TWO_RESTRICTIONS, EFFECT.map(List::of));
+    /** What only this object can say about itself, after its description. */
+    static final Parser<Continuous> ABOUT_THIS = anyOf(
+            ENTERS_TAPPED,
+            ENTERS_WITH_COUNTERS,
+            DEFINED_SIZE,
+            phrase("can't be countered").thenReturn(new Continuous.CantBeCountered(ObjectFilter.self())),
+            COMBAT_WITH_EXCEPTION);
+
+    /** What is true for objects, after their description. */
+    static final Parser<Function<Selection.OfObjects, List<Continuous>>> ABOUT_OBJECTS = Parser.anyOf(
+            TWO_RESTRICTIONS.map(restrictions -> objects -> restrictions.apply(filter(objects))),
+            Parser.<Function<Selection.OfObjects, Continuous>>anyOf(ANIMATION, CHOSEN_COLOR, CHANGES, LAND_TYPES)
+                    .map(change -> objects -> List.of(change.apply(objects))),
+            Parser.<Function<ObjectFilter, Continuous>>anyOf(UNTAPPING, DESPITE_DEFENDER, BLOCKING, COMBAT)
+                    .map(effect -> objects -> List.of(effect.apply(filter(objects)))));
+
+    static final Parser<Continuous> OTHER_EFFECT = anyOf(
+            LAND_PLAYS,
+            HAND_SIZE,
+            DAMAGE_REPLACEMENT,
+            CONTROL,
+            CHOICE,
+            SHROUD,
+            MINIMUM_LIFE,
+            DRAW_REPLACEMENT,
+            REVEALED_HANDS,
+            CHANGE_OF_EACH,
+            COUNTERING,
+            LURE,
+            AS_UNBLOCKED,
+            SPELL_COST);
+
+    static final Parser<List<Continuous>> EFFECTS = anyOf(
+            References.THIS.then(ABOUT_THIS).map(List::of),
+            sequence(SUBJECT, ABOUT_OBJECTS, (objects, effects) -> effects.apply(objects)),
+            OTHER_EFFECT.map(List::of));
 
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
                     sequence(

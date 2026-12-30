@@ -67,7 +67,8 @@ final class CardClauses {
                             phrase("into your hand").thenReturn(new Destination.OwnersZone(Zone.HAND)),
                             phrase("onto the battlefield tapped").thenReturn(battlefield(EntryStatus.TAPPED)),
                             phrase("onto the battlefield under your control", "onto the battlefield")
-                                    .thenReturn(battlefield(EntryStatus.UNTAPPED))),
+                                    .thenReturn(battlefield(EntryStatus.UNTAPPED)),
+                            phrase("back in any order").thenReturn(Destination.Library.TOP)),
                     (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
 
     /** The cards on top of a library. */
@@ -88,12 +89,6 @@ final class CardClauses {
                 scope.mention(new Selection.Found());
                 return effect.apply(shown);
             }));
-
-    @Rule("401.4")
-    static final Parser<Phrase<Effect>> PUT_BACK = opening("put")
-            .then(FOUND)
-            .followedBy(phrase("back in any order"))
-            .map(cards -> cards.map(moved -> new Effect.Move(moved, Destination.Library.TOP)));
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_CARD = sequence(
@@ -127,10 +122,10 @@ final class CardClauses {
 
     /** Each player chooses, and then all the chosen cards move at the same time. */
     @Rule({"101.4", "110.2a", "608.2d"})
-    static final Parser<Phrase<List<Effect>>> MAY_PUT_FROM_HAND = sequence(
-            References.PLAYERS.followedBy(phrase("may put a", "may put an")),
-            Nouns.CARD.followedBy(phrase("from their hand onto the battlefield")),
-            (players, filter) -> players.map(choosers -> {
+    static final Parser<Function<Selection.OfPlayers, List<Effect>>> MAY_PUT_FROM_HAND = phrase("put a", "put an")
+            .then(Nouns.CARD)
+            .followedBy(phrase("from their hand onto the battlefield"))
+            .map(filter -> choosers -> {
                 var own = Nouns.allOf(List.of(filter, new ObjectFilter.OwnedBy(new Selection.Current())));
                 var chosen =
                         new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(Zone.HAND, own));
@@ -138,18 +133,18 @@ final class CardClauses {
                         chosen,
                         new Destination.Battlefield(
                                 new Selection.OwnerOf(new Selection.Current()), EntryStatus.UNTAPPED)));
-            }));
+            });
 
     @Rule({"401.4", "608.2c"})
-    static final Parser<Phrase<List<Effect>>> REPLACE_HAND = References.PLAYERS
-            .followedBy(phrase("puts the cards in their hand on the bottom of their library in any order"))
+    static final Parser<Function<Selection.OfPlayers, List<Effect>>> REPLACE_HAND = phrase(
+                    "puts the cards in their hand on the bottom of their library in any order")
             .followedBy(",")
             .followedBy(phrase("then draws that many cards"))
-            .map(players -> players.map(drawing -> List.of(
+            .thenReturn(drawing -> List.of(
                     new Effect.Move(
                             new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(drawing))),
                             Destination.Library.BOTTOM),
-                    new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY))))));
+                    new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY)))));
 
     /** Nothing happens if there is no card to reveal. */
     @Rule({"201.4", "608.2c"})

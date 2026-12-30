@@ -24,6 +24,8 @@ import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** Descriptions of objects, such as "nonblack creature with flying you control". */
@@ -149,47 +151,70 @@ final class Nouns {
             phrase("from a graveyard", "in all graveyards")
                     .thenReturn(new Noun(new ObjectFilter.Any(), Zone.GRAVEYARD)));
 
-    static final Parser<ObjectFilter> DESCRIBED = anyOf(
-            sequence(
-                    ADJECTIVE.optionallyFollowedBy(",").atLeastOnce(),
-                    HEAD,
-                    (adjectives, head) -> allOf(
-                            Stream.concat(adjectives.stream(), Stream.of(head)).toList())),
-            HEAD);
+    /** What comes before "card", "spell" or the qualities of permanents, so that it is read once for all of them. */
+    private static final Parser<Description> DESCRIPTION = Parser.anyOf(
+            sequence(ADJECTIVE.optionallyFollowedBy(",").atLeastOnce(), HEAD.optional(), Description::of),
+            HEAD.map(head -> new Description(head, true)));
 
     /** Cards, without the zone that they are in. */
     static final Parser<ObjectFilter> CARD = anyOf(
-                    anyOf(DESCRIBED, ADJECTIVE.atLeastOnce().map(Nouns::allOf)).followedBy(CARD_WORD),
+                    DESCRIPTION.followedBy(CARD_WORD).map(Description::filter),
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
             .optionallyFollowedBy(CHOSEN_VALUE, (filter, chosen) -> allOf(List.of(filter, chosen)));
 
     @Rule("109.2b")
     static final Parser<ObjectFilter> SPELL = anyOf(
-            anyOf(DESCRIBED, ADJECTIVE.atLeastOnce().map(Nouns::allOf))
-                    .followedBy(SPELL_WORD)
-                    .map(filter -> allOf(List.of(ObjectFilter.State.SPELL, filter))),
+            DESCRIPTION.followedBy(SPELL_WORD).map(Description::filter).map(Nouns::spell),
             SPELL_WORD.thenReturn(ObjectFilter.State.SPELL));
 
     /** Permanents. A description that goes on with "card" or "spell" is not one of permanents. */
     static final Parser<ObjectFilter> PERMANENT = sequence(
-                    DESCRIBED.notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell"),
+                    DESCRIPTION.notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell"),
                     SUFFIX.zeroOrMore(),
-                    (filter, suffixes) ->
-                            Stream.concat(Stream.of(filter), suffixes.stream()).toList())
-            .suchThat(Nouns::isClear, "a quality that belongs to all alternatives")
-            .map(filters -> filters.stream()
-                    .reduce((filter, suffix) -> allOf(List.of(filter, suffix)))
-                    .orElseThrow());
+                    Nouns::permanents)
+            .suchThat(Optional::isPresent, "a clear description of permanents")
+            .map(Optional::orElseThrow);
+
+    /** What makes the description before it one of spells or cards. */
+    private static final Parser<Function<ObjectFilter, Noun>> SPELL_OR_CARD = Parser.anyOf(
+            SPELL_WORD
+                    .<Function<ObjectFilter, Noun>>thenReturn(filter -> new Noun(spell(filter), Zone.STACK))
+                    .optionallyFollowedBy(
+                            phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
+                            (noun, single) -> filter -> noun.apply(filter).with(single)),
+            sequence(
+                    CARD_WORD.then(CHOSEN_VALUE.zeroOrMore()),
+                    CARD_ZONE,
+                    (chosen, zone) ->
+                            filter -> new Noun(allOf(List.of(filter, allOf(chosen), zone.filter())), zone.zone())));
 
     static final Parser<Noun> NOUN = anyOf(
-            PERMANENT.map(filter -> new Noun(filter, Zone.BATTLEFIELD)),
-            SPELL.optionallyFollowedBy(
-                            phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
-                            (filter, single) -> allOf(List.of(filter, single)))
-                    .map(filter -> new Noun(filter, Zone.STACK)),
-            sequence(CARD, CARD_ZONE, (filter, zone) -> new Noun(allOf(List.of(filter, zone.filter())), zone.zone())));
+            sequence(
+                            DESCRIPTION,
+                            SPELL_OR_CARD
+                                    .<Function<Description, Optional<Noun>>>map(
+                                            noun -> before -> Optional.of(noun.apply(before.filter())))
+                                    .or(SUFFIX.zeroOrMore()
+                                            .map(suffixes -> before -> permanents(before, suffixes)
+                                                    .map(filter -> new Noun(filter, Zone.BATTLEFIELD)))),
+                            (before, noun) -> noun.apply(before))
+                    .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
+                    .suchThat(Optional::isPresent, "a clear description of objects")
+                    .map(Optional::orElseThrow),
+            SPELL_OR_CARD.map(noun -> noun.apply(new ObjectFilter.Any())));
 
     private Nouns() {}
+
+    private static ObjectFilter spell(ObjectFilter filter) {
+        return allOf(List.of(ObjectFilter.State.SPELL, filter));
+    }
+
+    /** Returns what is described, or nothing if the words describe no permanents, or if they are not clear. */
+    private static Optional<ObjectFilter> permanents(Description description, List<ObjectFilter> qualities) {
+        return description.hasHead() && isClear(description.filter(), qualities)
+                ? Optional.of(allOf(List.of(description.filter(), allOf(qualities))))
+                : Optional.empty();
+    }
 
     /**
      * Returns whether the qualities at the end can only belong to the whole description. In "artifact or creature with
@@ -197,8 +222,8 @@ final class Nouns {
      * text tells which of these it is. Every object has a mana value, so that one always belongs to all alternatives.
      */
     @Rule({"202.3", "208.3"})
-    private static boolean isClear(List<ObjectFilter> parts) {
-        return !endsWithAlternatives(parts.getFirst()) || parts.stream().skip(1).noneMatch(Nouns::isOfCreatures);
+    private static boolean isClear(ObjectFilter description, List<ObjectFilter> qualities) {
+        return !endsWithAlternatives(description) || qualities.stream().noneMatch(Nouns::isOfCreatures);
     }
 
     /** Adjectives come first, so that the alternatives in "attacking or blocking creature" are not at the end. */
@@ -256,5 +281,18 @@ final class Nouns {
 
     private static ObjectFilter withStat(Stat stat, String value, Comparison comparison) {
         return new ObjectFilter.WithStat(stat, comparison, Amount.of(Integer.parseInt(value)));
+    }
+
+    /**
+     * The words before a possible "card" or "spell".
+     *
+     * @param filter what they mean
+     * @param hasHead whether there is a type after the adjectives, as only cards and spells can do without
+     */
+    private record Description(ObjectFilter filter, boolean hasHead) {
+        static Description of(List<ObjectFilter> adjectives, Optional<ObjectFilter> head) {
+            var parts = Stream.concat(adjectives.stream(), head.stream()).toList();
+            return new Description(allOf(parts), head.isPresent());
+        }
     }
 }

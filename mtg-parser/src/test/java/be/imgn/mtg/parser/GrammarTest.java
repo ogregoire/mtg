@@ -104,6 +104,9 @@ class GrammarTest {
                 .isEqualTo(new Noun(all(CREATURE, new ObjectFilter.OwnedBy(new Selection.You())), Zone.GRAVEYARD));
         assertThat(parse(Nouns.NOUN, "blue spell"))
                 .isEqualTo(new Noun(all(ObjectFilter.State.SPELL, new ObjectFilter.OfColor(Color.BLUE)), Zone.STACK));
+        assertThat(parse(Nouns.CARD, "noncreature, nonland card"))
+                .isEqualTo(all(
+                        new ObjectFilter.Not(CREATURE), new ObjectFilter.Not(new ObjectFilter.OfType(CardType.LAND))));
         assertThatThrownBy(() -> parse(Nouns.NOUN, "creature card")).isInstanceOf(Parser.ParseException.class);
     }
 

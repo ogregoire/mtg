@@ -696,6 +696,12 @@ splitting, a hand-written parser or another parsing library.
 - Alternatives are tried in order, so the order matters. Keep it explicit in the
   grammar, with the more specific alternative first, and factor out common
   prefixes. Do not assemble alternatives through `@IntoSet` or `@IntoMap`.
+- Read everything once. When alternatives begin with the same phrase, parse that
+  phrase, and then an `anyOf` of what can follow it, each as a function of what
+  came before. This matters most for texts within texts, such as an ability that
+  gives an ability: what is read twice at each level takes four times as long at
+  two levels and eight times at three. A test limits how often the parser looks
+  for each word. Parse every list with the helper `Lists`.
 - Parsers always consume input, and left recursion is not supported. Follow the
   library's own idioms for optional parts, recursion and whitespace.
 - Always parse the whole text. When it fails, use the position reported by the

@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.select.Zone;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 /** What triggered abilities wait for. */
 @Rule("603.1")
@@ -35,48 +36,57 @@ final class Events {
             phrase("deals combat damage").thenReturn(DamageKind.COMBAT),
             phrase("deals damage").thenReturn(DamageKind.ANY));
 
-    static final Parser<Phrase<EventPattern>> OF_OBJECTS = SUBJECT.flatMap(subject -> anyOf(
-            phrase("enters").thenReturn(about(subject, EventPattern.enters(subject))),
-            phrase("dies").thenReturn(about(subject, EventPattern.dies(subject))),
-            phrase("is put into a graveyard from the battlefield")
-                    .thenReturn(about(subject, EventPattern.dies(subject))),
+    static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> OF_OBJECTS = anyOf(
+            phrase("enters").thenReturn(subject -> about(subject, EventPattern.enters(subject))),
+            phrase("dies", "is put into a graveyard from the battlefield")
+                    .thenReturn(subject -> about(subject, EventPattern.dies(subject))),
             phrase("attacks or blocks")
-                    .thenReturn(about(
+                    .thenReturn(subject -> about(
                             subject,
                             new EventPattern.AnyOf(List.of(
                                     new EventPattern.Attack(subject), new EventPattern.BecomesBlocking(subject))))),
-            phrase("blocks or becomes blocked by a").then(Nouns.PERMANENT).map(other -> fights(subject, other)),
-            phrase("is returned to a player's hand").thenReturn(returned(subject)),
-            phrase("attacks").thenReturn(about(subject, new EventPattern.Attack(subject))),
-            phrase("blocks").thenReturn(blocks(subject)),
-            phrase("becomes blocked").thenReturn(about(subject, new EventPattern.BecomesBlocked(subject))),
-            sequence(DEALS_DAMAGE.followedBy(phrase("to")), PLAYER, (kind, player) -> damage(subject, player, kind)),
-            DEALS_DAMAGE.map(kind -> about(subject, new EventPattern.DealsDamage(subject, kind))),
+            phrase("blocks or becomes blocked by a")
+                    .then(Nouns.PERMANENT)
+                    .map(other -> subject -> fights(subject, other)),
+            phrase("is returned to a player's hand").thenReturn(Events::returned),
+            phrase("attacks").thenReturn(subject -> about(subject, new EventPattern.Attack(subject))),
+            phrase("blocks").thenReturn(Events::blocks),
+            phrase("becomes blocked").thenReturn(subject -> about(subject, new EventPattern.BecomesBlocked(subject))),
+            sequence(
+                    DEALS_DAMAGE.followedBy(phrase("to")),
+                    PLAYER,
+                    (kind, player) -> subject -> damage(subject, player, kind)),
+            DEALS_DAMAGE.<Function<ObjectFilter, Phrase<EventPattern>>>map(
+                    kind -> subject -> about(subject, new EventPattern.DealsDamage(subject, kind))),
             phrase("is tapped for mana")
-                    .thenReturn(about(
+                    .thenReturn(subject -> about(
                             subject, new EventPattern.TappedForMana(subject, new Selection.Each(PlayerGroup.ALL)))),
-            phrase("is dealt damage").thenReturn(about(subject, new EventPattern.IsDealtDamage(subject))),
+            phrase("is dealt damage").thenReturn(subject -> about(subject, new EventPattern.IsDealtDamage(subject))),
             phrase("becomes the target of a spell or ability")
-                    .thenReturn(about(subject, new EventPattern.BecomesTarget(subject))),
-            phrase("becomes tapped").thenReturn(about(subject, new EventPattern.BecomesTapped(subject)))));
+                    .thenReturn(subject -> about(subject, new EventPattern.BecomesTarget(subject))),
+            phrase("becomes tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))));
 
-    static final Parser<Phrase<EventPattern>> OF_PLAYERS = PLAYER.flatMap(player -> anyOf(
-            phrase("casts", "cast").then(phrase("a", "an")).then(Nouns.SPELL).map(spells -> cast(spells, player)),
+    static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> OF_PLAYERS = anyOf(
+            phrase("casts", "cast")
+                    .then(phrase("a", "an"))
+                    .then(Nouns.SPELL)
+                    .map(spells -> player -> cast(spells, player)),
             phrase("discards", "discard")
                     .then(phrase("a", "an"))
                     .then(Nouns.CARD)
-                    .map(cards -> discards(cards, player)),
+                    .map(cards -> player -> discards(cards, player)),
             phrase("draws a card", "draw a card")
-                    .thenReturn(player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.SUBJECT))),
+                    .thenReturn(player ->
+                            player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.SUBJECT))),
             phrase("taps a")
                     .then(Nouns.PERMANENT)
                     .followedBy(phrase("for mana"))
-                    .map(permanents -> player(
+                    .map(permanents -> player -> player(
                             new EventPattern.TappedForMana(permanents, player),
                             new Selection.ControllerOf(new Selection.FromEvent(EventRole.SUBJECT)))),
             phrase("gains life", "gain life")
-                    .thenReturn(
-                            player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.SUBJECT)))));
+                    .thenReturn(player ->
+                            player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.SUBJECT))));
 
     /** What a spell or ability of an opponent does. */
     @Rule("603.2")
@@ -113,7 +123,11 @@ final class Events {
                             .thenReturn(begins(TurnPart.END, new Selection.Each(PlayerGroup.ALL)))));
 
     static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
-            phrase("Whenever", "When").then(anyOf(CAUSED, OF_PLAYERS, OF_OBJECTS)),
+            phrase("Whenever", "When")
+                    .then(anyOf(
+                            CAUSED,
+                            sequence(PLAYER, OF_PLAYERS, (player, event) -> event.apply(player)),
+                            sequence(SUBJECT, OF_OBJECTS, (subject, event) -> event.apply(subject)))),
             phrase("When").then(Conditions.CONDITION).map(state -> Phrase.of(new EventPattern.StateHolds(state))),
             phrase("At").then(BEGINNING));
 

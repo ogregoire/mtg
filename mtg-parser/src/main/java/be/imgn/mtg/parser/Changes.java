@@ -30,13 +30,18 @@ final class Changes {
     static final Parser<Modification.AddPowerToughness> SIZE =
             sequence(SIGNED, string("/").then(SIGNED), Modification.AddPowerToughness::new);
 
-    static final Parser<Modification> GETS = phrase("gets", "get")
-            .then(SIZE.optionallyFollowedBy(Amounts.FOR_EACH, Changes::forEach))
+    private static final Parser<String> GET = phrase("gets", "get");
+
+    private static final Parser<String> GAIN = phrase("gains", "gain", "has", "have");
+
+    /** How changes begin, which is enough to recognise them without reading them. */
+    static final Parser<String> VERB = anyOf(GET, GAIN);
+
+    static final Parser<Modification> GETS = GET.then(SIZE.optionallyFollowedBy(Amounts.FOR_EACH, Changes::forEach))
             .map(change -> change);
 
     @Rule("613.1f")
-    static final Parser<List<Modification>> GAINS = phrase("gains", "gain", "has", "have")
-            .then(andList(Keywords.KEYWORD))
+    static final Parser<List<Modification>> GAINS = GAIN.then(andList(Keywords.KEYWORD))
             .map(keywords -> Keywords.flatten(keywords).stream()
                     .<Modification>map(Modification.GainAbility::new)
                     .toList());

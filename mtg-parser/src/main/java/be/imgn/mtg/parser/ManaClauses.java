@@ -14,7 +14,7 @@ import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /** How effects add mana. */
@@ -32,29 +32,40 @@ final class ManaClauses {
             phrase("one mana of any color").thenReturn(player -> List.of(mana(player, 1, COLORS))),
             sequence(
                     Symbols.MANA,
-                    Lists.orListTail(Symbols.MANA),
-                    (first, others) -> player -> List.of(mana(
-                            player,
-                            1,
-                            Stream.concat(Stream.of(first), others.stream()).collect(Collectors.toSet())))),
-            Symbols.MANA.atLeastOnce().map(symbols -> player -> fixed(player, symbols)));
+                    Parser.<Function<ManaType, Function<Selection.OfPlayers, List<Effect>>>>anyOf(
+                                    Lists.orListTail(Symbols.MANA)
+                                            .map(others -> first -> player ->
+                                                    List.of(mana(player, 1, Set.copyOf(prepend(first, others))))),
+                                    Symbols.MANA
+                                            .atLeastOnce()
+                                            .map(others -> first -> player -> fixed(player, prepend(first, others))))
+                            .orElse(only -> player -> List.of(mana(player, 1, Set.of(only)))),
+                    (first, others) -> others.apply(first)));
 
     static final Parser<List<Effect>> ADD = opening("add").then(MANA).map(mana -> mana.apply(new Selection.You()));
 
     /** What a triggered mana ability adds to the mana of another ability. */
     @Rule("605.1b")
-    static final Parser<Phrase<List<Effect>>> ADDITIONAL = sequence(
-            References.PLAYERS.followedBy(phrase("adds an additional")), MANA, (player, mana) -> player.map(mana));
+    static final Parser<Function<Selection.OfPlayers, List<Effect>>> ADDITIONAL =
+            phrase("adds an additional").then(MANA);
 
-    /** An ability that adds other mana under a condition. */
+    /** What follows an ability that adds mana, but other mana under a condition. */
     @Rule({"106.4", "608.2c"})
-    static final Parser<Phrase<List<Effect>>> INSTEAD = sequence(
-            ADD.followedBy("."),
+    static final Parser<UnaryOperator<List<Effect>>> INSTEAD = sequence(
             phrase("If").then(Conditions.CONDITION).followedBy(","),
             ADD.followedBy(phrase("instead")).followedBy("."),
-            (usual, condition, other) -> Phrase.of(List.of(new Effect.If(condition, other, usual))));
+            (condition, other) -> usual -> {
+                if (!usual.stream().allMatch(Effect.AddMana.class::isInstance)) {
+                    throw new UnclearTextException("Only mana can be replaced by other mana");
+                }
+                return List.of(new Effect.If(condition, other, usual));
+            });
 
     private ManaClauses() {}
+
+    private static List<ManaType> prepend(ManaType first, List<ManaType> others) {
+        return Stream.concat(Stream.of(first), others.stream()).toList();
+    }
 
     private static Effect mana(Selection.OfPlayers player, int amount, Set<ManaType> types) {
         return new Effect.AddMana(player, Amount.of(amount), types);

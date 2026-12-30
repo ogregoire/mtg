@@ -134,3 +134,12 @@ Rule 113.3 has four categories of abilities, and `Ability` contains only these. 
 category, or for several, as modular does (rule 702.43a), so `KeywordAbility` is not an `Ability`. Both are a
 `WrittenAbility`, which is what cards contain and what objects gain and lose. `HeldAbility.meaning()` gives the abilities
 that the engine activates, triggers and applies, so that this code never needs to know the keywords.
+
+## 2026-12-30: The grammar reads everything once
+
+Alternatives such as "[objects] deal damage", "[objects] get +1/+1" and "[objects] can't block" each read the objects
+again. That is a constant factor for flat texts, but it doubles at each level once abilities contain abilities. What comes
+first is now parsed once, and what follows is a function of it, as in `Clauses.OBJECT_CLAUSE` and
+`Statics.ABOUT_OBJECTS`. The same goes for lists, for which `Lists` contains all the forms. dot-parse calls the skipping
+predicate before everything that it looks for, so `ReadingOnceTest` counts these calls: unlike time, they are the same on
+each run.
