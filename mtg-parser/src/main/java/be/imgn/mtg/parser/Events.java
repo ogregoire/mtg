@@ -76,16 +76,16 @@ final class Events {
                     .map(cards -> player -> discards(cards, player)),
             phrase("draws a card", "draw a card")
                     .thenReturn(player ->
-                            player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.SUBJECT))),
+                            player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.PLAYER))),
             phrase("taps a")
                     .then(Nouns.PERMANENT)
                     .followedBy(phrase("for mana"))
                     .map(permanents -> player -> player(
                             new EventPattern.TappedForMana(permanents, player),
-                            new Selection.ControllerOf(new Selection.FromEvent(EventRole.SUBJECT)))),
+                            new Selection.ControllerOf(new Selection.FromEvent(EventRole.OBJECT)))),
             phrase("gains life", "gain life")
                     .thenReturn(player ->
-                            player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.SUBJECT))));
+                            player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.PLAYER))));
 
     /** What a spell or ability of an opponent does. */
     @Rule("603.2")
@@ -144,7 +144,7 @@ final class Events {
     @Rule("608.2k")
     private static Phrase<EventPattern> about(ObjectFilter subject, EventPattern event) {
         return scope -> {
-            scope.mention(mentioned(subject, EventRole.SUBJECT));
+            scope.mention(mentioned(subject, EventRole.OBJECT));
             return event;
         };
     }
@@ -161,7 +161,7 @@ final class Events {
     private static Phrase<EventPattern> fights(ObjectFilter subject, ObjectFilter other) {
         return scope -> {
             scope.mention(new Selection.This());
-            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OPPONENT));
+            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OTHER_CREATURE));
             return new EventPattern.AnyOf(
                     List.of(new EventPattern.Block(subject, other), new EventPattern.Block(other, subject)));
         };
@@ -169,7 +169,7 @@ final class Events {
 
     private static Phrase<EventPattern> returned(ObjectFilter subject) {
         return scope -> {
-            var object = mentioned(subject, EventRole.SUBJECT);
+            var object = mentioned(subject, EventRole.OBJECT);
             scope.mention(object);
             scope.mention(new Selection.OwnerOf(object));
             return new EventPattern.ZoneChange(subject, Zone.BATTLEFIELD, Zone.HAND);
@@ -179,23 +179,23 @@ final class Events {
     private static Phrase<EventPattern> discards(ObjectFilter cards, Selection.OfPlayers player) {
         return player(
                 new EventPattern.Discard(Nouns.allOf(List.of(cards, new ObjectFilter.OwnedBy(player)))),
-                new Selection.OwnerOf(new Selection.FromEvent(EventRole.SUBJECT)));
+                new Selection.OwnerOf(new Selection.FromEvent(EventRole.OBJECT)));
     }
 
     private static Phrase<EventPattern> damage(ObjectFilter subject, Selection.OfPlayers player, DamageKind kind) {
         return scope -> {
             scope.mention(mentioned(subject, EventRole.SOURCE));
-            scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.SUBJECT));
+            scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.PLAYER));
             return new EventPattern.DamageToPlayer(subject, player, kind);
         };
     }
 
     private static Phrase<EventPattern> cast(ObjectFilter spells, Selection.OfPlayers player) {
-        return player(new EventPattern.SpellCast(spells, player), new Selection.FromEvent(EventRole.SOURCE));
+        return player(new EventPattern.SpellCast(spells, player), new Selection.FromEvent(EventRole.PLAYER));
     }
 
     private static Phrase<EventPattern> begins(TurnPart part, Selection.OfPlayers player) {
-        return player(new EventPattern.TurnPartBegins(part, player), new Selection.FromEvent(EventRole.SUBJECT));
+        return player(new EventPattern.TurnPartBegins(part, player), new Selection.FromEvent(EventRole.PLAYER));
     }
 
     private static Phrase<EventPattern> player(EventPattern event, Selection.OfPlayers player) {

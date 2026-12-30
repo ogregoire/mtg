@@ -131,7 +131,7 @@ class EventsTest {
                 enchantment(when(
                         new EventPattern.Caused(EventPattern.dies(yours), OPPONENTS),
                         new Effect.Move(
-                                new Selection.FromEvent(EventRole.SUBJECT),
+                                new Selection.FromEvent(EventRole.OBJECT),
                                 new Destination.Battlefield(YOU, EntryStatus.UNTAPPED)))));
         var destroy = new Effect.Destroy(permanents(type(CardType.LAND)));
         scenario.permanent(ALICE, basicLand(LandType.PLAINS));
@@ -154,7 +154,7 @@ class EventsTest {
                         when(
                                 tapped,
                                 new Effect.AddMana(
-                                        new Selection.ControllerOf(new Selection.FromEvent(EventRole.SUBJECT)),
+                                        new Selection.ControllerOf(new Selection.FromEvent(EventRole.OBJECT)),
                                         Amount.of(1),
                                         ManaType.GREEN)),
                         when(tapped, gain(1))));

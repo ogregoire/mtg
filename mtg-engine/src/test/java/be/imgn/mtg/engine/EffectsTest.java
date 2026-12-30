@@ -303,7 +303,7 @@ class EffectsTest {
                         Instructions.of(new Effect.DealDamage(
                                 new Selection.This(),
                                 Amount.of(2),
-                                new Selection.OwnerOf(new Selection.FromEvent(EventRole.SUBJECT)))))));
+                                new Selection.OwnerOf(new Selection.FromEvent(EventRole.OBJECT)))))));
         scenario.hand(ALICE, basicLand(LandType.ISLAND));
         scenario.hand(BOB, basicLand(LandType.ISLAND));
         resolve(new Effect.Discard(EVERYONE, Amount.of(1), DiscardMethod.CHOICE));
@@ -326,7 +326,7 @@ class EffectsTest {
     @Test
     @Rule({"603.2", "603.7a", "603.7c"})
     void aDelayedAbilityRemembersTheEarlierEvent() {
-        var died = new Selection.FromEvent(EventRole.SUBJECT);
+        var died = new Selection.FromEvent(EventRole.OBJECT);
         var bury = new Effect.Move(new Selection.Earlier(died), new Destination.OwnersZone(Zone.EXILE));
         scenario.permanent(
                 ALICE,

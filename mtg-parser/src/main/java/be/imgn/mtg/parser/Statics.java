@@ -98,7 +98,7 @@ final class Statics {
             .followedBy(".")
             .followedBy(phrase("Otherwise, that player draws a card"))
             .map(life -> {
-                var drawing = new Selection.FromEvent(EventRole.SUBJECT);
+                var drawing = new Selection.FromEvent(EventRole.PLAYER);
                 var refusal = new Effect.Pay(
                         new Selection.Except(drawing),
                         new Cost(List.of(new CostComponent.PayLife(life))),

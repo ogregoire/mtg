@@ -156,7 +156,7 @@ class ProcessesTest {
     }
 
     private static Ability weirding() {
-        var drawing = new Selection.FromEvent(EventRole.SUBJECT);
+        var drawing = new Selection.FromEvent(EventRole.PLAYER);
         return new Ability.Static(
                 new Condition.Always(),
                 new Continuous.Replace(

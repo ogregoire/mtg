@@ -135,7 +135,7 @@ class CardParserTest {
                                 ObjectFilter.self(), new Selection.Each(PlayerGroup.ALL), DamageKind.ANY),
                         ALWAYS,
                         Instructions.of(new Effect.Discard(
-                                new Selection.FromEvent(EventRole.SUBJECT), Amount.of(1), DiscardMethod.CHOICE))));
+                                new Selection.FromEvent(EventRole.PLAYER), Amount.of(1), DiscardMethod.CHOICE))));
     }
 
     @Test
@@ -360,7 +360,7 @@ class CardParserTest {
                                                         TurnPart.END_OF_COMBAT, new Selection.Each(PlayerGroup.ALL)),
                                                 ALWAYS,
                                                 Instructions.of(new Effect.Destroy(new Selection.Earlier(
-                                                        new Selection.FromEvent(EventRole.OPPONENT))))),
+                                                        new Selection.FromEvent(EventRole.OTHER_CREATURE))))),
                                         Uses.ONCE))));
     }
 

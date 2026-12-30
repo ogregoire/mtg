@@ -276,7 +276,7 @@ class ChoicesTest {
                         new EventPattern.BecomesTarget(type(CardType.CREATURE)),
                         new Condition.Always(),
                         Instructions.of(new Effect.Move(
-                                new Selection.FromEvent(EventRole.SUBJECT), new Destination.OwnersZone(Zone.HAND))))));
+                                new Selection.FromEvent(EventRole.OBJECT), new Destination.OwnersZone(Zone.HAND))))));
         scenario.permanent(ALICE, creature(2, 2));
         var spell = new Instructions.Plain(List.of(target), List.of(new Effect.GainLife(YOU, Amount.of(1))));
         scenario.resolve(ALICE, scenario.hand(ALICE, instant(spell)));

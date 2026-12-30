@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
@@ -35,9 +36,10 @@ final class Selections {
     @IntoMap(value = SelectionHandler.class, key = "FromEvent")
     static SelectionHandler fromEvent() {
         return SelectionHandler.of(Selection.FromEvent.class, (selection, context) -> switch (selection.role()) {
-            case SUBJECT -> List.of(context.event().subject());
+            case OBJECT -> List.of(object(context.event()));
+            case PLAYER -> List.of(player(context.event()));
             case SOURCE -> List.of(source(context.event()));
-            case OPPONENT -> List.of(opponent(context));
+            case OTHER_CREATURE -> List.of(otherCreature(context));
         });
     }
 
@@ -189,7 +191,7 @@ final class Selections {
     }
 
     @Rule({"509.3b", "509.3d"})
-    private static Subject opponent(Context context) {
+    private static Subject otherCreature(Context context) {
         if (!(context.event() instanceof GameEvent.Block block)) {
             throw new UnsupportedElementException(context.event());
         }
@@ -201,13 +203,30 @@ final class Selections {
         return objects.stream().map(ObjectView::id).map(Subject.class::cast).toList();
     }
 
+    @Rule("603.2")
+    private static Subject object(GameEvent event) {
+        if (event.subject() instanceof ObjectId object) {
+            return object;
+        }
+        throw new UnsupportedElementException(event);
+    }
+
+    @Rule({"603.2", "601.2a"})
+    private static Subject player(GameEvent event) {
+        if (event instanceof GameEvent.SpellCast cast) {
+            return cast.spell().controller();
+        }
+        if (event.subject() instanceof PlayerId player) {
+            return player;
+        }
+        throw new UnsupportedElementException(event);
+    }
+
     @Rule({"603.2", "120.1"})
     private static Subject source(GameEvent event) {
         return switch (event) {
             case GameEvent.DamageToPermanent damage -> damage.source().id();
             case GameEvent.DamageToPlayer damage -> damage.source().id();
-            case GameEvent.SpellCast cast -> cast.spell().controller();
-            case GameEvent.Block block -> block.attacker().id();
             default -> throw new UnsupportedElementException(event);
         };
     }

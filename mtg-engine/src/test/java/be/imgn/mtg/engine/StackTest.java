@@ -337,7 +337,7 @@ class StackTest {
                                         new Effect.GainLife(
                                                 new Selection.You(),
                                                 new Amount.StatOf(
-                                                        Stat.POWER, new Selection.FromEvent(EventRole.SUBJECT))),
+                                                        Stat.POWER, new Selection.FromEvent(EventRole.OBJECT))),
                                         new Effect.Move(
                                                 new Selection.This(), new Destination.OwnersZone(Zone.HAND))))));
         scenario.resolve(ALICE, scenario.hand(ALICE, MURDER));
