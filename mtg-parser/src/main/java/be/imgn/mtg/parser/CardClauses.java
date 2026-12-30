@@ -60,7 +60,7 @@ final class CardClauses {
             });
 
     static final Parser<Phrase<Selection.OfObjects>> FOUND =
-            phrase("that card", "those cards", "it", "them").thenReturn(Scope::found);
+            phrase("that card", "those cards", "it", "them").thenReturn(Scope::cards);
 
     /** What happens to the cards that a search found. */
     static final Parser<Phrase<Effect>> FOUND_CARDS = anyOf(
@@ -88,20 +88,27 @@ final class CardClauses {
                             libraries.map(players -> new Selection.Top(amount, new PlayerZone.Library(players)))));
 
     @Rule({"701.20a", "701.20e"})
-    static final Parser<Phrase<Effect>> SHOW = Parser.<Function<Selection.OfObjects, Effect>>anyOf(
-                    opening("look at").thenReturn(cards -> new Effect.Look(new Selection.You(), cards)),
-                    opening("reveal").thenReturn(Effect.Reveal::new))
-            .flatMap(effect -> TOP.map(cards -> scope -> {
+    static final Parser<Phrase<Effect>> SHOW = Parser.anyOf(
+            opening("look at").then(TOP).map(cards -> scope -> {
                 var shown = cards.in(scope);
-                scope.mention(new Selection.Found());
-                return effect.apply(shown);
+                scope.mention(new Selection.LookedAt());
+                return new Effect.Look(new Selection.You(), shown);
+            }),
+            opening("reveal").then(TOP).map(cards -> scope -> {
+                var shown = cards.in(scope);
+                scope.mention(new Selection.Revealed());
+                return new Effect.Reveal(shown);
             }));
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_CARD = sequence(
             opening("you choose").then(Costs.QUANTITY),
             Nouns.CARD.followedBy(phrase("from it")),
-            (quantity, cards) -> scope -> new Effect.ChooseCards(new Selection.You(), quantity, cards, scope.found()));
+            (quantity, cards) -> scope -> {
+                var among = scope.cards();
+                scope.mention(new Selection.ChosenCards());
+                return new Effect.ChooseCards(new Selection.You(), quantity, cards, among);
+            });
 
     /** What to do with all the cards that were revealed. */
     static final Parser<Phrase<List<Effect>>> SORT_CARDS = opening("put all")
@@ -109,7 +116,7 @@ final class CardClauses {
             .followedBy(
                     phrase("revealed this way into your hand and the rest on the bottom of your library in any order"))
             .map(filter -> scope -> {
-                var revealed = new ObjectFilter.Among(scope.found());
+                var revealed = new ObjectFilter.Among(scope.revealed());
                 return List.of(
                         new Effect.Move(
                                 inYourLibrary(Nouns.allOf(List.of(filter, revealed))),
@@ -125,7 +132,7 @@ final class CardClauses {
             FOUND_CARDS.followedBy("."),
             phrase("Otherwise").followedBy(",").then(FOUND_CARDS).followedBy("."),
             (filter, then, otherwise) -> scope -> List.of(new Effect.If(
-                    new Condition.Matches(scope.found(), filter),
+                    new Condition.Matches(scope.cards(), filter),
                     List.of(then.in(scope)),
                     List.of(otherwise.in(scope)))));
 
@@ -164,7 +171,7 @@ final class CardClauses {
             Amounts.NUMBER.followedBy(phrase("damage to them")).followedBy("."),
             (players, source, damage) -> scope -> {
                 var player = players.in(scope);
-                var card = new Selection.Found();
+                var card = new Selection.Revealed();
                 return List.of(
                         new Effect.ChooseValue(player, Characteristic.NAME),
                         new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),

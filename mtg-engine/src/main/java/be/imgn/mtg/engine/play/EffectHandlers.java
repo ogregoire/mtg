@@ -466,7 +466,7 @@ final class EffectHandlers {
                     .performer()
                     .announce(
                             cards.stream().<GameEvent>map(GameEvent.Reveal::new).toList());
-            find(cards, resolution);
+            remember(Memory.REVEALED, cards, resolution);
         });
     }
 
@@ -484,7 +484,7 @@ final class EffectHandlers {
                                 .<GameEvent>map(card -> new GameEvent.Look(player, card))
                                 .toList());
             }
-            find(cards, resolution);
+            remember(Memory.LOOKED_AT, cards, resolution);
         });
     }
 
@@ -498,7 +498,8 @@ final class EffectHandlers {
                     .filter(card -> context.queries().matches(effect.cards(), card, context))
                     .toList();
             for (var player : resolution.players(effect.player())) {
-                find(choose(resolution, player, Question.OBJECTS, effect.quantity(), cards), resolution);
+                var chosen = choose(resolution, player, Question.OBJECTS, effect.quantity(), cards);
+                remember(Memory.CHOSEN_CARDS, chosen, resolution);
             }
         });
     }
@@ -558,10 +559,10 @@ final class EffectHandlers {
         };
     }
 
-    private static void find(List<ObjectView> cards, Resolution resolution) {
-        resolution.remember(resolution
-                .memory()
-                .with(Memory.FOUND, cards.stream().map(ObjectView::id).toList()));
+    @Rule("608.2c")
+    private static void remember(Memory.Key<List<ObjectId>> key, List<ObjectView> cards, Resolution resolution) {
+        resolution.remember(
+                resolution.memory().with(key, cards.stream().map(ObjectView::id).toList()));
     }
 
     @Provides

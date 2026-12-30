@@ -68,7 +68,11 @@ final class Scope {
         return List.copyOf(targets);
     }
 
+    /** Mentions an object or cards. "Those cards" are always the last ones. */
     void mention(Selection.OfObjects object) {
+        if (isCards(object)) {
+            objects.removeIf(Scope::isCards);
+        }
         objects.add(object);
     }
 
@@ -90,12 +94,28 @@ final class Scope {
                 "that object");
     }
 
-    /** Returns the cards of the search before, which is the only thing that can be put somewhere after it. */
-    Selection.OfObjects found() {
-        if (!objects.contains(new Selection.Found())) {
-            throw new UnclearTextException("Nothing was searched for");
+    /** Returns the cards that were last found, revealed, looked at or chosen, such as "that card" after a search. */
+    Selection.OfObjects cards() {
+        return objects.stream()
+                .filter(Scope::isCards)
+                .findFirst()
+                .orElseThrow(() -> new UnclearTextException("No cards were mentioned"));
+    }
+
+    /** Returns the cards that were "revealed this way". */
+    @Rule("701.20a")
+    Selection.OfObjects revealed() {
+        if (!objects.contains(new Selection.Revealed())) {
+            throw new UnclearTextException("Nothing was revealed");
         }
-        return new Selection.Found();
+        return new Selection.Revealed();
+    }
+
+    private static boolean isCards(Selection.OfObjects object) {
+        return switch (object) {
+            case Selection.Found _, Selection.Revealed _, Selection.LookedAt _, Selection.ChosenCards _ -> true;
+            default -> false;
+        };
     }
 
     Selection.OfPlayers thatPlayer() {

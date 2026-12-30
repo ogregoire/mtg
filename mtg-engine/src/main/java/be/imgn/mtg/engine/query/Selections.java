@@ -169,9 +169,35 @@ final class Selections {
     @Rule("701.23a")
     @IntoMap(value = SelectionHandler.class, key = "Found")
     static SelectionHandler found() {
+        return remembered(Selection.Found.class, Memory.FOUND);
+    }
+
+    @Provides
+    @Rule("701.20a")
+    @IntoMap(value = SelectionHandler.class, key = "Revealed")
+    static SelectionHandler revealed() {
+        return remembered(Selection.Revealed.class, Memory.REVEALED);
+    }
+
+    @Provides
+    @Rule("701.20e")
+    @IntoMap(value = SelectionHandler.class, key = "LookedAt")
+    static SelectionHandler lookedAt() {
+        return remembered(Selection.LookedAt.class, Memory.LOOKED_AT);
+    }
+
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = SelectionHandler.class, key = "ChosenCards")
+    static SelectionHandler chosenCards() {
+        return remembered(Selection.ChosenCards.class, Memory.CHOSEN_CARDS);
+    }
+
+    @Rule("608.2c")
+    private static SelectionHandler remembered(Class<? extends Selection> type, Memory.Key<List<ObjectId>> cards) {
         return SelectionHandler.of(
-                Selection.Found.class,
-                (selection, context) -> List.copyOf(context.frame().memory().get(Memory.FOUND)));
+                type,
+                (selection, context) -> List.copyOf(context.frame().memory().get(cards)));
     }
 
     @Provides

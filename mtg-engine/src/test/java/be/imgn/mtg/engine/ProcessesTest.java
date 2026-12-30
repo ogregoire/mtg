@@ -168,7 +168,7 @@ class ProcessesTest {
                                         new Selection.Except(drawing),
                                         new Cost(List.of(new CostComponent.PayLife(Amount.of(2)))),
                                         List.of(new Effect.Move(
-                                                new Selection.Found(),
+                                                new Selection.Revealed(),
                                                 new PlayerZone.Graveyard(
                                                         new Selection.OwnerOf(new Selection.Current())))),
                                         List.of(new Effect.Draw(drawing, Amount.of(1)))))),

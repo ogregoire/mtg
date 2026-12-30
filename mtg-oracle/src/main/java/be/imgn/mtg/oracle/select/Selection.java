@@ -117,9 +117,21 @@ public sealed interface Selection {
     @Rule("102.1")
     record ActivePlayer() implements OfPlayers {}
 
-    /** The cards that this spell or ability last found, looked at, revealed or let a player choose. */
-    @Rule({"608.2c", "701.20a", "701.23a"})
+    /** The cards that this spell or ability found in its last search. */
+    @Rule({"608.2c", "701.23a"})
     record Found() implements OfObjects {}
+
+    /** The cards that this spell or ability last revealed. */
+    @Rule({"608.2c", "701.20a"})
+    record Revealed() implements OfObjects {}
+
+    /** The cards that this spell or ability last let a player look at. */
+    @Rule({"608.2c", "701.20e"})
+    record LookedAt() implements OfObjects {}
+
+    /** The cards that this spell or ability last let a player choose. */
+    @Rule({"608.2c", "608.2d"})
+    record ChosenCards() implements OfObjects {}
 
     /**
      * Something in the event of the ability that created this delayed triggered ability.

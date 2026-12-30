@@ -27,8 +27,21 @@ public record Memory(Map<Key<?>, Object> values) {
     @Rule("603.7c")
     public static final Key<Optional<GameEvent>> EARLIER = new Key<>("earlier", Optional.empty());
 
-    /** The cards that were last found, looked at, revealed or chosen. */
+    /** The cards that the last search found. */
+    @Rule("701.23a")
     public static final Key<List<ObjectId>> FOUND = new Key<>("found", List.of());
+
+    /** The cards that were last revealed. */
+    @Rule("701.20a")
+    public static final Key<List<ObjectId>> REVEALED = new Key<>("revealed", List.of());
+
+    /** The cards that a player last looked at. */
+    @Rule("701.20e")
+    public static final Key<List<ObjectId>> LOOKED_AT = new Key<>("looked at", List.of());
+
+    /** The cards that a player last chose. */
+    @Rule("608.2d")
+    public static final Key<List<ObjectId>> CHOSEN_CARDS = new Key<>("chosen cards", List.of());
 
     /** What was sacrificed to pay for the spell or ability. */
     public static final Key<List<ObjectId>> SACRIFICED = new Key<>("sacrificed", List.of());

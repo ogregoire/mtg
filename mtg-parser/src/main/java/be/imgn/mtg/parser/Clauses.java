@@ -166,7 +166,7 @@ final class Clauses {
                     .thenReturn(players -> Phrase.of(new Effect.DiscardCards(
                             players, inHand(players, new ObjectFilter.OfChosen(Characteristic.COLOR))))),
             phrase("reveals their hand").thenReturn(players -> scope -> {
-                scope.mention(new Selection.Found());
+                scope.mention(new Selection.Revealed());
                 return new Effect.Reveal(inHand(players, new ObjectFilter.Any()));
             }),
             phrase("skips their next combat phase")

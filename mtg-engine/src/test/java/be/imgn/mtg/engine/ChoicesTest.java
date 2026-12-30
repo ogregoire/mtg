@@ -220,8 +220,8 @@ class ChoicesTest {
         resolve(
                 ALICE,
                 new Effect.Reveal(hand),
-                new Effect.ChooseCards(YOU, Amount.of(1), type(CardType.CREATURE), new Selection.Found()),
-                new Effect.DiscardCards(OPPONENTS, new Selection.Found()));
+                new Effect.ChooseCards(YOU, Amount.of(1), type(CardType.CREATURE), new Selection.Revealed()),
+                new Effect.DiscardCards(OPPONENTS, new Selection.ChosenCards()));
         assertThat(scenario.state().zone(Zone.HAND, BOB)).contains(land).doesNotContain(bear);
         assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(1);
     }
@@ -234,7 +234,7 @@ class ChoicesTest {
                 ALICE,
                 new Effect.Look(YOU, new Selection.Top(Amount.of(2), new PlayerZone.Library(OPPONENTS))),
                 new Effect.Move(
-                        new Selection.Found(),
+                        new Selection.LookedAt(),
                         new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)

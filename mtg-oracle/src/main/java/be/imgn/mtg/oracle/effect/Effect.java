@@ -376,7 +376,7 @@ public sealed interface Effect {
     }
 
     /**
-     * Cards are shown to all players. {@link Selection.Found} then refers to them.
+     * Cards are shown to all players. {@link Selection.Revealed} then refers to them.
      *
      * @param cards the cards
      */
@@ -430,7 +430,7 @@ public sealed interface Effect {
     }
 
     /**
-     * A player chooses cards. {@link Selection.Found} then refers to these only.
+     * A player chooses cards. {@link Selection.ChosenCards} then refers to them.
      *
      * @param player who chooses
      * @param quantity how many
@@ -463,7 +463,7 @@ public sealed interface Effect {
     }
 
     /**
-     * A player looks at cards. {@link Selection.Found} then refers to them.
+     * A player looks at cards. {@link Selection.LookedAt} then refers to them.
      *
      * @param player who looks
      * @param cards the cards
