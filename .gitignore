@@ -9,3 +9,4 @@ target/
 .DS_Store
 .claude/settings.local.json
 .claude/worktrees/
+.mvn/maven.config
