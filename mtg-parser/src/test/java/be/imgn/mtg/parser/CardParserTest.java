@@ -27,6 +27,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
@@ -131,8 +132,10 @@ class CardParserTest {
         assertThat(face("Abyssal Specter").abilities())
                 .last()
                 .isEqualTo(new Ability.Triggered(
-                        new EventPattern.DamageToPlayer(
-                                ObjectFilter.self(), new Selection.Each(PlayerGroup.ALL), DamageKind.ANY),
+                        new EventPattern.DealsDamage(
+                                ObjectFilter.self(),
+                                new DamageRecipients.Players(new Selection.Each(PlayerGroup.ALL)),
+                                DamageKind.ANY),
                         ALWAYS,
                         Instructions.of(new Effect.Discard(
                                 new Selection.FromEvent(EventRole.PLAYER), Amount.of(1), DiscardMethod.CHOICE))));
@@ -508,7 +511,7 @@ class CardParserTest {
     private static DamageKind damageKind(String card) {
         return face(card).abilities().stream()
                 .flatMap(ability -> ability instanceof Ability.Triggered triggered
-                                && triggered.event() instanceof EventPattern.DamageToPlayer damage
+                                && triggered.event() instanceof EventPattern.DealsDamage damage
                         ? Stream.of(damage.kind())
                         : Stream.empty())
                 .findFirst()

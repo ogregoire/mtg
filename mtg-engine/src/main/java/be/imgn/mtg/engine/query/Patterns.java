@@ -7,7 +7,9 @@ import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.Optional;
@@ -37,27 +39,40 @@ final class Patterns {
     }
 
     @Provides
-    @Rule("120.1")
-    @IntoMap(value = PatternHandler.class, key = "DamageToObject")
-    static PatternHandler damageToObject() {
-        return PatternHandler.of(
-                EventPattern.DamageToObject.class,
-                (pattern, event, context) -> event instanceof GameEvent.DamageToPermanent damage
-                        && isOfKind(pattern.kind(), damage.combat())
-                        && context.queries().matches(pattern.sources(), damage.source(), context)
-                        && context.queries().matches(pattern.recipients(), damage.permanent(), context));
+    @Rule({"120.1", "120.9", "603.2c"})
+    @IntoMap(value = PatternHandler.class, key = "DealsDamage")
+    static PatternHandler dealsDamage() {
+        return PatternHandler.of(EventPattern.DealsDamage.class, (pattern, event, context) -> switch (event) {
+            case GameEvent.DamageToPermanent damage ->
+                isFrom(pattern, damage.source(), damage.combat(), context)
+                        && isTo(pattern.recipients(), damage, context);
+            case GameEvent.DamageToPlayer damage ->
+                isFrom(pattern, damage.source(), damage.combat(), context)
+                        && isTo(pattern.recipients(), damage, context);
+            case GameEvent.DamageDealt damage ->
+                pattern.recipients() == DamageRecipients.Anything.ANYTHING
+                        && isFrom(pattern, damage.source(), damage.combat(), context);
+            default -> false;
+        });
     }
 
-    @Provides
-    @Rule("120.1")
-    @IntoMap(value = PatternHandler.class, key = "DamageToPlayer")
-    static PatternHandler damageToPlayer() {
-        return PatternHandler.of(
-                EventPattern.DamageToPlayer.class,
-                (pattern, event, context) -> event instanceof GameEvent.DamageToPlayer damage
-                        && isOfKind(pattern.kind(), damage.combat())
-                        && context.queries().matches(pattern.sources(), damage.source(), context)
-                        && isOneOf(damage.player(), pattern.recipients(), context));
+    private static boolean isFrom(
+            EventPattern.DealsDamage pattern, ObjectView source, boolean combat, Context context) {
+        return isOfKind(pattern.kind(), combat) && context.queries().matches(pattern.sources(), source, context);
+    }
+
+    private static boolean isTo(DamageRecipients recipients, GameEvent event, Context context) {
+        return switch (recipients) {
+            case Objects(var zone, var filter) ->
+                event instanceof GameEvent.DamageToPermanent damage
+                        && damage.permanent().object().zone() == zone
+                        && context.queries().matches(filter, damage.permanent(), context);
+            case DamageRecipients.Players(var players) ->
+                event instanceof GameEvent.DamageToPlayer damage && isOneOf(damage.player(), players, context);
+            case DamageRecipients.Either(var parts) -> parts.stream().anyMatch(part -> isTo(part, event, context));
+            // All the damage that a source deals at once is another event.
+            case DamageRecipients.Anything _ -> false;
+        };
     }
 
     @Provides
@@ -231,17 +246,6 @@ final class Patterns {
     private static boolean includes(Place place, Optional<ObjectView> object) {
         return object.map(existing -> place.includes(existing.object().zone()))
                 .orElse(place == Place.Anywhere.ANYWHERE);
-    }
-
-    @Provides
-    @Rule({"120.9", "603.2c"})
-    @IntoMap(value = PatternHandler.class, key = "DealsDamage")
-    static PatternHandler dealsDamage() {
-        return PatternHandler.of(
-                EventPattern.DealsDamage.class,
-                (pattern, event, context) -> event instanceof GameEvent.DamageDealt damage
-                        && isOfKind(pattern.kind(), damage.combat())
-                        && context.queries().matches(pattern.sources(), damage.source(), context));
     }
 
     @Provides

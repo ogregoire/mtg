@@ -11,10 +11,12 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
-import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Duration;
 import com.google.common.labs.parse.Parser;
@@ -33,13 +35,19 @@ final class DamageClauses {
                                     dealtTo((Selection.Target) protectedTarget),
                                     new Replacement.PreventNextDamage(amount)))),
                     phrase("all combat damage that would be dealt this turn")
-                            .thenReturn(Phrase.of(
-                                    preventing(dealtToAnything(DamageKind.COMBAT), new Replacement.PreventDamage()))),
+                            .thenReturn(Phrase.of(preventing(
+                                    new EventPattern.DealsDamage(
+                                            new ObjectFilter.Any(),
+                                            DamageRecipients.Anything.ANYTHING,
+                                            DamageKind.COMBAT),
+                                    new Replacement.PreventDamage()))),
                     phrase("all damage that would be dealt this turn to")
                             .then(References.OBJECTS)
                             .map(objects -> objects.map(recipients -> preventing(
-                                    new EventPattern.DamageToObject(
-                                            new ObjectFilter.Any(), new ObjectFilter.Among(recipients), DamageKind.ANY),
+                                    new EventPattern.DealsDamage(
+                                            new ObjectFilter.Any(),
+                                            new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(recipients)),
+                                            DamageKind.ANY),
                                     new Replacement.PreventDamage())))));
 
     /** A source that a player chooses, as in "a red source of your choice". */
@@ -60,8 +68,10 @@ final class DamageClauses {
                     new Effect.ChooseSource(new Selection.You(), filter),
                     new Effect.Apply(
                             new Continuous.Replace(
-                                    new EventPattern.DamageToPlayer(
-                                            chosen(filter), new Selection.You(), DamageKind.ANY),
+                                    new EventPattern.DealsDamage(
+                                            chosen(filter),
+                                            new DamageRecipients.Players(new Selection.You()),
+                                            DamageKind.ANY),
                                     new Replacement.PreventDamage(),
                                     Uses.ONCE),
                             Duration.Fixed.UNTIL_END_OF_TURN))));
@@ -74,8 +84,10 @@ final class DamageClauses {
             phrase("by").then(SOURCE_OF_CHOICE),
             phrase("is dealt to").then(References.THIS_OBJECT).followedBy(phrase("instead")),
             (target, filter, recipient) -> scope -> {
-                var pattern = new EventPattern.DamageToObject(
-                        chosen(filter), new ObjectFilter.Among(target.in(scope)), DamageKind.ANY);
+                var pattern = new EventPattern.DealsDamage(
+                        chosen(filter),
+                        new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(target.in(scope))),
+                        DamageKind.ANY);
                 return List.of(
                         new Effect.ChooseSource(new Selection.You(), filter),
                         preventing(pattern, new Replacement.RedirectDamage(recipient.in(scope))));
@@ -87,19 +99,15 @@ final class DamageClauses {
         return Nouns.allOf(List.of(filter, new ObjectFilter.Among(new Selection.ChosenSource())));
     }
 
-    @Rule("120.1")
-    static EventPattern dealtToAnything(DamageKind kind) {
-        return new EventPattern.AnyOf(List.of(
-                new EventPattern.DamageToObject(new ObjectFilter.Any(), new ObjectFilter.Any(), kind),
-                new EventPattern.DamageToPlayer(new ObjectFilter.Any(), new Selection.Each(PlayerGroup.ALL), kind)));
-    }
-
     /** Damage to a target that can be an object or a player. */
     @Rule("115.4")
     private static EventPattern dealtTo(Selection.Target target) {
-        return new EventPattern.AnyOf(List.of(
-                new EventPattern.DamageToObject(new ObjectFilter.Any(), new ObjectFilter.Among(target), DamageKind.ANY),
-                new EventPattern.DamageToPlayer(new ObjectFilter.Any(), target, DamageKind.ANY)));
+        return new EventPattern.DealsDamage(
+                new ObjectFilter.Any(),
+                new DamageRecipients.Either(List.of(
+                        new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(target)),
+                        new DamageRecipients.Players(target))),
+                DamageKind.ANY);
     }
 
     private static Effect preventing(EventPattern damage, Replacement prevention) {

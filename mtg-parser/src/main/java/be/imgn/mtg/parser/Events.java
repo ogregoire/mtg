@@ -6,6 +6,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.EventRole;
@@ -55,8 +56,8 @@ final class Events {
                     DEALS_DAMAGE.followedBy(phrase("to")),
                     PLAYER,
                     (kind, player) -> subject -> damage(subject, player, kind)),
-            DEALS_DAMAGE.<Function<ObjectFilter, Phrase<EventPattern>>>map(
-                    kind -> subject -> about(subject, new EventPattern.DealsDamage(subject, kind))),
+            DEALS_DAMAGE.<Function<ObjectFilter, Phrase<EventPattern>>>map(kind -> subject ->
+                    about(subject, new EventPattern.DealsDamage(subject, DamageRecipients.Anything.ANYTHING, kind))),
             phrase("is tapped for mana")
                     .thenReturn(subject -> about(
                             subject, new EventPattern.TappedForMana(subject, new Selection.Each(PlayerGroup.ALL)))),
@@ -186,7 +187,7 @@ final class Events {
         return scope -> {
             scope.mention(mentioned(subject, EventRole.SOURCE));
             scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.PLAYER));
-            return new EventPattern.DamageToPlayer(subject, player, kind);
+            return new EventPattern.DealsDamage(subject, new DamageRecipients.Players(player), kind);
         };
     }
 

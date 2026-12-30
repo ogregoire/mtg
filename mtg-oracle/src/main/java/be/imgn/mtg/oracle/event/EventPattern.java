@@ -64,32 +64,15 @@ public sealed interface EventPattern {
     }
 
     /**
-     * A source deals damage to a permanent.
+     * A source deals damage.
      *
-     * @param sources by which sources
-     * @param recipients to which permanents
-     * @param kind the kind of damage
+     * @param sources the sources
+     * @param recipients to what, where each recipient is an event of its own if the text names them
+     * @param kind which damage
      */
-    @Rule("120.1")
-    record DamageToObject(ObjectFilter sources, ObjectFilter recipients, DamageKind kind) implements EventPattern {
-        public DamageToObject {
-            requireNonNull(sources, "sources");
-            requireNonNull(recipients, "recipients");
-            requireNonNull(kind, "kind");
-        }
-    }
-
-    /**
-     * A player is dealt damage.
-     *
-     * @param sources by which sources
-     * @param recipients to which players
-     * @param kind the kind of damage
-     */
-    @Rule("120.1")
-    record DamageToPlayer(ObjectFilter sources, Selection.OfPlayers recipients, DamageKind kind)
-            implements EventPattern {
-        public DamageToPlayer {
+    @Rule({"120.1", "120.9", "603.2c"})
+    record DealsDamage(ObjectFilter sources, DamageRecipients recipients, DamageKind kind) implements EventPattern {
+        public DealsDamage {
             requireNonNull(sources, "sources");
             requireNonNull(recipients, "recipients");
             requireNonNull(kind, "kind");
@@ -267,20 +250,6 @@ public sealed interface EventPattern {
     record BecomesBlocking(ObjectFilter blockers) implements EventPattern {
         public BecomesBlocking {
             requireNonNull(blockers, "blockers");
-        }
-    }
-
-    /**
-     * A source deals damage, to one or more recipients at once.
-     *
-     * @param sources the sources
-     * @param kind which damage
-     */
-    @Rule({"120.9", "603.2c"})
-    record DealsDamage(ObjectFilter sources, DamageKind kind) implements EventPattern {
-        public DealsDamage {
-            requireNonNull(sources, "sources");
-            requireNonNull(kind, "kind");
         }
     }
 

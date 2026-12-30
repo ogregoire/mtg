@@ -33,6 +33,7 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.EventRole;
@@ -137,8 +138,10 @@ class ChoicesTest {
                 ALICE,
                 new Effect.ChooseSource(YOU, ANY),
                 chosenDamage(
-                        new EventPattern.DamageToPlayer(
-                                new ObjectFilter.Among(new Selection.ChosenSource()), YOU, DamageKind.ANY),
+                        new EventPattern.DealsDamage(
+                                new ObjectFilter.Among(new Selection.ChosenSource()),
+                                new DamageRecipients.Players(YOU),
+                                DamageKind.ANY),
                         new Replacement.PreventDamage()));
         resolve(ALICE, new Effect.DealDamage(new Selection.This(), Amount.of(3), YOU));
         assertThat(scenario.life(ALICE)).isEqualTo(17);
@@ -158,8 +161,10 @@ class ChoicesTest {
                 instant(
                         new Effect.ChooseSource(YOU, type(CardType.ARTIFACT)),
                         chosenDamage(
-                                new EventPattern.DamageToPlayer(
-                                        new ObjectFilter.Among(new Selection.ChosenSource()), YOU, DamageKind.ANY),
+                                new EventPattern.DealsDamage(
+                                        new ObjectFilter.Among(new Selection.ChosenSource()),
+                                        new DamageRecipients.Players(YOU),
+                                        DamageKind.ANY),
                                 new Replacement.PreventDamage())));
         scenario.cast(ALICE, pinger);
         scenario.resolve(ALICE, shield);
@@ -173,7 +178,8 @@ class ChoicesTest {
         var bear = scenario.permanent(ALICE, creature(2, 5));
         var other = scenario.permanent(BOB, creature(2, 5));
         var redirect = replace(
-                new EventPattern.DamageToObject(ANY, new ObjectFilter.ControlledBy(OPPONENTS), DamageKind.ANY),
+                new EventPattern.DealsDamage(
+                        ANY, new Objects(Zone.BATTLEFIELD, new ObjectFilter.ControlledBy(OPPONENTS)), DamageKind.ANY),
                 new Replacement.RedirectDamage(new Selection.This()));
         var guard = scenario.permanent(ALICE, creature(1, 7, redirect));
         resolve(ALICE, new Effect.DealDamage(new Selection.This(), Amount.of(2), CREATURES));

@@ -18,6 +18,7 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -283,12 +284,18 @@ final class Statics {
                             .then(Amounts.NUMBER)
                             .followedBy(phrase("of that damage"))
                             .map(amount -> new Continuous.Replace(
-                                    new EventPattern.DamageToPlayer(ANY, new Selection.You(), DamageKind.ANY),
+                                    new EventPattern.DealsDamage(
+                                            ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY),
                                     new Replacement.PreventSomeDamage(amount),
                                     Uses.ALWAYS)),
                     phrase("a permanent or player, it deals double that damage to that permanent or player instead")
                             .thenReturn(new Continuous.Replace(
-                                    DamageClauses.dealtToAnything(DamageKind.ANY),
+                                    new EventPattern.DealsDamage(
+                                            ANY,
+                                            new DamageRecipients.Either(List.of(
+                                                    new Objects(Zone.BATTLEFIELD, ANY),
+                                                    new DamageRecipients.Players(new Selection.Each(PlayerGroup.ALL)))),
+                                            DamageKind.ANY),
                                     new Replacement.MultiplyDamage(2),
                                     Uses.ALWAYS))));
 

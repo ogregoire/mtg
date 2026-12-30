@@ -334,9 +334,22 @@ final class Replacements {
         return candidates.stream()
                 .filter(rule -> !applied.contains(rule.key()))
                 .filter(rule -> rule.effect() instanceof Continuous.Replace replace
-                        && queries.matches(
-                                replace.event(), prospect.event(), queries.context(prospect.board(), rule.frame())))
+                        && descriptions(prospect.event())
+                                .anyMatch(event -> queries.matches(
+                                        replace.event(), event, queries.context(prospect.board(), rule.frame()))))
                 .toList();
+    }
+
+    /** Describes damage to one recipient also as damage that a source deals, for texts that name no recipient. */
+    @Rule({"120.1", "615.1"})
+    private static Stream<GameEvent> descriptions(GameEvent event) {
+        return switch (event) {
+            case GameEvent.DamageToPermanent damage ->
+                Stream.of(event, new GameEvent.DamageDealt(damage.source(), damage.amount(), damage.combat()));
+            case GameEvent.DamageToPlayer damage ->
+                Stream.of(event, new GameEvent.DamageDealt(damage.source(), damage.amount(), damage.combat()));
+            default -> Stream.of(event);
+        };
     }
 
     /** Lets a player choose which of several simultaneous damage a shield prevents first. */

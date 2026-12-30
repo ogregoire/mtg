@@ -27,6 +27,7 @@ import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.Phase;
@@ -76,7 +77,8 @@ class EventsTest {
     @Rule({"120.9", "603.2c"})
     void aSourceDealsDamageOnceToEverything() {
         var gainThatMuch = when(
-                new EventPattern.DealsDamage(self(), DamageKind.ANY), new Effect.GainLife(YOU, new Amount.FromEvent()));
+                new EventPattern.DealsDamage(self(), DamageRecipients.Anything.ANYTHING, DamageKind.ANY),
+                new Effect.GainLife(YOU, new Amount.FromEvent()));
         var count = when(new EventPattern.LifeGain(YOU), new Effect.LoseLife(OPPONENTS, Amount.of(1)));
         var hit = tap(new Effect.DealDamage(
                 new Selection.This(), Amount.of(2), permanents(type(CardType.CREATURE), new ObjectFilter.Not(self()))));

@@ -172,3 +172,11 @@ only if all of them were there. Each side is now a `Place`: a `Zone`, or `ANYWHE
 different ones, and `Power` for only the power. "Power and toughness are each equal to the number of cards in your hand" is
 thus counted once. `PowerAndToughness` refuses two equal amounts, so each text has one model. Only a size that is set can be
 `Power`, because "+1/+0" says both.
+
+## 2026-12-30: One element for the damage that a source deals
+
+`DealsDamage` has the sources, the recipients and the kind of damage, instead of one element for players and one for
+objects, as the engine has. If the text names the recipients, each of them is an event of its own; without them,
+`ANYTHING`, all that a source deals at once is one event (rule 603.2c). `IsDealtDamage` stays apart, because it takes
+together what several sources deal to one permanent. The model does not say that only creatures, planeswalkers and battles
+can be dealt damage: that is rule 120.1a, which the engine applies.

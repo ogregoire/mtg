@@ -13,8 +13,10 @@ import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.Arrays;
@@ -43,7 +45,8 @@ final class Keywords {
                         new Continuous.CantBeTargeted(SELF, protection.quality()),
                         new Continuous.CantBlock(protection.quality(), SELF),
                         new Continuous.Replace(
-                                new EventPattern.DamageToObject(protection.quality(), SELF, DamageKind.ANY),
+                                new EventPattern.DealsDamage(
+                                        protection.quality(), new Objects(Zone.BATTLEFIELD, SELF), DamageKind.ANY),
                                 new Replacement.PreventDamage(),
                                 Uses.ALWAYS))));
             // Targeting and blocking ask for these keywords, and apply them.

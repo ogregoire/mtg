@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 
 /**
  * The objects in a zone that match a filter.
@@ -11,8 +12,8 @@ import be.imgn.mtg.oracle.ability.TargetKind;
  * @param zone the zone
  * @param filter what they must match
  */
-@Rule({"109.2", "115.2"})
-public record Objects(Zone zone, ObjectFilter filter) implements TargetKind {
+@Rule({"109.2", "115.2", "120.1"})
+public record Objects(Zone zone, ObjectFilter filter) implements TargetKind, DamageRecipients {
     public Objects {
         requireNonNull(zone, "zone");
         requireNonNull(filter, "filter");
