@@ -117,16 +117,27 @@ final class EffectSources {
         var effects = new LinkedHashMap<Application.Key, StaticEffect>();
         for (var object : board.objects()) {
             for (var held : object.characteristics().abilities()) {
-                if (held.ability() instanceof Ability.Static ability) {
-                    for (var effect : ability.effects()) {
-                        if (effect instanceof Continuous.Modify modify) {
-                            add(object, held, ability, modify, board, effects);
-                        }
+                for (var ability : held.meaning()) {
+                    if (ability instanceof Ability.Static fixed) {
+                        add(object, held, fixed, board, effects);
                     }
                 }
             }
         }
         return effects;
+    }
+
+    private void add(
+            ObjectView object,
+            HeldAbility held,
+            Ability.Static ability,
+            Board board,
+            Map<Application.Key, StaticEffect> effects) {
+        for (var effect : ability.effects()) {
+            if (effect instanceof Continuous.Modify modify) {
+                add(object, held, ability, modify, board, effects);
+            }
+        }
     }
 
     private void add(

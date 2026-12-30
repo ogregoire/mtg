@@ -94,8 +94,12 @@ final class Arrivals {
         groups.computeIfAbsent(key, _ -> new ArrayList<>()).add(action);
     }
 
+    /**
+     * Returns whether an object has a static ability that is written in full. The static abilities that keywords stand
+     * for do the same whatever their timestamps.
+     */
     private boolean isStatic(ObjectId object) {
         return table.current().known(object).characteristics().abilities().stream()
-                .anyMatch(held -> held.ability() instanceof Ability.Static);
+                .anyMatch(held -> held.written() instanceof Ability.Static);
     }
 }

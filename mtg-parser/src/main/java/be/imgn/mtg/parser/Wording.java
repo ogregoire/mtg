@@ -8,9 +8,9 @@ import static com.google.common.labs.parse.Parser.quotedBy;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.EnchantmentType;
@@ -59,7 +59,7 @@ final class Wording {
      *
      * @throws UnclearTextException if a word contradicts the rest of the card
      */
-    static void check(List<Mention> mentions, TypeLine types, List<Ability> abilities) {
+    static void check(List<Mention> mentions, TypeLine types, List<WrittenAbility> abilities) {
         var subject = Optional.<CardType>empty();
         for (var mention : mentions) {
             var agrees = switch (mention) {
@@ -88,7 +88,7 @@ final class Wording {
 
     /** Returns the types that an Aura can enchant. */
     @Rule("702.5a")
-    private static List<CardType> enchanted(List<Ability> abilities) {
+    private static List<CardType> enchanted(List<WrittenAbility> abilities) {
         return abilities.stream()
                 .flatMap(ability -> ability instanceof KeywordAbility.Enchant enchant
                                 && enchant.target() instanceof TargetKind.OneObject(var objects)

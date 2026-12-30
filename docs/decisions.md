@@ -127,3 +127,10 @@ The name of the file used to contain the version of its tables, and a new versio
 cards that only the database still has. The file is now always `cards.db`, its version is in SQLite's `user_version`, and
 `Schema` contains an upgrade to each version. A sync upgrades a copy, which then replaces the file. It also takes over the
 older files with a number, and deletes them once the database has all their cards.
+
+## 2026-12-30: A keyword stands for abilities, and is not one
+
+Rule 113.3 has four categories of abilities, and `Ability` contains only these. A keyword can stand for an ability of any
+category, or for several, as modular does (rule 702.43a), so `KeywordAbility` is not an `Ability`. Both are a
+`WrittenAbility`, which is what cards contain and what objects gain and lose. `HeldAbility.meaning()` gives the abilities
+that the engine activates, triggers and applies, so that this code never needs to know the keywords.

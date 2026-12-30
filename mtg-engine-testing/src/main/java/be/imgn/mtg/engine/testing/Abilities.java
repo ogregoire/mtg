@@ -7,25 +7,20 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.type.LandType;
 import java.util.List;
-import java.util.stream.Stream;
 
 /** The abilities of an object, as a test names them. */
 final class Abilities {
     private Abilities() {}
 
     static List<Ability.Activated> activated(ObjectView object) {
-        return object.characteristics().abilities().stream()
-                .flatMap(held ->
-                        held.ability() instanceof Ability.Activated activated ? Stream.of(activated) : Stream.empty())
-                .toList();
+        return object.characteristics().abilitiesOf(Ability.Activated.class).toList();
     }
 
     /** Returns the keywords of an object, such as "flying", "islandwalk" or "protection from black". */
     static List<String> keywords(ObjectView object) {
-        return object.characteristics().abilities().stream()
-                .flatMap(held -> held.ability() instanceof KeywordAbility keyword
-                        ? Stream.of(describe(keyword))
-                        : Stream.empty())
+        return object.characteristics()
+                .keywords(KeywordAbility.class)
+                .map(Abilities::describe)
                 .toList();
     }
 

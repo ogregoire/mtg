@@ -5,9 +5,12 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 
-/** An ability that is written as a keyword. */
+/**
+ * A keyword that a card writes instead of the abilities that it stands for. It is not an {@link Ability} itself,
+ * because it can stand for abilities of any category, and for several of them.
+ */
 @Rule("702.1")
-public sealed interface KeywordAbility extends Ability {
+public sealed interface KeywordAbility extends WrittenAbility {
     /** Keyword abilities without parameters. */
     @Rule("702.1")
     enum Simple implements KeywordAbility {

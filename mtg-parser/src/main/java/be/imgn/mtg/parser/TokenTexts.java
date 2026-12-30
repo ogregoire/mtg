@@ -6,7 +6,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
@@ -32,7 +32,7 @@ final class TokenTexts {
             Words.listOf(Nouns.COLOR, "and").map(Set::copyOf));
 
     @Rule({"702.1", "111.3"})
-    static final Parser<List<Ability>> KEYWORDS =
+    static final Parser<List<WrittenAbility>> KEYWORDS =
             phrase("with").then(Words.listOf(Keywords.KEYWORD, "and")).map(all -> List.copyOf(Keywords.flatten(all)));
 
     /** A creature token, as in "4/4 red Bird creature token with flying". */
@@ -54,7 +54,7 @@ final class TokenTexts {
 
     @Rule("111.4")
     private static TokenDefinition token(
-            Stats size, Set<Color> colors, List<Subtype> subtypes, List<Ability> abilities) {
+            Stats size, Set<Color> colors, List<Subtype> subtypes, List<WrittenAbility> abilities) {
         return new TokenDefinition(
                 new TokenName.FromSubtypes(),
                 colors,

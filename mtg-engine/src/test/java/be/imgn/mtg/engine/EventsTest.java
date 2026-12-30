@@ -43,7 +43,6 @@ import be.imgn.mtg.oracle.value.Condition;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** What abilities can wait for, and how effects change the phases of a turn. */
@@ -169,10 +168,10 @@ class EventsTest {
     }
 
     private void tapForMana(ObjectId permanent) {
-        var ability = scenario.find(permanent).orElseThrow().characteristics().abilities().stream()
-                .flatMap(held -> held.ability() instanceof Ability.Activated activated
-                        ? Stream.of(activated)
-                        : Stream.<Ability.Activated>empty())
+        var ability = scenario.find(permanent)
+                .orElseThrow()
+                .characteristics()
+                .abilitiesOf(Ability.Activated.class)
                 .findFirst()
                 .orElseThrow();
         scenario.activate(ALICE, permanent, ability);

@@ -30,6 +30,7 @@ import be.imgn.mtg.engine.state.ResolvedEffect;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -187,7 +188,7 @@ class LayersTest {
         assertThat(view(land).characteristics().types().subtypes()).containsExactly(LandType.ISLAND);
         assertThat(view(land).characteristics().abilities())
                 .singleElement()
-                .satisfies(held -> assertThat(held.ability()).isInstanceOf(Ability.Activated.class));
+                .satisfies(held -> assertThat(held.written()).isInstanceOf(Ability.Activated.class));
     }
 
     @Test
@@ -284,7 +285,7 @@ class LayersTest {
                 new Lifetime(Duration.Fixed.INDEFINITE, Frame.of(view(object)))));
     }
 
-    private Change gain(Ability ability) {
+    private Change gain(WrittenAbility ability) {
         return new Change.GainAbility(new HeldAbility(ability, state.nextTimestamp()));
     }
 

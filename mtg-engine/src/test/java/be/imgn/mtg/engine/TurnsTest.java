@@ -167,7 +167,7 @@ class TurnsTest {
                 .characteristics()
                 .abilities()
                 .getFirst()
-                .ability();
+                .written();
         scenario.activate(ALICE, forest, tap);
         assertThat(scenario.state().player(ALICE).mana()).containsExactly(Map.entry(ManaType.GREEN, 1));
         assertThat(scenario.state().zone(Zone.STACK)).isEmpty();

@@ -58,9 +58,10 @@ final class Triggers {
     void checkStates(Board board) {
         for (var object : board.objects()) {
             if (object.object().isPermanent()) {
-                for (var held : object.characteristics().abilities()) {
-                    if (held.ability() instanceof Ability.Triggered ability
-                            && ability.event() instanceof EventPattern.StateHolds state
+                for (var ability : object.characteristics()
+                        .abilitiesOf(Ability.Triggered.class)
+                        .toList()) {
+                    if (ability.event() instanceof EventPattern.StateHolds state
                             && !isWaiting(object.id(), ability)
                             && queries.holds(state.condition(), queries.context(board, Frame.of(object)))) {
                         this.state.trigger(new PendingTrigger(Frame.of(object), ability));
@@ -83,10 +84,10 @@ final class Triggers {
 
     private void trigger(GameEvent event, Board board, boolean lookingBack) {
         for (var object : board.objects()) {
-            for (var held : object.characteristics().abilities()) {
-                if (held.ability() instanceof Ability.Triggered ability
-                        && queries.looksBack(ability.event(), event) == lookingBack
-                        && functions(object, ability.event())) {
+            for (var ability : object.characteristics()
+                    .abilitiesOf(Ability.Triggered.class)
+                    .toList()) {
+                if (queries.looksBack(ability.event(), event) == lookingBack && functions(object, ability.event())) {
                     var frame = new Frame(
                             object.id(),
                             object.controller(),

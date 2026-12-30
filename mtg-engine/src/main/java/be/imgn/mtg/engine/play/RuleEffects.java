@@ -11,7 +11,6 @@ import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.oracle.ability.Ability;
-import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -55,9 +54,11 @@ final class RuleEffects {
         var frame = Frame.of(object);
         var abilities = object.characteristics().abilities();
         for (var i = 0; i < abilities.size(); i++) {
-            for (var effect : effects(abilities.get(i).ability(), queries.context(board, frame))) {
-                if (functions(object, effect)) {
-                    rules.add(new ActiveRule(new Key(object.id(), i, effect), frame, effect, Optional.empty()));
+            for (var ability : abilities.get(i).meaning()) {
+                for (var effect : effects(ability, queries.context(board, frame))) {
+                    if (functions(object, effect)) {
+                        rules.add(new ActiveRule(new Key(object.id(), i, effect), frame, effect, Optional.empty()));
+                    }
                 }
             }
         }
@@ -69,7 +70,6 @@ final class RuleEffects {
             case Ability.Static fixed
             when queries.holds(fixed.condition(), context) ->
                 fixed.effects().stream().filter(RuleEffects::changesRules).toList();
-            case KeywordAbility keyword -> Keywords.effects(keyword);
             case Ability.Static _, Ability.Spell _, Ability.Activated _, Ability.Triggered _ -> List.of();
         };
     }

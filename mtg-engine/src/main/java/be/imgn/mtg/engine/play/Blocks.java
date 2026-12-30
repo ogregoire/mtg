@@ -61,13 +61,13 @@ final class Blocks {
     @Rule("702.14c")
     private boolean walksPast(ObjectView attacker, PlayerId defender, Board board) {
         var context = queries.context(board, Frame.of(attacker));
-        return attacker.characteristics().abilities().stream()
-                .anyMatch(held -> held.ability() instanceof KeywordAbility.Landwalk landwalk
-                        && board.objects().stream()
-                                .anyMatch(land -> land.object().isPermanent()
-                                        && land.controller().equals(defender)
-                                        && land.characteristics().is(CardType.LAND)
-                                        && queries.matches(landwalk.lands(), land, context)));
+        return attacker.characteristics()
+                .keywords(KeywordAbility.Landwalk.class)
+                .anyMatch(landwalk -> board.objects().stream()
+                        .anyMatch(land -> land.object().isPermanent()
+                                && land.controller().equals(defender)
+                                && land.characteristics().is(CardType.LAND)
+                                && queries.matches(landwalk.lands(), land, context)));
     }
 
     private boolean neverBlocks(ObjectView blocker, ObjectView attacker, Board board) {

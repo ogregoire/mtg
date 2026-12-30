@@ -61,12 +61,10 @@ final class Timing {
     List<PlayerAction.Activate> activations(PlayerId player) {
         return table.current().objects().stream()
                 .filter(object -> object.controller().equals(player))
-                .flatMap(object -> object.characteristics().abilities().stream()
-                        .flatMap(held -> held.ability() instanceof Ability.Activated ability
-                                        && object.object().zone() == zone(ability)
-                                        && isAllowed(object, ability)
-                                ? Stream.of(new PlayerAction.Activate(object.id(), ability))
-                                : Stream.empty()))
+                .flatMap(object -> object.characteristics()
+                        .abilitiesOf(Ability.Activated.class)
+                        .filter(ability -> object.object().zone() == zone(ability) && isAllowed(object, ability))
+                        .map(ability -> new PlayerAction.Activate(object.id(), ability)))
                 .distinct()
                 .toList();
     }
@@ -133,8 +131,9 @@ final class Timing {
             case ActivationLimit.OnlyIf only ->
                 queries.holds(only.condition(), queries.context(table.current(), Frame.of(object)));
             case ActivationLimit.TimesEachTurn times -> {
-                var same = object.characteristics().abilities().stream()
-                        .filter(held -> held.ability().equals(ability))
+                var same = object.characteristics()
+                        .abilitiesOf(Ability.Activated.class)
+                        .filter(ability::equals)
                         .count();
                 if (same > 1) {
                     throw new UnsupportedElementException(ability);

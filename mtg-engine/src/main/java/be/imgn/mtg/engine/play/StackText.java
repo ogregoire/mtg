@@ -13,7 +13,6 @@ import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Stream;
 
 /**
  * What a spell or ability on the stack does.
@@ -35,20 +34,18 @@ record StackText(Optional<Quantity> choice, List<Instructions.Plain> modes) {
         }
         var characteristics = object.characteristics();
         if (isPermanentSpell(object)) {
-            var enchants = characteristics.abilities().stream()
-                    .flatMap(held -> held.ability() instanceof KeywordAbility.Enchant enchant
-                            ? Stream.of(new TargetSpec(Quantity.exactly(1), enchant.target()))
-                            : Stream.empty())
+            var enchants = characteristics
+                    .keywords(KeywordAbility.Enchant.class)
+                    .map(enchant -> new TargetSpec(Quantity.exactly(1), enchant.target()))
                     .toList();
             if (enchants.size() > 1) {
                 throw new UnsupportedElementException(enchants);
             }
             return new StackText(Optional.empty(), List.of(new Instructions.Plain(enchants, List.of())));
         }
-        return ofParagraphs(characteristics.abilities().stream()
-                .flatMap(held -> held.ability() instanceof Ability.Spell spell
-                        ? Stream.of(spell.instructions())
-                        : Stream.empty())
+        return ofParagraphs(characteristics
+                .abilitiesOf(Ability.Spell.class)
+                .map(Ability.Spell::instructions)
                 .toList());
     }
 

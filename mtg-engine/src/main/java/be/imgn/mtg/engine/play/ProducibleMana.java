@@ -41,10 +41,9 @@ final class ProducibleMana {
     private Set<ManaType> producedBy(ObjectView permanent, Context context) {
         var types = new LinkedHashSet<ManaType>();
         var own = context.queries().context(context.board(), Frame.of(permanent));
-        for (var held : permanent.characteristics().abilities()) {
-            if (held.ability() instanceof Ability.Activated ability
-                    && Timing.isManaAbility(ability)
-                    && ability.instructions() instanceof Instructions.Plain plain) {
+        for (var ability :
+                permanent.characteristics().abilitiesOf(Ability.Activated.class).toList()) {
+            if (Timing.isManaAbility(ability) && ability.instructions() instanceof Instructions.Plain plain) {
                 types.addAll(added(plain.effects(), own));
             }
         }

@@ -4,7 +4,7 @@ import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
@@ -269,7 +269,7 @@ public sealed interface Change {
      * @param ability the ability
      */
     @Rule({"613.1f", "113.10b"})
-    record LoseAbility(Ability ability) implements Change {
+    record LoseAbility(WrittenAbility ability) implements Change {
         public LoseAbility {
             requireNonNull(ability, "ability");
         }
@@ -283,7 +283,7 @@ public sealed interface Change {
         public ObjectView apply(ObjectView view) {
             var characteristics = view.characteristics();
             return view.with(characteristics.withAbilities(characteristics.abilities().stream()
-                    .filter(held -> !held.ability().equals(ability))
+                    .filter(held -> !held.written().equals(ability))
                     .toList()));
         }
     }
@@ -405,7 +405,7 @@ public sealed interface Change {
             return view.with(characteristics
                     .withTypes(text.apply(characteristics.types()))
                     .withAbilities(characteristics.abilities().stream()
-                            .map(held -> new HeldAbility(text.apply(held.ability()), held.since()))
+                            .map(held -> new HeldAbility(text.apply(held.written()), held.since()))
                             .toList()));
         }
     }

@@ -4,7 +4,7 @@ import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.type.TypeLine;
 import java.util.List;
@@ -22,7 +22,12 @@ import java.util.Set;
  */
 @Rule("200.1")
 public record Face(
-        Named name, PrintedCost cost, Set<Color> colorIndicator, TypeLine types, Stats stats, List<Ability> abilities) {
+        Named name,
+        PrintedCost cost,
+        Set<Color> colorIndicator,
+        TypeLine types,
+        Stats stats,
+        List<WrittenAbility> abilities) {
     public Face {
         requireNonNull(name, "name");
         requireNonNull(cost, "cost");

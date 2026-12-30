@@ -8,7 +8,7 @@ import static com.google.common.labs.parse.Parser.string;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.carddata.CardData;
 import be.imgn.mtg.carddata.FaceData;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.CardDefinition;
 import be.imgn.mtg.oracle.card.Face;
 import be.imgn.mtg.oracle.card.Layout;
@@ -113,7 +113,7 @@ public final class CardParser {
         for (var letter : face.colorIndicator()) {
             indicator.add(read(Symbols.COLOR_LETTER, letter));
         }
-        var abilities = new ArrayList<Ability>();
+        var abilities = new ArrayList<WrittenAbility>();
         for (var paragraph : paragraphs(face, types)) {
             abilities.addAll(paragraph.abilities());
             ignored.addAll(paragraph.ignored());

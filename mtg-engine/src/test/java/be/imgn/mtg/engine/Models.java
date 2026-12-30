@@ -6,6 +6,7 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.CardDefinition;
 import be.imgn.mtg.oracle.card.Face;
 import be.imgn.mtg.oracle.card.Layout;
@@ -43,7 +44,7 @@ final class Models {
 
     private Models() {}
 
-    static Nature creature(int power, int toughness, Ability... abilities) {
+    static Nature creature(int power, int toughness, WrittenAbility... abilities) {
         return card(
                 GREEN_COST,
                 new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.BEAR)),
@@ -51,7 +52,7 @@ final class Models {
                 abilities);
     }
 
-    static Nature starCreature(Ability... abilities) {
+    static Nature starCreature(WrittenAbility... abilities) {
         return card(
                 GREEN_COST,
                 new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.BEAR)),
@@ -63,7 +64,7 @@ final class Models {
         return land(Set.of(Supertype.BASIC), Set.of(type));
     }
 
-    static Nature land(Set<Supertype> supertypes, Set<LandType> types, Ability... abilities) {
+    static Nature land(Set<Supertype> supertypes, Set<LandType> types, WrittenAbility... abilities) {
         return card(
                 new PrintedCost.None(),
                 new TypeLine(supertypes, Set.of(CardType.LAND), Set.copyOf(types)),
@@ -71,7 +72,7 @@ final class Models {
                 abilities);
     }
 
-    static Nature enchantment(Ability... abilities) {
+    static Nature enchantment(WrittenAbility... abilities) {
         return card(
                 GREEN_COST,
                 new TypeLine(Set.of(), Set.of(CardType.ENCHANTMENT), Set.of()),
@@ -92,15 +93,15 @@ final class Models {
         return free(CardType.SORCERY, Set.of(), new Ability.Spell(Instructions.of(effects)));
     }
 
-    static Nature artifact(Ability... abilities) {
+    static Nature artifact(WrittenAbility... abilities) {
         return free(CardType.ARTIFACT, Set.of(), abilities);
     }
 
-    static Nature aura(ObjectFilter enchanted, Ability... abilities) {
+    static Nature aura(ObjectFilter enchanted, WrittenAbility... abilities) {
         var enchant = new KeywordAbility.Enchant(new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, enchanted)));
-        var all = new ArrayList<Ability>(List.of(abilities));
+        var all = new ArrayList<WrittenAbility>(List.of(abilities));
         all.add(enchant);
-        return free(CardType.ENCHANTMENT, Set.of(EnchantmentType.AURA), all.toArray(Ability[]::new));
+        return free(CardType.ENCHANTMENT, Set.of(EnchantmentType.AURA), all.toArray(WrittenAbility[]::new));
     }
 
     static Nature legend(int power, int toughness) {
@@ -110,11 +111,11 @@ final class Models {
                 new Stats.Creature(new PrintedNumber.Fixed(power), new PrintedNumber.Fixed(toughness)));
     }
 
-    private static Nature free(CardType type, Set<Subtype> subtypes, Ability... abilities) {
+    private static Nature free(CardType type, Set<Subtype> subtypes, WrittenAbility... abilities) {
         return card(FREE, new TypeLine(Set.of(), Set.of(type), subtypes), new Stats.None(), abilities);
     }
 
-    static Nature card(PrintedCost cost, TypeLine types, Stats stats, Ability... abilities) {
+    static Nature card(PrintedCost cost, TypeLine types, Stats stats, WrittenAbility... abilities) {
         var face = new Face(new Named("Test Card"), cost, Set.of(), types, stats, List.of(abilities));
         return new Nature.Card(new CardId(0), new CardDefinition(new Layout.Normal(face)));
     }

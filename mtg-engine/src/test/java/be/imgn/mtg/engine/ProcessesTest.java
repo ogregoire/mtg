@@ -217,9 +217,9 @@ class ProcessesTest {
         assertThat(land.types().subtypes()).containsExactly(LandType.ISLAND);
         assertThat(land.abilities())
                 .singleElement()
-                .satisfies(held -> assertThat(held.ability().toString()).contains("BLUE"));
+                .satisfies(held -> assertThat(held.written().toString()).contains("BLUE"));
         assertThat(scenario.find(walker).orElseThrow().characteristics().abilities())
-                .extracting(HeldAbility::ability)
+                .extracting(HeldAbility::written)
                 .containsExactly(new KeywordAbility.Landwalk(new ObjectFilter.OfSubtype(LandType.ISLAND)));
     }
 
@@ -244,7 +244,7 @@ class ProcessesTest {
                                 permanents(type(CardType.CREATURE)), List.of(new Modification.ReplaceChosenWord())),
                         Duration.Fixed.INDEFINITE));
         assertThat(scenario.find(knight).orElseThrow().characteristics().abilities())
-                .extracting(HeldAbility::ability)
+                .extracting(HeldAbility::written)
                 .containsExactly(new KeywordAbility.Protection(green), new KeywordAbility.Protection(black));
     }
 }

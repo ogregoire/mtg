@@ -13,6 +13,7 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Objects;
@@ -41,11 +42,11 @@ final class Paragraphs {
     static final Parser<Phrase<Instructions>> INSTRUCTIONS = anyOf(MODAL, PLAIN);
 
     @Rule("702.1")
-    static final Parser<List<Ability>> KEYWORDS =
+    static final Parser<List<WrittenAbility>> KEYWORDS =
             Keywords.KEYWORD.atLeastOnceDelimitedBy(",").map(keywords -> List.copyOf(Keywords.flatten(keywords)));
 
     @Rule("702.5a")
-    static final Parser<Ability> ENCHANT = phrase("Enchant")
+    static final Parser<KeywordAbility> ENCHANT = phrase("Enchant")
             .then(Nouns.PERMANENT)
             .map(filter -> new KeywordAbility.Enchant(new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, filter))));
 
@@ -62,15 +63,17 @@ final class Paragraphs {
             .map(Paragraphs::ability);
 
     @Rule("113.3a")
-    static final Parser<List<Ability>> OF_SPELL = Parser.<Ability>anyOf(
+    static final Parser<List<WrittenAbility>> OF_SPELL = Parser.<WrittenAbility>anyOf(
                     Statics.THIS_CANT_BE_COUNTERED,
                     ACTIVATED,
                     triggered(Events.IN_HAND),
                     INSTRUCTIONS.map(instructions -> ability(instructions.map(Ability.Spell::new))))
             .map(List::of);
 
-    static final Parser<List<Ability>> OF_PERMANENT =
-            anyOf(anyOf(ENCHANT, TRIGGERED, ACTIVATED).map(List::of), KEYWORDS, Statics.STATIC.map(List::of));
+    static final Parser<List<WrittenAbility>> OF_PERMANENT = anyOf(
+            Parser.<WrittenAbility>anyOf(ENCHANT, TRIGGERED, ACTIVATED).map(List::of),
+            KEYWORDS,
+            Statics.STATIC.map(List::of));
 
     /** The text box of an instant or sorcery. */
     static final Parser<List<Paragraph>> SPELL = paragraphs(OF_SPELL);
@@ -100,7 +103,7 @@ final class Paragraphs {
         return phrase.in(new Scope());
     }
 
-    private static Parser<List<Paragraph>> paragraphs(Parser<List<Ability>> abilities) {
+    private static Parser<List<Paragraph>> paragraphs(Parser<List<WrittenAbility>> abilities) {
         var functional = abilities
                 .map(all -> new Paragraph(all, List.of()))
                 .optionallyFollowedBy(REMINDER, Paragraph::withReminder);

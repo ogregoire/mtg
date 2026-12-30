@@ -4,8 +4,8 @@ import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.LandType;
@@ -106,7 +106,7 @@ public sealed interface Modification {
      * @param ability the ability
      */
     @Rule({"613.1f", "113.10a"})
-    record GainAbility(Ability ability) implements Modification {
+    record GainAbility(WrittenAbility ability) implements Modification {
         public GainAbility {
             requireNonNull(ability, "ability");
         }

@@ -5,7 +5,7 @@ import be.imgn.mtg.engine.state.Characteristics;
 import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.CardDefinition;
 import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.card.Named;
@@ -96,7 +96,7 @@ final class PrintedCharacteristics {
         return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
     }
 
-    private static List<HeldAbility> held(List<Ability> abilities) {
+    private static List<HeldAbility> held(List<WrittenAbility> abilities) {
         return abilities.stream().map(ability -> new HeldAbility(ability, 0)).toList();
     }
 

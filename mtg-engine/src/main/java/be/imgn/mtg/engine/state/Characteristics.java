@@ -5,6 +5,8 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.mana.Color;
@@ -13,6 +15,7 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The characteristics of an object at one moment.
@@ -57,11 +60,41 @@ public record Characteristics(
     /**
      * Returns whether the object has an ability.
      *
-     * @param ability the ability
+     * @param ability the ability, as it is written
      * @return whether it has at least one instance of it
      */
-    public boolean has(Ability ability) {
-        return abilities.stream().anyMatch(held -> held.ability().equals(ability));
+    public boolean has(WrittenAbility ability) {
+        return abilities.stream().anyMatch(held -> held.written().equals(ability));
+    }
+
+    /**
+     * Returns the abilities of a category, including those that keywords stand for.
+     *
+     * @param category the category
+     * @param <T> the type of the category
+     * @return the abilities, each as often as the object has it
+     */
+    @Rule("113.3")
+    public <T extends Ability> Stream<T> abilitiesOf(Class<T> category) {
+        return abilities.stream()
+                .flatMap(held -> held.meaning().stream())
+                .filter(category::isInstance)
+                .map(category::cast);
+    }
+
+    /**
+     * Returns the keywords of a kind.
+     *
+     * @param kind the kind
+     * @param <T> the type of the kind
+     * @return the keywords, each as often as the object has it
+     */
+    @Rule("702.1")
+    public <T extends KeywordAbility> Stream<T> keywords(Class<T> kind) {
+        return abilities.stream()
+                .map(HeldAbility::written)
+                .filter(kind::isInstance)
+                .map(kind::cast);
     }
 
     /**

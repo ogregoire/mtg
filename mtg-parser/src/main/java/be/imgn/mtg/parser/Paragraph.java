@@ -1,7 +1,7 @@
 package be.imgn.mtg.parser;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -12,7 +12,7 @@ import java.util.stream.Stream;
  * @param ignored the words without a function, as printed
  */
 @Rule({"113.2c", "207.2"})
-record Paragraph(List<Ability> abilities, List<String> ignored) {
+record Paragraph(List<WrittenAbility> abilities, List<String> ignored) {
     Paragraph {
         abilities = List.copyOf(abilities);
         ignored = List.copyOf(ignored);

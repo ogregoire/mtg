@@ -4,7 +4,7 @@ import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.type.TypeLine;
@@ -21,7 +21,8 @@ import java.util.Set;
  * @param abilities its abilities
  */
 @Rule("111.3")
-public record TokenDefinition(TokenName name, Set<Color> colors, TypeLine types, Stats stats, List<Ability> abilities) {
+public record TokenDefinition(
+        TokenName name, Set<Color> colors, TypeLine types, Stats stats, List<WrittenAbility> abilities) {
     public TokenDefinition {
         requireNonNull(name, "name");
         colors = setCopy(colors);

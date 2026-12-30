@@ -90,10 +90,10 @@ final class Targeting {
             return List.of();
         }
         var context = queries.context(board, Frame.of(aura));
-        return aura.characteristics().abilities().stream()
-                .flatMap(held -> held.ability() instanceof KeywordAbility.Enchant enchant
-                        ? Stream.of(possible(enchant.target(), context).toList())
-                        : Stream.<List<Subject>>empty())
+        return aura
+                .characteristics()
+                .keywords(KeywordAbility.Enchant.class)
+                .map(enchant -> possible(enchant.target(), context).toList())
                 .reduce(Targeting::common)
                 .orElse(List.of())
                 .stream()
@@ -111,8 +111,8 @@ final class Targeting {
     @Rule({"702.16c", "702.16d"})
     boolean isProtected(ObjectView object, ObjectView other, Board board) {
         var context = queries.context(board, Frame.of(object));
-        return object.characteristics().abilities().stream()
-                .anyMatch(held -> held.ability() instanceof KeywordAbility.Protection protection
-                        && queries.matches(protection.quality(), other, context));
+        return object.characteristics()
+                .keywords(KeywordAbility.Protection.class)
+                .anyMatch(protection -> queries.matches(protection.quality(), other, context));
     }
 }

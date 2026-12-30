@@ -17,6 +17,7 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -48,13 +49,13 @@ class CombatTest {
         scenario.passUntil(TurnPart.END_OF_COMBAT);
     }
 
-    private ObjectId attacker(int power, int toughness, Ability... abilities) {
+    private ObjectId attacker(int power, int toughness, WrittenAbility... abilities) {
         var attacker = scenario.permanent(ALICE, creature(power, toughness, abilities));
         scenario.attack(attacker, BOB);
         return attacker;
     }
 
-    private ObjectId blocker(ObjectId attacker, int power, int toughness, Ability... abilities) {
+    private ObjectId blocker(ObjectId attacker, int power, int toughness, WrittenAbility... abilities) {
         var blocker = scenario.permanent(BOB, creature(power, toughness, abilities));
         scenario.block(blocker, attacker);
         return blocker;

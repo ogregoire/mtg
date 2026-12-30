@@ -100,6 +100,6 @@ final class Names {
                 board.state().isSteady(object.id()),
                 attached,
                 characteristics.withAbilities(List.of()),
-                characteristics.abilities().stream().map(HeldAbility::ability).toList());
+                characteristics.abilities().stream().map(HeldAbility::written).toList());
     }
 }

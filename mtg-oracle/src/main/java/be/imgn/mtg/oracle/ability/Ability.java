@@ -8,10 +8,9 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.List;
 
-/** An ability of an object. */
+/** An ability of an object, in one of the four categories. */
 @Rule("113.3")
-public sealed interface Ability
-        permits Ability.Spell, Ability.Activated, Ability.Triggered, Ability.Static, KeywordAbility {
+public sealed interface Ability extends WrittenAbility {
     /**
      * What an instant or sorcery does as it resolves.
      *
