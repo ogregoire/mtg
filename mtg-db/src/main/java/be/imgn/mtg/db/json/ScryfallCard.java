@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * @param setName the name of the set
  * @param setType the kind of set
  * @param releasedAt when this printing was or will be released
- * @param legalities whether the card is legal, by format
+ * @param legalities whether the card is legal, restricted, banned or not legal, by format
  */
 @JsonRecord
 public record ScryfallCard(
@@ -60,8 +60,6 @@ public record ScryfallCard(
 
     /** The same card printed on both sides, sometimes with the two faces of a double-faced card. */
     private static final String REVERSIBLE = "reversible_card";
-
-    private static final Set<String> LEGAL = Set.of("legal", "restricted");
 
     /** What Scryfall lists among the cards, but cannot be part of a deck or a game as a card. */
     private static final Set<String> NOT_CARDS =
@@ -112,18 +110,6 @@ public record ScryfallCard(
      */
     public boolean isReversible() {
         return layout.equals(REVERSIBLE);
-    }
-
-    /**
-     * Returns the formats in which the card is legal, including those where it is restricted, but not banned.
-     *
-     * @return the names of the formats
-     */
-    public List<String> formats() {
-        return legalities.entrySet().stream()
-                .filter(legality -> LEGAL.contains(legality.getValue()))
-                .map(Map.Entry::getKey)
-                .toList();
     }
 
     /**

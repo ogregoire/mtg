@@ -471,6 +471,14 @@ Downloads the full Scryfall data into a local, embedded database.
   Measure the memory a sync needs, and make `./mtg` start the JVM with enough.
 - Keep the latest version of each bulk file, so that the database can be rebuilt
   without downloading, and delete older ones after a successful sync.
+- Never remove a card from the database, even if Scryfall no longer has it. The
+  queries leave such cards out.
+- Store every format, and for each card whether it is legal, restricted, banned
+  or not legal in each of them. What is out of scope, such as cards that are not
+  legal in Modern, is left out by the queries, not by the database.
+- When a sync creates the database, or fills an empty one, it says so, with the
+  number of cards. Later syncs show how many cards were added, removed by
+  Scryfall and changed.
 - After a sync, list the cards whose data changed in a way that affects the game,
   such as their oracle text, types or cost, with the old and new values. Changes
   to prices or images do not count.

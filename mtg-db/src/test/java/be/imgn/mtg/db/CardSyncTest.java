@@ -15,6 +15,8 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,7 +83,16 @@ class CardSyncTest {
             assertThat(bear.faces().getFirst().oracleText()).isEqualTo("Trample");
             assertThat(database.sets()).extracting(CardSet::code).containsExactly("1ed", "2ed");
             assertThat(database.inFormat("modern")).containsExactly(bear);
-            assertThat(database.formats()).containsExactly("modern", "vintage");
+            assertThat(database.formats()).containsExactly("legacy", "modern", "standard", "vintage");
+            assertThat(database.legalities(bear))
+                    .isEqualTo(Map.of(
+                            "legacy", Legality.BANNED,
+                            "modern", Legality.LEGAL,
+                            "standard", Legality.NOT_LEGAL,
+                            "vintage", Legality.RESTRICTED));
+            assertThat(database.inFormat("vintage")).containsExactly(bear);
+            assertThat(database.inFormat("legacy")).isEmpty();
+            assertThat(database.inFormat("legacy", Set.of(Legality.BANNED))).containsExactly(bear);
             assertThat(database.rulings(bear)).extracting(Ruling::comment).containsExactly("Yes.");
         }
     }
@@ -145,17 +156,43 @@ class CardSyncTest {
     }
 
     @Test
+    void keepsTheCardsThatScryfallNoLongerHas() throws Exception {
+        sync(Duration.ZERO, false);
+        scryfall.publish("20260608", card(CLAW, "Claw", "en", "2ed", ""), ruling(CLAW));
+        assertThat(sync(Duration.ofDays(7), false))
+                .isEqualTo(new SyncResult.Updated(true, List.of("Claw"), List.of("Bear"), List.of()));
+
+        scryfall.publish("20260615", card(CLAW, "Claw", "en", "2ed", "Haste"), ruling(CLAW));
+        assertThat(sync(Duration.ofDays(14), false))
+                .isInstanceOfSatisfying(
+                        SyncResult.Updated.class,
+                        updated -> assertThat(updated.removed()).isEmpty());
+        try (var database = open()) {
+            var bear = database.byName("Bear").orElseThrow();
+            assertThat(database.legalities(bear)).containsEntry("modern", Legality.LEGAL);
+            assertThat(database.rulings(bear)).hasSize(1);
+            assertThat(database.names()).containsExactly("Claw");
+            assertThat(database.inFormat("modern")).extracting(CardData::name).containsExactly("Claw");
+            assertThat(database.sets()).extracting(CardSet::cards).containsExactly(0, 1);
+        }
+
+        scryfall.publish("20260622", card(BEAR, "Bear", "en", "1ed", "Trample"), ruling(BEAR));
+        assertThat(sync(Duration.ofDays(21), false))
+                .isEqualTo(new SyncResult.Updated(true, List.of("Bear"), List.of("Claw"), List.of()));
+    }
+
+    @Test
     void reportsCardsThatAreBannedOrUnbanned() throws Exception {
         sync(Duration.ZERO, false);
         var banned =
                 card(BEAR, "Bear", "en", "1ed", "Trample").replace("\"modern\":\"legal\"", "\"modern\":\"banned\"");
         scryfall.publishCards("20260608", banned);
         assertThat(changes(sync(Duration.ofDays(7), false)))
-                .containsExactly(new SyncResult.Change("Bear", List.of("is no longer legal in Modern")));
+                .containsExactly(new SyncResult.Change("Bear", List.of("legality in Modern: legal -> banned")));
 
         scryfall.publishCards("20260615", card(BEAR, "Bear", "en", "1ed", "Trample"));
         assertThat(changes(sync(Duration.ofDays(14), false)))
-                .containsExactly(new SyncResult.Change("Bear", List.of("is now legal in Modern")));
+                .containsExactly(new SyncResult.Change("Bear", List.of("legality in Modern: banned -> legal")));
     }
 
     private static List<SyncResult.Change> changes(SyncResult result) {

@@ -19,15 +19,18 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /** Keeps the card database up to date with the bulk files of Scryfall. */
 public final class CardSync {
+    /** The scope of the project, which a ban changes. */
+    private static final String MODERN = "modern";
+
     private static final URI BULK_LIST = URI.create("https://api.scryfall.com/bulk-data");
     private static final String CARDS = "default_cards";
     private static final String RULINGS = "rulings";
@@ -128,7 +131,8 @@ public final class CardSync {
         Files.deleteIfExists(file);
         SyncResult result;
         try {
-            new DatabaseWriter(temporary).write(file, local(state, CARDS), local(state, RULINGS));
+            var previous = hasCards() ? Optional.of(target) : Optional.<Path>empty();
+            new DatabaseWriter(temporary).write(file, local(state, CARDS), local(state, RULINGS), previous);
             result = compare(building, downloaded);
             Files.move(file, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } finally {
@@ -149,22 +153,24 @@ public final class CardSync {
         var added = new ArrayList<String>();
         var changed = new ArrayList<SyncResult.Change>();
         var old = new LinkedHashMap<UUID, CardData>();
-        var wasLegal = new HashSet<UUID>();
+        var oldLegalities = new HashMap<String, Legality>();
         try (var before = CardDatabase.open(database, temporary)) {
             before.all().forEach(card -> old.put(card.oracleId(), card));
-            wasLegal.addAll(legalCards(before));
+            oldLegalities.putAll(before.legalitiesIn(MODERN));
         }
         try (var after = CardDatabase.open(building, temporary)) {
-            var isLegal = legalCards(after);
+            var legalities = after.legalitiesIn(MODERN);
             for (var card : after.all()) {
                 var previous = old.remove(card.oracleId());
                 if (previous == null) {
                     added.add(card.name());
                 } else {
                     var differences = new ArrayList<>(card.changesSince(previous));
-                    var isNowLegal = isLegal.contains(card.oracleId());
-                    if (isNowLegal != wasLegal.contains(card.oracleId())) {
-                        differences.add(isNowLegal ? "is now legal in Modern" : "is no longer legal in Modern");
+                    var id = card.oracleId().toString();
+                    var oldLegality = oldLegalities.getOrDefault(id, Legality.NOT_LEGAL);
+                    var legality = legalities.getOrDefault(id, Legality.NOT_LEGAL);
+                    if (legality != oldLegality) {
+                        differences.add("legality in Modern: %s -> %s".formatted(oldLegality.code(), legality.code()));
                     }
                     if (!differences.isEmpty()) {
                         changed.add(new SyncResult.Change(card.name(), differences));
@@ -174,11 +180,6 @@ public final class CardSync {
         }
         var removed = old.values().stream().map(CardData::name).toList();
         return new SyncResult.Updated(downloaded, added, removed, changed);
-    }
-
-    /** Returns the cards that are in the scope of the project, which a ban changes. */
-    private static Set<UUID> legalCards(CardDatabase database) throws SQLException {
-        return database.inFormat("modern").stream().map(CardData::oracleId).collect(Collectors.toSet());
     }
 
     private void deleteOldDownloads(SyncState state) throws IOException {

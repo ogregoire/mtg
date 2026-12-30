@@ -12,24 +12,48 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
 
 /** Fills a new database from bulk files, one card at a time. */
 final class DatabaseWriter {
     private static final int BUFFER = 1 << 16;
+    private static final String IS_KEPT = "oracle_id IN (SELECT oracle_id FROM main.card WHERE NOT is_current)";
     private static final List<String> TABLES = List.of(
-            "CREATE TABLE card (oracle_id TEXT PRIMARY KEY, name TEXT NOT NULL, data TEXT NOT NULL) WITHOUT ROWID",
+            "CREATE TABLE card (oracle_id TEXT PRIMARY KEY, name TEXT NOT NULL, data TEXT NOT NULL,"
+                    + " is_current INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE face (name TEXT NOT NULL COLLATE NOCASE, oracle_id TEXT NOT NULL)",
             "CREATE TABLE printing (set_code TEXT, oracle_id TEXT, PRIMARY KEY (set_code, oracle_id)) WITHOUT ROWID",
-            "CREATE TABLE format (format TEXT, oracle_id TEXT, PRIMARY KEY (format, oracle_id)) WITHOUT ROWID",
+            "CREATE TABLE format (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)",
+            "CREATE TABLE card_legality (oracle_id TEXT REFERENCES card, format_id INTEGER REFERENCES format,"
+                    + " legality TEXT NOT NULL, PRIMARY KEY (oracle_id, format_id)) WITHOUT ROWID",
             "CREATE TABLE card_set (code TEXT PRIMARY KEY, name TEXT, type TEXT, released_at TEXT) WITHOUT ROWID",
             "CREATE TABLE ruling (oracle_id TEXT NOT NULL, published_at TEXT NOT NULL, comment TEXT NOT NULL)",
             "CREATE TABLE source (file TEXT PRIMARY KEY) WITHOUT ROWID");
     private static final List<String> INDEXES = List.of(
             "CREATE INDEX card_name ON card (name COLLATE NOCASE)",
+            "CREATE INDEX legality_card ON card_legality (format_id, legality, oracle_id)",
             "CREATE INDEX face_name ON face (name)",
             "CREATE INDEX ruling_card ON ruling (oracle_id)");
+
+    /**
+     * Copies the cards that Scryfall no longer has, with everything about them. No card is ever removed. {@code old} is
+     * the database that the new one replaces.
+     */
+    private static final List<String> KEEP = List.of(
+            "INSERT INTO card SELECT oracle_id, name, data, 0 FROM old.card"
+                    + " WHERE oracle_id NOT IN (SELECT oracle_id FROM main.card)",
+            "INSERT INTO face SELECT name, oracle_id FROM old.face WHERE " + IS_KEPT,
+            "INSERT OR IGNORE INTO printing SELECT set_code, oracle_id FROM old.printing WHERE " + IS_KEPT,
+            "INSERT OR IGNORE INTO card_set SELECT * FROM old.card_set"
+                    + " WHERE code IN (SELECT set_code FROM main.printing)",
+            "INSERT OR IGNORE INTO format (name) SELECT name FROM old.format",
+            "INSERT INTO card_legality SELECT oracle_id, main.format.id, legality FROM old.card_legality"
+                    + " JOIN old.format ON old.format.id = format_id"
+                    + " JOIN main.format ON main.format.name = old.format.name WHERE " + IS_KEPT,
+            "INSERT INTO ruling SELECT * FROM old.ruling WHERE " + IS_KEPT
+                    + " AND oracle_id NOT IN (SELECT oracle_id FROM main.ruling)");
 
     private final Path temporary;
 
@@ -37,13 +61,22 @@ final class DatabaseWriter {
         this.temporary = temporary;
     }
 
-    /** Creates a database that contains the cards and rulings of two bulk files. */
-    void write(Path database, Path cards, Path rulings) throws IOException, SQLException {
+    /** Creates a database with the cards and rulings of two bulk files, and the older cards of another database. */
+    void write(Path database, Path cards, Path rulings, Optional<Path> previous) throws IOException, SQLException {
         try (var connection = Sqlite.open(database, temporary, false)) {
+            if (previous.isPresent()) {
+                try (var attach = connection.prepareStatement("ATTACH DATABASE ? AS old")) {
+                    Rows.update(attach, previous.get().toString());
+                }
+            }
             connection.setAutoCommit(false);
             execute(connection, TABLES);
             writeCards(connection, cards);
             writeRulings(connection, rulings);
+            checkThereAreCards(connection);
+            if (previous.isPresent()) {
+                execute(connection, KEEP);
+            }
             try (var source = connection.prepareStatement("INSERT INTO source VALUES (?)")) {
                 Rows.update(source, String.valueOf(cards.getFileName()));
                 Rows.update(source, String.valueOf(rulings.getFileName()));
@@ -64,10 +97,12 @@ final class DatabaseWriter {
 
     private static void writeCards(Connection connection, Path file) throws IOException, SQLException {
         var writer = new JsonWriter();
-        try (var card = connection.prepareStatement("INSERT OR IGNORE INTO card VALUES (?, ?, ?)");
+        try (var card = connection.prepareStatement("INSERT OR IGNORE INTO card VALUES (?, ?, ?, 1)");
                 var face = connection.prepareStatement("INSERT INTO face VALUES (?, ?)");
                 var printing = connection.prepareStatement("INSERT OR IGNORE INTO printing VALUES (?, ?)");
-                var format = connection.prepareStatement("INSERT OR IGNORE INTO format VALUES (?, ?)");
+                var format = connection.prepareStatement("INSERT OR IGNORE INTO format (name) VALUES (?)");
+                var legality = connection.prepareStatement(
+                        "INSERT INTO card_legality SELECT ?, id, ? FROM format WHERE name = ?");
                 var set = connection.prepareStatement("INSERT INTO card_set VALUES (?, ?, ?, ?) ON CONFLICT (code)"
                         + " DO UPDATE SET released_at = min(released_at, excluded.released_at)");
                 var lines = lines(ScryfallCard.class, file)) {
@@ -88,8 +123,9 @@ final class DatabaseWriter {
                 if (Rows.update(card, id, data.name(), writer.formatAs(CardData.class, data)) == 0) {
                     continue;
                 }
-                for (var name : each.formats()) {
-                    Rows.update(format, name, id);
+                for (var entry : each.legalities().entrySet()) {
+                    Rows.update(format, entry.getKey());
+                    Rows.update(legality, id, Legality.of(entry.getValue()).code(), entry.getKey());
                 }
                 for (var part : data.faces()) {
                     Rows.update(face, part.name(), id);
@@ -108,13 +144,16 @@ final class DatabaseWriter {
         }
     }
 
-    private static void checkEveryPrintingHasACard(Connection connection) throws IOException, SQLException {
+    private static void checkThereAreCards(Connection connection) throws IOException, SQLException {
         try (var statement = connection.createStatement();
                 var rows = statement.executeQuery("SELECT count(*) FROM card")) {
             if (!rows.next() || rows.getInt(1) == 0) {
                 throw new IOException("The bulk file contains no cards");
             }
         }
+    }
+
+    private static void checkEveryPrintingHasACard(Connection connection) throws IOException, SQLException {
         try (var statement = connection.createStatement();
                 var missing = statement.executeQuery("SELECT set_code, oracle_id FROM printing"
                         + " WHERE oracle_id NOT IN (SELECT oracle_id FROM card)")) {

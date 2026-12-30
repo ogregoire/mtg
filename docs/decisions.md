@@ -114,3 +114,9 @@ checks that exactly one object was mentioned.
 
 `mtg-repo` needs the card database, which a fresh checkout does not have, so it is only built with the Maven profile
 `repo`. `./mtg repo check` runs it together with the card tests, and the syncs run it when they bring something new.
+
+## 2026-12-30: The card database never loses a card
+
+The database is built again from the bulk files, and then takes over from the previous one the cards that Scryfall no longer
+has. They have `is_current = 0`: they can be found by name, but no list contains them. The tables `format` and
+`card_legality` contain the legality of every card in every format, so that scope is a matter of queries only.

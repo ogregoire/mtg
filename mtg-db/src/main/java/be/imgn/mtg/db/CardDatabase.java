@@ -11,19 +11,30 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-/** Reads the card database. Several processes can read it at the same time. */
+/**
+ * Reads the card database. Several processes can read it at the same time. It also keeps the cards that Scryfall no
+ * longer has, which can be found by their name or identifier, but are in no list.
+ */
 public final class CardDatabase implements AutoCloseable {
-    /** The name of the database file. Its number changes with the content, so that an older database is not used. */
-    static final String FILE = "cards-2.db";
+    /**
+     * The name of the database file. Its number changes with the tables, so that an older database is not used. Later
+     * versions must copy the cards that Scryfall no longer has from the previous file, because no card is ever removed.
+     */
+    static final String FILE = "cards-3.db";
 
     private static final String SETS = """
             SELECT code, name, type, released_at,
-                   (SELECT count(*) FROM printing WHERE set_code = code) AS cards
+                   (SELECT count(*) FROM printing JOIN card USING (oracle_id)
+                    WHERE set_code = code AND is_current) AS cards
             FROM card_set""";
 
     private final Connection connection;
@@ -57,9 +68,11 @@ public final class CardDatabase implements AutoCloseable {
      * @throws SQLException if the database cannot be read
      */
     public Optional<CardData> byName(String name) throws SQLException {
-        var cards = cards("SELECT data FROM card WHERE name = ? COLLATE NOCASE", name);
+        var cards = cards("SELECT data FROM card WHERE name = ? COLLATE NOCASE ORDER BY is_current DESC", name);
         if (cards.isEmpty()) {
-            cards = cards("SELECT data FROM card JOIN face USING (oracle_id) WHERE face.name = ?", name);
+            cards = cards(
+                    "SELECT data FROM card JOIN face USING (oracle_id) WHERE face.name = ? ORDER BY is_current DESC",
+                    name);
         }
         return cards.stream().findFirst();
     }
@@ -83,7 +96,7 @@ public final class CardDatabase implements AutoCloseable {
      * @throws SQLException if the database cannot be read
      */
     public List<CardData> all() throws SQLException {
-        return cards("SELECT data FROM card ORDER BY name, oracle_id");
+        return cards("SELECT data FROM card WHERE is_current ORDER BY name, oracle_id");
     }
 
     /** Returns how many cards there are. */
@@ -104,7 +117,8 @@ public final class CardDatabase implements AutoCloseable {
      */
     public List<CardData> inSet(CardSet set) throws SQLException {
         return cards(
-                "SELECT data FROM card JOIN printing USING (oracle_id) WHERE set_code = ? ORDER BY name, oracle_id",
+                "SELECT data FROM card JOIN printing USING (oracle_id) WHERE set_code = ?"
+                        + " AND is_current ORDER BY name, oracle_id",
                 set.code());
     }
 
@@ -116,9 +130,55 @@ public final class CardDatabase implements AutoCloseable {
      * @throws SQLException if the database cannot be read
      */
     public List<CardData> inFormat(String format) throws SQLException {
+        return inFormat(format, Set.of(Legality.LEGAL, Legality.RESTRICTED));
+    }
+
+    /**
+     * Lists the cards that have one of several legalities in a format, such as the banned ones.
+     *
+     * @param format the format, as {@link #formats} names it
+     * @param legalities the legalities
+     * @return the cards, ordered by name
+     * @throws SQLException if the database cannot be read
+     */
+    public List<CardData> inFormat(String format, Set<Legality> legalities) throws SQLException {
+        var parameters = Stream.concat(Stream.of(format), legalities.stream().map(Legality::code))
+                .toArray(String[]::new);
         return cards(
-                "SELECT data FROM card JOIN format USING (oracle_id) WHERE format = ? ORDER BY name, oracle_id",
+                "SELECT data FROM card JOIN card_legality USING (oracle_id) JOIN format ON format.id = format_id"
+                        + " WHERE format.name = ? AND legality IN ("
+                        + String.join(", ", Collections.nCopies(legalities.size(), "?"))
+                        + ") AND is_current ORDER BY card.name, oracle_id",
+                parameters);
+    }
+
+    /**
+     * Returns the legality of a card in every format.
+     *
+     * @param card the card
+     * @return the legalities, by format
+     * @throws SQLException if the database cannot be read
+     */
+    public Map<String, Legality> legalities(CardData card) throws SQLException {
+        return pairs(
+                "SELECT format.name, legality FROM card_legality JOIN format ON format.id = format_id"
+                        + " WHERE oracle_id = ? ORDER BY format.name",
+                card.oracleId().toString());
+    }
+
+    /** Returns the legality of every card in a format, by the identifier of the card. */
+    Map<String, Legality> legalitiesIn(String format) throws SQLException {
+        return pairs(
+                "SELECT oracle_id, legality FROM card_legality JOIN format ON format.id = format_id"
+                        + " WHERE format.name = ?",
                 format);
+    }
+
+    private Map<String, Legality> pairs(String sql, String parameter) throws SQLException {
+        var pairs = new LinkedHashMap<String, Legality>();
+        query(sql, row -> Map.entry(row.getString(1), Legality.of(row.getString(2))), parameter)
+                .forEach(pair -> pairs.put(pair.getKey(), pair.getValue()));
+        return Collections.unmodifiableMap(pairs);
     }
 
     /**
@@ -128,7 +188,7 @@ public final class CardDatabase implements AutoCloseable {
      * @throws SQLException if the database cannot be read
      */
     public Set<String> names() throws SQLException {
-        return strings("SELECT name FROM card ORDER BY name");
+        return strings("SELECT name FROM card WHERE is_current ORDER BY name");
     }
 
     /**
@@ -138,7 +198,7 @@ public final class CardDatabase implements AutoCloseable {
      * @throws SQLException if the database cannot be read
      */
     public Set<String> formats() throws SQLException {
-        return strings("SELECT DISTINCT format FROM format ORDER BY format");
+        return strings("SELECT name FROM format ORDER BY name");
     }
 
     /**

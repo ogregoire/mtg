@@ -128,14 +128,15 @@ public final class DbCommand implements Command {
                                 ? "Downloaded new card data."
                                 : "Updated the card database from the files that were already downloaded.");
         updated.added().forEach(card -> console.out().println("New card: " + card));
-        updated.removed().forEach(card -> console.out().println("Removed card: " + card));
+        updated.removed()
+                .forEach(card -> console.out().println("No longer in the data of Scryfall, but kept: " + card));
         for (var change : updated.changed()) {
             console.out().println("Changed card: " + change.card());
             change.differences().forEach(difference -> console.out().println("  " + difference));
         }
         console.out()
                 .printf(
-                        "%d cards added, %d removed, %d changed in a way that affects the game.%n",
+                        "%d cards added, %d removed by Scryfall but kept, %d changed in a way that affects the game.%n",
                         updated.added().size(),
                         updated.removed().size(),
                         updated.changed().size());

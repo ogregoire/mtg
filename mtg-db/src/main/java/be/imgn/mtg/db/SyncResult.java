@@ -34,7 +34,7 @@ public sealed interface SyncResult {
      *
      * @param downloaded whether there was new data, rather than only the local files
      * @param added the names of the new cards
-     * @param removed the names of the cards that no longer exist
+     * @param removed the names of the cards that Scryfall no longer has, which stay in the database
      * @param changed the cards whose data changed in a way that affects the game
      */
     record Updated(boolean downloaded, List<String> added, List<String> removed, List<Change> changed)
