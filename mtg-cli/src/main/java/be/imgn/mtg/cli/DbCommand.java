@@ -62,7 +62,11 @@ public final class DbCommand implements Command {
                         new Subcommands.Subcommand(
                                 "fixtures <card name>|-s <set>",
                                 "Creates or refreshes the fixtures of a card, or of the Modern cards of a set",
-                                this::fixtures))
+                                this::fixtures),
+                        new Subcommands.Subcommand(
+                                "rulings <card name>",
+                                "Shows the rulings of a card, as scenarios for its tests",
+                                this::rulings))
                 .run(console, arguments);
     }
 
@@ -149,6 +153,18 @@ public final class DbCommand implements Command {
             throw CommandException.failure("The fixtures could not be written: " + e.getMessage());
         }
         console.out().printf("%d fixtures, of which %d were new or changed.%n", selected.size(), written);
+        return SUCCESS;
+    }
+
+    private int rulings(List<String> arguments) {
+        if (arguments.size() != 1) {
+            throw CommandException.usage("Usage: ./mtg db rulings <card name>");
+        }
+        var rulings = cards.query(database -> database.rulings(Cards.card(database, arguments.getFirst())));
+        rulings.forEach(ruling -> console.out().println(ruling.publishedAt() + ": " + ruling.comment()));
+        if (rulings.isEmpty()) {
+            console.out().println("There are no rulings.");
+        }
         return SUCCESS;
     }
 }

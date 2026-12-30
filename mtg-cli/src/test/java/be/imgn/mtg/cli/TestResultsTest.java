@@ -47,7 +47,7 @@ class TestResultsTest {
 
     @Test
     void findsTheLastChangeOfTheCode() throws IOException {
-        var source = Files.createDirectories(root.resolve("module")).resolve("A.java");
+        var source = Files.createDirectories(root.resolve("mtg-a")).resolve("A.java");
         Files.createFile(source);
         assertThat(results().lastChange())
                 .isEqualTo(Files.getLastModifiedTime(source).toInstant());

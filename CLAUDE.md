@@ -21,6 +21,7 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg build <module>` | While working: only that module and those it depends on |
 | `./mtg db sync` | To update the card data. It reuses recent data. Never use `--force` unless the user asks |
 | `./mtg db fixtures <card name>`, `-s <set>` | To create or refresh the card data that tests use |
+| `./mtg db rulings <card>` | To read the rulings of a card, which give scenarios for its tests |
 | `./mtg oracle <card>` | To read oracle text as the parser receives it; `-s <set>` or `-f <format>` for many cards, with filters |
 | `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, and `--unparsed` |
 | `./mtg test <card>` | To run the tests of a card in the engine; the same options, such as `-s <set>`. It lists the cards without a test |

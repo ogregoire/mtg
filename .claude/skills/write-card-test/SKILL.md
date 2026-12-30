@@ -6,8 +6,8 @@ description: Write the tests that prove that a card works in the engine. Use for
 # Write the tests of a card
 
 1. Read the card with `./mtg oracle "<card name>"`. If its fixture is missing, create it with `./mtg db fixtures`.
-2. Read the rules involved with `./mtg rules show` and `./mtg rules search`. Read the rulings of the card on Scryfall, if
-   they are available, and find the rule behind each one.
+2. Read the rules involved with `./mtg rules show` and `./mtg rules search`. Read the rulings of the card with
+   `./mtg db rulings "<card name>"`, and find the rule behind each one.
 3. List what the text does: every ability, choice, condition and duration, and what it must not affect.
 4. Write one scenario for each item of that list. Expect what the rules say, never what the engine happens to do.
 5. Run `./mtg test "<card name>"`. If a test fails, the message shows the game and its history. Check the rules, then report

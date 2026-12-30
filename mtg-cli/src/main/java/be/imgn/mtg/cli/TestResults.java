@@ -56,17 +56,24 @@ public final class TestResults {
 
     /** Returns when the code or the tests changed last. */
     Instant lastChange() {
-        try (var files = Files.find(
-                workspace.root(),
-                Integer.MAX_VALUE,
-                (file, attributes) ->
-                        attributes.isRegularFile() && file.toString().endsWith(".java"))) {
-            return files.map(TestResults::modified)
-                    .max(FileTime::compareTo)
-                    .orElse(FileTime.from(Instant.EPOCH))
-                    .toInstant();
+        try (var modules = Files.newDirectoryStream(workspace.root(), "mtg-*")) {
+            var last = FileTime.from(Instant.EPOCH);
+            for (var module : modules) {
+                var changed = lastChange(module);
+                last = changed.compareTo(last) > 0 ? changed : last;
+            }
+            return last.toInstant();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static FileTime lastChange(Path module) throws IOException {
+        try (var files = Files.walk(module)) {
+            return files.filter(file -> file.toString().endsWith(".java"))
+                    .map(TestResults::modified)
+                    .max(FileTime::compareTo)
+                    .orElse(FileTime.from(Instant.EPOCH));
         }
     }
 
