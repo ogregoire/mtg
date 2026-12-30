@@ -22,6 +22,18 @@ public final class CommandException extends RuntimeException {
     }
 
     /**
+     * Returns an exception for a command that could not do what it was asked because of another exception.
+     *
+     * @param cause what went wrong
+     * @return the exception, with the same message
+     */
+    public static CommandException failure(Throwable cause) {
+        var exception = failure(String.valueOf(cause.getMessage()));
+        exception.initCause(cause);
+        return exception;
+    }
+
+    /**
      * Returns an exception for a command that was called wrongly.
      *
      * @param message what is wrong with the arguments

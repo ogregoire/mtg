@@ -1,3 +1,75 @@
 # mtg
 
-placeholder
+A Magic: The Gathering game in Java 25. Every card is parsed from its English oracle text into a model, and the engine
+plays every element of that model exactly as the Comprehensive Rules say. The scope is the Modern format, one set at a
+time. [`docs/requirements.md`](docs/requirements.md) is the reference for what the project must do, and
+[`docs/decisions.md`](docs/decisions.md) says why it is built this way.
+
+## Starting a session
+
+Run `./mtg` to see what the project can do today, and read "Order of work" in the requirements to see what comes next.
+Then use the skill for the task.
+
+## Commands
+
+Use `./mtg`, never `./mvnw`.
+
+| Command | When |
+|---|---|
+| `./mtg build` | Before every commit: builds everything and runs all tests |
+| `./mtg build <module>` | While working: only that module and those it depends on |
+| `./mtg rules show <number>` | To read a rule, with everything under it: `704.5a`, `704.5`, `704` |
+| `./mtg rules search "<text>"` | To find rules and glossary entries |
+| `./mtg rules sync` | To download a newer version of the rules; at most one check a day |
+| `./mtg rules check` | To list the cited rules that a new version changed |
+
+After a failure, search the log in `.mtg/logs/` first. Run the build again only after changing something, starting with
+the tests that failed.
+
+## Modules
+
+| Module | What it is for | May depend on |
+|---|---|---|
+| `mtg-annotations` | `@Rule`, which cites the rules | nothing |
+| `mtg-rules` | Reads, downloads and compares the rules, and finds the citations | nothing |
+| `mtg-cli` | The commands of `./mtg` | every module |
+
+## Principles
+
+- **The Comprehensive Rules are the absolute law**, above everything else in the repository. Read them in `docs/rules`,
+  never rely on memory, and cite them down to the subrule: `@Rule("704.5a")` in code, "rule 704.5a" in prose. A test fails
+  if a cited rule does not exist. If a card contradicts the rules, the card wins, for that situation only: rule 101.1.
+- **Ground everything** in the rules and in the current code. Read both, in this session, before acting.
+- **A rule that is not implemented fails explicitly.** Never approximate one because it is rare or inconvenient.
+- No "unknown" nodes, special cases for single cards, skipped tests or approximations.
+- Never assume two players, and never keep the state of a game in a singleton.
+- Never weaken a quality gate to make the build pass.
+- Never edit `docs/rules/**/rules.txt` by hand, and respect the limits of the sites that the project downloads from.
+- Mandatory libraries: [inject](https://imgn.dev/inject) for dependency injection,
+  [gaia](https://imgn.dev/gaia) for utilities, [toml](https://imgn.dev/toml) for the configuration,
+  [json](https://imgn.dev/json) for JSON, dot-parse for oracle text, JUnit and AssertJ for tests.
+- Constructor injection only. Inject services, not data; contribute commands with `@IntoMap`. Everything is in English.
+
+## Agents
+
+| Agent | When |
+|---|---|
+| `rules-expert` | Before working on a mechanic whose rules are hard to find or to interpret |
+| `rules-updater` | When a new version of the rules arrives |
+
+Subagents do not see the conversation: give them the context they need. The main session integrates and commits.
+
+## Skills
+
+| Skill | When |
+|---|---|
+| `new-rules` | A new version of the rules was downloaded, or `./mtg rules check` reports something |
+
+## Commits
+
+Work on `main`. Commit small, coherent changes that pass `./mtg build`, with Conventional Commits, and push them.
+
+## When to ask the user
+
+A blocked card, a question that the rules do not settle, a missing feature in a mandatory library, a deviation from the
+requirements, or a completed set.

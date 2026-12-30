@@ -24,6 +24,10 @@
       <artifactId>inject</artifactId>
     </dependency>
     <dependency>
+      <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-rules</artifactId>
+    </dependency>
+    <dependency>
       <groupId>be.imgn.toml</groupId>
       <artifactId>toml</artifactId>
     </dependency>

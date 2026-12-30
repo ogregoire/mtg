@@ -22,6 +22,7 @@
 
   <modules>
     <module>mtg-annotations</module>
+    <module>mtg-rules</module>
     <module>mtg-cli</module>
   </modules>
 
@@ -45,6 +46,11 @@
       <dependency>
         <groupId>be.imgn.mtg</groupId>
         <artifactId>mtg-annotations</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-rules</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

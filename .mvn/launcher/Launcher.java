@@ -23,16 +23,19 @@ import java.util.regex.Pattern;
  */
 final class Launcher {
     private static final int LOGS_KEPT = 10;
-    private static final int PROBLEMS_SHOWN = 80;
+    private static final int PROBLEMS_SHOWN = 120;
+    private static final int TEST_MESSAGE_LINES = 25;
+    private static final Pattern FAILED_TEST = Pattern.compile(" -- Time elapsed: .*<<< (?:FAILURE|ERROR)!$");
     private static final Pattern TEST_TOTAL =
             Pattern.compile("\\[(?:INFO|WARNING|WARN|ERROR)\\] Tests run: (\\d+), Failures: \\d+, Errors: \\d+, Skipped: \\d+$");
     /** The lines of Maven that say nothing about the problem itself. */
     private static final Pattern NOISE = Pattern.compile(String.join(
             "|",
             "\\[ERROR\\]\\s*$",
-            "^\\[ERROR\\] \\[Help \\d+\\]",
+            "^\\[ERROR\\] (?:-> )?\\[Help \\d+\\]",
             "Re-run Maven|To see the full stack trace|possible solutions|After correcting the problems|mvn <args>",
             "\\[ERROR\\] See .*surefire|-Dsurefire|\\[ERROR\\] See dump files|^\\[ERROR\\] Tests run:.*<<<",
+            "Note: For the module path|provides be.imgn.inject|\\$Factory[,;]$|nullaway \\)",
             "Picked up |BUILD FAILURE|COMPILATION ERROR|warnings found and -Werror|\\(see https://errorprone",
             "Failed to execute goal .*Compilation failure( -> .*)?$"));
 
@@ -56,7 +59,7 @@ final class Launcher {
         }
         // Checkstyle does not affect the classes: only the builds run it. Error Prone stays, because a class compiled
         // without it would be up to date for the next build, which would then never check it.
-        var compilation = maven("compile", List.of("-q", "process-classes", "-Dcheckstyle.skip"));
+        var compilation = maven("compile", List.of("process-classes", "-Dcheckstyle.skip"));
         if (compilation.exitCode() != 0) {
             compilation.reportFailure("The project does not compile.");
             return compilation.exitCode();
@@ -166,7 +169,18 @@ final class Launcher {
 
         private void reportFailure(String title) throws IOException {
             var problems = new LinkedHashSet<String>();
+            var testMessage = 0;
             for (var line : lines()) {
+                if (line.startsWith("\tat ") || line.startsWith("[")) {
+                    testMessage = 0;
+                } else if (testMessage > 0 && !line.isBlank()) {
+                    // The lines between the name of a failed test and its stack trace.
+                    problems.add("    " + line);
+                    testMessage--;
+                }
+                if (FAILED_TEST.matcher(line).find()) {
+                    testMessage = TEST_MESSAGE_LINES;
+                }
                 // A warning fails the build too, because of -Werror, and only the first one has a prefix.
                 var warning = line.contains(".java:[") || line.startsWith("[WARN") && line.contains(".java:");
                 if ((line.startsWith("[ERROR]") || warning) && !NOISE.matcher(line).find()) {
