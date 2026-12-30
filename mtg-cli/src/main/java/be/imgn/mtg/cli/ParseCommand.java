@@ -48,9 +48,10 @@ public final class ParseCommand implements Command {
             console.out().println();
             console.out().println(CardList.USAGE);
             console.out().println("  --short-names             Only the cards that call themselves by a shorter name");
+            console.out().println("  --model                   The text and the model of each card, to review them");
             return SUCCESS;
         }
-        var list = CardList.parse(arguments, Option.SHORT_NAMES);
+        var list = CardList.parse(arguments, Option.SHORT_NAMES, Option.MODEL);
         if (list.name().isPresent()) {
             return print(
                     cards.query(database -> Cards.card(database, list.name().orElseThrow())));
@@ -63,7 +64,14 @@ public final class ParseCommand implements Command {
         if (shown.size() < selection.size()) {
             console.out().printf("%d cards match the filters.%n", shown.size());
         }
-        shown.forEach(this::printStatus);
+        shown.forEach(card -> {
+            if (list.has(Option.MODEL)) {
+                console.out().println();
+                print(card);
+            } else {
+                printStatus(card);
+            }
+        });
         return SUCCESS;
     }
 
@@ -98,13 +106,16 @@ public final class ParseCommand implements Command {
 
     private int print(CardData card) {
         for (var face : card.faces()) {
-            console.out().println("=== " + face.name());
+            console.out().println("=== " + String.join("  ", face.name(), face.manaCost()));
+            console.out()
+                    .println(face.typeLine()
+                            + (face.power() == null ? "" : "  %s/%s".formatted(face.power(), face.toughness())));
             console.out().println(CardParser.text(face));
         }
         console.out().println();
         return switch (parser.parse(card)) {
             case ParseResult.Parsed parsed -> {
-                console.out().println("Model: " + parsed.definition());
+                console.out().println("Model: " + ModelText.indented(parsed.definition()));
                 parsed.ignored().forEach(text -> console.out().println("Without a function: " + text));
                 yield SUCCESS;
             }

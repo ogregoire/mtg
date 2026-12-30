@@ -156,6 +156,7 @@ record CardList(Optional<String> name, Map<Option, String> options) {
         BY_SIZE(false, "--by-size"),
         RAW(false, "--raw"),
         SHORT_NAMES(false, "--short-names"),
+        MODEL(false, "--model"),
         RESULTS(false, "--results");
 
         private final boolean hasValue;

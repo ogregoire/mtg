@@ -612,9 +612,12 @@ pass it fixtures.
 - `./mtg parse` shows how many Modern cards parse, out of how many, and the
   percentage, without listing the cards.
 - `./mtg parse <card name>` shows whether the card parses. If it does, show its
-  model (`toString` of the `CardDefinition`). If not, show the text that failed.
+  model (`toString` of the `CardDefinition`, over several indented lines). If not,
+  show the text that failed.
 - `./mtg parse -s <set>` and `./mtg parse -f <format>` show the number and
   percentage of selected cards that parse, followed by the status of each card.
+  With `--model`, they show the text and the model of each card instead, so that a
+  whole set can be reviewed at once.
 
 A card counts as parsed only if all of its functional text is represented in the
 model. The model must match the card exactly, not merely approximately: every

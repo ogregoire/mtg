@@ -23,7 +23,7 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg db fixtures <card name>`, `-s <set>` | To create or refresh the card data that tests use |
 | `./mtg db rulings <card>` | To read the rulings of a card, which give scenarios for its tests |
 | `./mtg oracle <card>` | To read oracle text as the parser receives it; `-s <set>` or `-f <format>` for many cards, with filters |
-| `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, and `--unparsed` |
+| `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, `--unparsed`, and `--model` for the text and the model of each card |
 | `./mtg test <card>` | To run the tests of a card in the engine; the same options, such as `-s <set>`. It lists the cards without a test |
 | `./mtg status` | To see how many cards of each set parse and work |
 | `./mtg repo check` | Before declaring a set complete, and before committing a change to the structure of the model or the grammar. The syncs run it when they bring something new |
