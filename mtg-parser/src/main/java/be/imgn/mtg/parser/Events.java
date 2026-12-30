@@ -15,7 +15,6 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 
 /** What triggered abilities wait for. */
@@ -173,7 +172,7 @@ final class Events {
             var object = mentioned(subject, EventRole.SUBJECT);
             scope.mention(object);
             scope.mention(new Selection.OwnerOf(object));
-            return new EventPattern.ZoneChange(subject, Set.of(Zone.BATTLEFIELD), Set.of(Zone.HAND));
+            return new EventPattern.ZoneChange(subject, Zone.BATTLEFIELD, Zone.HAND);
         };
     }
 

@@ -20,7 +20,6 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /** Finds the abilities that events trigger. */
 @GameScoped
@@ -142,9 +141,9 @@ final class Triggers {
         return switch (pattern) {
             case EventPattern.ZoneChange change
             when change.objects().equals(ObjectFilter.self())
-                    && !change.to().contains(Zone.BATTLEFIELD)
-                    && !change.from().equals(Set.of(Zone.BATTLEFIELD)) ->
-                change.to().contains(zone) || change.from().contains(zone);
+                    && change.to() != Zone.BATTLEFIELD
+                    && change.from() != Zone.BATTLEFIELD ->
+                change.to().includes(zone) || change.from().includes(zone);
             case EventPattern.SpellCast cast when cast.spells().equals(ObjectFilter.self()) -> zone == Zone.STACK;
             case EventPattern.Discard discard when discard.cards().equals(ObjectFilter.self()) -> zone == Zone.HAND;
             case EventPattern.Caused caused -> functions(object, caused.event());

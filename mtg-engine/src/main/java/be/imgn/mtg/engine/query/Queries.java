@@ -108,13 +108,14 @@ public final class Queries {
         var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
         return pattern instanceof EventPattern.ZoneChange change
                 && event instanceof GameEvent.ZoneChange moved
-                && (change.from().equals(Set.of(Zone.BATTLEFIELD))
-                        || change.from().equals(Set.of(Zone.GRAVEYARD))
+                && (change.from() == Zone.BATTLEFIELD
+                        || change.from() == Zone.GRAVEYARD
                         || (moved.after()
                                         .filter(after ->
                                                 hidden.contains(after.object().zone()))
                                         .isPresent()
-                                && change.from().stream().noneMatch(hidden::contains)));
+                                && change.from() instanceof Zone from
+                                && !hidden.contains(from)));
     }
 
     /**

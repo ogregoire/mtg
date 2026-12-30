@@ -1,16 +1,14 @@
 package be.imgn.mtg.oracle.event;
 
-import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Condition;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 
 /** A description of events, which triggered abilities, replacement effects and questions about the past use. */
 @Rule({"603.2", "614.1"})
@@ -23,7 +21,7 @@ public sealed interface EventPattern {
      */
     @Rule("700.4")
     static EventPattern dies(ObjectFilter objects) {
-        return new ZoneChange(objects, Set.of(Zone.BATTLEFIELD), Set.of(Zone.GRAVEYARD));
+        return new ZoneChange(objects, Zone.BATTLEFIELD, Zone.GRAVEYARD);
     }
 
     /**
@@ -34,22 +32,22 @@ public sealed interface EventPattern {
      */
     @Rule("603.6a")
     static EventPattern enters(ObjectFilter objects) {
-        return new ZoneChange(objects, EnumSet.complementOf(EnumSet.of(Zone.BATTLEFIELD)), Set.of(Zone.BATTLEFIELD));
+        return new ZoneChange(objects, Place.Anywhere.ANYWHERE, Zone.BATTLEFIELD);
     }
 
     /**
      * An object moves from one zone to another.
      *
      * @param objects which objects
-     * @param from from which zones
-     * @param to to which zones
+     * @param from where they come from
+     * @param to where they go
      */
     @Rule("603.6")
-    record ZoneChange(ObjectFilter objects, Set<Zone> from, Set<Zone> to) implements EventPattern {
+    record ZoneChange(ObjectFilter objects, Place from, Place to) implements EventPattern {
         public ZoneChange {
             requireNonNull(objects, "objects");
-            from = setCopy(from);
-            to = setCopy(to);
+            requireNonNull(from, "from");
+            requireNonNull(to, "to");
         }
     }
 

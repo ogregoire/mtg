@@ -8,11 +8,9 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
-import be.imgn.mtg.oracle.select.Zone;
-import java.util.EnumSet;
 import java.util.Optional;
-import java.util.Set;
 
 /** Which events each pattern matches. */
 final class Patterns {
@@ -225,15 +223,14 @@ final class Patterns {
         var before = change.before();
         var after = change.after();
         var object = context.queries().looksBack(pattern, change) ? before.or(() -> after) : after.or(() -> before);
-        return includes(pattern.from(), before, after)
-                && includes(pattern.to(), after, before)
+        return includes(pattern.from(), before)
+                && includes(pattern.to(), after)
                 && context.queries().matches(pattern.objects(), object.orElseThrow(), context);
     }
 
-    private static boolean includes(Set<Zone> zones, Optional<ObjectView> object, Optional<ObjectView> other) {
-        return object.map(existing -> zones.contains(existing.object().zone()))
-                .orElseGet(() -> zones.containsAll(EnumSet.complementOf(
-                        EnumSet.of(other.orElseThrow().object().zone()))));
+    private static boolean includes(Place place, Optional<ObjectView> object) {
+        return object.map(existing -> place.includes(existing.object().zone()))
+                .orElse(place == Place.Anywhere.ANYWHERE);
     }
 
     @Provides

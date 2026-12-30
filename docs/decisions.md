@@ -159,3 +159,9 @@ words, and not for the symbol (rule 602.5a). No card legal in Modern says "Tap t
 that taps `This` always comes from the symbol. "Tap an untapped creature you control" taps `Chosen` permanents. Fishing
 Pole's "Tap Fishing Pole" is about the Equipment that gives the ability, so it is not `This` either. The costs `Sacrifice` and
 `Discard` have a selection in the same way.
+
+## 2026-12-30: A zone change has two places
+
+A `ZoneChange` had sets of zones, so "enters" listed all the zones but one, and a token, which comes from no zone, matched
+only if all of them were there. Each side is now a `Place`: a `Zone`, or `ANYWHERE` if it does not matter. That also keeps
+"into a graveyard from anywhere" apart from "from the battlefield", as rule 603.6c asks.

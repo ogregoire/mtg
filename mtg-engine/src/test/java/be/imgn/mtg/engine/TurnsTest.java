@@ -38,7 +38,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class TurnsTest {
@@ -207,7 +206,7 @@ class TurnsTest {
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(
-                        new EventPattern.ZoneChange(new ObjectFilter.Any(), Set.of(Zone.HAND), Set.of(Zone.GRAVEYARD)),
+                        new EventPattern.ZoneChange(new ObjectFilter.Any(), Zone.HAND, Zone.GRAVEYARD),
                         new Condition.Always(),
                         Instructions.of(new Effect.LoseLife(new Selection.You(), Amount.of(1))))));
         for (var i = 0; i < 8; i++) {

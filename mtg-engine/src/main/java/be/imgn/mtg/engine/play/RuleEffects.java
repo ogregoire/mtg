@@ -119,8 +119,8 @@ final class RuleEffects {
         if (effect instanceof Continuous.Replace replace
                 && replace.event() instanceof EventPattern.ZoneChange change
                 && change.objects().equals(ObjectFilter.self())
-                && !change.to().contains(Zone.BATTLEFIELD)) {
-            return change.from().contains(zone);
+                && change.to() != Zone.BATTLEFIELD) {
+            return change.from().includes(zone);
         }
         var spellOnly = object.characteristics().types().cardTypes().stream().anyMatch(SPELLS_ONLY::contains);
         return zone == (spellOnly ? Zone.STACK : Zone.BATTLEFIELD);

@@ -22,15 +22,14 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class MultiplayerTest {
@@ -68,11 +67,10 @@ class MultiplayerTest {
                         permanents(type(CardType.CREATURE)),
                         List.of(new Modification.ChangeController(new Selection.You()))),
                 Duration.Fixed.INDEFINITE));
-        var allZones = EnumSet.complementOf(EnumSet.of(Zone.BATTLEFIELD));
         scenario.permanent(
                 CAROL,
                 enchantment(new Ability.Triggered(
-                        new EventPattern.ZoneChange(type(CardType.CREATURE), Set.of(Zone.BATTLEFIELD), allZones),
+                        new EventPattern.ZoneChange(type(CardType.CREATURE), Zone.BATTLEFIELD, Place.Anywhere.ANYWHERE),
                         new Condition.Always(),
                         Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))))));
         scenario.game().act(ALICE, new PlayerAction.Pass());
