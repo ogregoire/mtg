@@ -27,6 +27,7 @@ import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Tests the parts of the grammar on their own. */
@@ -47,16 +48,39 @@ class GrammarTest {
         assertThat(parse(Symbols.MANA_COST, "{X}{10}{W}{C}{W/U}{C/B}{2/R}{G/P}{R/W/P}{S}")
                         .symbols())
                 .containsExactly(
-                        new ManaSymbol.Variable(),
+                        ManaSymbol.Special.X,
                         new ManaSymbol.Generic(10),
-                        new ManaSymbol.Typed(ManaType.WHITE),
-                        new ManaSymbol.Typed(ManaType.COLORLESS),
-                        new ManaSymbol.Hybrid(ManaType.WHITE, ManaType.BLUE),
-                        new ManaSymbol.Hybrid(ManaType.COLORLESS, ManaType.BLACK),
-                        new ManaSymbol.GenericHybrid(2, Color.RED),
-                        new ManaSymbol.Phyrexian(Set.of(Color.GREEN)),
-                        new ManaSymbol.Phyrexian(Set.of(Color.RED, Color.WHITE)),
-                        new ManaSymbol.Snow());
+                        ManaType.WHITE,
+                        ManaType.COLORLESS,
+                        ManaSymbol.Hybrid.WHITE_OR_BLUE,
+                        ManaSymbol.MonocoloredHybrid.COLORLESS_OR_BLACK,
+                        ManaSymbol.MonocoloredHybrid.TWO_OR_RED,
+                        ManaSymbol.Phyrexian.PHYREXIAN_GREEN,
+                        ManaSymbol.Phyrexian.PHYREXIAN_RED_OR_WHITE,
+                        ManaSymbol.Special.SNOW_MANA);
+    }
+
+    @Test
+    @Rule({"107.4", "107.4e", "107.4f"})
+    void knowsOnlyTheSymbolsOfTheRules() {
+        var colors = List.of("W", "U", "B", "R", "G");
+        var pairs = List.of("W/U", "W/B", "U/B", "U/R", "B/R", "B/G", "R/G", "R/W", "G/W", "G/U");
+        var symbols = Stream.of(
+                        colors.stream(),
+                        pairs.stream(),
+                        colors.stream().map("2/"::concat),
+                        colors.stream().map("C/"::concat),
+                        Stream.concat(colors.stream(), pairs.stream()).map(symbol -> symbol + "/P"))
+                .flatMap(symbol -> symbol)
+                .map("{%s}"::formatted)
+                .toList();
+
+        assertThat(symbols.stream().map(symbol -> parse(Symbols.MANA_SYMBOL, symbol)))
+                .hasSize(40)
+                .doesNotHaveDuplicates();
+        assertThat(List.of("{U/W}", "{3/W}", "{W/W}", "{W/C}", "{W/R/P}", "{C/P}"))
+                .allSatisfy(symbol -> assertThatThrownBy(() -> parse(Symbols.MANA_SYMBOL, symbol))
+                        .isInstanceOf(Parser.ParseException.class));
     }
 
     @Test

@@ -544,7 +544,8 @@ These two constraints have no exception other than the one stated here.
   finds a nullable component, or a type that is not allowed. Give it a list of
   allowed types, not a list of forbidden ones: the types of the model itself,
   enums, numbers, booleans and immutable collections of these. The only `String`
-  is the single component of the name type.
+  is the single component of the name type. The constants of an enum can have
+  values of these types too, such as the colours of a mana symbol.
 
 ### Changing the model
 

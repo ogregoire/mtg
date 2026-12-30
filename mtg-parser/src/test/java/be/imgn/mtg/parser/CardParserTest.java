@@ -88,10 +88,8 @@ class CardParserTest {
         assertThat(face("Air Elemental"))
                 .isEqualTo(new Face(
                         new Named("Air Elemental"),
-                        new PrintedCost.Mana(new ManaCost(List.of(
-                                new ManaSymbol.Generic(3),
-                                new ManaSymbol.Typed(ManaType.BLUE),
-                                new ManaSymbol.Typed(ManaType.BLUE)))),
+                        new PrintedCost.Mana(
+                                new ManaCost(List.of(new ManaSymbol.Generic(3), ManaType.BLUE, ManaType.BLUE))),
                         Set.of(),
                         new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.ELEMENTAL)),
                         new Stats.Creature(new PrintedNumber.Fixed(4), new PrintedNumber.Fixed(4)),

@@ -52,8 +52,10 @@ final class SpellCosts {
         for (var symbol : cost.symbols()) {
             switch (symbol) {
                 case ManaSymbol.Generic part -> generic += part.amount();
-                case ManaSymbol.Variable _ -> generic += x;
-                case ManaSymbol.GenericHybrid hybrid when less > 0 -> throw new UnsupportedElementException(hybrid);
+                case ManaSymbol.Special.X -> generic += x;
+                case ManaSymbol.MonocoloredHybrid hybrid
+                when less > 0 && hybrid.other() instanceof ManaSymbol.Generic ->
+                    throw new UnsupportedElementException(hybrid);
                 default -> symbols.add(symbol);
             }
         }

@@ -15,7 +15,6 @@ import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.TokenName;
 import be.imgn.mtg.oracle.mana.Color;
-import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.TypeLine;
 import java.util.LinkedHashSet;
@@ -100,30 +99,15 @@ final class PrintedCharacteristics {
         return abilities.stream().map(ability -> new HeldAbility(ability, 0)).toList();
     }
 
-    @Rule({"105.2", "202.2", "202.2d", "202.2e"})
+    @Rule({"105.2", "202.2", "202.2a", "202.2d", "202.2e"})
     private static Set<Color> colors(PrintedCost cost, Set<Color> indicator) {
         var colors = new LinkedHashSet<>(indicator);
         if (cost instanceof PrintedCost.Mana mana) {
             for (var symbol : mana.cost().symbols()) {
-                colors.addAll(colors(symbol));
+                colors.addAll(symbol.colors());
             }
         }
         return colors;
-    }
-
-    @Rule({"202.2a", "202.2d"})
-    private static Set<Color> colors(ManaSymbol symbol) {
-        return switch (symbol) {
-            case ManaSymbol.Typed typed -> typed.type().colors();
-            case ManaSymbol.Hybrid hybrid -> {
-                var colors = new LinkedHashSet<>(hybrid.first().colors());
-                colors.addAll(hybrid.second().colors());
-                yield colors;
-            }
-            case ManaSymbol.GenericHybrid hybrid -> Set.of(hybrid.color());
-            case ManaSymbol.Phyrexian phyrexian -> phyrexian.colors();
-            case ManaSymbol.Generic _, ManaSymbol.Variable _, ManaSymbol.Snow _ -> Set.of();
-        };
     }
 
     private static OptionalInt power(Stats stats) {

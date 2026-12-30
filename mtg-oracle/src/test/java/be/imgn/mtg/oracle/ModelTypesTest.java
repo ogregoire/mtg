@@ -120,14 +120,19 @@ class ModelTypesTest {
         return type.isRecord() ? type.getRecordComponents() : new RecordComponent[0];
     }
 
-    /** Returns the fields that hold anything besides the components, the constants and the model itself. */
+    /** Returns the fields that hold anything besides the components, the constants and their own values. */
     private static List<Field> stateOutsideComponents(Class<?> type) throws IOException, ClassNotFoundException {
         var fields = new ArrayList<Field>();
         for (var field : type.getDeclaredFields()) {
             var constant =
                     Modifier.isStatic(field.getModifiers()) && modelTypes().contains(field.getType());
             var component = type.isRecord() && !Modifier.isStatic(field.getModifiers());
-            if (!field.isSynthetic() && !constant && !component) {
+            // Such as the colors of a mana symbol.
+            var valueOfConstant = type.isEnum()
+                    && !Modifier.isStatic(field.getModifiers())
+                    && Modifier.isFinal(field.getModifiers())
+                    && isAllowed(field.getGenericType());
+            if (!field.isSynthetic() && !constant && !component && !valueOfConstant) {
                 fields.add(field);
             }
         }

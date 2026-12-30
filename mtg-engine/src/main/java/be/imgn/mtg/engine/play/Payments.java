@@ -156,8 +156,7 @@ final class Payments {
     @Rule("107.3a")
     static boolean hasX(List<CostComponent> components) {
         return components.stream().anyMatch(component -> switch (component) {
-            case CostComponent.Mana mana ->
-                mana.cost().symbols().stream().anyMatch(ManaSymbol.Variable.class::isInstance);
+            case CostComponent.Mana mana -> mana.cost().symbols().stream().anyMatch(ManaSymbol.Special.X::equals);
             case CostComponent.PayLife life -> life.amount() instanceof Amount.X;
             case CostComponent.Sacrifice sacrifice -> hasX(sacrifice.quantity());
             case CostComponent.Discard discard -> hasX(discard.quantity());

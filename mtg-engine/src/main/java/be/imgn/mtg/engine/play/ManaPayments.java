@@ -4,6 +4,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.ManaPayment;
 import be.imgn.mtg.engine.state.PlayerState;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
@@ -41,18 +42,23 @@ final class ManaPayments {
             ManaPayment payment, ManaSymbol symbol, int x, Map<ManaType, Integer> pool) {
         return switch (symbol) {
             case ManaSymbol.Generic generic -> any(payment, generic.amount(), pool);
-            case ManaSymbol.Variable _ -> any(payment, x, pool);
-            case ManaSymbol.Typed typed -> one(payment, typed.type(), pool);
-            case ManaSymbol.Hybrid hybrid ->
-                Stream.concat(one(payment, hybrid.first(), pool), one(payment, hybrid.second(), pool));
-            case ManaSymbol.GenericHybrid hybrid ->
-                Stream.concat(one(payment, ManaType.of(hybrid.color()), pool), any(payment, hybrid.amount(), pool));
+            case ManaSymbol.Special.X -> any(payment, x, pool);
+            case ManaType type -> one(payment, type, pool);
+            case ManaSymbol.Hybrid hybrid -> oneOf(payment, hybrid.colors(), pool);
+            case ManaSymbol.MonocoloredHybrid hybrid ->
+                Stream.concat(oneOf(payment, hybrid.colors(), pool), with(payment, hybrid.other(), x, pool));
             case ManaSymbol.Phyrexian phyrexian ->
-                Stream.concat(
-                        phyrexian.colors().stream().flatMap(color -> one(payment, ManaType.of(color), pool)),
-                        Stream.of(new ManaPayment(payment.mana(), payment.life() + PHYREXIAN_LIFE)));
-            case ManaSymbol.Snow snow -> throw new UnsupportedElementException(snow);
+                Stream.concat(oneOf(payment, phyrexian.colors(), pool), life(payment));
+            case ManaSymbol.Special.SNOW_MANA -> throw new UnsupportedElementException(symbol);
         };
+    }
+
+    private static Stream<ManaPayment> life(ManaPayment payment) {
+        return Stream.of(new ManaPayment(payment.mana(), payment.life() + PHYREXIAN_LIFE));
+    }
+
+    private static Stream<ManaPayment> oneOf(ManaPayment payment, List<Color> colors, Map<ManaType, Integer> pool) {
+        return colors.stream().flatMap(color -> one(payment, ManaType.of(color), pool));
     }
 
     private static Stream<ManaPayment> any(ManaPayment payment, int amount, Map<ManaType, Integer> pool) {

@@ -13,6 +13,7 @@ import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
@@ -248,12 +249,18 @@ public final class Queries {
                 ? object.object().announcement().x()
                 : 0;
         return mana.cost().symbols().stream()
-                .mapToInt(symbol -> switch (symbol) {
-                    case ManaSymbol.Generic generic -> generic.amount();
-                    case ManaSymbol.Variable _ -> x;
-                    case ManaSymbol.GenericHybrid hybrid -> Math.max(1, hybrid.amount());
-                    case ManaSymbol.Typed _, ManaSymbol.Hybrid _, ManaSymbol.Phyrexian _, ManaSymbol.Snow _ -> 1;
-                })
+                .mapToInt(symbol -> manaValue(symbol, x))
                 .sum();
+    }
+
+    @Rule({"202.3e", "202.3f", "202.3g"})
+    private static int manaValue(ManaSymbol symbol, int x) {
+        return switch (symbol) {
+            case ManaSymbol.Generic generic -> generic.amount();
+            case ManaSymbol.Special.X -> x;
+            case ManaSymbol.MonocoloredHybrid hybrid -> Math.max(1, manaValue(hybrid.other(), x));
+            case ManaType _, ManaSymbol.Hybrid _, ManaSymbol.Phyrexian _ -> 1;
+            case ManaSymbol.Special.SNOW_MANA -> 1;
+        };
     }
 }

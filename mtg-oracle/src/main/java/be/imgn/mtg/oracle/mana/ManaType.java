@@ -1,23 +1,31 @@
 package be.imgn.mtg.oracle.mana;
 
 import be.imgn.mtg.annotations.Rule;
-import java.util.Set;
+import java.util.List;
 
-/** The six types of mana: the five colors, and colorless. */
-@Rule("106.1b")
-public enum ManaType {
+/** The six types of mana: the five colors, and colorless. Each of them is also a symbol in costs. */
+@Rule({"106.1b", "107.4a", "107.4c"})
+public enum ManaType implements ManaSymbol {
     /** White mana. */
-    WHITE,
+    WHITE(Color.WHITE),
     /** Blue mana. */
-    BLUE,
+    BLUE(Color.BLUE),
     /** Black mana. */
-    BLACK,
+    BLACK(Color.BLACK),
     /** Red mana. */
-    RED,
+    RED(Color.RED),
     /** Green mana. */
-    GREEN,
+    GREEN(Color.GREEN),
     /** Colorless mana. */
-    COLORLESS;
+    COLORLESS();
+
+    // List.of is immutable, which its type does not tell.
+    @SuppressWarnings("ImmutableEnumChecker")
+    private final List<Color> colors;
+
+    ManaType(Color... colors) {
+        this.colors = List.of(colors);
+    }
 
     /**
      * Returns the type of mana that has a color.
@@ -35,19 +43,8 @@ public enum ManaType {
         };
     }
 
-    /**
-     * Returns the colors of this type of mana.
-     *
-     * @return its color, or nothing for colorless mana
-     */
-    public Set<Color> colors() {
-        return switch (this) {
-            case WHITE -> Set.of(Color.WHITE);
-            case BLUE -> Set.of(Color.BLUE);
-            case BLACK -> Set.of(Color.BLACK);
-            case RED -> Set.of(Color.RED);
-            case GREEN -> Set.of(Color.GREEN);
-            case COLORLESS -> Set.of();
-        };
+    @Override
+    public List<Color> colors() {
+        return colors;
     }
 }

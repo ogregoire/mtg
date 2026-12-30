@@ -171,8 +171,7 @@ class StackTest {
         for (var i = 0; i < 4; i++) {
             scenario.permanent(ALICE, basicLand(LandType.MOUNTAIN));
         }
-        var cost = new PrintedCost.Mana(
-                new ManaCost(List.of(new ManaSymbol.Variable(), new ManaSymbol.Typed(ManaType.RED))));
+        var cost = new PrintedCost.Mana(new ManaCost(List.of(ManaSymbol.Special.X, ManaType.RED)));
         var blaze = scenario.hand(
                 ALICE,
                 Models.card(

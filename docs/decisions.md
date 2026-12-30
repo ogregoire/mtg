@@ -143,3 +143,11 @@ first is now parsed once, and what follows is a function of it, as in `Clauses.O
 `Statics.ABOUT_OBJECTS`. The same goes for lists, for which `Lists` contains all the forms. dot-parse calls the skipping
 predicate before everything that it looks for, so `ReadingOnceTest` counts these calls: unlike time, they are the same on
 each run.
+
+## 2026-12-30: Mana symbols are enums
+
+Rule 107.4 lists every mana symbol, and only the numbers have no end. So `Generic` is the only record, and the others are
+constants, which excludes symbols that don't exist, such as {3/W}, and two values for the same symbol. `ManaType` is
+itself a `ManaSymbol`, because {W} to {C} are exactly the types of mana. The names of the constants differ from each
+other over all the symbols, so that a dump of a cost is clear without the names of the types. Each constant holds its
+colors, so `ModelTypesTest` allows the constants of enums to have final values of the types that the model allows.

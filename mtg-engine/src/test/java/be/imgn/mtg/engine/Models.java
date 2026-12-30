@@ -39,8 +39,8 @@ import java.util.Set;
 /** Cards for the tests of the engine. */
 final class Models {
     static final PrintedCost FREE = new PrintedCost.Mana(new ManaCost(List.of()));
-    private static final PrintedCost GREEN_COST = new PrintedCost.Mana(
-            new ManaCost(List.of(new ManaSymbol.Generic(1), new ManaSymbol.Typed(ManaType.GREEN))));
+    private static final PrintedCost GREEN_COST =
+            new PrintedCost.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1), ManaType.GREEN)));
 
     private Models() {}
 
