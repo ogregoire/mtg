@@ -29,6 +29,7 @@
     <module>mtg-db</module>
     <module>mtg-parser</module>
     <module>mtg-engine</module>
+    <module>mtg-engine-tests</module>
     <module>mtg-cli</module>
   </modules>
 

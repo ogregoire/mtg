@@ -85,3 +85,8 @@ something, and the test fails. Only words that repeat what the sentence already 
 Nearly every card with this wording says it about the destruction right before it, so `Effect.Destroy` has
 `canBeRegenerated`, which is true by default. Regeneration shields are then not applied, and not used up (rule 701.19c).
 The few cards that say "can't be regenerated this turn" need an effect with a duration, and do not parse yet.
+
+## 2026-12-30: Every card that parses is played
+
+`RealGamesTest` builds two-colour decks from all fixtures that parse, and plays complete games with random decisions. A
+card that parses into something the engine cannot play makes it fail.

@@ -42,6 +42,7 @@ the tests that failed.
 | `mtg-card-data` | The plain data of a card, as stored and parsed | nothing |
 | `mtg-fixtures` | The card data that tests use | `mtg-card-data` |
 | `mtg-parser` | Turns card data into the model. Start with `CardParser` | `mtg-oracle`, `mtg-card-data`, `mtg-annotations` |
+| `mtg-engine-tests` | Plays real cards in the engine; it has only tests | `mtg-engine`, `mtg-parser`, `mtg-fixtures` |
 | `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |
 | `mtg-cli` | The commands of `./mtg` | every module |
 
