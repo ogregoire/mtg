@@ -200,7 +200,7 @@ final class Casting {
         var nature =
                 new Nature.StackAbility(frame.source(), ability.condition(), ability.instructions(), frame.targets());
         var onStack = state.create(nature, frame.you(), frame.you(), Zone.STACK).id();
-        update(onStack, _ -> Announcement.of(frame.event()).withX(frame.x()));
+        update(onStack, _ -> Announcement.of(frame));
         var modes = announcer.choose(onStack).filter(chosen -> !chosen.isEmpty());
         if (modes.isPresent()) {
             update(onStack, announcement -> announcement.withModes(modes.get()));

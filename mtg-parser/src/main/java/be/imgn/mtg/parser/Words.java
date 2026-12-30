@@ -50,8 +50,12 @@ final class Words {
 
     /** Matches a list such as "a", "a and b", or "a, b, and c". */
     static <T> Parser<List<T>> listOf(Parser<T> item, String conjunction) {
-        var last = anyOf(string(",").then(phrase(conjunction)), phrase(conjunction))
-                .then(item);
+        return listOf(item, phrase(conjunction));
+    }
+
+    /** Matches a list with one of several conjunctions. */
+    static <T> Parser<List<T>> listOf(Parser<T> item, Parser<String> conjunction) {
+        var last = anyOf(string(",").then(conjunction), conjunction).then(item);
         return sequence(
                         item,
                         string(",").then(item).zeroOrMore(),

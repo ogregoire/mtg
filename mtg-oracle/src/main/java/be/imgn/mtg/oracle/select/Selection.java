@@ -113,4 +113,20 @@ public sealed interface Selection {
     /** The player whose turn it is. */
     @Rule("102.1")
     record ActivePlayer() implements OfPlayers {}
+
+    /** What the last search of this spell or ability found. */
+    @Rule("701.23a")
+    record Found() implements OfObjects {}
+
+    /**
+     * Something in the event of the ability that created this delayed triggered ability.
+     *
+     * @param selection what it was in that event
+     */
+    @Rule("603.7c")
+    record Earlier(FromEvent selection) implements OfObjects, OfPlayers {
+        public Earlier {
+            requireNonNull(selection, "selection");
+        }
+    }
 }

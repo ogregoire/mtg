@@ -132,6 +132,8 @@ final class Timing {
                         .toList();
             case Effect.Pay pay ->
                 Stream.concat(pay.ifPaid().stream(), pay.otherwise().stream()).toList();
+            case Effect.ChooseOne choice ->
+                choice.options().stream().flatMap(List::stream).toList();
             case Effect.DealDamage _,
                     Effect.Destroy _,
                     Effect.Move _,
@@ -142,6 +144,9 @@ final class Timing {
                     Effect.PutCounters _,
                     Effect.Draw _,
                     Effect.Mill _,
+                    Effect.Search _,
+                    Effect.Shuffle _,
+                    Effect.Reveal _,
                     Effect.Discard _,
                     Effect.GainLife _,
                     Effect.LoseLife _,

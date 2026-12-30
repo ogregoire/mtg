@@ -2,6 +2,7 @@ package be.imgn.mtg.engine;
 
 import static be.imgn.mtg.engine.Models.basicLand;
 import static be.imgn.mtg.engine.Models.creature;
+import static be.imgn.mtg.engine.Models.enchantment;
 import static be.imgn.mtg.engine.Models.instant;
 import static be.imgn.mtg.engine.Models.legend;
 import static be.imgn.mtg.engine.Models.permanents;
@@ -10,8 +11,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PastEvent;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
@@ -20,13 +25,17 @@ import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.TokenName;
+import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.select.EventRole;
+import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
@@ -40,6 +49,7 @@ import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Rounding;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -226,5 +236,127 @@ class EffectsTest {
                         new DamagePortion(Amount.of(3), new Selection.You()))));
         assertThat(scenario.isOnBattlefield(bear)).isFalse();
         assertThat(scenario.life(ALICE)).isEqualTo(17);
+    }
+
+    @Test
+    @Rule({"701.23a", "701.23b", "701.24a"})
+    void aSearchForAKindOfCardMayFail() {
+        var bear = scenario.put(Zone.LIBRARY, BOB, creature(2, 2));
+        var search = new Effect.Search(
+                new Selection.You(),
+                new Selection.Each(PlayerGroup.OPPONENTS),
+                Quantity.exactly(1),
+                type(CardType.CREATURE));
+        var enter = new Effect.Move(
+                new Selection.Found(), new Destination.Battlefield(new Selection.You(), EntryStatus.UNTAPPED));
+        var shuffle = new Effect.Shuffle(new Selection.Each(PlayerGroup.OPPONENTS));
+        scenario.answer(Question.SEARCH, _ -> List.of());
+        resolve(search, enter, shuffle);
+        assertThat(scenario.battlefield(ALICE)).isEmpty();
+
+        scenario.answer(Question.SEARCH, _ -> List.of(scenario.find(bear).orElseThrow()));
+        resolve(search, enter, shuffle);
+        assertThat(scenario.battlefield(ALICE)).hasSize(1);
+        assertThat(scenario.find(bear)).isEmpty();
+    }
+
+    @Test
+    @Rule({"701.20a", "701.23d", "701.23e"})
+    void aSearchForAnyCardFindsOne() {
+        var hand = scenario.size(Zone.HAND, ALICE);
+        scenario.answer(Question.SEARCH, choice -> {
+            assertThat(choice.minimum()).isEqualTo(1);
+            return List.of(choice.options().getFirst());
+        });
+        resolve(
+                new Effect.Search(
+                        new Selection.You(), new Selection.You(), Quantity.exactly(1), new ObjectFilter.Any()),
+                new Effect.Reveal(new Selection.Found()),
+                new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.HAND)));
+        assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(hand + 1);
+        assertThat(scenario.state().history())
+                .extracting(PastEvent::event)
+                .hasAtLeastOneElementOfType(GameEvent.Reveal.class);
+    }
+
+    @Test
+    @Rule({"608.2d", "701.26a"})
+    void aPlayerCannotChooseToTapWhatIsTapped() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        var either = new Effect.ChooseOne(
+                new Selection.You(), List.of(List.of(new Effect.Tap(CREATURES)), List.of(new Effect.Untap(CREATURES))));
+        resolve(either);
+        assertThat(scenario.find(bear).orElseThrow().object().status().tapped()).isTrue();
+        resolve(either);
+        assertThat(scenario.find(bear).orElseThrow().object().status().tapped()).isFalse();
+        assertThat(scenario.asked()).doesNotContain(Question.OPTION);
+    }
+
+    @Test
+    @Rule("701.9a")
+    void discardingTriggers() {
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Triggered(
+                        new EventPattern.Discard(new ObjectFilter.OwnedBy(new Selection.Each(PlayerGroup.OPPONENTS))),
+                        new Condition.Always(),
+                        Instructions.of(new Effect.DealDamage(
+                                new Selection.This(),
+                                Amount.of(2),
+                                new Selection.OwnerOf(new Selection.FromEvent(EventRole.SUBJECT)))))));
+        scenario.hand(ALICE, basicLand(LandType.ISLAND));
+        scenario.hand(BOB, basicLand(LandType.ISLAND));
+        resolve(new Effect.Discard(EVERYONE, Amount.of(1), DiscardMethod.CHOICE));
+        scenario.resolveStack();
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+        assertThat(scenario.life(BOB)).isEqualTo(18);
+    }
+
+    @Test
+    @Rule({"107.1a", "119.1"})
+    void halfOfALifeTotalIsRounded() {
+        var life = new Amount.LifeTotal(new Selection.You());
+        resolve(new Effect.LoseLife(new Selection.You(), Amount.of(1)));
+        resolve(new Effect.LoseLife(new Selection.You(), new Amount.Half(life, Rounding.UP)));
+        assertThat(scenario.life(ALICE)).isEqualTo(9);
+        resolve(new Effect.LoseLife(new Selection.You(), new Amount.Half(life, Rounding.DOWN)));
+        assertThat(scenario.life(ALICE)).isEqualTo(5);
+    }
+
+    @Test
+    @Rule({"603.2", "603.7a", "603.7c"})
+    void aDelayedAbilityRemembersTheEarlierEvent() {
+        var died = new Selection.FromEvent(EventRole.SUBJECT);
+        var bury = new Effect.Move(new Selection.Earlier(died), new Destination.OwnersZone(Zone.EXILE));
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Triggered(
+                        new EventPattern.AnyOf(List.of(
+                                new EventPattern.Destruction(type(CardType.LAND)),
+                                EventPattern.enters(type(CardType.CREATURE)))),
+                        new Condition.Always(),
+                        Instructions.of(new Effect.Delay(
+                                new Ability.Triggered(
+                                        new EventPattern.TurnPartBegins(TurnPart.END, EVERYONE),
+                                        new Condition.Always(),
+                                        Instructions.of(bury)),
+                                Uses.ONCE)))));
+        var other = scenario.permanent(BOB, creature(1, 1));
+        resolve(new Effect.CreateTokens(
+                new Selection.You(),
+                Amount.of(1),
+                new TokenDefinition(
+                        new TokenName.FromSubtypes(),
+                        Set.of(),
+                        new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.BEAR)),
+                        new Stats.Creature(new PrintedNumber.Fixed(2), new PrintedNumber.Fixed(2)),
+                        List.of())));
+        scenario.resolveStack();
+        assertThat(scenario.battlefield(ALICE)).hasSize(2);
+
+        scenario.passUntil(TurnPart.END);
+        scenario.resolveStack();
+        assertThat(scenario.battlefield(ALICE)).hasSize(1);
+        assertThat(scenario.isOnBattlefield(other)).isTrue();
     }
 }

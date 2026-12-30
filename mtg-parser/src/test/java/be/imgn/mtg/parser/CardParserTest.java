@@ -21,11 +21,14 @@ import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.DamagePortion;
+import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
@@ -271,5 +274,60 @@ class CardParserTest {
                 .isInstanceOfSatisfying(
                         ParseResult.Failed.class,
                         failure -> assertThat(failure.reason()).isEqualTo("The oracle text already contains ~"));
+    }
+
+    @Test
+    @Rule({"701.20a", "701.23a", "701.24a"})
+    void readsASearch() {
+        assertThat(face("Merchant Scroll").abilities())
+                .containsExactly(new Ability.Spell(Instructions.of(
+                        new Effect.Search(
+                                new Selection.You(),
+                                new Selection.You(),
+                                Quantity.exactly(1),
+                                new ObjectFilter.AllOf(List.of(
+                                        new ObjectFilter.OfColor(Color.BLUE),
+                                        new ObjectFilter.OfType(CardType.INSTANT)))),
+                        new Effect.Reveal(new Selection.Found()),
+                        new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.HAND)),
+                        new Effect.Shuffle(new Selection.You()))));
+        assertThat(parse("Sorcery", "Put that card into your hand.")).isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"509.3b", "509.3d", "603.7a", "603.7c"})
+    void readsADelayedAbilityAboutTheOtherCreature() {
+        assertThat(face("Deathgazer").abilities())
+                .singleElement()
+                .isInstanceOfSatisfying(
+                        Ability.Triggered.class,
+                        ability -> assertThat(ability.instructions())
+                                .isEqualTo(Instructions.of(new Effect.Delay(
+                                        new Ability.Triggered(
+                                                new EventPattern.TurnPartBegins(
+                                                        TurnPart.END_OF_COMBAT, new Selection.Each(PlayerGroup.ALL)),
+                                                ALWAYS,
+                                                Instructions.of(new Effect.Destroy(new Selection.Earlier(
+                                                        new Selection.FromEvent(EventRole.OPPONENT))))),
+                                        Uses.ONCE))));
+    }
+
+    @Test
+    @Rule({"111.3", "111.4"})
+    void readsTokens() {
+        assertThat(parse(
+                        "Sorcery",
+                        "Create two 1/1 white and black Bird Soldier creature tokens with flying and haste."))
+                .isInstanceOf(ParseResult.Parsed.class);
+        assertThat(parse("Sorcery", "Create two 1/1 white Bird Soldier tokens with flying."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"113.6g", "701.6a"})
+    void aSorceryCanHaveAStaticAbility() {
+        assertThat(face("Obliterate").abilities())
+                .first()
+                .isEqualTo(new Ability.Static(ALWAYS, new Continuous.CantBeCountered(ObjectFilter.self())));
     }
 }

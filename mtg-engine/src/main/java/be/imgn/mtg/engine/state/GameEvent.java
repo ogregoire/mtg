@@ -255,4 +255,38 @@ public sealed interface GameEvent {
             return permanent.id();
         }
     }
+
+    /**
+     * A card is discarded.
+     *
+     * @param card the card in the hand
+     */
+    @Rule("701.9a")
+    record Discard(ObjectView card) implements GameEvent {
+        public Discard {
+            requireNonNull(card, "card");
+        }
+
+        @Override
+        public Subject subject() {
+            return card.id();
+        }
+    }
+
+    /**
+     * A card is shown to all players.
+     *
+     * @param card the card
+     */
+    @Rule("701.20a")
+    record Reveal(ObjectView card) implements GameEvent {
+        public Reveal {
+            requireNonNull(card, "card");
+        }
+
+        @Override
+        public Subject subject() {
+            return card.id();
+        }
+    }
 }

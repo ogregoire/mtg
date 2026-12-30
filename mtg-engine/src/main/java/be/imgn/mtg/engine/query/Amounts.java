@@ -96,4 +96,29 @@ final class Amounts {
                 Amount.Times.class,
                 (amount, context) -> amount.factor() * context.queries().count(amount.amount(), context));
     }
+
+    @Provides
+    @Rule("119.1")
+    @IntoMap(value = AmountHandler.class, key = "LifeTotal")
+    static AmountHandler lifeTotal() {
+        return AmountHandler.of(
+                Amount.LifeTotal.class,
+                (amount, context) -> context.queries().players(amount.player(), context).stream()
+                        .mapToInt(
+                                player -> context.board().state().player(player).life())
+                        .sum());
+    }
+
+    @Provides
+    @Rule("107.1a")
+    @IntoMap(value = AmountHandler.class, key = "Half")
+    static AmountHandler half() {
+        return AmountHandler.of(Amount.Half.class, (amount, context) -> {
+            var whole = context.queries().count(amount.amount(), context);
+            return switch (amount.rounding()) {
+                case UP -> Math.ceilDiv(whole, 2);
+                case DOWN -> Math.floorDiv(whole, 2);
+            };
+        });
+    }
 }

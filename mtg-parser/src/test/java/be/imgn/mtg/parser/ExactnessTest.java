@@ -22,8 +22,11 @@ import org.junit.jupiter.api.Test;
 class ExactnessTest {
     private static final Path DIRECTORY = Path.of("..", "mtg-fixtures", "src", "main", "resources");
 
-    /** Words that change nothing: a sentence without a subject is about "you", and "all" repeats a plural. */
-    private static final Set<String> REDUNDANT = Set.of("you", "all", "each", "and", "or");
+    /**
+     * Words that change nothing: a sentence without a subject is about "you", "all" repeats a plural, and "then" the
+     * order.
+     */
+    private static final Set<String> REDUNDANT = Set.of("you", "all", "each", "and", "or", "then");
 
     private final CardParser parser = new CardParser();
 

@@ -43,6 +43,12 @@ public enum Question {
     /** Whether to do what an effect allows. */
     @Rule("608.2d")
     MAY,
+    /** Which of the possible effects happens. */
+    @Rule("608.2d")
+    OPTION,
+    /** Which cards to find in a library. */
+    @Rule("701.23a")
+    SEARCH,
     /** Whether to pay a cost to avoid an effect. */
     @Rule("118.12a")
     PAY,

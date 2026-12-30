@@ -11,9 +11,17 @@ import java.util.stream.Collectors;
 
 /** What an ability has mentioned so far, which words such as "it" and "that player" refer to. */
 final class Scope {
-    private final List<TargetSpec> targets = new ArrayList<>();
+    private final List<TargetSpec> targets;
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
+
+    Scope() {
+        this(new ArrayList<>());
+    }
+
+    private Scope(List<TargetSpec> targets) {
+        this.targets = targets;
+    }
 
     /** Returns the scope of a mode, which knows what was mentioned before the modes, and has targets of its own. */
     @Rule("700.2")
@@ -22,6 +30,31 @@ final class Scope {
         mode.objects.addAll(objects);
         mode.players.addAll(players);
         return mode;
+    }
+
+    /**
+     * Returns the scope of a delayed triggered ability. It shares the targets, but its own event is not the one that
+     * the words before it are about.
+     */
+    @Rule("603.7c")
+    Scope later() {
+        var later = new Scope(targets);
+        objects.stream().map(Scope::earlier).forEach(later::mention);
+        players.stream().map(Scope::earlier).forEach(later::mention);
+        return later;
+    }
+
+    private static Selection.OfObjects earlier(Selection.OfObjects object) {
+        return object instanceof Selection.FromEvent event ? new Selection.Earlier(event) : object;
+    }
+
+    private static Selection.OfPlayers earlier(Selection.OfPlayers player) {
+        return switch (player) {
+            case Selection.FromEvent event -> new Selection.Earlier(event);
+            case Selection.OwnerOf owner -> new Selection.OwnerOf(earlier(owner.objects()));
+            case Selection.ControllerOf controller -> new Selection.ControllerOf(earlier(controller.objects()));
+            default -> player;
+        };
     }
 
     /** Adds one use of the word "target", and returns its position among them. */
@@ -55,6 +88,14 @@ final class Scope {
                         .filter(object -> !(object instanceof Selection.This))
                         .collect(Collectors.toSet()),
                 "that object");
+    }
+
+    /** Returns the cards of the search before, which is the only thing that can be put somewhere after it. */
+    Selection.OfObjects found() {
+        if (!objects.contains(new Selection.Found())) {
+            throw new UnclearTextException("Nothing was searched for");
+        }
+        return new Selection.Found();
     }
 
     Selection.OfPlayers thatPlayer() {

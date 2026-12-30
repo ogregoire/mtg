@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.function.Function;
+import java.util.function.IntUnaryOperator;
 import java.util.function.UnaryOperator;
 
 /** What each replacement and prevention effect does. */
@@ -104,5 +105,35 @@ final class ReplacementHandlers {
             case Action.Create create -> change -> new Action.Create(create.token(), change.apply(create.entry()));
             default -> throw new IllegalArgumentException("nothing enters the battlefield: " + action);
         };
+    }
+
+    @Provides
+    @Rule("615.10")
+    @IntoMap(value = ReplacementHandler.class, key = "PreventSomeDamage")
+    static ReplacementHandler preventSomeDamage() {
+        return ReplacementHandler.of(
+                Replacement.PreventSomeDamage.class,
+                (replacement, proposal) -> dealing(
+                        replacement, proposal, amount -> Math.max(0, amount - count(replacement.amount(), proposal))));
+    }
+
+    @Provides
+    @Rule("701.10g")
+    @IntoMap(value = ReplacementHandler.class, key = "MultiplyDamage")
+    static ReplacementHandler multiplyDamage() {
+        return ReplacementHandler.of(
+                Replacement.MultiplyDamage.class,
+                (replacement, proposal) -> dealing(replacement, proposal, amount -> amount * replacement.factor()));
+    }
+
+    private static ReplacementHandler.Result dealing(
+            Replacement replacement, ReplacementHandler.Proposal proposal, IntUnaryOperator change) {
+        if (!(proposal.action() instanceof Action.Damage damage)) {
+            throw new UnsupportedElementException(replacement);
+        }
+        return ReplacementHandler.Result.of(
+                new Action.Damage(
+                        damage.source(), damage.recipient(), change.applyAsInt(damage.amount()), damage.combat()),
+                1);
     }
 }

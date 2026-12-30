@@ -8,5 +8,8 @@ public enum EventRole {
     /** What the event happens to. */
     SUBJECT,
     /** What causes the event, such as the source of damage. */
-    SOURCE
+    SOURCE,
+    /** The creature that blocks or is blocked by the object with the ability. */
+    @Rule({"509.3b", "509.3d"})
+    OPPONENT
 }

@@ -145,4 +145,13 @@ sealed interface Action {
             return permanent;
         }
     }
+
+    /** A card is discarded, which then moves it. */
+    @Rule("701.9a")
+    record Discard(ObjectId card) implements Action {
+        @Override
+        public Subject affected() {
+            return card;
+        }
+    }
 }

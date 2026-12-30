@@ -8,6 +8,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /** A description of events, which triggered abilities, replacement effects and questions about the past use. */
@@ -207,6 +208,30 @@ public sealed interface EventPattern {
     record BecomesTapped(ObjectFilter objects) implements EventPattern {
         public BecomesTapped {
             requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * A card is discarded.
+     *
+     * @param cards which cards
+     */
+    @Rule("701.9a")
+    record Discard(ObjectFilter cards) implements EventPattern {
+        public Discard {
+            requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * One of several things happens, as in "attacks or blocks".
+     *
+     * @param patterns the possibilities
+     */
+    @Rule("603.2")
+    record AnyOf(List<EventPattern> patterns) implements EventPattern {
+        public AnyOf {
+            patterns = List.copyOf(patterns);
         }
     }
 }

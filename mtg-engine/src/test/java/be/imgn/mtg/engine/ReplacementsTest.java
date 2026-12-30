@@ -175,4 +175,41 @@ class ReplacementsTest {
         resolve(new Effect.Destroy(CREATURES));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(1);
     }
+
+    @Test
+    @Rule({"603.2", "615.7"})
+    void aShieldProtectsAPlayer() {
+        var players = new Selection.Each(PlayerGroup.OPPONENTS);
+        resolve(new Effect.Apply(
+                new Continuous.Replace(
+                        new EventPattern.AnyOf(List.of(
+                                new EventPattern.DamageToObject(ANY, ANY, DamageKind.ANY),
+                                new EventPattern.DamageToPlayer(ANY, players, DamageKind.ANY))),
+                        new Replacement.PreventNextDamage(Amount.of(3)),
+                        Uses.ALWAYS),
+                Duration.Fixed.UNTIL_END_OF_TURN));
+        var two = new Effect.DealDamage(new Selection.This(), Amount.of(2), players);
+        resolve(two);
+        assertThat(scenario.life(BOB)).isEqualTo(20);
+        resolve(two);
+        assertThat(scenario.life(BOB)).isEqualTo(19);
+        resolve(two);
+        assertThat(scenario.life(BOB)).isEqualTo(17);
+    }
+
+    @Test
+    @Rule({"615.10", "616.1", "701.10g"})
+    void damageIsDoubledAndPartlyPrevented() {
+        var toBob = new EventPattern.DamageToPlayer(ANY, new Selection.You(), DamageKind.ANY);
+        scenario.permanent(BOB, enchantment(replace(toBob, new Replacement.PreventSomeDamage(Amount.of(1)))));
+        var one = new Effect.DealDamage(new Selection.This(), Amount.of(1), new Selection.Each(PlayerGroup.OPPONENTS));
+        resolve(one);
+        resolve(one);
+        assertThat(scenario.life(BOB)).isEqualTo(20);
+
+        scenario.permanent(BOB, enchantment(replace(toBob, new Replacement.MultiplyDamage(2))));
+        scenario.answer(Question.REPLACEMENT, choice -> List.of(choice.options().getLast()));
+        resolve(one);
+        assertThat(scenario.life(BOB)).isEqualTo(19);
+    }
 }

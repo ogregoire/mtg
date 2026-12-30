@@ -102,4 +102,30 @@ public sealed interface Amount {
             requireNonNull(amount, "amount");
         }
     }
+
+    /**
+     * The life total of a player.
+     *
+     * @param player the player
+     */
+    @Rule("119.1")
+    record LifeTotal(Selection.OfPlayers player) implements Amount {
+        public LifeTotal {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * Half of an amount.
+     *
+     * @param amount what to divide
+     * @param rounding what to do with a fraction
+     */
+    @Rule("107.1a")
+    record Half(Amount amount, Rounding rounding) implements Amount {
+        public Half {
+            requireNonNull(amount, "amount");
+            requireNonNull(rounding, "rounding");
+        }
+    }
 }

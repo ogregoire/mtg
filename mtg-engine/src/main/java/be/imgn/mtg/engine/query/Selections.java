@@ -31,6 +31,7 @@ final class Selections {
         return SelectionHandler.of(Selection.FromEvent.class, (selection, context) -> switch (selection.role()) {
             case SUBJECT -> List.of(context.event().subject());
             case SOURCE -> List.of(source(context.event()));
+            case OPPONENT -> List.of(opponent(context));
         });
     }
 
@@ -144,6 +145,40 @@ final class Selections {
         return SelectionHandler.of(
                 Selection.ActivePlayer.class,
                 (selection, context) -> List.of(context.board().state().turn().activePlayer()));
+    }
+
+    @Provides
+    @Rule("701.23a")
+    @IntoMap(value = SelectionHandler.class, key = "Found")
+    static SelectionHandler found() {
+        return SelectionHandler.of(
+                Selection.Found.class,
+                (selection, context) -> List.copyOf(context.frame().memory().found()));
+    }
+
+    @Provides
+    @Rule("603.7c")
+    @IntoMap(value = SelectionHandler.class, key = "Earlier")
+    static SelectionHandler earlier() {
+        return SelectionHandler.of(
+                Selection.Earlier.class,
+                (selection, context) -> context.queries()
+                        .subjects(
+                                selection.selection(),
+                                new Context(
+                                        context.queries(),
+                                        context.board(),
+                                        context.frame().earlier(),
+                                        context.choices())));
+    }
+
+    @Rule({"509.3b", "509.3d"})
+    private static Subject opponent(Context context) {
+        if (!(context.event() instanceof GameEvent.Block block)) {
+            throw new UnsupportedElementException(context.event());
+        }
+        var blocks = block.blocker().id().equals(context.frame().source());
+        return (blocks ? block.attacker() : block.blocker()).id();
     }
 
     private static List<Subject> ids(List<ObjectView> objects) {

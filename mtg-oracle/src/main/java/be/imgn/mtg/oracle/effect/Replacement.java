@@ -58,4 +58,24 @@ public sealed interface Replacement {
     /** The permanent is regenerated instead of being destroyed. */
     @Rule("701.19b")
     record Regenerate() implements Replacement {}
+
+    /**
+     * A part of the damage is prevented, each time that it would be dealt.
+     *
+     * @param amount how much
+     */
+    @Rule("615.10")
+    record PreventSomeDamage(Amount amount) implements Replacement {
+        public PreventSomeDamage {
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Several times the damage is dealt.
+     *
+     * @param factor how many times
+     */
+    @Rule("701.10g")
+    record MultiplyDamage(int factor) implements Replacement {}
 }

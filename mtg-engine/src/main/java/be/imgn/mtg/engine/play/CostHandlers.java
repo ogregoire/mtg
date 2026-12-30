@@ -75,12 +75,13 @@ final class CostHandlers {
         return CostHandler.of(CostComponent.Sacrifice.class, (component, payment) -> {
             var context = payment.context();
             var permanents = context.queries().all(new Objects(Zone.BATTLEFIELD, component.permanents()), context);
-            payment.discardOrSacrifice(
+            payment.give(
                     Question.SACRIFICE,
                     component.quantity(),
                     permanents.stream()
                             .filter(object -> object.controller().equals(payment.player()))
-                            .toList());
+                            .toList(),
+                    EffectHandlers::toGraveyard);
         });
     }
 
@@ -91,12 +92,13 @@ final class CostHandlers {
         return CostHandler.of(CostComponent.Discard.class, (component, payment) -> {
             var context = payment.context();
             var cards = context.queries().all(new Objects(Zone.HAND, component.cards()), context);
-            payment.discardOrSacrifice(
+            payment.give(
                     Question.DISCARD,
                     component.quantity(),
                     cards.stream()
                             .filter(object -> object.object().owner().equals(payment.player()))
-                            .toList());
+                            .toList(),
+                    object -> new Action.Discard(object.id()));
         });
     }
 }

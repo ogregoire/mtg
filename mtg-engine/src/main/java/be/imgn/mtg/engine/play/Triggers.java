@@ -106,6 +106,7 @@ final class Triggers {
                     && !change.from().equals(Set.of(Zone.BATTLEFIELD)) ->
                 change.to().contains(zone) || change.from().contains(zone);
             case EventPattern.SpellCast cast when cast.spells().equals(ObjectFilter.self()) -> zone == Zone.STACK;
+            case EventPattern.AnyOf any -> any.patterns().stream().anyMatch(part -> functions(object, part));
             default -> zone == Zone.BATTLEFIELD;
         };
     }

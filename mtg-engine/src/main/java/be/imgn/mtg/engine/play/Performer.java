@@ -88,8 +88,12 @@ final class Performer {
         var once = new LinkedHashSet<Action>();
         return actions.stream()
                 .filter(action -> switch (action) {
-                    case Action.Move _, Action.Destroy _, Action.Tap _, Action.Untap _, Action.Regenerate _ ->
-                        once.add(action);
+                    case Action.Move _,
+                            Action.Destroy _,
+                            Action.Tap _,
+                            Action.Untap _,
+                            Action.Regenerate _,
+                            Action.Discard _ -> once.add(action);
                     default -> true;
                 })
                 .toList();
@@ -139,7 +143,7 @@ final class Performer {
                         .toList();
             }
             case Action.Create create -> List.of(entered(Optional.empty(), zones.create(create)));
-            case Action.Destroy destroy -> List.of(_ -> new GameEvent.Destruction(before.known(destroy.permanent())));
+            case Action.Destroy _, Action.Discard _ -> List.of(_ -> announcement(action, before));
             case Action.Damage damage -> {
                 mark(damage);
                 yield List.of(_ -> Replacements.event(damage, before));
@@ -166,6 +170,16 @@ final class Performer {
                 yield List.of();
             }
             case Action.Regenerate regenerate -> regenerate(regenerate.permanent());
+        };
+    }
+
+    /** Returns the event of an action that other actions carry out. */
+    @Rule({"701.8a", "701.9a"})
+    private static GameEvent announcement(Action action, Board before) {
+        return switch (action) {
+            case Action.Destroy destroy -> new GameEvent.Destruction(before.known(destroy.permanent()));
+            case Action.Discard discard -> new GameEvent.Discard(before.known(discard.card()));
+            default -> throw new IllegalArgumentException("not carried out by other actions: " + action);
         };
     }
 

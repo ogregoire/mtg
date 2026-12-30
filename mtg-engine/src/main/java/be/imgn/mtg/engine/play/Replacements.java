@@ -127,6 +127,7 @@ final class Replacements {
             case Action.Tap tap -> isPermanent(tap.permanent()) && !isTapped(tap.permanent());
             case Action.Untap untap -> isPermanent(untap.permanent()) && isTapped(untap.permanent());
             case Action.Regenerate regenerate -> isPermanent(regenerate.permanent());
+            case Action.Discard discard -> isInHand(discard.card());
             default -> true;
         };
     }
@@ -142,6 +143,11 @@ final class Replacements {
 
     private boolean isPermanent(ObjectId object) {
         return state.object(object).filter(GameObject::isPermanent).isPresent();
+    }
+
+    @Rule("701.9a")
+    private boolean isInHand(ObjectId object) {
+        return state.object(object).filter(found -> found.zone() == Zone.HAND).isPresent();
     }
 
     private boolean isTapped(ObjectId object) {
@@ -172,12 +178,17 @@ final class Replacements {
     }
 
     /** Returns the other actions that an action consists of, or has as its result. */
-    @Rule({"120.3a", "120.3f", "616.1g", "701.8a"})
+    @Rule({"120.3a", "120.3f", "616.1g", "701.8a", "701.9a"})
     private List<Action> consequences(Action action) {
         return switch (action) {
             case Action.Destroy destroy -> {
                 var object = table.current().known(destroy.permanent());
                 yield List.of(new Action.Move(object.id(), Zone.GRAVEYARD, Entry.under(object.controller())));
+            }
+            case Action.Discard discard -> {
+                var card = table.current().known(discard.card());
+                yield List.of(new Action.Move(
+                        card.id(), Zone.GRAVEYARD, Entry.under(card.object().owner())));
             }
             case Action.Damage damage -> {
                 var results = new ArrayList<Action>();
@@ -212,6 +223,7 @@ final class Replacements {
             }
             case Action.Create create -> entering(() -> Optional.of(zones.create(create)), Optional.empty());
             case Action.Destroy destroy -> during(board, new GameEvent.Destruction(board.known(destroy.permanent())));
+            case Action.Discard discard -> during(board, new GameEvent.Discard(board.known(discard.card())));
             case Action.Damage damage -> during(board, event(damage, board));
             case Action.GainLife gain -> during(board, new GameEvent.LifeGain(gain.player(), gain.amount()));
             case Action.LoseLife loss -> during(board, new GameEvent.LifeLoss(loss.player(), loss.amount()));

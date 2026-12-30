@@ -155,6 +155,26 @@ final class Patterns {
                         && context.queries().matches(pattern.objects(), tapped.permanent(), context));
     }
 
+    @Provides
+    @Rule("701.9a")
+    @IntoMap(value = PatternHandler.class, key = "Discard")
+    static PatternHandler discard() {
+        return PatternHandler.of(
+                EventPattern.Discard.class,
+                (pattern, event, context) -> event instanceof GameEvent.Discard discard
+                        && context.queries().matches(pattern.cards(), discard.card(), context));
+    }
+
+    @Provides
+    @Rule("603.2")
+    @IntoMap(value = PatternHandler.class, key = "AnyOf")
+    static PatternHandler anyOf() {
+        return PatternHandler.of(
+                EventPattern.AnyOf.class,
+                (pattern, event, context) -> pattern.patterns().stream()
+                        .anyMatch(part -> context.queries().matches(part, event, context)));
+    }
+
     private static boolean isOneOf(PlayerId player, Selection.OfPlayers players, Context context) {
         return context.queries().players(players, context).contains(player);
     }

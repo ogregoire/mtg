@@ -9,7 +9,10 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Rounding;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 
@@ -31,6 +34,10 @@ final class Costs {
             opening("discard this card")
                     .thenReturn(new CostComponent.Discard(Quantity.exactly(1), ObjectFilter.self())),
             opening("discard").then(sequence(QUANTITY, Nouns.CARD, CostComponent.Discard::new)),
+            opening("pay")
+                    .then(phrase("half your life, rounded up"))
+                    .thenReturn(new CostComponent.PayLife(
+                            new Amount.Half(new Amount.LifeTotal(new Selection.You()), Rounding.UP))),
             opening("pay").then(Amounts.NUMBER).followedBy(phrase("life")).map(CostComponent.PayLife::new));
 
     /** What a player does to pay, described with a verb. */

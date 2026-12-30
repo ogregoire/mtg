@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 /** The instructions of a spell or ability while they are followed. */
 public final class Resolution {
     private final Resolver resolver;
-    private final Frame frame;
+    private Frame frame;
     private final Map<ObjectId, ObjectId> moved = new LinkedHashMap<>();
 
     Resolution(Resolver resolver, Frame frame, Map<ObjectId, ObjectId> moved) {
@@ -93,7 +93,8 @@ public final class Resolution {
                                 .toList())
                         .toList(),
                 frame.event(),
-                frame.x());
+                frame.x(),
+                frame.memory());
     }
 
     void perform(List<? extends Action> actions) {
@@ -106,5 +107,11 @@ public final class Resolution {
 
     void found(Map<ObjectId, ObjectId> objects) {
         moved.putAll(objects);
+    }
+
+    /** Remembers what a search found. */
+    @Rule("701.23a")
+    void searched(List<ObjectId> objects) {
+        frame = frame.withFound(objects);
     }
 }

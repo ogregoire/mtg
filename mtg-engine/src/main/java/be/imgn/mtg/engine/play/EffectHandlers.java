@@ -5,7 +5,9 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.DelayedTrigger;
+import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Lifetime;
+import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.ResolvedEffect;
@@ -17,6 +19,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
@@ -83,7 +86,9 @@ final class EffectHandlers {
                 var own = context.queries().all(new Objects(Zone.BATTLEFIELD, effect.permanents()), context).stream()
                         .filter(object -> object.controller().equals(player))
                         .toList();
-                chosen.addAll(toGraveyard(resolution, player, Question.SACRIFICE, effect.quantity(), own));
+                chosen.addAll(choose(resolution, player, Question.SACRIFICE, effect.quantity(), own).stream()
+                        .map(EffectHandlers::toGraveyard)
+                        .toList());
             }
             resolution.perform(chosen);
         });
@@ -156,18 +161,19 @@ final class EffectHandlers {
     static EffectHandler discard() {
         return EffectHandler.of(Effect.Discard.class, (effect, resolution) -> {
             var quantity = new Quantity.Exactly(effect.amount());
-            var chosen = new ArrayList<Action>();
+            var chosen = new ArrayList<ObjectView>();
             for (var player : resolution.players(effect.players())) {
                 var hand = resolution.state().zone(Zone.HAND, player).stream()
                         .map(resolution.context().board()::known)
                         .toList();
                 chosen.addAll(
                         switch (effect.method()) {
-                            case CHOICE -> toGraveyard(resolution, player, Question.DISCARD, quantity, hand);
+                            case CHOICE -> choose(resolution, player, Question.DISCARD, quantity, hand);
                             case RANDOM -> atRandom(resolution, resolution.count(effect.amount()), hand);
                         });
             }
-            resolution.perform(chosen);
+            resolution.perform(
+                    chosen.stream().map(card -> new Action.Discard(card.id())).toList());
         });
     }
 
@@ -314,6 +320,84 @@ final class EffectHandlers {
         });
     }
 
+    @Provides
+    @Rule({"701.23a", "701.23b", "701.23d"})
+    @IntoMap(value = EffectHandler.class, key = "Search")
+    static EffectHandler search() {
+        return EffectHandler.of(Effect.Search.class, (effect, resolution) -> {
+            var searcher = resolution.players(effect.player()).getFirst();
+            var found = new ArrayList<ObjectId>();
+            for (var owner : resolution.players(effect.libraries())) {
+                var context = resolution.context();
+                var cards = resolution.state().zone(Zone.LIBRARY, owner).stream()
+                        .map(context.board()::known)
+                        .filter(card -> context.queries().matches(effect.cards(), card, context))
+                        .toList();
+                var mustFind = effect.cards() instanceof ObjectFilter.Any;
+                var minimum = mustFind ? Math.min(cards.size(), Quantities.minimum(effect.quantity(), context)) : 0;
+                var maximum = Math.min(cards.size(), Quantities.maximum(effect.quantity(), context));
+                resolution.resolver().asker().choose(searcher, Question.SEARCH, minimum, maximum, cards).stream()
+                        .map(ObjectView::id)
+                        .forEach(found::add);
+            }
+            resolution.searched(found);
+        });
+    }
+
+    @Provides
+    @Rule("701.24a")
+    @IntoMap(value = EffectHandler.class, key = "Shuffle")
+    static EffectHandler shuffle() {
+        return EffectHandler.of(
+                Effect.Shuffle.class,
+                (effect, resolution) -> resolution.players(effect.players()).forEach(resolution.state()::shuffle));
+    }
+
+    @Provides
+    @Rule("701.20a")
+    @IntoMap(value = EffectHandler.class, key = "Reveal")
+    static EffectHandler reveal() {
+        return EffectHandler.of(
+                Effect.Reveal.class,
+                (effect, resolution) -> resolution
+                        .resolver()
+                        .performer()
+                        .announce(resolution.objects(effect.cards()).stream()
+                                .<GameEvent>map(GameEvent.Reveal::new)
+                                .toList()));
+    }
+
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = EffectHandler.class, key = "ChooseOne")
+    static EffectHandler chooseOne() {
+        return EffectHandler.of(Effect.ChooseOne.class, (effect, resolution) -> {
+            var possible = effect.options().stream()
+                    .filter(option -> isPossible(option.getFirst(), resolution))
+                    .toList();
+            for (var player : resolution.players(effect.player())) {
+                if (!possible.isEmpty()) {
+                    resolution.follow(resolution.resolver().asker().chooseOne(player, Question.OPTION, possible));
+                }
+            }
+        });
+    }
+
+    /** A player can't choose something impossible, such as tapping what is already tapped. */
+    @Rule({"608.2d", "701.26a", "701.26b"})
+    private static boolean isPossible(Effect effect, Resolution resolution) {
+        return switch (effect) {
+            case Effect.Tap tap -> resolution.objects(tap.objects()).stream().anyMatch(object -> !isTapped(object));
+            case Effect.Untap untap ->
+                resolution.objects(untap.objects()).stream().anyMatch(EffectHandlers::isTapped);
+            default -> throw new UnsupportedElementException(effect);
+        };
+    }
+
+    private static boolean isTapped(ObjectView object) {
+        return object.object().status().tapped();
+    }
+
     @Rule("101.2")
     private static boolean canBeCountered(ObjectView spell, Resolution resolution) {
         var table = resolution.resolver().table();
@@ -384,28 +468,26 @@ final class EffectHandlers {
         return moves;
     }
 
-    private static Action toGraveyard(ObjectView object) {
+    static Action toGraveyard(ObjectView object) {
         return new Action.Move(
                 object.id(), Zone.GRAVEYARD, Entry.under(object.object().owner()));
     }
 
     /** Lets a player choose as many objects as the effect says, or as there are. */
     @Rule("609.3")
-    private static List<Action> toGraveyard(
+    private static List<ObjectView> choose(
             Resolution resolution, PlayerId player, Question question, Quantity quantity, List<ObjectView> among) {
         var context = resolution.context();
         var minimum = Math.min(among.size(), Quantities.minimum(quantity, context));
         var maximum = Math.min(among.size(), Quantities.maximum(quantity, context));
-        return resolution.resolver().asker().choose(player, question, minimum, maximum, among).stream()
-                .map(EffectHandlers::toGraveyard)
-                .toList();
+        return resolution.resolver().asker().choose(player, question, minimum, maximum, among);
     }
 
-    private static List<Action> atRandom(Resolution resolution, int amount, List<ObjectView> among) {
+    private static List<ObjectView> atRandom(Resolution resolution, int amount, List<ObjectView> among) {
         var left = new ArrayList<>(among);
-        var chosen = new ArrayList<Action>();
+        var chosen = new ArrayList<ObjectView>();
         while (chosen.size() < amount && !left.isEmpty()) {
-            chosen.add(toGraveyard(left.remove(resolution.state().random(left.size()))));
+            chosen.add(left.remove(resolution.state().random(left.size())));
         }
         return chosen;
     }

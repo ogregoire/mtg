@@ -181,7 +181,7 @@ final class Turns {
         var excess = hand.size() - MAXIMUM_HAND;
         if (excess > 0 && hasMaximumHandSize(active)) {
             performer.perform(asker.choose(active, Question.DISCARD, excess, excess, hand).stream()
-                    .map(card -> new Action.Move(card, Zone.GRAVEYARD, Entry.under(active)))
+                    .map(Action.Discard::new)
                     .toList());
         }
         for (var object : state.objects()) {

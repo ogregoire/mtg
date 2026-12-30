@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -111,6 +112,29 @@ final class Statics {
             .followedBy(phrase("can't be countered"))
             .map(Continuous.CantBeCountered::new);
 
+    /** A static ability that instants and sorceries can also have. */
+    @Rule({"113.6g", "701.6a"})
+    static final Parser<Ability> THIS_CANT_BE_COUNTERED = References.THIS
+            .followedBy(phrase("can't be countered"))
+            .followedBy(".")
+            .thenReturn(
+                    new Ability.Static(new Condition.Always(), new Continuous.CantBeCountered(ObjectFilter.self())));
+
+    static final Parser<Continuous> DAMAGE_REPLACEMENT = phrase("If a source would deal damage to")
+            .then(Parser.<Continuous>anyOf(
+                    phrase("you, prevent")
+                            .then(Amounts.NUMBER)
+                            .followedBy(phrase("of that damage"))
+                            .map(amount -> new Continuous.Replace(
+                                    new EventPattern.DamageToPlayer(ANY, new Selection.You(), DamageKind.ANY),
+                                    new Replacement.PreventSomeDamage(amount),
+                                    Uses.ALWAYS)),
+                    phrase("a permanent or player, it deals double that damage to that permanent or player instead")
+                            .thenReturn(new Continuous.Replace(
+                                    Clauses.dealtToAnything(DamageKind.ANY),
+                                    new Replacement.MultiplyDamage(2),
+                                    Uses.ALWAYS))));
+
     @Rule("305.7")
     static final Parser<Continuous> LAND_TYPES = sequence(
             SUBJECT.followedBy(phrase("are")),
@@ -125,6 +149,7 @@ final class Statics {
     static final Parser<Continuous> EFFECT = anyOf(
             LAND_PLAYS,
             HAND_SIZE,
+            DAMAGE_REPLACEMENT,
             CONTROL,
             ENTERS_TAPPED,
             ENTERS_WITH_COUNTERS,

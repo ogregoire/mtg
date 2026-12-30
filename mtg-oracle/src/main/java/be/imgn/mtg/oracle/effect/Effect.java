@@ -340,4 +340,61 @@ public sealed interface Effect {
             requireNonNull(amount, "amount");
         }
     }
+
+    /**
+     * A player searches libraries for cards. {@link Selection.Found} refers to what the player found.
+     *
+     * @param player who searches
+     * @param libraries whose libraries
+     * @param quantity how many cards to find
+     * @param cards which cards
+     */
+    @Rule({"701.23a", "701.23b", "701.23d"})
+    record Search(Selection.OfPlayers player, Selection.OfPlayers libraries, Quantity quantity, ObjectFilter cards)
+            implements Effect {
+        public Search {
+            requireNonNull(player, "player");
+            requireNonNull(libraries, "libraries");
+            requireNonNull(quantity, "quantity");
+            requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * Players shuffle their library.
+     *
+     * @param players the players
+     */
+    @Rule("701.24a")
+    record Shuffle(Selection.OfPlayers players) implements Effect {
+        public Shuffle {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Cards are shown to all players.
+     *
+     * @param cards the cards
+     */
+    @Rule("701.20a")
+    record Reveal(Selection.OfObjects cards) implements Effect {
+        public Reveal {
+            requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * A player chooses what happens, while the effect is applied.
+     *
+     * @param player who chooses
+     * @param options the possibilities, each with its effects
+     */
+    @Rule("608.2d")
+    record ChooseOne(Selection.OfPlayers player, List<List<Effect>> options) implements Effect {
+        public ChooseOne {
+            requireNonNull(player, "player");
+            options = options.stream().map(List::copyOf).toList();
+        }
+    }
 }

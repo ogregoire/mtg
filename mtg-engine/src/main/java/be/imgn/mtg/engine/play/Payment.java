@@ -9,11 +9,11 @@ import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
-import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /** A cost that a player is paying. */
 public final class Payment {
@@ -54,14 +54,13 @@ public final class Payment {
         moved.putAll(performer.perform(actions).moved());
     }
 
-    /** Moves objects of the player's choice to their owners' graveyards. All of them must exist. */
-    @Rule({"118.3", "701.9a", "701.21a"})
-    void discardOrSacrifice(Question question, Quantity quantity, List<ObjectView> among) {
+    /** Chooses objects as the cost says, and does something to each of them. */
+    @Rule("118.3")
+    void give(Question question, Quantity quantity, List<ObjectView> among, Function<ObjectView, Action> action) {
         var context = context();
         var maximum = Math.min(among.size(), Quantities.maximum(quantity, context));
         perform(asker.choose(player, question, Quantities.minimum(quantity, context), maximum, among).stream()
-                .<Action>map(object -> new Action.Move(
-                        object.id(), Zone.GRAVEYARD, Entry.under(object.object().owner())))
+                .map(action)
                 .toList());
     }
 

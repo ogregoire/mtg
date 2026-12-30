@@ -95,6 +95,9 @@ public final class Queries {
      */
     @Rule({"603.10", "603.10a"})
     public boolean looksBack(EventPattern pattern, GameEvent event) {
+        if (pattern instanceof EventPattern.AnyOf any) {
+            return any.patterns().stream().anyMatch(part -> looksBack(part, event));
+        }
         var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
         return pattern instanceof EventPattern.ZoneChange change
                 && event instanceof GameEvent.ZoneChange moved

@@ -103,8 +103,7 @@ final class Nouns {
                     .atLeastOnce()
                     .map(Nouns::allOf));
 
-    static final Parser<ObjectFilter> HEAD =
-            anyOf(listOf(TYPES, "or"), listOf(TYPES, "and")).map(Nouns::oneOf);
+    static final Parser<ObjectFilter> HEAD = listOf(TYPES, phrase("or", "and")).map(Nouns::oneOf);
 
     static final Parser<ObjectFilter> SIZE = anyOf(
             sequence(stat(), digits(), comparison(), Nouns::withStat),

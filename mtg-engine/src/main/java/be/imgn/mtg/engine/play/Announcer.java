@@ -44,7 +44,8 @@ final class Announcer {
             all.addAll(ability.inherited());
         }
         all.addAll(targets);
-        return new Frame(source, object.controller(), all, announcement.event(), announcement.x());
+        return new Frame(
+                source, object.controller(), all, announcement.event(), announcement.x(), announcement.memory());
     }
 
     /** Returns the chosen modes with their targets, or empty if there is no legal choice. */

@@ -12,8 +12,10 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.Set;
 
 /** What triggered abilities wait for. */
 @Rule("603.1")
@@ -38,6 +40,14 @@ final class Events {
             phrase("dies").thenReturn(about(subject, EventPattern.dies(subject))),
             phrase("is put into a graveyard from the battlefield")
                     .thenReturn(about(subject, EventPattern.dies(subject))),
+            phrase("attacks or blocks")
+                    .thenReturn(about(
+                            subject,
+                            new EventPattern.AnyOf(List.of(
+                                    new EventPattern.Attack(subject),
+                                    new EventPattern.Block(subject, new ObjectFilter.Any()))))),
+            phrase("blocks or becomes blocked by a").then(Nouns.PERMANENT).map(other -> fights(subject, other)),
+            phrase("is returned to a player's hand").thenReturn(returned(subject)),
             phrase("attacks").thenReturn(about(subject, new EventPattern.Attack(subject))),
             phrase("blocks").thenReturn(blocks(subject)),
             phrase("becomes blocked").thenReturn(about(subject, new EventPattern.BecomesBlocked(subject))),
@@ -49,6 +59,10 @@ final class Events {
 
     static final Parser<Phrase<EventPattern>> OF_PLAYERS = PLAYER.flatMap(player -> anyOf(
             phrase("casts", "cast").then(phrase("a", "an")).then(Nouns.SPELL).map(spells -> cast(spells, player)),
+            phrase("discards", "discard")
+                    .then(phrase("a", "an"))
+                    .then(Nouns.CARD)
+                    .map(cards -> discards(cards, player)),
             phrase("draws a card", "draw a card")
                     .thenReturn(player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.SUBJECT))),
             phrase("gains life", "gain life")
@@ -96,6 +110,31 @@ final class Events {
 
     private static Phrase<EventPattern> blocks(ObjectFilter subject) {
         return about(subject, new EventPattern.Block(subject, new ObjectFilter.Any()));
+    }
+
+    @Rule({"509.3b", "509.3d"})
+    private static Phrase<EventPattern> fights(ObjectFilter subject, ObjectFilter other) {
+        return scope -> {
+            scope.mention(new Selection.This());
+            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OPPONENT));
+            return new EventPattern.AnyOf(
+                    List.of(new EventPattern.Block(subject, other), new EventPattern.Block(other, subject)));
+        };
+    }
+
+    private static Phrase<EventPattern> returned(ObjectFilter subject) {
+        return scope -> {
+            var object = mentioned(subject, EventRole.SUBJECT);
+            scope.mention(object);
+            scope.mention(new Selection.OwnerOf(object));
+            return new EventPattern.ZoneChange(subject, Set.of(Zone.BATTLEFIELD), Set.of(Zone.HAND));
+        };
+    }
+
+    private static Phrase<EventPattern> discards(ObjectFilter cards, Selection.OfPlayers player) {
+        return player(
+                new EventPattern.Discard(Nouns.allOf(List.of(cards, new ObjectFilter.OwnedBy(player)))),
+                new Selection.OwnerOf(new Selection.FromEvent(EventRole.SUBJECT)));
     }
 
     private static Phrase<EventPattern> damage(ObjectFilter subject, Selection.OfPlayers player, DamageKind kind) {
