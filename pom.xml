@@ -27,11 +27,14 @@
     <module>mtg-card-data</module>
     <module>mtg-fixtures</module>
     <module>mtg-db</module>
+    <module>mtg-parser</module>
     <module>mtg-engine</module>
     <module>mtg-cli</module>
   </modules>
 
   <properties>
+    <!-- Also the version of mug, which is released with it. -->
+    <dot-parse.version>11.4</dot-parse.version>
     <gaia.version>0.2.0</gaia.version>
     <inject.version>0.2.1</inject.version>
     <json.version>0.1.0</json.version>
@@ -85,6 +88,11 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-parser</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>be.imgn.gaia</groupId>
         <artifactId>gaia-bom</artifactId>
         <version>${gaia.version}</version>
@@ -105,6 +113,16 @@
         <groupId>be.imgn.toml</groupId>
         <artifactId>toml</artifactId>
         <version>${toml.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.google.mug</groupId>
+        <artifactId>dot-parse</artifactId>
+        <version>${dot-parse.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.google.mug</groupId>
+        <artifactId>mug</artifactId>
+        <version>${dot-parse.version}</version>
       </dependency>
       <dependency>
         <groupId>org.xerial</groupId>

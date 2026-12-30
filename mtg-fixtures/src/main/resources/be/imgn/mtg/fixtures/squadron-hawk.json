@@ -1,0 +1,16 @@
+{
+  "oracleId": "00ab9841-934f-4a66-a98d-68d01661b1c9",
+  "name": "Squadron Hawk",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Squadron Hawk",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Bird",
+      "oracleText": "Flying\nWhen this creature enters, you may search your library for up to three cards named Squadron Hawk, reveal them, put them into your hand, then shuffle.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

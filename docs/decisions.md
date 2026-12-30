@@ -68,3 +68,14 @@ only legal options, checks every answer, and returns to a snapshot of the state 
 
 `RandomGamesTest` plays games with random decisions, with a fixed seed for each game. It finds combinations that nobody
 thought of, and it shows that every game comes to an end.
+
+## 2026-12-30: The parser reads a phrase first, and resolves its pronouns afterwards
+
+A grammar rule returns a `Phrase`, which becomes a part of the model once its `Scope` is known. The scope numbers the
+targets and remembers what was mentioned. "It" and "that player" must have exactly one possible meaning, otherwise the
+card fails: guessing would give a wrong model.
+
+## 2026-12-30: Every word of a card must count
+
+`ExactnessTest` removes each word of each card in the fixtures. If the model stays the same, the parser has dropped
+something, and the test fails. Only words that repeat what the sentence already says are listed as exceptions.

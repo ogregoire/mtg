@@ -1,0 +1,16 @@
+{
+  "oracleId": "0cbf6ad8-9bf1-455d-bd74-9c142e17acb0",
+  "name": "Crovax, Ascendant Hero",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Crovax, Ascendant Hero",
+      "manaCost": "{4}{W}{W}",
+      "typeLine": "Legendary Creature — Human Noble",
+      "oracleText": "Other white creatures get +1/+1.\nNonwhite creatures get -1/-1.\nPay 2 life: Return Crovax to its owner's hand.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

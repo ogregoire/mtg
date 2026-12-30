@@ -1,0 +1,230 @@
+package be.imgn.mtg.parser;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.carddata.FaceData;
+import be.imgn.mtg.fixtures.Fixtures;
+import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.ability.TargetSpec;
+import be.imgn.mtg.oracle.card.Face;
+import be.imgn.mtg.oracle.card.Layout;
+import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.card.PrintedCost;
+import be.imgn.mtg.oracle.card.PrintedNumber;
+import be.imgn.mtg.oracle.card.Stats;
+import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.DiscardMethod;
+import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ManaCost;
+import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.EventRole;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.TypeLine;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Stat;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** Compares real cards with their model. */
+class CardParserTest {
+    private static final Condition ALWAYS = new Condition.Always();
+    private static final ObjectFilter CREATURE = new ObjectFilter.OfType(CardType.CREATURE);
+
+    private static ParseResult.Parsed parsed(String card) {
+        var result = new CardParser().parse(Fixtures.card(card));
+        assertThat(result).isInstanceOf(ParseResult.Parsed.class);
+        return (ParseResult.Parsed) result;
+    }
+
+    private static Face face(String card) {
+        var layout = parsed(card).definition().layout();
+        assertThat(layout).isInstanceOf(Layout.Normal.class);
+        return ((Layout.Normal) layout).face();
+    }
+
+    private static ParseResult parse(String typeLine, String text) {
+        var face = new FaceData("Test Card", "", typeLine, text, null, null, null, null, List.of());
+        return new CardParser().parse(new CardData(new UUID(0, 0), "Test Card", "normal", List.of(face)));
+    }
+
+    private static TargetSpec target(ObjectFilter filter) {
+        return new TargetSpec(Quantity.exactly(1), new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, filter)));
+    }
+
+    @Test
+    @Rule({"200.1", "202.1", "205.1", "208.1"})
+    void readsEverythingPrintedOnTheCard() {
+        assertThat(face("Air Elemental"))
+                .isEqualTo(new Face(
+                        new Named("Air Elemental"),
+                        new PrintedCost.Mana(new ManaCost(List.of(
+                                new ManaSymbol.Generic(3),
+                                new ManaSymbol.Typed(ManaType.BLUE),
+                                new ManaSymbol.Typed(ManaType.BLUE)))),
+                        Set.of(),
+                        new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.ELEMENTAL)),
+                        new Stats.Creature(new PrintedNumber.Fixed(4), new PrintedNumber.Fixed(4)),
+                        List.of(KeywordAbility.Simple.FLYING)));
+    }
+
+    @Test
+    @Rule({"202.1b", "207.2a"})
+    void keepsReminderTextOutOfTheModel() {
+        assertThat(face("Forest").abilities()).isEmpty();
+        assertThat(face("Forest").cost()).isEqualTo(new PrintedCost.None());
+        assertThat(parsed("Forest").ignored()).containsExactly("({T}: Add {G}.)");
+    }
+
+    @Test
+    @Rule("207.2c")
+    void keepsAbilityWordsOutOfTheModel() {
+        var result = parse("Creature", "Heroic — When this creature enters, draw a card.");
+        assertThat(result)
+                .isInstanceOfSatisfying(
+                        ParseResult.Parsed.class,
+                        parsed -> assertThat(parsed.ignored()).containsExactly("Heroic"));
+        assertThat(parse("Creature", "Heroism — When this creature enters, draw a card."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"608.2k", "115.1"})
+    void findsWhatWordsReferTo() {
+        assertThat(face("Chastise").abilities())
+                .containsExactly(new Ability.Spell(new Instructions.Plain(
+                        List.of(target(new ObjectFilter.AllOf(List.of(ObjectFilter.State.ATTACKING, CREATURE)))),
+                        List.of(
+                                new Effect.Destroy(new Selection.Target(0)),
+                                new Effect.GainLife(
+                                        new Selection.You(),
+                                        new Amount.StatOf(Stat.POWER, new Selection.Target(0)))))));
+        assertThat(face("Abyssal Specter").abilities())
+                .last()
+                .isEqualTo(new Ability.Triggered(
+                        new EventPattern.DamageToPlayer(
+                                ObjectFilter.self(), new Selection.Each(PlayerGroup.ALL), DamageKind.ANY),
+                        ALWAYS,
+                        Instructions.of(new Effect.Discard(
+                                new Selection.FromEvent(EventRole.SUBJECT), Amount.of(1), DiscardMethod.CHOICE))));
+    }
+
+    @Test
+    void failsIfAWordCanReferToSeveralThings() {
+        assertThat(parse(
+                        "Creature",
+                        "When this creature enters, destroy target land. You gain life equal to its power."))
+                .isInstanceOfSatisfying(
+                        ParseResult.Failed.class,
+                        failure -> assertThat(failure.reason()).startsWith("\"it\" can refer to 2 things"));
+    }
+
+    @Test
+    @Rule({"602.1", "118.12a"})
+    void readsActivatedAbilities() {
+        var pay = new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))));
+        var spell = new TargetSpec(
+                Quantity.exactly(1), new TargetKind.OneObject(new Objects(Zone.STACK, ObjectFilter.State.SPELL)));
+        assertThat(face("Spiketail Hatchling").abilities())
+                .last()
+                .isEqualTo(new Ability.Activated(
+                        new Cost(List.of(new CostComponent.Sacrifice(Quantity.exactly(1), ObjectFilter.self()))),
+                        new Instructions.Plain(
+                                List.of(spell),
+                                List.of(new Effect.Unless(
+                                        new Selection.ControllerOf(new Selection.Target(0)),
+                                        pay,
+                                        List.of(new Effect.CounterSpell(new Selection.Target(0)))))),
+                        List.of()));
+    }
+
+    @Test
+    @Rule({"109.2", "611.3"})
+    void readsStaticAbilities() {
+        var others = new ObjectFilter.AllOf(
+                List.of(new ObjectFilter.Not(ObjectFilter.self()), new ObjectFilter.OfSubtype(CreatureType.GOBLIN)));
+        assertThat(face("Goblin King").abilities())
+                .containsExactly(new Ability.Static(
+                        ALWAYS,
+                        new Continuous.Modify(
+                                new Selection.Every(new Objects(Zone.BATTLEFIELD, others)),
+                                List.of(
+                                        new Modification.AddPowerToughness(Amount.of(1), Amount.of(1)),
+                                        new Modification.GainAbility(new KeywordAbility.Landwalk(
+                                                new ObjectFilter.OfSubtype(LandType.MOUNTAIN)))))));
+    }
+
+    @Test
+    @Rule("611.2")
+    void readsEffectsThatLast() {
+        assertThat(face("Giant Growth").abilities())
+                .containsExactly(new Ability.Spell(new Instructions.Plain(
+                        List.of(target(CREATURE)),
+                        List.of(new Effect.Apply(
+                                new Continuous.Modify(
+                                        new Selection.Target(0),
+                                        List.of(new Modification.AddPowerToughness(Amount.of(3), Amount.of(3)))),
+                                Duration.Fixed.UNTIL_END_OF_TURN)))));
+    }
+
+    @Test
+    @Rule("700.2")
+    void readsModesWithTheirOwnTargets() {
+        var damage = new Effect.DealDamage(new Selection.This(), Amount.of(2), new Selection.Target(0));
+        assertThat(parse("Instant", "Choose one —\n• Destroy target land.\n• Test Card deals 2 damage to any target."))
+                .isInstanceOfSatisfying(
+                        ParseResult.Parsed.class,
+                        parsed -> assertThat(parsed.definition())
+                                .extracting(card ->
+                                        ((Layout.Normal) card.layout()).face().abilities())
+                                .isEqualTo(List.of(new Ability.Spell(new Instructions.Modal(
+                                        Quantity.exactly(1),
+                                        List.of(
+                                                new Instructions.Plain(
+                                                        List.of(target(new ObjectFilter.OfType(CardType.LAND))),
+                                                        List.of(new Effect.Destroy(new Selection.Target(0)))),
+                                                new Instructions.Plain(
+                                                        List.of(new TargetSpec(
+                                                                Quantity.exactly(1), new TargetKind.AnyTarget())),
+                                                        List.of(damage))))))));
+    }
+
+    @Test
+    void showsTheTextThatFailed() {
+        assertThat(new CardParser().parse(Fixtures.card("Wrath of God")))
+                .isInstanceOfSatisfying(ParseResult.Failed.class, failure -> {
+                    assertThat(failure.face()).isEqualTo("Wrath of God");
+                    assertThat(failure.text()).isEqualTo("They can't be regenerated.");
+                });
+    }
+
+    @Test
+    void rejectsTextThatAlreadyContainsTheSelfReference() {
+        assertThat(parse("Instant", "~ deals 2 damage to any target."))
+                .isInstanceOfSatisfying(
+                        ParseResult.Failed.class,
+                        failure -> assertThat(failure.reason()).isEqualTo("The oracle text already contains ~"));
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "0f41cefc-d6ff-4db7-ba35-502b7e081de1",
+  "name": "Venser, Shaper Savant",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Venser, Shaper Savant",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Legendary Creature — Human Wizard",
+      "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhen Venser enters, return target spell or permanent to its owner's hand.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

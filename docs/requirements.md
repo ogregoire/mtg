@@ -606,7 +606,8 @@ pass it fixtures.
   percentage of selected cards that parse, followed by the status of each card.
 
 A card counts as parsed only if all of its functional text is represented in the
-model. Never add a raw-text or "unknown" node, or a special case for a single
+model. The model must match the card exactly, not merely approximately: every
+word that has a function changes the model. Never add a raw-text or "unknown" node, or a special case for a single
 card, to raise the percentage. A card without oracle text counts as parsed once
 the rest of its data is.
 
