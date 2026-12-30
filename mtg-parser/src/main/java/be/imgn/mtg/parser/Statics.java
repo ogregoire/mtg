@@ -1,5 +1,6 @@
 package be.imgn.mtg.parser;
 
+import static be.imgn.mtg.parser.Words.number;
 import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
@@ -18,10 +19,14 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
@@ -100,6 +105,69 @@ final class Statics {
                     phrase("attacks each combat if able", "attack each combat if able")
                             .thenReturn(Continuous.MustAttack::new)),
             (creatures, restriction) -> restriction.apply(creatures));
+
+    /** What a creature can only do under a condition. */
+    @Rule({"508.1c", "508.5", "509.1b"})
+    static final Parser<Continuous> COMBAT_WITH_EXCEPTION = References.THIS.then(Parser.<Continuous>anyOf(
+            phrase("can't attack unless a creature with greater power also attacks")
+                    .thenReturn(new Continuous.CantAttack(
+                            ObjectFilter.self(), withGreaterPower(ObjectFilter.State.ATTACKING))),
+            phrase("can't block unless a creature with greater power also blocks")
+                    .thenReturn(new Continuous.CantBlock(
+                            ObjectFilter.self(), ANY, withGreaterPower(ObjectFilter.State.BLOCKING))),
+            phrase(
+                            "can't attack unless defending player controls an",
+                            "can't attack unless defending player controls a")
+                    .then(Nouns.PERMANENT)
+                    .map(filter -> new Continuous.CantAttack(
+                            ObjectFilter.self(),
+                            exists(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer()))))));
+
+    static final Parser<Continuous> BLOCKING = sequence(
+            SUBJECT.map(Statics::filter),
+            Parser.<Function<ObjectFilter, Continuous>>anyOf(
+                    phrase("can't be blocked except by")
+                            .then(number())
+                            .followedBy(phrase("or more creatures"))
+                            .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, minimum)),
+                    phrase("can block an additional creature each combat")
+                            .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Quantity.exactly(1))),
+                    phrase("can block any number of creatures")
+                            .thenReturn(
+                                    blockers -> new Continuous.AdditionalBlocks(blockers, new Quantity.AnyNumber()))),
+            (creatures, change) -> change.apply(creatures));
+
+    @Rule("509.1c")
+    static final Parser<Continuous> LURE = phrase("All creatures able to block")
+            .then(anyOf(References.THIS.thenReturn(new Selection.This()), References.ATTACHED))
+            .followedBy(phrase("do so"))
+            .map(attacker -> new Continuous.MustBlock(ANY, new ObjectFilter.Among(attacker)));
+
+    @Rule({"609.4", "702.3b"})
+    static final Parser<Continuous> DESPITE_DEFENDER = SUBJECT.map(Statics::filter)
+            .followedBy(phrase(
+                    "can attack as though they didn't have defender", "can attack as though it didn't have defender"))
+            .map(Continuous.AttackDespiteDefender::new);
+
+    @Rule({"510.1b", "609.4"})
+    static final Parser<Continuous> AS_UNBLOCKED = phrase("You may have")
+            .then(References.THIS)
+            .then(phrase("assign its combat damage as though it weren't blocked"))
+            .thenReturn(new Continuous.AssignAsUnblocked(ObjectFilter.self()));
+
+    @Rule("601.2f")
+    static final Parser<Continuous> SPELL_COST = Parser.<Continuous>anyOf(
+            phrase("this spell costs")
+                    .then(Symbols.GENERIC)
+                    .followedBy(phrase("less to cast"))
+                    .map(amount -> new Continuous.CostLess(ObjectFilter.self(), Amount.of(amount))),
+            sequence(
+                    phrase("Each spell costs").then(Symbols.GENERIC).followedBy(phrase("more to cast")),
+                    phrase("except during its controller's turn")
+                            .<ObjectFilter>thenReturn(
+                                    new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.ActivePlayer())))
+                            .orElse(ANY),
+                    (amount, spells) -> new Continuous.CostMore(spells, Amount.of(amount))));
 
     @Rule("613.1b")
     static final Parser<Continuous> CONTROL = opening("you control")
@@ -195,6 +263,12 @@ final class Statics {
             UNTAPPING,
             COUNTERING,
             LAND_TYPES,
+            LURE,
+            DESPITE_DEFENDER,
+            AS_UNBLOCKED,
+            SPELL_COST,
+            COMBAT_WITH_EXCEPTION,
+            BLOCKING,
             COMBAT);
 
     /** One sentence that forbids both attacking and blocking, or both blocking and being blocked. */
@@ -216,13 +290,26 @@ final class Statics {
 
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
                     sequence(
-                            phrase("As long as").then(Conditions.CONDITION).followedBy(","),
+                            phrase("As long as", "If")
+                                    .then(Conditions.CONDITION)
+                                    .followedBy(","),
                             EFFECTS,
                             Ability.Static::new),
                     EFFECTS.map(effects -> new Ability.Static(new Condition.Always(), effects)))
             .followedBy(".");
 
     private Statics() {}
+
+    private static Condition withGreaterPower(ObjectFilter role) {
+        var greater = new ObjectFilter.WithStat(
+                Stat.POWER, Comparison.GREATER, new Amount.StatOf(Stat.POWER, new Selection.This()));
+        return exists(new ObjectFilter.OfType(CardType.CREATURE), role, greater);
+    }
+
+    private static Condition exists(ObjectFilter... filters) {
+        var objects = new Objects(Zone.BATTLEFIELD, Nouns.allOf(List.of(filters)));
+        return new Condition.Compare(new Amount.Count(objects), Comparison.AT_LEAST, Amount.of(1));
+    }
 
     private static ObjectFilter filter(Selection.OfObjects objects) {
         return objects instanceof Selection.Every(var every) ? every.filter() : new ObjectFilter.Among(objects);

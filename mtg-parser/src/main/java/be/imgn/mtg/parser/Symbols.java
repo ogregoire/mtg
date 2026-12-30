@@ -46,6 +46,10 @@ final class Symbols {
                     one('S').thenReturn(new ManaSymbol.Snow()))
             .between("{", "}");
 
+    /** An amount of generic mana. */
+    @Rule("107.4b")
+    static final Parser<Integer> GENERIC = digits().map(Integer::parseInt).between("{", "}");
+
     static final Parser<ManaCost> MANA_COST = MANA_SYMBOL.atLeastOnce().map(ManaCost::new);
 
     static final Parser<String> TAP = string("{T}");

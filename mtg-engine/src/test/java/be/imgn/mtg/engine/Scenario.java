@@ -44,7 +44,7 @@ final class Scenario implements Decisions {
     private final Map<Question, Function<Choice<?>, List<?>>> answers = new EnumMap<>(Question.class);
     private final Set<Question> confirmed = new LinkedHashSet<>();
     private final Map<ObjectId, Subject> attacks = new LinkedHashMap<>();
-    private final Map<ObjectId, ObjectId> blocks = new LinkedHashMap<>();
+    private final Map<ObjectId, List<ObjectId>> blocks = new LinkedHashMap<>();
     private final Map<ObjectId, Map<Subject, Integer>> damage = new LinkedHashMap<>();
     private final List<Question> asked = new ArrayList<>();
     private int number;
@@ -114,8 +114,8 @@ final class Scenario implements Decisions {
         attacks.put(attacker, attacked);
     }
 
-    void block(ObjectId blocker, ObjectId attacker) {
-        blocks.put(blocker, attacker);
+    void block(ObjectId blocker, ObjectId... attackers) {
+        blocks.put(blocker, List.of(attackers));
     }
 
     void assign(ObjectId creature, Map<Subject, Integer> assigned) {
@@ -162,9 +162,11 @@ final class Scenario implements Decisions {
     }
 
     void passUntil(TurnPart part) {
+        var start = state.turn();
         do {
-            passAll();
-        } while (game().outcome().isEmpty() && state.turn().part() != part);
+            game().act(active(), new PlayerAction.Pass());
+        } while (game().outcome().isEmpty()
+                && (state.turn().equals(start) || state.turn().part() != part));
     }
 
     Optional<ObjectView> find(ObjectId id) {
@@ -219,7 +221,7 @@ final class Scenario implements Decisions {
     }
 
     @Override
-    public Map<ObjectId, ObjectId> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board) {
+    public Map<ObjectId, List<ObjectId>> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board) {
         var own = new LinkedHashMap<>(blocks);
         own.keySet().removeIf(blocker -> !board.known(blocker).controller().equals(player));
         return own;

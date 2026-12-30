@@ -34,6 +34,11 @@ final class Conditions {
             References.THIS
                     .then(phrase("is tapped"))
                     .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED)),
+            phrase("you have")
+                    .then(Amounts.NUMBER)
+                    .followedBy(phrase("or less life"))
+                    .map(amount -> new Condition.Compare(
+                            new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, amount)),
             phrase("it's your turn").thenReturn(during(WHOLE_TURN)));
 
     @Rule("602.1b")

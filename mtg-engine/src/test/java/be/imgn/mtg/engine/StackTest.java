@@ -4,6 +4,7 @@ import static be.imgn.mtg.engine.Models.always;
 import static be.imgn.mtg.engine.Models.artifact;
 import static be.imgn.mtg.engine.Models.aura;
 import static be.imgn.mtg.engine.Models.basicLand;
+import static be.imgn.mtg.engine.Models.card;
 import static be.imgn.mtg.engine.Models.creature;
 import static be.imgn.mtg.engine.Models.enchantment;
 import static be.imgn.mtg.engine.Models.instant;
@@ -429,5 +430,30 @@ class StackTest {
         scenario.resolve(ALICE, scenario.hand(ALICE, counter));
         assertThat(scenario.state().zone(Zone.STACK)).isEmpty();
         assertThat(scenario.battlefield(ALICE)).hasSize(5);
+    }
+
+    @Test
+    @Rule({"118.7", "118.7a", "601.2f"})
+    void effectsChangeWhatASpellCosts() {
+        var three = Amount.of(3);
+        scenario.permanent(
+                BOB,
+                artifact(new Ability.Static(
+                        new Condition.Always(),
+                        new Continuous.CostMore(
+                                new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.ActivePlayer())),
+                                three))));
+        var gain = new Ability.Spell(Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))));
+        var types = new TypeLine(Set.of(), Set.of(CardType.INSTANT), Set.of());
+        var cheaper = new Ability.Static(
+                new Condition.Compare(new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, Amount.of(20)),
+                new Continuous.CostLess(ObjectFilter.self(), three));
+        var cost = new PrintedCost.Mana(new ManaCost(List.of(new ManaSymbol.Generic(2))));
+        scenario.resolve(ALICE, scenario.hand(ALICE, card(cost, types, new Stats.None(), gain, cheaper)));
+        assertThat(scenario.life(ALICE)).isEqualTo(21);
+
+        scenario.game().act(ALICE, new PlayerAction.Pass());
+        var free = scenario.hand(BOB, instant(new Effect.GainLife(new Selection.You(), Amount.of(1))));
+        assertThatThrownBy(() -> scenario.cast(BOB, free)).isInstanceOf(IllegalActionException.class);
     }
 }

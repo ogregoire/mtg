@@ -152,4 +152,8 @@ public sealed interface Selection {
     /** The source of damage that a player chose. */
     @Rule("609.7a")
     record ChosenSource() implements OfObjects {}
+
+    /** The player that this creature is attacking. */
+    @Rule("508.5")
+    record DefendingPlayer() implements OfPlayers {}
 }

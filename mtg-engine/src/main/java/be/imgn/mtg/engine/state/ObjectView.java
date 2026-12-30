@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.state;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import java.util.Optional;
 
 /**
  * An object as the game sees it at one moment, with all continuous effects applied. It also serves as the last known
@@ -61,5 +62,17 @@ public record ObjectView(
      */
     public ObjectView controlledBy(PlayerId newController) {
         return new ObjectView(object, copiable, characteristics, newController);
+    }
+
+    /**
+     * Returns this object as if it were attacking or blocking.
+     *
+     * @param role what it does in combat
+     * @return the changed object
+     */
+    @Rule({"508.1c", "509.1b"})
+    public ObjectView inCombat(CombatRole role) {
+        var changed = object.withStatus(object.status().withCombat(Optional.of(role)));
+        return new ObjectView(changed, copiable, characteristics, controller);
     }
 }

@@ -46,8 +46,10 @@ record RandomDecisions(Random random) implements Decisions {
     }
 
     @Override
-    public Map<ObjectId, ObjectId> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board) {
-        return some(options);
+    public Map<ObjectId, List<ObjectId>> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board) {
+        var chosen = new LinkedHashMap<ObjectId, List<ObjectId>>();
+        some(options).forEach((blocker, attacker) -> chosen.put(blocker, List.of(attacker)));
+        return chosen;
     }
 
     private <T> Map<ObjectId, T> some(Map<ObjectId, List<T>> options) {

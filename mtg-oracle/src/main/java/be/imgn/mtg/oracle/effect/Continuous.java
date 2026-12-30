@@ -7,6 +7,8 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 
 /** A continuous effect, which a static ability or the resolution of a spell or ability generates. */
@@ -43,14 +45,25 @@ public sealed interface Continuous {
     }
 
     /**
-     * Creatures cannot attack.
+     * Creatures can't attack. The condition is checked as if the chosen creatures already attacked.
      *
      * @param creatures the creatures
+     * @param exception when they can attack, as in "unless defending player controls an Island"
      */
     @Rule("508.1c")
-    record CantAttack(ObjectFilter creatures) implements Continuous {
+    record CantAttack(ObjectFilter creatures, Condition exception) implements Continuous {
         public CantAttack {
             requireNonNull(creatures, "creatures");
+            requireNonNull(exception, "exception");
+        }
+
+        /**
+         * Creates an effect without an exception.
+         *
+         * @param creatures the creatures
+         */
+        public CantAttack(ObjectFilter creatures) {
+            this(creatures, Condition.never());
         }
     }
 
@@ -67,16 +80,28 @@ public sealed interface Continuous {
     }
 
     /**
-     * Creatures cannot block certain creatures.
+     * Creatures can't block certain creatures. The condition is checked as if the chosen creatures already blocked.
      *
-     * @param blockers the creatures that cannot block
-     * @param attackers the creatures that they cannot block
+     * @param blockers the creatures that can't block
+     * @param attackers the creatures that they can't block
+     * @param exception when they can block, as in "unless a creature with greater power also blocks"
      */
     @Rule("509.1b")
-    record CantBlock(ObjectFilter blockers, ObjectFilter attackers) implements Continuous {
+    record CantBlock(ObjectFilter blockers, ObjectFilter attackers, Condition exception) implements Continuous {
         public CantBlock {
             requireNonNull(blockers, "blockers");
             requireNonNull(attackers, "attackers");
+            requireNonNull(exception, "exception");
+        }
+
+        /**
+         * Creates an effect without an exception.
+         *
+         * @param blockers the creatures that can't block
+         * @param attackers the creatures that they can't block
+         */
+        public CantBlock(ObjectFilter blockers, ObjectFilter attackers) {
+            this(blockers, attackers, Condition.never());
         }
     }
 
@@ -167,6 +192,99 @@ public sealed interface Continuous {
         public PlayersCantBeTargeted {
             requireNonNull(players, "players");
             requireNonNull(sources, "sources");
+        }
+    }
+
+    /**
+     * Creatures block certain creatures if able.
+     *
+     * @param blockers the creatures that must block
+     * @param attackers the creatures that they must block
+     */
+    @Rule("509.1c")
+    record MustBlock(ObjectFilter blockers, ObjectFilter attackers) implements Continuous {
+        public MustBlock {
+            requireNonNull(blockers, "blockers");
+            requireNonNull(attackers, "attackers");
+        }
+    }
+
+    /**
+     * Creatures can only be blocked by several creatures at once.
+     *
+     * @param attackers the creatures
+     * @param minimum how many creatures must block one of them
+     */
+    @Rule({"509.1b", "702.111b"})
+    record NeedBlockers(ObjectFilter attackers, int minimum) implements Continuous {
+        public NeedBlockers {
+            requireNonNull(attackers, "attackers");
+        }
+    }
+
+    /**
+     * Creatures can block more creatures than one.
+     *
+     * @param blockers the creatures
+     * @param additional how many more
+     */
+    @Rule("509.1a")
+    record AdditionalBlocks(ObjectFilter blockers, Quantity additional) implements Continuous {
+        public AdditionalBlocks {
+            requireNonNull(blockers, "blockers");
+            requireNonNull(additional, "additional");
+        }
+    }
+
+    /**
+     * Creatures can attack as though they didn't have defender.
+     *
+     * @param creatures the creatures
+     */
+    @Rule({"609.4", "702.3b"})
+    record AttackDespiteDefender(ObjectFilter creatures) implements Continuous {
+        public AttackDespiteDefender {
+            requireNonNull(creatures, "creatures");
+        }
+    }
+
+    /**
+     * The controllers of creatures may have them assign their combat damage as though they weren't blocked.
+     *
+     * @param creatures the creatures
+     */
+    @Rule({"510.1b", "609.4"})
+    record AssignAsUnblocked(ObjectFilter creatures) implements Continuous {
+        public AssignAsUnblocked {
+            requireNonNull(creatures, "creatures");
+        }
+    }
+
+    /**
+     * Spells cost more generic mana to cast.
+     *
+     * @param spells the spells
+     * @param amount how much more
+     */
+    @Rule("601.2f")
+    record CostMore(ObjectFilter spells, Amount amount) implements Continuous {
+        public CostMore {
+            requireNonNull(spells, "spells");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Spells cost less generic mana to cast.
+     *
+     * @param spells the spells
+     * @param amount how much less
+     */
+    @Rule({"118.7a", "601.2f"})
+    record CostLess(ObjectFilter spells, Amount amount) implements Continuous {
+        public CostLess {
+            requireNonNull(spells, "spells");
+            requireNonNull(amount, "amount");
         }
     }
 }

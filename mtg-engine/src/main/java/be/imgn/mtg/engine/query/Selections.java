@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.query;
 import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.Subject;
@@ -11,6 +12,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
+import java.util.stream.Stream;
 
 /** What each selection refers to. */
 final class Selections {
@@ -227,5 +229,25 @@ final class Selections {
         return SelectionHandler.of(
                 Selection.ChosenSource.class,
                 (selection, context) -> List.copyOf(context.frame().memory().sources()));
+    }
+
+    /** After combat, this is the player that it attacked last. */
+    @Provides
+    @Rule("508.5")
+    @IntoMap(value = SelectionHandler.class, key = "DefendingPlayer")
+    static SelectionHandler defendingPlayer() {
+        return SelectionHandler.of(Selection.DefendingPlayer.class, (selection, context) -> {
+            var creature = context.board().known(context.frame().source());
+            if (creature.object().status().combat().orElse(null) instanceof CombatRole.Attacking role) {
+                return role.attacked().stream().toList();
+            }
+            return context.board().state().history().reversed().stream()
+                    .flatMap(past -> past.event() instanceof GameEvent.Attack(var attacker, var attacked)
+                                    && attacker.id().equals(creature.id())
+                            ? Stream.of(attacked)
+                            : Stream.empty())
+                    .limit(1)
+                    .toList();
+        });
     }
 }

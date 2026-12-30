@@ -55,6 +55,9 @@ public enum Question {
     /** What to tap to pay a cost. */
     @Rule("701.26a")
     TAP,
+    /** Whether a creature assigns its combat damage as though it weren't blocked. */
+    @Rule("510.1b")
+    ASSIGN_AS_UNBLOCKED,
     /** Which of the possible effects happens. */
     @Rule("608.2d")
     OPTION,

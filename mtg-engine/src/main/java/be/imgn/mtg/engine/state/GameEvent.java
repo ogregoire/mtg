@@ -170,6 +170,23 @@ public sealed interface GameEvent {
     }
 
     /**
+     * A creature was declared as a blocker, whatever it blocks.
+     *
+     * @param blocker the creature
+     */
+    @Rule("509.3a")
+    record BecameBlocking(ObjectView blocker) implements GameEvent {
+        public BecameBlocking {
+            requireNonNull(blocker, "blocker");
+        }
+
+        @Override
+        public Subject subject() {
+            return blocker.id();
+        }
+    }
+
+    /**
      * An attacking creature became blocked.
      *
      * @param attacker the creature

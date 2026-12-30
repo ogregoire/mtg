@@ -166,7 +166,11 @@ final class Casting {
                 .orElseThrow(() -> new IllegalActionException("there are no legal targets for " + onStack));
         update(onStack, announcement -> announcement.withModes(modes));
         var frame = Announcer.frame(table.current().known(onStack), List.of());
-        var paid = payments.pay(player, costs, frame);
+        var proposed = table.current().known(onStack);
+        var total = proposed.object().nature() instanceof Nature.StackAbility
+                ? costs
+                : SpellCosts.total(proposed, costs, table);
+        var paid = payments.pay(player, total, frame);
         update(
                 onStack,
                 announcement -> announcement

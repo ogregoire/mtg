@@ -22,7 +22,7 @@ final class Keywords {
     private Keywords() {}
 
     /** Returns the effects of a keyword. The other keywords change the rules for combat, damage or casting there. */
-    @Rule({"702.3b", "702.9b", "702.11b", "702.12b", "702.16b", "702.16e", "702.16f", "702.18a", "702.36b"})
+    @Rule({"702.9b", "702.11b", "702.12b", "702.16b", "702.16e", "702.16f", "702.18a", "702.36b", "702.111b"})
     static List<Continuous> effects(KeywordAbility keyword) {
         return switch (keyword) {
             case KeywordAbility.Simple simple -> effects(simple);
@@ -40,7 +40,7 @@ final class Keywords {
 
     private static List<Continuous> effects(KeywordAbility.Simple keyword) {
         return switch (keyword) {
-            case DEFENDER -> List.of(new Continuous.CantAttack(SELF));
+            case MENACE -> List.of(new Continuous.NeedBlockers(SELF, 2));
             case FLYING ->
                 List.of(onlyBlockedBy(
                         new ObjectFilter.WithKeyword(KeywordAbility.Simple.FLYING),
@@ -53,7 +53,7 @@ final class Keywords {
                         SELF, new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS))));
             case SHROUD -> List.of(new Continuous.CantBeTargeted(SELF, new ObjectFilter.Any()));
             case INDESTRUCTIBLE -> List.of(new Continuous.CantBeDestroyed(SELF));
-            case DEATHTOUCH, DOUBLE_STRIKE, FIRST_STRIKE, FLASH, HASTE, LIFELINK, REACH, TRAMPLE, VIGILANCE, MENACE ->
+            case DEATHTOUCH, DEFENDER, DOUBLE_STRIKE, FIRST_STRIKE, FLASH, HASTE, LIFELINK, REACH, TRAMPLE, VIGILANCE ->
                 List.of();
         };
     }

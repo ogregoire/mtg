@@ -60,10 +60,10 @@ public interface Decisions {
      * @param player the defending player
      * @param options the creatures that can block, with the attackers that each of them can block
      * @param board the game at this moment
-     * @return the blocking creatures, with the attacker that each of them blocks
+     * @return the blocking creatures, with the attackers that each of them blocks
      */
     @Rule("509.1")
-    Map<ObjectId, ObjectId> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board);
+    Map<ObjectId, List<ObjectId>> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board);
 
     /**
      * Divides the combat damage of a creature.

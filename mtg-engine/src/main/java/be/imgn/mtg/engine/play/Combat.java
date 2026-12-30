@@ -5,9 +5,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Decisions;
 import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.query.Board;
-import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.CombatRole;
-import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.ObjectId;
@@ -15,8 +13,6 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
-import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.type.CardType;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,28 +21,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** Declares attackers and blockers. */
 @GameScoped
 final class Combat {
     private final GameState state;
     private final Table table;
-    private final Queries queries;
-    private final RuleEffects rules;
     private final Performer performer;
     private final Decisions decisions;
-    private final Timing timing;
+    private final Attacks attacks;
+    private final Blocks blocks;
 
     @Inject
-    Combat(Table table, Performer performer, Decisions decisions, Timing timing) {
+    Combat(Table table, Performer performer, Decisions decisions, Attacks attacks, Blocks blocks) {
         this.state = table.state();
         this.table = table;
-        this.queries = table.queries();
-        this.rules = table.rules();
         this.performer = performer;
         this.decisions = decisions;
-        this.timing = timing;
+        this.attacks = attacks;
+        this.blocks = blocks;
     }
 
     /** Returns the creatures on the battlefield with a certain role in combat. */
@@ -63,12 +57,12 @@ final class Combat {
     @Rule({"508.1", "508.1a", "508.1b", "508.1f", "508.1k", "508.1m", "802.1", "802.2"})
     void declareAttackers() {
         var player = state.turn().activePlayer();
-        var options = attackOptions(player);
+        var options = attacks.options(player);
         if (options.isEmpty()) {
             return;
         }
         var chosen = legal(options, decisions.attackers(player, options, table.current()), "attack");
-        checkRequirements(options.keySet(), chosen.keySet());
+        attacks.check(options, chosen);
         performer.perform(chosen.keySet().stream()
                 .filter(attacker ->
                         !table.current().known(attacker).characteristics().has(KeywordAbility.Simple.VIGILANCE))
@@ -95,10 +89,15 @@ final class Combat {
         return ordered;
     }
 
-    private static void require(boolean legal, String message) {
+    static void require(boolean legal, String message) {
         if (!legal) {
             throw new IllegalActionException(message);
         }
+    }
+
+    /** Returns the game as if an object were in combat. */
+    static Board as(Board board, ObjectId object, CombatRole role) {
+        return board.with(Set.of(object), view -> view.inCombat(role));
     }
 
     private void setRole(ObjectId object, CombatRole role) {
@@ -106,29 +105,7 @@ final class Combat {
                 .ifPresent(found -> state.update(found.withStatus(found.status().withCombat(Optional.of(role)))));
     }
 
-    @Rule({"508.1a", "508.1b", "508.1c"})
-    private Map<ObjectId, List<Subject>> attackOptions(PlayerId player) {
-        var board = table.current();
-        List<Subject> opponents = state.playersFrom(player).stream()
-                .filter(opponent -> !opponent.equals(player))
-                .map(Subject.class::cast)
-                .toList();
-        var options = new LinkedHashMap<ObjectId, List<Subject>>();
-        for (var creature : untapped(player, board)) {
-            if (timing.isReady(creature)
-                    && !isAffected(
-                            creature,
-                            board,
-                            effect -> effect instanceof Continuous.CantAttack cant
-                                    ? Optional.of(cant.creatures())
-                                    : Optional.empty())) {
-                options.put(creature.id(), opponents);
-            }
-        }
-        return options;
-    }
-
-    private static List<ObjectView> untapped(PlayerId player, Board board) {
+    static List<ObjectView> untapped(PlayerId player, Board board) {
         return board.objects().stream()
                 .filter(object -> object.object().isPermanent()
                         && object.controller().equals(player)
@@ -137,43 +114,21 @@ final class Combat {
                 .toList();
     }
 
-    private boolean isAffected(
-            ObjectView creature, Board board, Function<Continuous, Optional<ObjectFilter>> affected) {
-        return rules.all(board).stream()
-                .anyMatch(rule -> affected.apply(rule.effect())
-                        .filter(filter -> queries.matches(filter, creature, queries.context(board, rule.frame())))
-                        .isPresent());
-    }
-
-    /** All requirements can be obeyed together, because no restriction depends on the other attackers. */
-    @Rule("508.1d")
-    private void checkRequirements(Set<ObjectId> able, Set<ObjectId> attackers) {
-        var board = table.current();
-        for (var creature : able) {
-            var must = isAffected(
-                    board.known(creature),
-                    board,
-                    effect -> effect instanceof Continuous.MustAttack attack
-                            ? Optional.of(attack.creatures())
-                            : Optional.empty());
-            require(!must || attackers.contains(creature), creature + " must attack");
-        }
-    }
-
     /** Lets each defending player declare blockers. */
     @Rule({"509.1", "509.1g", "509.1h", "509.1i", "802.4"})
     void declareBlockers() {
-        var declared = new LinkedHashMap<ObjectId, ObjectId>();
+        var declared = new LinkedHashMap<ObjectId, List<ObjectId>>();
         for (var defender : state.playersFromActive()) {
-            var options = blockOptions(defender);
+            var options = blocks.options(defender);
             if (!options.isEmpty()) {
-                var chosen = legal(options, decisions.blockers(defender, options, table.current()), "block");
-                checkMenace(chosen);
+                var chosen = legalBlocks(options, decisions.blockers(defender, options, table.current()));
+                blocks.check(options, chosen);
                 declared.putAll(chosen);
             }
         }
-        declared.forEach((blocker, attacker) -> setRole(blocker, new CombatRole.Blocking(List.of(attacker))));
-        var blocked = new LinkedHashSet<>(declared.values());
+        declared.forEach((blocker, attackers) -> setRole(blocker, new CombatRole.Blocking(attackers)));
+        var blocked =
+                declared.values().stream().flatMap(List::stream).collect(Collectors.toCollection(LinkedHashSet::new));
         for (var attacker : withRole(table.current(), CombatRole.Attacking.class)) {
             if (blocked.contains(attacker.id())
                     && attacker.object().status().combat().orElseThrow() instanceof CombatRole.Attacking role) {
@@ -182,63 +137,28 @@ final class Combat {
         }
         var board = table.current();
         var events = new ArrayList<GameEvent>();
-        declared.forEach(
-                (blocker, attacker) -> events.add(new GameEvent.Block(board.known(blocker), board.known(attacker))));
+        declared.forEach((blocker, attackers) -> {
+            events.add(new GameEvent.BecameBlocking(board.known(blocker)));
+            attackers.forEach(attacker -> events.add(new GameEvent.Block(board.known(blocker), board.known(attacker))));
+        });
         blocked.forEach(attacker -> events.add(new GameEvent.BecameBlocked(board.known(attacker))));
         performer.announce(events);
     }
 
-    @Rule("702.111b")
-    private void checkMenace(Map<ObjectId, ObjectId> blocks) {
-        for (var attacker : blocks.values()) {
-            var blockers = blocks.values().stream().filter(attacker::equals).count();
-            var menace = table.current().known(attacker).characteristics().has(KeywordAbility.Simple.MENACE);
-            require(!menace || blockers > 1, attacker + " cannot be blocked except by two or more creatures");
-        }
-    }
-
-    @Rule({"509.1a", "509.1b", "802.4a", "802.4b"})
-    private Map<ObjectId, List<ObjectId>> blockOptions(PlayerId defender) {
-        var board = table.current();
-        var attackers = withRole(board, CombatRole.Attacking.class).stream()
-                .filter(attacker ->
-                        attacker.object().status().combat().orElseThrow() instanceof CombatRole.Attacking role
-                                && role.attacked().filter(defender::equals).isPresent())
-                .filter(attacker -> !walksPast(attacker, defender, board))
-                .toList();
-        var options = new LinkedHashMap<ObjectId, List<ObjectId>>();
-        for (var blocker : untapped(defender, board)) {
-            var blockable = attackers.stream()
-                    .filter(attacker -> canBlock(blocker, attacker, board))
-                    .map(ObjectView::id)
-                    .toList();
-            if (!blockable.isEmpty()) {
-                options.put(blocker.id(), blockable);
+    private static Map<ObjectId, List<ObjectId>> legalBlocks(
+            Map<ObjectId, List<ObjectId>> options, Map<ObjectId, List<ObjectId>> chosen) {
+        chosen.forEach((blocker, attackers) -> require(
+                options.getOrDefault(blocker, List.of()).containsAll(attackers)
+                        && Set.copyOf(attackers).size() == attackers.size(),
+                "%s cannot block %s".formatted(blocker, attackers)));
+        var ordered = new LinkedHashMap<ObjectId, List<ObjectId>>();
+        for (var blocker : options.keySet()) {
+            var attackers = chosen.getOrDefault(blocker, List.of());
+            if (!attackers.isEmpty()) {
+                ordered.put(blocker, attackers);
             }
         }
-        return options;
-    }
-
-    @Rule("702.14c")
-    private boolean walksPast(ObjectView attacker, PlayerId defender, Board board) {
-        var context = queries.context(board, Frame.of(attacker));
-        return attacker.characteristics().abilities().stream()
-                .anyMatch(held -> held.ability() instanceof KeywordAbility.Landwalk landwalk
-                        && board.objects().stream()
-                                .anyMatch(land -> land.object().isPermanent()
-                                        && land.controller().equals(defender)
-                                        && land.characteristics().is(CardType.LAND)
-                                        && queries.matches(landwalk.lands(), land, context)));
-    }
-
-    @Rule("509.1b")
-    private boolean canBlock(ObjectView blocker, ObjectView attacker, Board board) {
-        return rules.all(board).stream().noneMatch(rule -> {
-            var context = queries.context(board, rule.frame());
-            return rule.effect() instanceof Continuous.CantBlock cant
-                    && queries.matches(cant.blockers(), blocker, context)
-                    && queries.matches(cant.attackers(), attacker, context);
-        });
+        return ordered;
     }
 
     /** Removes everything from combat. */

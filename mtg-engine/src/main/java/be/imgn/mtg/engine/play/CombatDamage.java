@@ -4,6 +4,7 @@ import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Decisions;
 import be.imgn.mtg.engine.game.IllegalActionException;
+import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.GameState;
@@ -11,10 +12,12 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.Continuous;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Assigns and deals combat damage. */
@@ -43,8 +46,16 @@ final class CombatDamage {
             var own = assigning.stream()
                     .filter(creature -> creature.controller().equals(player))
                     .toList();
-            own.forEach(creature -> assignments.put(creature, assign(creature, board)));
-            own.forEach(creature -> checkTrample(creature, assignments, board));
+            var unblocked = own.stream()
+                    .filter(creature -> assignsAsUnblocked(creature, board))
+                    .toList();
+            for (var creature : own) {
+                var recipients = unblocked.contains(creature) ? attacked(creature) : recipients(creature, board);
+                assignments.put(creature, assign(creature, recipients, board));
+            }
+            own.stream()
+                    .filter(creature -> !unblocked.contains(creature))
+                    .forEach(creature -> checkTrample(creature, assignments, board));
         }
         var damage = new ArrayList<Action>();
         assignments.forEach((creature, assigned) -> assigned.forEach((recipient, amount) -> {
@@ -82,9 +93,8 @@ final class CombatDamage {
     }
 
     @Rule({"510.1a", "510.1c", "510.1d"})
-    private Map<Subject, Integer> assign(ObjectView creature, Board board) {
+    private Map<Subject, Integer> assign(ObjectView creature, List<Subject> recipients, Board board) {
         var power = creature.characteristics().power().orElse(0);
-        var recipients = recipients(creature, board);
         if (power <= 0 || recipients.isEmpty()) {
             return Map.of();
         }
@@ -118,6 +128,26 @@ final class CombatDamage {
                 yield recipients;
             }
         };
+    }
+
+    @Rule({"510.1b", "609.4"})
+    private boolean assignsAsUnblocked(ObjectView creature, Board board) {
+        return creature.object().status().combat().orElseThrow() instanceof CombatRole.Attacking role
+                && role.blocked()
+                && table.rules()
+                        .apply(
+                                board,
+                                creature,
+                                effect -> effect instanceof Continuous.AssignAsUnblocked(var creatures)
+                                        ? Optional.of(creatures)
+                                        : Optional.empty())
+                && decisions.confirm(creature.controller(), Question.ASSIGN_AS_UNBLOCKED, board);
+    }
+
+    private static List<Subject> attacked(ObjectView creature) {
+        return creature.object().status().combat().orElseThrow() instanceof CombatRole.Attacking role
+                ? role.attacked().stream().toList()
+                : List.of();
     }
 
     private static boolean isInCombat(ObjectId object, Board board) {

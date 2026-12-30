@@ -44,8 +44,7 @@ final class Events {
                     .thenReturn(about(
                             subject,
                             new EventPattern.AnyOf(List.of(
-                                    new EventPattern.Attack(subject),
-                                    new EventPattern.Block(subject, new ObjectFilter.Any()))))),
+                                    new EventPattern.Attack(subject), new EventPattern.BecomesBlocking(subject))))),
             phrase("blocks or becomes blocked by a").then(Nouns.PERMANENT).map(other -> fights(subject, other)),
             phrase("is returned to a player's hand").thenReturn(returned(subject)),
             phrase("attacks").thenReturn(about(subject, new EventPattern.Attack(subject))),
@@ -112,7 +111,7 @@ final class Events {
     }
 
     private static Phrase<EventPattern> blocks(ObjectFilter subject) {
-        return about(subject, new EventPattern.Block(subject, new ObjectFilter.Any()));
+        return about(subject, new EventPattern.BecomesBlocking(subject));
     }
 
     @Rule({"509.3b", "509.3d"})

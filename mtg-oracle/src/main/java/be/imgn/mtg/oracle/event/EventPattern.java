@@ -259,4 +259,16 @@ public sealed interface EventPattern {
             requireNonNull(condition, "condition");
         }
     }
+
+    /**
+     * A creature blocks, whatever and however many creatures it blocks.
+     *
+     * @param blockers which creatures
+     */
+    @Rule("509.3a")
+    record BecomesBlocking(ObjectFilter blockers) implements EventPattern {
+        public BecomesBlocking {
+            requireNonNull(blockers, "blockers");
+        }
+    }
 }

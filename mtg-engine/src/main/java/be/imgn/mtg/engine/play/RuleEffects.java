@@ -84,11 +84,18 @@ final class RuleEffects {
             // Replacements
             case Continuous.Replace _, Continuous.CantBeDestroyed _ -> true;
             // Combat
-            case Continuous.CantAttack _, Continuous.MustAttack _, Continuous.CantBlock _ -> true;
+            case Continuous.CantAttack _,
+                    Continuous.MustAttack _,
+                    Continuous.AttackDespiteDefender _,
+                    Continuous.CantBlock _,
+                    Continuous.MustBlock _,
+                    Continuous.NeedBlockers _,
+                    Continuous.AdditionalBlocks _,
+                    Continuous.AssignAsUnblocked _ -> true;
             // Targeting
             case Continuous.CantBeTargeted _, Continuous.PlayersCantBeTargeted _ -> true;
             // Casting
-            case Continuous.AdditionalLandPlays _ -> true;
+            case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _ -> true;
             // Countering
             case Continuous.CantBeCountered _ -> true;
             // Turn-based actions
@@ -97,10 +104,13 @@ final class RuleEffects {
     }
 
     /** An ability about the object itself moving from a zone functions in that zone. */
-    @Rule({"113.6", "113.6g", "113.6m"})
+    @Rule({"113.6", "113.6d", "113.6g", "113.6m"})
     private static boolean functions(ObjectView object, Continuous effect) {
         var zone = object.object().zone();
         if (effect instanceof Continuous.CantBeCountered cant && cant.spells().equals(ObjectFilter.self())) {
+            return zone == Zone.STACK;
+        }
+        if (effect instanceof Continuous.CostLess less && less.spells().equals(ObjectFilter.self())) {
             return zone == Zone.STACK;
         }
         if (effect instanceof Continuous.Replace replace

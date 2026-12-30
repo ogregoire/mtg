@@ -106,6 +106,16 @@ final class Patterns {
     }
 
     @Provides
+    @Rule("509.3a")
+    @IntoMap(value = PatternHandler.class, key = "BecomesBlocking")
+    static PatternHandler becomesBlocking() {
+        return PatternHandler.of(
+                EventPattern.BecomesBlocking.class,
+                (pattern, event, context) -> event instanceof GameEvent.BecameBlocking blocking
+                        && context.queries().matches(pattern.blockers(), blocking.blocker(), context));
+    }
+
+    @Provides
     @Rule("509.3c")
     @IntoMap(value = PatternHandler.class, key = "BecomesBlocked")
     static PatternHandler becomesBlocked() {
