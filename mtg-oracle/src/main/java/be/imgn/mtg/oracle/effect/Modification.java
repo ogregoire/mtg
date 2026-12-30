@@ -143,16 +143,28 @@ public sealed interface Modification {
     }
 
     /**
-     * It gets more or less power and toughness.
+     * It gets more or less power and toughness, as in "gets +1/+1 for each Forest you control".
      *
-     * @param power what is added to power
-     * @param toughness what is added to toughness
+     * @param power what is added to power, each time
+     * @param toughness what is added to toughness, each time
+     * @param times how many times, which is one unless the text says "for each"
      */
     @Rule("613.4c")
-    record AddPowerToughness(Amount power, Amount toughness) implements Modification {
+    record AddPowerToughness(Amount power, Amount toughness, Amount times) implements Modification {
         public AddPowerToughness {
             requireNonNull(power, "power");
             requireNonNull(toughness, "toughness");
+            requireNonNull(times, "times");
+        }
+
+        /**
+         * It gets more or less power and toughness, once.
+         *
+         * @param power what is added to power
+         * @param toughness what is added to toughness
+         */
+        public AddPowerToughness(Amount power, Amount toughness) {
+            this(power, toughness, Amount.of(1));
         }
     }
 

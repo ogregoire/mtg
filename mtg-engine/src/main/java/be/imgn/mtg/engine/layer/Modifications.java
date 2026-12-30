@@ -128,11 +128,13 @@ final class Modifications {
     @Rule("613.4c")
     @IntoMap(value = ModificationHandler.class, key = "AddPowerToughness")
     static ModificationHandler addPowerToughness() {
-        return ModificationHandler.of(
-                Modification.AddPowerToughness.class,
-                (modification, context, origin) -> new Change.AddPowerToughness(
-                        context.queries().count(modification.power(), context),
-                        context.queries().count(modification.toughness(), context)));
+        return ModificationHandler.of(Modification.AddPowerToughness.class, (modification, context, origin) -> {
+            var queries = context.queries();
+            var times = queries.count(modification.times(), context);
+            return new Change.AddPowerToughness(
+                    times * queries.count(modification.power(), context),
+                    times * queries.count(modification.toughness(), context));
+        });
     }
 
     @Provides

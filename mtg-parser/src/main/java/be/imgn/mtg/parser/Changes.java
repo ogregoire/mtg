@@ -84,10 +84,6 @@ final class Changes {
     }
 
     static Modification.AddPowerToughness forEach(Modification.AddPowerToughness size, Amount count) {
-        return new Modification.AddPowerToughness(multiple(size.power(), count), multiple(size.toughness(), count));
-    }
-
-    private static Amount multiple(Amount factor, Amount count) {
-        return factor.equals(Amount.of(0)) ? factor : Amounts.times(factor, count);
+        return new Modification.AddPowerToughness(size.power(), size.toughness(), count);
     }
 }

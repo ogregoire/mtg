@@ -443,7 +443,7 @@ class CardParserTest {
                         ALWAYS,
                         new Continuous.Modify(
                                 new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
-                                List.of(new Modification.AddPowerToughness(count, count)))));
+                                List.of(new Modification.AddPowerToughness(Amount.of(1), Amount.of(1), count)))));
         assertThat(parse("Artifact", "Each creature gets +1/+1 for each other creature that shares a color with it."))
                 .isInstanceOf(ParseResult.Failed.class);
     }

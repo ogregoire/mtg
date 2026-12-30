@@ -89,7 +89,7 @@ class ReferencesTest {
                 ALICE,
                 artifact(always(
                         permanents(type(CardType.CREATURE)),
-                        new Modification.AddPowerToughness(new Amount.Count(others), new Amount.Count(others)))));
+                        new Modification.AddPowerToughness(Amount.of(1), Amount.of(1), new Amount.Count(others)))));
         assertThat(List.of(power(elf), power(warrior), power(both), power(twin), power(alone)))
                 .containsExactly(3, 3, 4, 4, 1);
     }
