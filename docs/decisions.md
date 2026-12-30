@@ -102,3 +102,15 @@ blocking and activating no mana ability need no answer: a player who is not ment
 
 `@CardTest` appends a line for each card to a file that the launcher chooses. `./mtg status` counts the verified cards from it,
 so that no list has to be maintained by hand.
+
+## 2026-12-30: Words that contradict the card make it fail
+
+"Creature" in "enchanted creature" adds nothing to the model, so `Wording` compares it with the rest of the card: the
+noun after "this" with the type line, the one after "enchanted" with the enchant ability, and the one after "still a"
+with the permanents that change. The noun after "that", as in "that creature", is not compared yet: `Scope` only
+checks that exactly one object was mentioned.
+
+## 2026-12-30: Repository checks are tests that the build leaves out
+
+`mtg-repo` needs the card database, which a fresh checkout does not have, so it is only built with the Maven profile
+`repo`. `./mtg repo check` runs it together with the card tests, and the syncs run it when they bring something new.
