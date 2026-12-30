@@ -19,10 +19,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Keeps the card database up to date with the bulk files of Scryfall. */
 public final class CardSync {
@@ -141,19 +143,26 @@ public final class CardSync {
         var added = new ArrayList<String>();
         var changed = new ArrayList<SyncResult.Change>();
         var old = new LinkedHashMap<UUID, CardData>();
+        var wasLegal = new HashSet<UUID>();
         if (!Files.exists(database.resolve(CardDatabase.FILE))) {
             return new SyncResult.Updated(downloaded, List.of(), List.of(), List.of());
         }
         try (var before = CardDatabase.open(database, temporary)) {
             before.all().forEach(card -> old.put(card.oracleId(), card));
+            wasLegal.addAll(legalCards(before));
         }
         try (var after = CardDatabase.open(building, temporary)) {
+            var isLegal = legalCards(after);
             for (var card : after.all()) {
                 var previous = old.remove(card.oracleId());
                 if (previous == null) {
                     added.add(card.name());
-                } else if (!previous.equals(card)) {
-                    var differences = card.changesSince(previous);
+                } else {
+                    var differences = new ArrayList<>(card.changesSince(previous));
+                    var isNowLegal = isLegal.contains(card.oracleId());
+                    if (isNowLegal != wasLegal.contains(card.oracleId())) {
+                        differences.add(isNowLegal ? "is now legal in Modern" : "is no longer legal in Modern");
+                    }
                     if (!differences.isEmpty()) {
                         changed.add(new SyncResult.Change(card.name(), differences));
                     }
@@ -162,6 +171,11 @@ public final class CardSync {
         }
         var removed = old.values().stream().map(CardData::name).toList();
         return new SyncResult.Updated(downloaded, added, removed, changed);
+    }
+
+    /** Returns the cards that are in the scope of the project, which a ban changes. */
+    private static Set<UUID> legalCards(CardDatabase database) throws SQLException {
+        return database.inFormat("modern").stream().map(CardData::oracleId).collect(Collectors.toSet());
     }
 
     private void deleteOldDownloads(SyncState state) throws IOException {

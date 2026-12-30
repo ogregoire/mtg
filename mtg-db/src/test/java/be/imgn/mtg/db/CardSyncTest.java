@@ -129,6 +129,24 @@ class CardSyncTest {
     }
 
     @Test
+    void reportsCardsThatAreBannedOrUnbanned() throws Exception {
+        sync(Duration.ZERO, false);
+        var banned =
+                card(BEAR, "Bear", "en", "1ed", "Trample").replace("\"modern\":\"legal\"", "\"modern\":\"banned\"");
+        scryfall.publishCards("20260608", banned);
+        assertThat(changes(sync(Duration.ofDays(7), false)))
+                .containsExactly(new SyncResult.Change("Bear", List.of("is no longer legal in Modern")));
+
+        scryfall.publishCards("20260615", card(BEAR, "Bear", "en", "1ed", "Trample"));
+        assertThat(changes(sync(Duration.ofDays(14), false)))
+                .containsExactly(new SyncResult.Change("Bear", List.of("is now legal in Modern")));
+    }
+
+    private static List<SyncResult.Change> changes(SyncResult result) {
+        return result instanceof SyncResult.Updated updated ? updated.changed() : List.of();
+    }
+
+    @Test
     void aFailedSyncKeepsTheDataAndIsNotRepeatedImmediately() throws Exception {
         sync(Duration.ZERO, false);
         scryfall.publishCards("20260608", "{\"object\":\"card\"}");
