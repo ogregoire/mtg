@@ -1,0 +1,14 @@
+{
+  "oracleId": "69e2df4e-c7f3-4c3a-be5b-1c4afb29cead",
+  "name": "Inferno",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Inferno",
+      "manaCost": "{5}{R}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Inferno deals 6 damage to each creature and each player.",
+      "colorIndicator": []
+    }
+  ]
+}

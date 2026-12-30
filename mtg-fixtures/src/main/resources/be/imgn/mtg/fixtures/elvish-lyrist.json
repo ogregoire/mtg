@@ -1,0 +1,16 @@
+{
+  "oracleId": "e0de1c9b-f71f-4498-a968-d3c635cb4c5c",
+  "name": "Elvish Lyrist",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Elvish Lyrist",
+      "manaCost": "{G}",
+      "typeLine": "Creature — Elf",
+      "oracleText": "{G}, {T}, Sacrifice this creature: Destroy target enchantment.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "6f4ac4a4-53ec-4bc9-8f5c-d4b801d867b2",
+  "name": "Grave Pact",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Grave Pact",
+      "manaCost": "{1}{B}{B}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "8a05ec32-7b0c-4f23-a4f7-413301c2a70a",
+  "name": "Coastal Piracy",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Coastal Piracy",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a creature you control deals combat damage to an opponent, you may draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

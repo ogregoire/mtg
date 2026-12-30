@@ -1,0 +1,14 @@
+{
+  "oracleId": "676c4cfa-f929-43aa-95cc-df81a596c2a2",
+  "name": "Persecute",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Persecute",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Choose a color. Target player reveals their hand and discards all cards of that color.",
+      "colorIndicator": []
+    }
+  ]
+}

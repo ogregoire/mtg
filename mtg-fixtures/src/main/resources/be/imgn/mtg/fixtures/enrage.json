@@ -1,0 +1,14 @@
+{
+  "oracleId": "0f6e66d5-4f27-485b-999d-ee55c1e218b9",
+  "name": "Enrage",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Enrage",
+      "manaCost": "{X}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Target creature gets +X/+0 until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

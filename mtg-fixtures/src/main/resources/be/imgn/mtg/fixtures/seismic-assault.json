@@ -1,0 +1,14 @@
+{
+  "oracleId": "8ad4f2fe-6d98-4279-a331-3817d40ae46d",
+  "name": "Seismic Assault",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Seismic Assault",
+      "manaCost": "{R}{R}{R}",
+      "typeLine": "Enchantment",
+      "oracleText": "Discard a land card: This enchantment deals 2 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

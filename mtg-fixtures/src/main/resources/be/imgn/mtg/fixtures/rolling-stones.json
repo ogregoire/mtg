@@ -1,0 +1,14 @@
+{
+  "oracleId": "7ce533d0-8b6e-46d8-b21e-a2932bdffb67",
+  "name": "Rolling Stones",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rolling Stones",
+      "manaCost": "{1}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "Wall creatures can attack as though they didn't have defender.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "aff9e844-9e03-490b-b44f-10d385738cc6",
+  "name": "Phyrexian Plaguelord",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Phyrexian Plaguelord",
+      "manaCost": "{3}{B}{B}",
+      "typeLine": "Creature — Phyrexian Carrier",
+      "oracleText": "{T}, Sacrifice this creature: Target creature gets -4/-4 until end of turn.\nSacrifice a creature: Target creature gets -1/-1 until end of turn.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

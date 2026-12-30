@@ -1,0 +1,16 @@
+{
+  "oracleId": "863ad4b8-094b-46b3-b6cd-0640e1f01d6d",
+  "name": "Daring Apprentice",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Daring Apprentice",
+      "manaCost": "{1}{U}{U}",
+      "typeLine": "Creature — Human Wizard",
+      "oracleText": "{T}, Sacrifice this creature: Counter target spell.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

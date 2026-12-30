@@ -1,0 +1,16 @@
+{
+  "oracleId": "78bbd213-e8f4-40da-aef5-853244e95756",
+  "name": "Spineless Thug",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Spineless Thug",
+      "manaCost": "{1}{B}",
+      "typeLine": "Creature — Phyrexian Zombie Mercenary",
+      "oracleText": "This creature can't block.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

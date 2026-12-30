@@ -1,0 +1,14 @@
+{
+  "oracleId": "08c6d2fd-d9ae-4f95-bb9d-7e16b1039814",
+  "name": "Demolish",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Demolish",
+      "manaCost": "{3}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy target artifact or land.",
+      "colorIndicator": []
+    }
+  ]
+}

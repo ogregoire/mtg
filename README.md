@@ -17,6 +17,7 @@ On Windows, use `mtg` instead of `./mtg`.
 |---|---|
 | `./mtg` | Lists every command |
 | `./mtg build` | Builds the project and runs all tests |
+| `./mtg db sync` | Downloads the card data, at most once a week |
 | `./mtg rules show 704.5` | Shows a rule of the Comprehensive Rules |
 
 Run a command without arguments to see its subcommands and options. The settings are in [`mtg.toml`](mtg.toml).

@@ -1,0 +1,14 @@
+{
+  "oracleId": "633ad9e2-9f55-4a1c-9248-661ad4b0e1dc",
+  "name": "Megrim",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Megrim",
+      "manaCost": "{2}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever an opponent discards a card, this enchantment deals 2 damage to that player.",
+      "colorIndicator": []
+    }
+  ]
+}

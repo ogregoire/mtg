@@ -1,0 +1,16 @@
+{
+  "oracleId": "21b07ce7-b4f9-438c-8c09-e624557d62d2",
+  "name": "Sea Monster",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sea Monster",
+      "manaCost": "{4}{U}{U}",
+      "typeLine": "Creature — Serpent",
+      "oracleText": "This creature can't attack unless defending player controls an Island.",
+      "power": "6",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "ee579a32-a048-4335-b966-231ba731cdea",
+  "name": "Phyrexian Arena",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Phyrexian Arena",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "At the beginning of your upkeep, you draw a card and lose 1 life.",
+      "colorIndicator": []
+    }
+  ]
+}

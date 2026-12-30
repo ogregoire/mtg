@@ -1,0 +1,16 @@
+{
+  "oracleId": "381fa2a9-69fc-4558-a0ac-fb99c6f8d77f",
+  "name": "Fugitive Wizard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fugitive Wizard",
+      "manaCost": "{U}",
+      "typeLine": "Creature — Human Wizard",
+      "oracleText": "",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

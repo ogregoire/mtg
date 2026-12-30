@@ -1,0 +1,14 @@
+{
+  "oracleId": "6e880df6-fc00-43d2-a9c8-f575f40b78c6",
+  "name": "Stone Rain",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Stone Rain",
+      "manaCost": "{2}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy target land.",
+      "colorIndicator": []
+    }
+  ]
+}

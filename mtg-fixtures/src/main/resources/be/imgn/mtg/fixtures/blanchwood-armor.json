@@ -1,0 +1,14 @@
+{
+  "oracleId": "80ea56ad-e741-4a85-b4e8-ce62e7d593d5",
+  "name": "Blanchwood Armor",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blanchwood Armor",
+      "manaCost": "{2}{G}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nEnchanted creature gets +1/+1 for each Forest you control.",
+      "colorIndicator": []
+    }
+  ]
+}

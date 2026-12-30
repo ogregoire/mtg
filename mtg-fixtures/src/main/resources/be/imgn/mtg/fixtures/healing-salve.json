@@ -1,0 +1,14 @@
+{
+  "oracleId": "8da8644c-75a1-4fe9-8e94-900d948d631c",
+  "name": "Healing Salve",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Healing Salve",
+      "manaCost": "{W}",
+      "typeLine": "Instant",
+      "oracleText": "Choose one —\n• Target player gains 3 life.\n• Prevent the next 3 damage that would be dealt to any target this turn.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "e0fefaf0-da20-4d58-8db7-019dba16c780",
+  "name": "Scathe Zombies",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Scathe Zombies",
+      "manaCost": "{2}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

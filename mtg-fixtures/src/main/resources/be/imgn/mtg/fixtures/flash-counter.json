@@ -1,0 +1,14 @@
+{
+  "oracleId": "75b2dd64-a2f5-4032-a19f-5b485dc44b16",
+  "name": "Flash Counter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Flash Counter",
+      "manaCost": "{1}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Counter target instant spell.",
+      "colorIndicator": []
+    }
+  ]
+}

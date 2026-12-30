@@ -1,0 +1,16 @@
+{
+  "oracleId": "508248d1-09a4-4e41-a4c9-286618e5061e",
+  "name": "Bog Wraith",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Bog Wraith",
+      "manaCost": "{3}{B}",
+      "typeLine": "Creature — Wraith",
+      "oracleText": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

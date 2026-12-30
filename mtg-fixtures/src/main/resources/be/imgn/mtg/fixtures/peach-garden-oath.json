@@ -1,0 +1,14 @@
+{
+  "oracleId": "ad66a99b-c7e7-4b2c-8525-299d3609d1df",
+  "name": "Peach Garden Oath",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Peach Garden Oath",
+      "manaCost": "{W}",
+      "typeLine": "Sorcery",
+      "oracleText": "You gain 2 life for each creature you control.",
+      "colorIndicator": []
+    }
+  ]
+}

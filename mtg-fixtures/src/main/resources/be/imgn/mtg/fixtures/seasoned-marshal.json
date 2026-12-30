@@ -1,0 +1,16 @@
+{
+  "oracleId": "0c7239bf-dc8a-4d79-867e-7a4225568c49",
+  "name": "Seasoned Marshal",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Seasoned Marshal",
+      "manaCost": "{2}{W}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "Whenever this creature attacks, you may tap target creature.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

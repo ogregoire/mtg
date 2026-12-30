@@ -1,0 +1,16 @@
+{
+  "oracleId": "fcf0bb85-bca9-4f4c-b954-ca3bc5f91dd8",
+  "name": "Aven Flock",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Aven Flock",
+      "manaCost": "{4}{W}",
+      "typeLine": "Creature — Bird Soldier",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\n{W}: This creature gets +0/+1 until end of turn.",
+      "power": "2",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

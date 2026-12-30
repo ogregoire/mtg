@@ -1,0 +1,16 @@
+{
+  "oracleId": "94a16609-8529-4301-8a3d-47ced194f7cd",
+  "name": "Master Decoy",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Master Decoy",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "{W}, {T}: Tap target creature.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

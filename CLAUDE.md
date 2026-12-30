@@ -3,7 +3,8 @@
 A Magic: The Gathering game in Java 25. Every card is parsed from its English oracle text into a model, and the engine
 plays every element of that model exactly as the Comprehensive Rules say. The scope is the Modern format, one set at a
 time. [`docs/requirements.md`](docs/requirements.md) is the reference for what the project must do, and
-[`docs/decisions.md`](docs/decisions.md) says why it is built this way.
+[`docs/decisions.md`](docs/decisions.md) says why it is built this way, and [`docs/sets.md`](docs/sets.md) lists the
+sets in order.
 
 ## Starting a session
 
@@ -18,6 +19,8 @@ Use `./mtg`, never `./mvnw`.
 |---|---|
 | `./mtg build` | Before every commit: builds everything and runs all tests |
 | `./mtg build <module>` | While working: only that module and those it depends on |
+| `./mtg db sync` | To update the card data. It reuses recent data. Never use `--force` unless the user asks |
+| `./mtg db fixtures <card name>`, `-s <set>` | To create or refresh the card data that tests use |
 | `./mtg rules show <number>` | To read a rule, with everything under it: `704.5a`, `704.5`, `704` |
 | `./mtg rules search "<text>"` | To find rules and glossary entries |
 | `./mtg rules sync` | To download a newer version of the rules; at most one check a day |
@@ -33,6 +36,9 @@ the tests that failed.
 | `mtg-annotations` | `@Rule`, which cites the rules | nothing |
 | `mtg-rules` | Reads, downloads and compares the rules, and finds the citations | nothing |
 | `mtg-oracle` | The model of a card: records, enums and sealed interfaces | `mtg-annotations` |
+| `mtg-card-data` | The plain data of a card, as stored and parsed | nothing |
+| `mtg-fixtures` | The card data that tests use | `mtg-card-data` |
+| `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |
 | `mtg-cli` | The commands of `./mtg` | every module |
 
 ## Principles
@@ -47,7 +53,7 @@ the tests that failed.
 - No "unknown" nodes, special cases for single cards, skipped tests or approximations.
 - Never assume two players, and never keep the state of a game in a singleton.
 - Never weaken a quality gate to make the build pass.
-- Never edit `docs/rules/**/rules.txt` by hand, and respect the limits of the sites that the project downloads from.
+- Never edit the fixtures or `docs/rules/**/rules.txt` by hand, and respect the limits of the sites that the project downloads from.
 - Mandatory libraries: [inject](https://imgn.dev/inject) for dependency injection,
   [gaia](https://imgn.dev/gaia) for utilities, [toml](https://imgn.dev/toml) for the configuration,
   [json](https://imgn.dev/json) for JSON, dot-parse for oracle text, JUnit and AssertJ for tests.
@@ -66,6 +72,7 @@ Subagents do not see the conversation: give them the context they need. The main
 
 | Skill | When |
 |---|---|
+| `new-card-data` | `./mtg db sync` reported new or changed cards, or a new set |
 | `new-rules` | A new version of the rules was downloaded, or `./mtg rules check` reports something |
 
 ## Commits

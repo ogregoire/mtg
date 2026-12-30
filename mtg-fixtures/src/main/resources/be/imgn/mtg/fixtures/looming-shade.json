@@ -1,0 +1,16 @@
+{
+  "oracleId": "3ce8560d-dc68-4551-81c9-3a7b8d8da9a1",
+  "name": "Looming Shade",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Looming Shade",
+      "manaCost": "{2}{B}",
+      "typeLine": "Creature — Shade",
+      "oracleText": "{B}: This creature gets +1/+1 until end of turn.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

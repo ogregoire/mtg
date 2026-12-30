@@ -1,0 +1,16 @@
+{
+  "oracleId": "5f4138e9-5471-467f-a15e-89e9e7929f0c",
+  "name": "Elvish Pioneer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Elvish Pioneer",
+      "manaCost": "{G}",
+      "typeLine": "Creature — Elf Druid",
+      "oracleText": "When this creature enters, you may put a basic land card from your hand onto the battlefield tapped.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "c7d398a4-0eb3-43cc-9952-35f3b791aa7a",
+  "name": "Rain of Blades",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rain of Blades",
+      "manaCost": "{W}",
+      "typeLine": "Instant",
+      "oracleText": "Rain of Blades deals 1 damage to each attacking creature.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -108,6 +108,9 @@ final class Launcher {
                 ProcessHandle.current().info().command().orElse("java"),
                 "-XX:+UseSerialGC",
                 "-XX:TieredStopAtLevel=1",
+                // Measured: a sync of all cards, including the comparison with the old data, needs less than 64 MB.
+                "-Xmx512m",
+                "--enable-native-access=org.xerial.sqlitejdbc",
                 "-Dmtg.root=" + root,
                 "--module-path",
                 root.resolve("mtg-cli/target/classes") + System.getProperty("path.separator") + modulePath,

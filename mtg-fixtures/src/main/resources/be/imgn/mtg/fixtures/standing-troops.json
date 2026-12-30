@@ -1,0 +1,16 @@
+{
+  "oracleId": "9e9d5242-424d-4f61-b625-806295dbb0c7",
+  "name": "Standing Troops",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Standing Troops",
+      "manaCost": "{2}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "Vigilance",
+      "power": "1",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

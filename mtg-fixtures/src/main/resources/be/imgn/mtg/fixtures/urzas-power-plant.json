@@ -1,0 +1,14 @@
+{
+  "oracleId": "e11966cd-2ee3-4df4-b099-abf42dcdf0db",
+  "name": "Urza's Power Plant",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Urza's Power Plant",
+      "manaCost": "",
+      "typeLine": "Land — Urza's Power-Plant",
+      "oracleText": "{T}: Add {C}. If you control an Urza's Mine and an Urza's Tower, add {C}{C} instead.",
+      "colorIndicator": []
+    }
+  ]
+}

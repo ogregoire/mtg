@@ -1,0 +1,14 @@
+{
+  "oracleId": "938cc97f-3908-401e-94cd-32004aff1ef1",
+  "name": "Sizzle",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sizzle",
+      "manaCost": "{2}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Sizzle deals 3 damage to each opponent.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "91fd731c-e076-4f2d-9f22-872880c3cc3d",
+  "name": "Lightning Blast",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lightning Blast",
+      "manaCost": "{3}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Lightning Blast deals 4 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

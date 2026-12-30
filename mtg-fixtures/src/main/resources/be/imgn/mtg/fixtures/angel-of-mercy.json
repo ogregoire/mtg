@@ -1,0 +1,16 @@
+{
+  "oracleId": "a2daaf32-dbfe-4618-892e-0da24f63a44a",
+  "name": "Angel of Mercy",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Angel of Mercy",
+      "manaCost": "{4}{W}",
+      "typeLine": "Creature — Angel",
+      "oracleText": "Flying\nWhen this creature enters, you gain 3 life.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

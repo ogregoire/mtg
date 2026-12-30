@@ -1,0 +1,16 @@
+{
+  "oracleId": "0f772f35-6d98-4ac8-88e5-02539737078b",
+  "name": "Deathgazer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Deathgazer",
+      "manaCost": "{3}{B}",
+      "typeLine": "Creature — Lizard",
+      "oracleText": "Whenever this creature blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

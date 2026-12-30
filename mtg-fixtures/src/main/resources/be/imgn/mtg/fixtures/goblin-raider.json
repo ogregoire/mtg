@@ -1,0 +1,16 @@
+{
+  "oracleId": "7f11c830-fced-40db-8c02-b3c54f3e4372",
+  "name": "Goblin Raider",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Goblin Raider",
+      "manaCost": "{1}{R}",
+      "typeLine": "Creature — Goblin Warrior",
+      "oracleText": "This creature can't block.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

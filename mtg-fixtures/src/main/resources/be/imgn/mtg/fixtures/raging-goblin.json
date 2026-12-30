@@ -1,0 +1,16 @@
+{
+  "oracleId": "30997b43-fc13-41d3-8064-1ccc2cb6fd2b",
+  "name": "Raging Goblin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Raging Goblin",
+      "manaCost": "{R}",
+      "typeLine": "Creature — Goblin Berserker",
+      "oracleText": "Haste (This creature can attack and {T} as soon as it comes under your control.)",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

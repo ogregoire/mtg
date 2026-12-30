@@ -1,0 +1,14 @@
+{
+  "oracleId": "98423a34-f044-4811-b288-56981d604b6e",
+  "name": "Holy Day",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Holy Day",
+      "manaCost": "{W}",
+      "typeLine": "Instant",
+      "oracleText": "Prevent all combat damage that would be dealt this turn.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "740cafc6-9521-403a-ab5f-11582bf55af0",
+  "name": "Wrath of Marit Lage",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wrath of Marit Lage",
+      "manaCost": "{3}{U}{U}",
+      "typeLine": "Enchantment",
+      "oracleText": "When this enchantment enters, tap all red creatures.\nRed creatures don't untap during their controllers' untap steps.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "5604f04e-fd72-41bf-906f-eb89d4a3475d",
+  "name": "Ogre Taskmaster",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ogre Taskmaster",
+      "manaCost": "{3}{R}",
+      "typeLine": "Creature — Ogre",
+      "oracleText": "This creature can't block.",
+      "power": "4",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

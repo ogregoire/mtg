@@ -1,0 +1,14 @@
+{
+  "oracleId": "51991d28-137e-4690-a674-d852b904bd1a",
+  "name": "Revive",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Revive",
+      "manaCost": "{1}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Return target green card from your graveyard to your hand.",
+      "colorIndicator": []
+    }
+  ]
+}

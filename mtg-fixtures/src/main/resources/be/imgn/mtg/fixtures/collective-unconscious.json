@@ -1,0 +1,14 @@
+{
+  "oracleId": "38abf769-e4ef-4b47-9c79-c8cda0b90f6c",
+  "name": "Collective Unconscious",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Collective Unconscious",
+      "manaCost": "{4}{G}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Draw a card for each creature you control.",
+      "colorIndicator": []
+    }
+  ]
+}

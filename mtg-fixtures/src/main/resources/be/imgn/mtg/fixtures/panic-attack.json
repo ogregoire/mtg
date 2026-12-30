@@ -1,0 +1,14 @@
+{
+  "oracleId": "c1346677-d89e-49d0-9819-08805f00bb64",
+  "name": "Panic Attack",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Panic Attack",
+      "manaCost": "{2}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Up to three target creatures can't block this turn.",
+      "colorIndicator": []
+    }
+  ]
+}

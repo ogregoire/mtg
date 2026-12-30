@@ -1,0 +1,16 @@
+{
+  "oracleId": "10706fd1-7847-4316-be8d-59b56143ce45",
+  "name": "Coral Eel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Coral Eel",
+      "manaCost": "{1}{U}",
+      "typeLine": "Creature — Fish",
+      "oracleText": "",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

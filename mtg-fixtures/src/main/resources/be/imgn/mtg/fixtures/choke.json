@@ -1,0 +1,14 @@
+{
+  "oracleId": "057fa60b-10b0-4612-be0d-157076c82241",
+  "name": "Choke",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Choke",
+      "manaCost": "{2}{G}",
+      "typeLine": "Enchantment",
+      "oracleText": "Islands don't untap during their controllers' untap steps.",
+      "colorIndicator": []
+    }
+  ]
+}

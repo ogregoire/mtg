@@ -3,6 +3,9 @@ package be.imgn.mtg.cli;
 import be.imgn.inject.Eager;
 import be.imgn.inject.Provides;
 import be.imgn.inject.Singleton;
+import be.imgn.mtg.db.CardSync;
+import be.imgn.mtg.db.ScryfallWeb;
+import be.imgn.mtg.fixtures.FixtureWriter;
 import be.imgn.mtg.rules.RulesDownloader;
 import be.imgn.mtg.rules.RulesLibrary;
 import be.imgn.mtg.rules.Web;
@@ -67,5 +70,19 @@ final class CliModule {
     @Provides
     static RulesDownloader rulesDownloader(RulesLibrary library, Web web, Clock clock, Workspace workspace) {
         return new RulesDownloader(library, web, clock, workspace.downloads().resolve("rules-last-check.txt"));
+    }
+
+    @Provides
+    static CardSync cardSync(ScryfallWeb web, Clock clock, Configuration configuration, Workspace workspace) {
+        return new CardSync(
+                web,
+                clock,
+                configuration.refreshAfter(),
+                new CardSync.Directories(workspace.downloads(), workspace.database(), workspace.temporary()));
+    }
+
+    @Provides
+    static FixtureWriter fixtureWriter(Workspace workspace) {
+        return new FixtureWriter(workspace.root().resolve("mtg-fixtures"));
     }
 }

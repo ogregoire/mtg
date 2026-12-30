@@ -1,0 +1,14 @@
+{
+  "oracleId": "34515b16-c9a4-4f98-8c77-416a7a523407",
+  "name": "Wrath of God",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wrath of God",
+      "manaCost": "{2}{W}{W}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy all creatures. They can't be regenerated.",
+      "colorIndicator": []
+    }
+  ]
+}

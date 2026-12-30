@@ -1,0 +1,16 @@
+{
+  "oracleId": "7714af0e-41d9-4609-967f-27233b46055f",
+  "name": "Lord of the Undead",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lord of the Undead",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "Other Zombie creatures get +1/+1.\n{1}{B}, {T}: Return target Zombie card from your graveyard to your hand.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

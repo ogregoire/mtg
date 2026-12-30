@@ -1,0 +1,16 @@
+{
+  "oracleId": "375932e6-1b3e-48dc-8154-9b664c3add34",
+  "name": "Nightmare",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nightmare",
+      "manaCost": "{5}{B}",
+      "typeLine": "Creature — Nightmare Horse",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control.",
+      "power": "*",
+      "toughness": "*",
+      "colorIndicator": []
+    }
+  ]
+}

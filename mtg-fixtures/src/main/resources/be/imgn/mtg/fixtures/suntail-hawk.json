@@ -1,0 +1,16 @@
+{
+  "oracleId": "a8d31e2f-7b2e-4135-8074-9e6ef778bd80",
+  "name": "Suntail Hawk",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Suntail Hawk",
+      "manaCost": "{W}",
+      "typeLine": "Creature — Bird",
+      "oracleText": "Flying",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

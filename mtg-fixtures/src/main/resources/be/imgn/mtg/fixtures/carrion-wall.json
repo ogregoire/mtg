@@ -1,0 +1,16 @@
+{
+  "oracleId": "ce8750d4-1b74-4b02-afd8-6b639c1a9a78",
+  "name": "Carrion Wall",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Carrion Wall",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Creature — Wall",
+      "oracleText": "Defender (This creature can't attack.)\n{1}{B}: Regenerate this creature.",
+      "power": "3",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

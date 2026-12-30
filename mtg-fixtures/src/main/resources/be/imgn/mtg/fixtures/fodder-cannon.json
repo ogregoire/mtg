@@ -1,0 +1,14 @@
+{
+  "oracleId": "aaf171bd-a4bb-4ce4-836a-da193c94f42e",
+  "name": "Fodder Cannon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fodder Cannon",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "{4}, {T}, Sacrifice a creature: This artifact deals 4 damage to target creature.",
+      "colorIndicator": []
+    }
+  ]
+}

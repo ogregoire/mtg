@@ -1,0 +1,14 @@
+{
+  "oracleId": "a2f5a5fd-14dc-48e8-bdb0-984a83288023",
+  "name": "Mana Clash",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mana Clash",
+      "manaCost": "{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "You and target opponent each flip a coin. Mana Clash deals 1 damage to each player whose coin comes up tails. Repeat this process until both players' coins come up heads on the same flip.",
+      "colorIndicator": []
+    }
+  ]
+}

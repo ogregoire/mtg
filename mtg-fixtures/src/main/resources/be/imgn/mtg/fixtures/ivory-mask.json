@@ -1,0 +1,14 @@
+{
+  "oracleId": "028bc726-0e86-4c53-9648-625153ae4b01",
+  "name": "Ivory Mask",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ivory Mask",
+      "manaCost": "{2}{W}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "You have shroud. (You can't be the target of spells or abilities.)",
+      "colorIndicator": []
+    }
+  ]
+}

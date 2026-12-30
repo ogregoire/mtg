@@ -1,0 +1,14 @@
+{
+  "oracleId": "9eb2912d-2130-49f2-9529-b58fa5a97a15",
+  "name": "Stream of Life",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Stream of Life",
+      "manaCost": "{X}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Target player gains X life.",
+      "colorIndicator": []
+    }
+  ]
+}

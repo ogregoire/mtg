@@ -1,0 +1,16 @@
+{
+  "oracleId": "832f96a4-0f4d-47bb-bc1c-3884e73feabc",
+  "name": "Sunweb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sunweb",
+      "manaCost": "{3}{W}",
+      "typeLine": "Creature — Wall",
+      "oracleText": "Defender (This creature can't attack.)\nFlying\nThis creature can't block creatures with power 2 or less.",
+      "power": "5",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

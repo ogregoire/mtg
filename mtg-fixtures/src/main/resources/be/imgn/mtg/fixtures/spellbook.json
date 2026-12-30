@@ -1,0 +1,14 @@
+{
+  "oracleId": "83133f51-bfbd-4db5-9be0-f660e3b66435",
+  "name": "Spellbook",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Spellbook",
+      "manaCost": "{0}",
+      "typeLine": "Artifact — Book",
+      "oracleText": "You have no maximum hand size.",
+      "colorIndicator": []
+    }
+  ]
+}

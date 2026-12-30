@@ -1,0 +1,14 @@
+{
+  "oracleId": "4281a153-665b-44cf-bcff-9cf88c14c2b5",
+  "name": "Tremor",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tremor",
+      "manaCost": "{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Tremor deals 1 damage to each creature without flying.",
+      "colorIndicator": []
+    }
+  ]
+}

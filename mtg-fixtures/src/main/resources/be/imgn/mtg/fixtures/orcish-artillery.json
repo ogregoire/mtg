@@ -1,0 +1,16 @@
+{
+  "oracleId": "c000811e-bde7-4840-a3bb-9714d5c977eb",
+  "name": "Orcish Artillery",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Orcish Artillery",
+      "manaCost": "{1}{R}{R}",
+      "typeLine": "Creature — Orc Warrior",
+      "oracleText": "{T}: This creature deals 2 damage to any target and 3 damage to you.",
+      "power": "1",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

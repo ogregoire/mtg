@@ -1,0 +1,14 @@
+{
+  "oracleId": "b18e773c-611b-4c18-8b2d-8d3a7e5ddc93",
+  "name": "Sacred Ground",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sacred Ground",
+      "manaCost": "{1}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a spell or ability an opponent controls causes a land to be put into your graveyard from the battlefield, return that card to the battlefield.",
+      "colorIndicator": []
+    }
+  ]
+}

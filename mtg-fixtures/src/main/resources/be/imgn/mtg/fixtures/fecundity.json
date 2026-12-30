@@ -1,0 +1,14 @@
+{
+  "oracleId": "ffa64ac6-fe55-48b8-b015-849982cd7ad8",
+  "name": "Fecundity",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fecundity",
+      "manaCost": "{2}{G}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a creature dies, that creature's controller may draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

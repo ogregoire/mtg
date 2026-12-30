@@ -1,0 +1,14 @@
+{
+  "oracleId": "d445032b-b243-4203-9c88-a0ac357fb9b5",
+  "name": "Death Pit Offering",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Death Pit Offering",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "When this enchantment enters, sacrifice all creatures you control.\nCreatures you control get +2/+2.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "5c5cfa6d-857f-44a9-80f7-46f016ef71e4",
+  "name": "Venerable Monk",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Venerable Monk",
+      "manaCost": "{2}{W}",
+      "typeLine": "Creature — Human Monk Cleric",
+      "oracleText": "When this creature enters, you gain 2 life.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

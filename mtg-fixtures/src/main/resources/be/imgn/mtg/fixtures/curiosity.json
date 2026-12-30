@@ -1,0 +1,14 @@
+{
+  "oracleId": "223fa044-d387-4884-bf4e-75f1b61c6a46",
+  "name": "Curiosity",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Curiosity",
+      "manaCost": "{U}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nWhenever enchanted creature deals damage to an opponent, you may draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

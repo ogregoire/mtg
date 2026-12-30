@@ -1,0 +1,16 @@
+{
+  "oracleId": "54e7a6d4-d405-4627-93ab-8d8bd945fe02",
+  "name": "Ridgeline Rager",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ridgeline Rager",
+      "manaCost": "{2}{R}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "{R}: This creature gets +1/+0 until end of turn.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

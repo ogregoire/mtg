@@ -16,3 +16,21 @@ them.
 ## 2026-12-30: `@Rule` is in its own module, `mtg-annotations`
 
 Every module cites rules, so the annotation cannot be in `mtg-rules`, which contains the download code.
+
+## 2026-12-30: SQLite for the card database
+
+Several processes can read it at the same time, which H2 in embedded mode does not allow, and it is a single file. A
+sync fills a new file and then replaces the old one, so a failure never damages the data. The table `source` records the
+bulk files that a database was made from, so that it is rebuilt when it does not match the downloaded ones.
+
+## 2026-12-30: Card data and fixtures in modules of their own
+
+`mtg-card-data` holds the plain record that `mtg-db` stores and `mtg-parser` reads, so that neither depends on the
+other. `mtg-fixtures` holds the same record for tests. It is a module, because the tests of several modules need the
+same cards. The names of the JSON members are those of the record, not of Scryfall.
+
+## 2026-12-30: One model for all continuous effects
+
+Static abilities and resolving spells and abilities generate the same kinds of continuous effects (rules 611.2 and
+611.3), so the model has one hierarchy, `Continuous`, for both. The duration belongs to the effect that starts it.
+In the same way, triggered abilities, replacement effects and questions about the past share `EventPattern`.

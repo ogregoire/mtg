@@ -1,0 +1,16 @@
+{
+  "oracleId": "dbf7b3ef-1ca4-4b0d-bec2-f5e60b150013",
+  "name": "Canyon Wildcat",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Canyon Wildcat",
+      "manaCost": "{1}{R}",
+      "typeLine": "Creature — Cat",
+      "oracleText": "Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "dc87b0a5-3d9d-44eb-b415-b022acd63cf1",
+  "name": "Reflexes",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Reflexes",
+      "manaCost": "{R}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nEnchanted creature has first strike. (It deals combat damage before creatures without first strike.)",
+      "colorIndicator": []
+    }
+  ]
+}

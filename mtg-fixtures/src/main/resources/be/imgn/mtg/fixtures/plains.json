@@ -1,0 +1,14 @@
+{
+  "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+  "name": "Plains",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Plains",
+      "manaCost": "",
+      "typeLine": "Basic Land — Plains",
+      "oracleText": "({T}: Add {W}.)",
+      "colorIndicator": []
+    }
+  ]
+}

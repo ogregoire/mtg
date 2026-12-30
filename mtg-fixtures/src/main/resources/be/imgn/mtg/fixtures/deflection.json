@@ -1,0 +1,14 @@
+{
+  "oracleId": "ec7ae9ed-dc5b-47ed-a4ad-086f3c7c377c",
+  "name": "Deflection",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Deflection",
+      "manaCost": "{3}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Change the target of target spell with a single target.",
+      "colorIndicator": []
+    }
+  ]
+}

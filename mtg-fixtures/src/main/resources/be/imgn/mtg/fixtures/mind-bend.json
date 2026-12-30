@@ -1,0 +1,14 @@
+{
+  "oracleId": "d8377869-f8f7-4b4b-93ad-3ad3c4826b1a",
+  "name": "Mind Bend",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mind Bend",
+      "manaCost": "{U}",
+      "typeLine": "Instant",
+      "oracleText": "Change the text of target permanent by replacing all instances of one color word with another or one basic land type with another. (For example, you may change \"nonblack creature\" to \"nongreen creature\" or \"forestwalk\" to \"islandwalk.\" This effect lasts indefinitely.)",
+      "colorIndicator": []
+    }
+  ]
+}

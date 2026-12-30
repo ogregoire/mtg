@@ -1,0 +1,16 @@
+{
+  "oracleId": "a4fa3052-d1ec-4442-a832-15ba36c500ee",
+  "name": "Two-Headed Dragon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Two-Headed Dragon",
+      "manaCost": "{4}{R}{R}",
+      "typeLine": "Creature — Dragon",
+      "oracleText": "Flying\nMenace (This creature can't be blocked except by two or more creatures.)\nThis creature can block an additional creature each combat.\n{1}{R}: This creature gets +2/+0 until end of turn.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "7810915f-df4d-445a-8ba8-fe6ed3abf1ae",
+  "name": "Aladdin's Ring",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Aladdin's Ring",
+      "manaCost": "{8}",
+      "typeLine": "Artifact",
+      "oracleText": "{8}, {T}: This artifact deals 4 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

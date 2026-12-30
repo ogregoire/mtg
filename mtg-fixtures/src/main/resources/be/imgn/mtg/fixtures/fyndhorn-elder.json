@@ -1,0 +1,16 @@
+{
+  "oracleId": "507bdb1a-90b4-4fd3-a1a3-e8be316e97f3",
+  "name": "Fyndhorn Elder",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fyndhorn Elder",
+      "manaCost": "{2}{G}",
+      "typeLine": "Creature — Elf Druid",
+      "oracleText": "{T}: Add {G}{G}.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

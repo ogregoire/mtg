@@ -1,0 +1,14 @@
+{
+  "oracleId": "8e2017c3-057d-4e30-bd60-f486fddbc6ca",
+  "name": "Ivory Cup",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ivory Cup",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a player casts a white spell, you may pay {1}. If you do, you gain 1 life.",
+      "colorIndicator": []
+    }
+  ]
+}

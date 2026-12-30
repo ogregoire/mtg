@@ -1,0 +1,16 @@
+{
+  "oracleId": "e4ad4b81-3685-4f95-84c0-755263b9d3b1",
+  "name": "Maggot Carrier",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Maggot Carrier",
+      "manaCost": "{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "When this creature enters, each player loses 1 life.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "882ee72e-2149-4778-a81c-8bf09beb5d66",
+  "name": "Call of the Wild",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Call of the Wild",
+      "manaCost": "{2}{G}{G}",
+      "typeLine": "Enchantment",
+      "oracleText": "{2}{G}{G}: Reveal the top card of your library. If it's a creature card, put it onto the battlefield. Otherwise, put it into your graveyard.",
+      "colorIndicator": []
+    }
+  ]
+}

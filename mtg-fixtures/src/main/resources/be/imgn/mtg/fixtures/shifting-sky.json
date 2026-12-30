@@ -1,0 +1,14 @@
+{
+  "oracleId": "4634fd4e-5b38-4cfb-ab73-bf3b14b3bdee",
+  "name": "Shifting Sky",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Shifting Sky",
+      "manaCost": "{2}{U}",
+      "typeLine": "Enchantment",
+      "oracleText": "As this enchantment enters, choose a color.\nAll nonland permanents are the chosen color.",
+      "colorIndicator": []
+    }
+  ]
+}

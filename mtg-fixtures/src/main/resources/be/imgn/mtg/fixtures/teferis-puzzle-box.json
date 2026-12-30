@@ -1,0 +1,14 @@
+{
+  "oracleId": "37abcc92-9466-47ea-9e0b-5eda2eb62c8e",
+  "name": "Teferi's Puzzle Box",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Teferi's Puzzle Box",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "At the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards.",
+      "colorIndicator": []
+    }
+  ]
+}

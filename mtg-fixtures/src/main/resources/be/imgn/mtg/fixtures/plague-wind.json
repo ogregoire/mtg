@@ -1,0 +1,14 @@
+{
+  "oracleId": "18ec721f-c1ac-4581-a61d-2f0b09d6bf92",
+  "name": "Plague Wind",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Plague Wind",
+      "manaCost": "{7}{B}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy all creatures you don't control. They can't be regenerated.",
+      "colorIndicator": []
+    }
+  ]
+}

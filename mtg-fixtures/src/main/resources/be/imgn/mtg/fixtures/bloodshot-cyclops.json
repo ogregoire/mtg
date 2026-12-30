@@ -1,0 +1,16 @@
+{
+  "oracleId": "84d47913-53ac-4d4d-bac3-bc0306d43e12",
+  "name": "Bloodshot Cyclops",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Bloodshot Cyclops",
+      "manaCost": "{5}{R}",
+      "typeLine": "Creature — Cyclops Giant",
+      "oracleText": "{T}, Sacrifice a creature: This creature deals damage equal to the sacrificed creature's power to any target.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

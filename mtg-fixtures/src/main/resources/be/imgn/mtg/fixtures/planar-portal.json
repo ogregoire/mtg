@@ -1,0 +1,14 @@
+{
+  "oracleId": "d4b10505-2b7a-4099-aacb-ff2359b24310",
+  "name": "Planar Portal",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Planar Portal",
+      "manaCost": "{6}",
+      "typeLine": "Artifact",
+      "oracleText": "{6}, {T}: Search your library for a card, put that card into your hand, then shuffle.",
+      "colorIndicator": []
+    }
+  ]
+}

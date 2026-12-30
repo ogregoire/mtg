@@ -1,0 +1,14 @@
+{
+  "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+  "name": "Island",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Island",
+      "manaCost": "",
+      "typeLine": "Basic Land — Island",
+      "oracleText": "({T}: Add {U}.)",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "230be0f8-03a4-4452-84c1-ea14cfe49737",
+  "name": "Nantuko Disciple",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nantuko Disciple",
+      "manaCost": "{3}{G}",
+      "typeLine": "Creature — Insect Druid",
+      "oracleText": "{G}, {T}: Target creature gets +2/+2 until end of turn.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

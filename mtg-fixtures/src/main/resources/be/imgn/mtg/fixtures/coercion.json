@@ -1,0 +1,14 @@
+{
+  "oracleId": "68413337-ddb9-46f8-8c8e-f3d2d672c652",
+  "name": "Coercion",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Coercion",
+      "manaCost": "{2}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Target opponent reveals their hand. You choose a card from it. That player discards that card.",
+      "colorIndicator": []
+    }
+  ]
+}

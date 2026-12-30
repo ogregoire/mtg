@@ -1,0 +1,16 @@
+{
+  "oracleId": "d40adf5d-5edf-48a0-98f3-fcdbf1b5f25c",
+  "name": "Nekrataal",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nekrataal",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Creature — Human Assassin",
+      "oracleText": "First strike\nWhen this creature enters, destroy target nonartifact, nonblack creature. That creature can't be regenerated.",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

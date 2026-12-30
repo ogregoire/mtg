@@ -1,0 +1,16 @@
+{
+  "oracleId": "c39ea5f9-6ec0-4697-897b-779e326754a7",
+  "name": "Mahamoti Djinn",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mahamoti Djinn",
+      "manaCost": "{4}{U}{U}",
+      "typeLine": "Creature — Djinn",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)",
+      "power": "5",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

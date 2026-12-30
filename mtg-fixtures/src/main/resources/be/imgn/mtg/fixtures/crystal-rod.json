@@ -1,0 +1,14 @@
+{
+  "oracleId": "e68bc048-1009-46a5-97d6-ec77a18067da",
+  "name": "Crystal Rod",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Crystal Rod",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a player casts a blue spell, you may pay {1}. If you do, you gain 1 life.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "39ee576a-0803-4063-9c84-f2b537e4d44c",
+  "name": "Jayemdae Tome",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Jayemdae Tome",
+      "manaCost": "{4}",
+      "typeLine": "Artifact — Book",
+      "oracleText": "{4}, {T}: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

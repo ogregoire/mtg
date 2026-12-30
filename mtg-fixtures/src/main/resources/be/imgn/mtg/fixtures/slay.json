@@ -1,0 +1,14 @@
+{
+  "oracleId": "64418e1f-4fb1-4029-a31e-135b2d2c0ab9",
+  "name": "Slay",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Slay",
+      "manaCost": "{2}{B}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target green creature. It can't be regenerated.\nDraw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

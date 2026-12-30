@@ -1,0 +1,14 @@
+{
+  "oracleId": "cbc9c731-181a-4f00-a7b0-eb7e56eac2ea",
+  "name": "Raise Dead",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Raise Dead",
+      "manaCost": "{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Return target creature card from your graveyard to your hand.",
+      "colorIndicator": []
+    }
+  ]
+}

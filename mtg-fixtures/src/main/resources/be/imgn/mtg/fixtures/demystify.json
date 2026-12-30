@@ -1,0 +1,14 @@
+{
+  "oracleId": "fd591199-9f7a-4147-a150-13279dbb4498",
+  "name": "Demystify",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Demystify",
+      "manaCost": "{W}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target enchantment.",
+      "colorIndicator": []
+    }
+  ]
+}

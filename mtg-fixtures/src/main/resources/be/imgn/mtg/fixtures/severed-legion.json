@@ -1,0 +1,16 @@
+{
+  "oracleId": "34a8a658-a5f6-406f-99d8-c32ea2e26202",
+  "name": "Severed Legion",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Severed Legion",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

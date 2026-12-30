@@ -1,0 +1,14 @@
+{
+  "oracleId": "c281f436-8c77-48f7-b31c-d40cd7f9ed6a",
+  "name": "Flashfires",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Flashfires",
+      "manaCost": "{3}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy all Plains.",
+      "colorIndicator": []
+    }
+  ]
+}

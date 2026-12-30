@@ -1,0 +1,14 @@
+{
+  "oracleId": "c2032f88-a000-4ed2-a7e5-61d29723d45e",
+  "name": "Redeem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Redeem",
+      "manaCost": "{1}{W}",
+      "typeLine": "Instant",
+      "oracleText": "Prevent all damage that would be dealt this turn to up to two target creatures.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "8ea35158-1c1a-46da-b466-0eafb376e464",
+  "name": "Sabretooth Tiger",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sabretooth Tiger",
+      "manaCost": "{2}{R}",
+      "typeLine": "Creature — Cat",
+      "oracleText": "First strike",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

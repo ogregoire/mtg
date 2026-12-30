@@ -1,0 +1,14 @@
+{
+  "oracleId": "df2738fe-9cd1-4347-8808-105fcfde1190",
+  "name": "Circle of Protection: Red",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Circle of Protection: Red",
+      "manaCost": "{1}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "{1}: The next time a red source of your choice would deal damage to you this turn, prevent that damage.",
+      "colorIndicator": []
+    }
+  ]
+}

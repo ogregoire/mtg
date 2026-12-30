@@ -1,0 +1,14 @@
+{
+  "oracleId": "3a51485b-31b2-4fa5-824a-a919f9d28ca8",
+  "name": "Boil",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Boil",
+      "manaCost": "{3}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy all Islands.",
+      "colorIndicator": []
+    }
+  ]
+}

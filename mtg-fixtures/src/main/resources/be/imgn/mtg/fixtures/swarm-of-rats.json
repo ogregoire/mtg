@@ -1,0 +1,16 @@
+{
+  "oracleId": "7fe21ade-01f1-45ff-9b70-bc6302c3d284",
+  "name": "Swarm of Rats",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Swarm of Rats",
+      "manaCost": "{1}{B}",
+      "typeLine": "Creature — Rat",
+      "oracleText": "Swarm of Rats's power is equal to the number of Rats you control.",
+      "power": "*",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

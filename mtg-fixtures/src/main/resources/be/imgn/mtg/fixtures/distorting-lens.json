@@ -1,0 +1,14 @@
+{
+  "oracleId": "9c9579c5-7edf-41ca-8595-713ca9245576",
+  "name": "Distorting Lens",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Distorting Lens",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Target permanent becomes the color of your choice until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

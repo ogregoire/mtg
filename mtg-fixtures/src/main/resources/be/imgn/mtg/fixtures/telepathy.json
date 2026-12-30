@@ -1,0 +1,14 @@
+{
+  "oracleId": "d2e647ac-717f-46e6-baa8-6a793e7bdc32",
+  "name": "Telepathy",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Telepathy",
+      "manaCost": "{U}",
+      "typeLine": "Enchantment",
+      "oracleText": "Your opponents play with their hands revealed.",
+      "colorIndicator": []
+    }
+  ]
+}

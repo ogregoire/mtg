@@ -1,0 +1,16 @@
+{
+  "oracleId": "d3a0b660-358c-41bd-9cd2-41fbf3491b1a",
+  "name": "Birds of Paradise",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Birds of Paradise",
+      "manaCost": "{G}",
+      "typeLine": "Creature — Bird",
+      "oracleText": "Flying\n{T}: Add one mana of any color.",
+      "power": "0",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "b7553f3f-5de1-409c-a184-e12e40f017ab",
+  "name": "Chastise",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Chastise",
+      "manaCost": "{3}{W}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target attacking creature. You gain life equal to its power.",
+      "colorIndicator": []
+    }
+  ]
+}

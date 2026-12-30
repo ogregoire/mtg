@@ -1,0 +1,14 @@
+{
+  "oracleId": "7b094a2b-2b69-4a9b-9829-c1aabc53f75e",
+  "name": "Solidarity",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Solidarity",
+      "manaCost": "{3}{W}",
+      "typeLine": "Instant",
+      "oracleText": "Creatures you control get +0/+5 until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

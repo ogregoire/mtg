@@ -1,0 +1,16 @@
+{
+  "oracleId": "f21c3d22-6149-475f-ae6e-37a25ef020e5",
+  "name": "Gaea's Herald",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Gaea's Herald",
+      "manaCost": "{1}{G}",
+      "typeLine": "Creature — Elf",
+      "oracleText": "Creature spells can't be countered.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

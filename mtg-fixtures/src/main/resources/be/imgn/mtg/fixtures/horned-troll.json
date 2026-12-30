@@ -1,0 +1,16 @@
+{
+  "oracleId": "6ecc61ff-719a-405d-b02a-01607729d05c",
+  "name": "Horned Troll",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Horned Troll",
+      "manaCost": "{2}{G}",
+      "typeLine": "Creature — Troll",
+      "oracleText": "{G}: Regenerate this creature.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

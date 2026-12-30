@@ -1,0 +1,14 @@
+{
+  "oracleId": "e3886fe8-9b76-4613-8891-4ec74657c087",
+  "name": "Glorious Anthem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Glorious Anthem",
+      "manaCost": "{1}{W}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "Creatures you control get +1/+1.",
+      "colorIndicator": []
+    }
+  ]
+}

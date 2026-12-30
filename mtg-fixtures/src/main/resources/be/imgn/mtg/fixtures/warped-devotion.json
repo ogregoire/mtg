@@ -1,0 +1,14 @@
+{
+  "oracleId": "22c49415-e8d2-4b4c-b021-57ee54670f86",
+  "name": "Warped Devotion",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Warped Devotion",
+      "manaCost": "{2}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a permanent is returned to a player's hand, that player discards a card.",
+      "colorIndicator": []
+    }
+  ]
+}

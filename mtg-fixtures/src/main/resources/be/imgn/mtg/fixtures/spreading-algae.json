@@ -1,0 +1,14 @@
+{
+  "oracleId": "a08189f2-1643-496a-8a91-74864528b4db",
+  "name": "Spreading Algae",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Spreading Algae",
+      "manaCost": "{G}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant Swamp\nWhen enchanted land becomes tapped, destroy it.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
+      "colorIndicator": []
+    }
+  ]
+}

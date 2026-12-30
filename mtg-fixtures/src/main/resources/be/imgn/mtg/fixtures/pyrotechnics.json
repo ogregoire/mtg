@@ -1,0 +1,14 @@
+{
+  "oracleId": "794b9ddf-1660-441f-9cc2-a0f5d4d0cf22",
+  "name": "Pyrotechnics",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Pyrotechnics",
+      "manaCost": "{4}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Pyrotechnics deals 4 damage divided as you choose among any number of targets.",
+      "colorIndicator": []
+    }
+  ]
+}

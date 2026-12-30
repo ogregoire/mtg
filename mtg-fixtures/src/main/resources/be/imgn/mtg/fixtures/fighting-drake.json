@@ -1,0 +1,16 @@
+{
+  "oracleId": "b13cc6be-ee35-491e-a437-f7fc191f24c7",
+  "name": "Fighting Drake",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fighting Drake",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Creature — Drake",
+      "oracleText": "Flying",
+      "power": "2",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

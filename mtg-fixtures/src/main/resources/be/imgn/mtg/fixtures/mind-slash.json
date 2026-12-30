@@ -1,0 +1,14 @@
+{
+  "oracleId": "47e79913-322e-4ba6-9bf8-3b4c1c82a6c4",
+  "name": "Mind Slash",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mind Slash",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "{B}, Sacrifice a creature: Target opponent reveals their hand. You choose a card from it. That player discards that card. Activate only as a sorcery.",
+      "colorIndicator": []
+    }
+  ]
+}

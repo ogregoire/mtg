@@ -1,0 +1,14 @@
+{
+  "oracleId": "dc1c0e8c-d0c1-445c-968f-7dec91e5d5fc",
+  "name": "Relentless Assault",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Relentless Assault",
+      "manaCost": "{2}{R}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.",
+      "colorIndicator": []
+    }
+  ]
+}

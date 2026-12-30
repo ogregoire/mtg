@@ -1,0 +1,14 @@
+{
+  "oracleId": "7a7425ba-4478-4bc4-855f-abf947ea4fa2",
+  "name": "Lure",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lure",
+      "manaCost": "{1}{G}{G}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nAll creatures able to block enchanted creature do so.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "cd8ae9f2-edac-473a-8846-c08219e617c3",
+  "name": "Steal Artifact",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Steal Artifact",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant artifact\nYou control enchanted artifact.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "63c1dfcc-9d47-4dee-b4e6-1f50e716cf9e",
+  "name": "Intrepid Hero",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Intrepid Hero",
+      "manaCost": "{2}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "{T}: Destroy target creature with power 4 or greater.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

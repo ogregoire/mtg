@@ -1,0 +1,16 @@
+{
+  "oracleId": "8785f9b4-eea2-4b45-9ae4-194b9a715702",
+  "name": "Diving Griffin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Diving Griffin",
+      "manaCost": "{1}{W}{W}",
+      "typeLine": "Creature — Griffin",
+      "oracleText": "Flying, vigilance",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

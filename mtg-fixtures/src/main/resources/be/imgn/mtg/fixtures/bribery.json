@@ -1,0 +1,14 @@
+{
+  "oracleId": "6d194882-ca37-49bb-ac9f-a751c53850a8",
+  "name": "Bribery",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Bribery",
+      "manaCost": "{3}{U}{U}",
+      "typeLine": "Sorcery",
+      "oracleText": "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles.",
+      "colorIndicator": []
+    }
+  ]
+}

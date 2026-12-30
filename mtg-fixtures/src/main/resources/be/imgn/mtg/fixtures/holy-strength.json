@@ -1,0 +1,14 @@
+{
+  "oracleId": "9357de36-f8be-4f49-b2c8-9fe9eaf82b07",
+  "name": "Holy Strength",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Holy Strength",
+      "manaCost": "{W}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nEnchanted creature gets +1/+2.",
+      "colorIndicator": []
+    }
+  ]
+}

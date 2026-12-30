@@ -1,0 +1,16 @@
+{
+  "oracleId": "8973bd99-20f8-4867-90ef-50392147ee1b",
+  "name": "Wood Elves",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wood Elves",
+      "manaCost": "{2}{G}",
+      "typeLine": "Creature — Elf Scout",
+      "oracleText": "When this creature enters, search your library for a Forest card, put that card onto the battlefield, then shuffle.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

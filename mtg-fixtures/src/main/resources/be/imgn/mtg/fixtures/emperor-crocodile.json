@@ -1,0 +1,16 @@
+{
+  "oracleId": "26eb7ee3-c0b6-4be0-bc80-92952f55a6f9",
+  "name": "Emperor Crocodile",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Emperor Crocodile",
+      "manaCost": "{3}{G}",
+      "typeLine": "Creature — Crocodile",
+      "oracleText": "When you control no other creatures, sacrifice this creature.",
+      "power": "5",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

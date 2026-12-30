@@ -1,0 +1,16 @@
+{
+  "oracleId": "48bda7dd-d023-41e8-8c28-e0cfda0d07ca",
+  "name": "Aven Cloudchaser",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Aven Cloudchaser",
+      "manaCost": "{3}{W}",
+      "typeLine": "Creature — Bird Soldier",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhen this creature enters, destroy target enchantment.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

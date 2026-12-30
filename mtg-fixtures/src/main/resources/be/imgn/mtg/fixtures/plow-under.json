@@ -1,0 +1,14 @@
+{
+  "oracleId": "23b36aef-961f-4a78-9652-8594ad73102e",
+  "name": "Plow Under",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Plow Under",
+      "manaCost": "{3}{G}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Put two target lands on top of their owners' libraries.",
+      "colorIndicator": []
+    }
+  ]
+}

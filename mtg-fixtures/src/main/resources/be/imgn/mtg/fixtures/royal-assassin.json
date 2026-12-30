@@ -1,0 +1,16 @@
+{
+  "oracleId": "9ed6f28f-a3db-48c5-9ab0-b90a7fba5f57",
+  "name": "Royal Assassin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Royal Assassin",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Creature — Human Assassin",
+      "oracleText": "{T}: Destroy target tapped creature.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

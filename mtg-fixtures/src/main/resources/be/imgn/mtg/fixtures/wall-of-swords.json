@@ -1,0 +1,16 @@
+{
+  "oracleId": "eb098958-50d3-4476-ba74-382033703ff9",
+  "name": "Wall of Swords",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wall of Swords",
+      "manaCost": "{3}{W}",
+      "typeLine": "Creature — Wall",
+      "oracleText": "Defender (This creature can't attack.)\nFlying",
+      "power": "3",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

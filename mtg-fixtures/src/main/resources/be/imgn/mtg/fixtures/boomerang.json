@@ -1,0 +1,14 @@
+{
+  "oracleId": "dc4a4996-108a-4aac-850f-2d9f76403446",
+  "name": "Boomerang",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Boomerang",
+      "manaCost": "{U}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Return target permanent to its owner's hand.",
+      "colorIndicator": []
+    }
+  ]
+}

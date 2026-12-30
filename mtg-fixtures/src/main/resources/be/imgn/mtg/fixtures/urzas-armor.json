@@ -1,0 +1,14 @@
+{
+  "oracleId": "e5fa232a-c8f2-4532-88bf-60d1223181b0",
+  "name": "Urza's Armor",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Urza's Armor",
+      "manaCost": "{6}",
+      "typeLine": "Artifact",
+      "oracleText": "If a source would deal damage to you, prevent 1 of that damage.",
+      "colorIndicator": []
+    }
+  ]
+}

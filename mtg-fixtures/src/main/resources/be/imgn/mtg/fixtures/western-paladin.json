@@ -1,0 +1,16 @@
+{
+  "oracleId": "d2cbdbf9-9b08-419e-bb3e-482972d58e74",
+  "name": "Western Paladin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Western Paladin",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Creature — Phyrexian Zombie Knight",
+      "oracleText": "{B}{B}, {T}: Destroy target white creature.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "caf3c6ec-d17e-497c-8fe7-6f818ce93f96",
+  "name": "Dwarven Demolition Team",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dwarven Demolition Team",
+      "manaCost": "{2}{R}",
+      "typeLine": "Creature — Dwarf",
+      "oracleText": "{T}: Destroy target Wall.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

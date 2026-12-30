@@ -1,0 +1,16 @@
+{
+  "oracleId": "6ef0dd51-31df-4fd3-8153-49a427a7fdcf",
+  "name": "Goblin Chariot",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Goblin Chariot",
+      "manaCost": "{2}{R}",
+      "typeLine": "Creature — Goblin Warrior",
+      "oracleText": "Haste (This creature can attack and {T} as soon as it comes under your control.)",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

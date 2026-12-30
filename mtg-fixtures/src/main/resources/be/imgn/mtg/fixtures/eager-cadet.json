@@ -1,0 +1,16 @@
+{
+  "oracleId": "39780477-01ba-40c6-8fe6-2178efb10b92",
+  "name": "Eager Cadet",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Eager Cadet",
+      "manaCost": "{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

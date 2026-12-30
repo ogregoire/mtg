@@ -1,0 +1,16 @@
+{
+  "oracleId": "623f3efb-5431-42d4-98aa-9caac40e4e83",
+  "name": "Fleeting Image",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fleeting Image",
+      "manaCost": "{2}{U}",
+      "typeLine": "Creature — Illusion",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\n{1}{U}: Return this creature to its owner's hand.",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

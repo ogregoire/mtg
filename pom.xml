@@ -24,6 +24,9 @@
     <module>mtg-annotations</module>
     <module>mtg-rules</module>
     <module>mtg-oracle</module>
+    <module>mtg-card-data</module>
+    <module>mtg-fixtures</module>
+    <module>mtg-db</module>
     <module>mtg-cli</module>
   </modules>
 
@@ -31,6 +34,7 @@
     <gaia.version>0.2.0</gaia.version>
     <inject.version>0.2.1</inject.version>
     <json.version>0.1.0</json.version>
+    <sqlite-jdbc.version>3.55.0.0</sqlite-jdbc.version>
     <toml.version>0.2.0</toml.version>
   </properties>
 
@@ -60,6 +64,21 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-card-data</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-fixtures</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-db</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>be.imgn.gaia</groupId>
         <artifactId>gaia-bom</artifactId>
         <version>${gaia.version}</version>
@@ -80,6 +99,11 @@
         <groupId>be.imgn.toml</groupId>
         <artifactId>toml</artifactId>
         <version>${toml.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.xerial</groupId>
+        <artifactId>sqlite-jdbc</artifactId>
+        <version>${sqlite-jdbc.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

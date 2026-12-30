@@ -1,0 +1,16 @@
+{
+  "oracleId": "d47fc902-51f7-4ad1-8ee4-c973e32192b8",
+  "name": "Sage Owl",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sage Owl",
+      "manaCost": "{1}{U}",
+      "typeLine": "Creature — Bird",
+      "oracleText": "Flying\nWhen this creature enters, look at the top four cards of your library, then put them back in any order.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "86e64a29-6ed1-451b-a114-f74341322eeb",
+  "name": "Mind Sludge",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mind Sludge",
+      "manaCost": "{4}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Target player discards a card for each Swamp you control.",
+      "colorIndicator": []
+    }
+  ]
+}

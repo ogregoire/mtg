@@ -1,0 +1,16 @@
+{
+  "oracleId": "ec8bf245-4b2c-432b-9b2a-8d7b9224258c",
+  "name": "Staunch Defenders",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Staunch Defenders",
+      "manaCost": "{3}{W}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "When this creature enters, you gain 4 life.",
+      "power": "3",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

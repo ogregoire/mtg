@@ -1,0 +1,16 @@
+{
+  "oracleId": "e2f22cef-9494-4356-aa5c-619aecd7e74d",
+  "name": "Avatar of Hope",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Avatar of Hope",
+      "manaCost": "{6}{W}{W}",
+      "typeLine": "Creature — Avatar",
+      "oracleText": "If you have 3 or less life, this spell costs {6} less to cast.\nFlying\nThis creature can block any number of creatures.",
+      "power": "4",
+      "toughness": "9",
+      "colorIndicator": []
+    }
+  ]
+}

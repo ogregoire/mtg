@@ -1,0 +1,16 @@
+{
+  "oracleId": "a16509da-ad46-4ee3-86f3-06c521c23481",
+  "name": "Phyrexian Hulk",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Phyrexian Hulk",
+      "manaCost": "{6}",
+      "typeLine": "Artifact Creature — Phyrexian Golem",
+      "oracleText": "",
+      "power": "5",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

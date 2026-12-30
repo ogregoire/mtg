@@ -1,0 +1,14 @@
+{
+  "oracleId": "fdd94383-b573-439a-8e1c-925af887c5a6",
+  "name": "Evacuation",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Evacuation",
+      "manaCost": "{3}{U}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Return all creatures to their owners' hands.",
+      "colorIndicator": []
+    }
+  ]
+}

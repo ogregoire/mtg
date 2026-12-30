@@ -1,0 +1,16 @@
+{
+  "oracleId": "0fe76004-b2f4-4b11-abce-75fd76f68b4d",
+  "name": "Lhurgoyf",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lhurgoyf",
+      "manaCost": "{2}{G}{G}",
+      "typeLine": "Creature — Lhurgoyf",
+      "oracleText": "Lhurgoyf's power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.",
+      "power": "*",
+      "toughness": "1+*",
+      "colorIndicator": []
+    }
+  ]
+}

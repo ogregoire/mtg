@@ -1,0 +1,16 @@
+{
+  "oracleId": "37f3733e-cc4e-4d84-b29b-d474f6e254a2",
+  "name": "Canopy Spider",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Canopy Spider",
+      "manaCost": "{1}{G}",
+      "typeLine": "Creature — Spider",
+      "oracleText": "Reach (This creature can block creatures with flying.)",
+      "power": "1",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

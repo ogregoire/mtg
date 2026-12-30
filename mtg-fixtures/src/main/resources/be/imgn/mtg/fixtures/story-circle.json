@@ -1,0 +1,14 @@
+{
+  "oracleId": "7071aee8-b5ca-4be5-9ba0-2df7e3af303b",
+  "name": "Story Circle",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Story Circle",
+      "manaCost": "{1}{W}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "As this enchantment enters, choose a color.\n{W}: The next time a source of your choice of the chosen color would deal damage to you this turn, prevent that damage.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "84d32e68-72b9-432d-a023-7bc6a26b8ad0",
+  "name": "Shatter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Shatter",
+      "manaCost": "{1}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target artifact.",
+      "colorIndicator": []
+    }
+  ]
+}

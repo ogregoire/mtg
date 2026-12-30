@@ -1,0 +1,14 @@
+{
+  "oracleId": "9b64c0f4-b917-4a0d-b033-30ab71aab807",
+  "name": "Shivan Oasis",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Shivan Oasis",
+      "manaCost": "",
+      "typeLine": "Land",
+      "oracleText": "This land enters tapped.\n{T}: Add {R} or {G}.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "9ae49b45-a38f-4bd6-aa08-b5a5da6e75a1",
+  "name": "Sword Dancer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sword Dancer",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Human Rebel",
+      "oracleText": "{W}{W}: Target attacking creature gets -1/-0 until end of turn.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

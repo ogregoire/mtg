@@ -1,0 +1,14 @@
+{
+  "oracleId": "5f5e0b10-c8cf-450c-bfd3-bcb0528ec330",
+  "name": "Pacifism",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Pacifism",
+      "manaCost": "{1}{W}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nEnchanted creature can't attack or block.",
+      "colorIndicator": []
+    }
+  ]
+}

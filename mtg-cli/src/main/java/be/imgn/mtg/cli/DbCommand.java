@@ -1,0 +1,143 @@
+package be.imgn.mtg.cli;
+
+import be.imgn.inject.Inject;
+import be.imgn.inject.IntoMap;
+import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.db.CardSync;
+import be.imgn.mtg.db.SyncResult;
+import be.imgn.mtg.fixtures.FixtureWriter;
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/** {@code ./mtg db}. */
+@IntoMap(value = Command.class, key = "db")
+public final class DbCommand implements Command {
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final String FIXTURES_USAGE = "Usage: ./mtg db fixtures <card name>, or ./mtg db fixtures -s <set>";
+
+    private final Console console;
+    private final Clock clock;
+    private final CardSync sync;
+    private final Cards cards;
+    private final FixtureWriter fixtures;
+
+    /**
+     * Creates the command.
+     *
+     * @param console where to print
+     * @param clock what time it is
+     * @param sync what updates the database
+     * @param cards what finds cards
+     * @param fixtures what writes fixtures
+     */
+    @Inject
+    public DbCommand(Console console, Clock clock, CardSync sync, Cards cards, FixtureWriter fixtures) {
+        this.console = console;
+        this.clock = clock;
+        this.sync = sync;
+        this.cards = cards;
+        this.fixtures = fixtures;
+    }
+
+    @Override
+    public String summary() {
+        return "Downloads the card data, and creates the fixtures of the tests";
+    }
+
+    @Override
+    public int run(List<String> arguments) {
+        return new Subcommands(
+                        "db",
+                        new Subcommands.Subcommand(
+                                "sync [--force]",
+                                "Updates the card database, at most once a week; --force only when the user asks",
+                                this::sync),
+                        new Subcommands.Subcommand(
+                                "fixtures <card name>|-s <set>",
+                                "Creates or refreshes the fixtures of a card or a set",
+                                this::fixtures))
+                .run(console, arguments);
+    }
+
+    private int sync(List<String> arguments) {
+        var force = arguments.equals(List.of("--force"));
+        if (!arguments.isEmpty() && !force) {
+            throw CommandException.usage("Usage: ./mtg db sync [--force]");
+        }
+        try {
+            return switch (sync.sync(force)) {
+                case SyncResult.UpToDate(var since, var next) -> {
+                    console.out()
+                            .printf(
+                                    "The card data was checked %s ago. It can be refreshed after %s.%n",
+                                    age(since), time(next));
+                    yield SUCCESS;
+                }
+                case SyncResult.WaitAfterFailure(var next) ->
+                    throw CommandException.failure(
+                            "The last check failed less than 10 minutes ago. Try again after " + time(next) + ".");
+                case SyncResult.Updated updated -> {
+                    report(updated);
+                    yield SUCCESS;
+                }
+            };
+        } catch (IOException e) {
+            throw CommandException.failure("The card data could not be updated: " + e.getMessage());
+        }
+    }
+
+    private void report(SyncResult.Updated updated) {
+        console.out()
+                .println(
+                        updated.downloaded()
+                                ? "Downloaded new card data."
+                                : "Filled the card database from the local files.");
+        updated.added().forEach(card -> console.out().println("New card: " + card));
+        updated.removed().forEach(card -> console.out().println("Removed card: " + card));
+        for (var change : updated.changed()) {
+            console.out().println("Changed card: " + change.card());
+            change.differences().forEach(difference -> console.out().println("  " + difference));
+        }
+        console.out()
+                .printf(
+                        "%d new cards, %d removed, %d changed in a way that affects the game.%n",
+                        updated.added().size(),
+                        updated.removed().size(),
+                        updated.changed().size());
+    }
+
+    private String age(Instant since) {
+        var age = Duration.between(since, clock.instant());
+        return age.toDays() > 0
+                ? age.toDays() + " days"
+                : age.toHours() + " hours and " + age.toMinutesPart() + " minutes";
+    }
+
+    private String time(Instant instant) {
+        return instant.atZone(clock.getZone()).format(TIME);
+    }
+
+    private int fixtures(List<String> arguments) {
+        var ofSet = !arguments.isEmpty() && List.of("-s", "--set").contains(arguments.getFirst());
+        if (arguments.size() != (ofSet ? 2 : 1)) {
+            throw CommandException.usage(FIXTURES_USAGE);
+        }
+        List<CardData> selected = cards.query(database -> ofSet
+                ? database.inSet(Cards.set(database, arguments.getLast()))
+                : List.of(Cards.card(database, arguments.getFirst())));
+        var written = 0;
+        try {
+            for (var card : selected) {
+                written += fixtures.write(card) ? 1 : 0;
+            }
+        } catch (IOException e) {
+            throw CommandException.failure("The fixtures could not be written: " + e.getMessage());
+        }
+        console.out().printf("%d fixtures, of which %d were new or changed.%n", selected.size(), written);
+        return SUCCESS;
+    }
+}

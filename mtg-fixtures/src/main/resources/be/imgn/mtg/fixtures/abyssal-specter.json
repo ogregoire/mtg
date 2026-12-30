@@ -1,0 +1,16 @@
+{
+  "oracleId": "51833cff-6519-4806-8d91-0040e9a02189",
+  "name": "Abyssal Specter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Abyssal Specter",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Creature — Specter",
+      "oracleText": "Flying\nWhenever this creature deals damage to a player, that player discards a card.",
+      "power": "2",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

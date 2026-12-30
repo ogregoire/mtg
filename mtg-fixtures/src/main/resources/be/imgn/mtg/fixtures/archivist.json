@@ -1,0 +1,16 @@
+{
+  "oracleId": "d137586f-83b0-40af-8100-443460b07ac0",
+  "name": "Archivist",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Archivist",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Creature — Human Wizard",
+      "oracleText": "{T}: Draw a card.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

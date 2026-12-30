@@ -1,0 +1,14 @@
+{
+  "oracleId": "ad44cf74-b717-48fb-9fa2-77512024d76a",
+  "name": "Mind Rot",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mind Rot",
+      "manaCost": "{2}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Target player discards two cards.",
+      "colorIndicator": []
+    }
+  ]
+}

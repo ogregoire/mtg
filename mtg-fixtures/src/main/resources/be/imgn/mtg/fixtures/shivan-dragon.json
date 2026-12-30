@@ -1,0 +1,16 @@
+{
+  "oracleId": "711eea87-0fa3-46e0-a42b-fa5a86455f04",
+  "name": "Shivan Dragon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Shivan Dragon",
+      "manaCost": "{4}{R}{R}",
+      "typeLine": "Creature — Dragon",
+      "oracleText": "Flying\n{R}: This creature gets +1/+0 until end of turn.",
+      "power": "5",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

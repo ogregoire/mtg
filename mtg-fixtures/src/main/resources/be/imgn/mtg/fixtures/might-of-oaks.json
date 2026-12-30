@@ -1,0 +1,14 @@
+{
+  "oracleId": "8331f281-819b-4a0b-bad7-bd86dbedb877",
+  "name": "Might of Oaks",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Might of Oaks",
+      "manaCost": "{3}{G}",
+      "typeLine": "Instant",
+      "oracleText": "Target creature gets +7/+7 until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

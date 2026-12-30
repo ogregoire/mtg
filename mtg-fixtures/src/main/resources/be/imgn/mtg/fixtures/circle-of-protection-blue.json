@@ -1,0 +1,14 @@
+{
+  "oracleId": "d7572f17-f85d-45c0-ac64-43aac760eafe",
+  "name": "Circle of Protection: Blue",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Circle of Protection: Blue",
+      "manaCost": "{1}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "{1}: The next time a blue source of your choice would deal damage to you this turn, prevent that damage.",
+      "colorIndicator": []
+    }
+  ]
+}

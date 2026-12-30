@@ -1,0 +1,16 @@
+{
+  "oracleId": "23625877-b6db-480c-8885-a62b7d0457df",
+  "name": "Ardent Militia",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ardent Militia",
+      "manaCost": "{4}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "Vigilance",
+      "power": "2",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

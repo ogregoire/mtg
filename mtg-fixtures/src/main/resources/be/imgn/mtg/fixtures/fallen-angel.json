@@ -1,0 +1,16 @@
+{
+  "oracleId": "1869a326-8b48-4331-b969-5ce83cf4ff8a",
+  "name": "Fallen Angel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fallen Angel",
+      "manaCost": "{3}{B}{B}",
+      "typeLine": "Creature — Angel",
+      "oracleText": "Flying\nSacrifice a creature: This creature gets +2/+1 until end of turn.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

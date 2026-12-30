@@ -1,0 +1,16 @@
+{
+  "oracleId": "77f257b9-2047-40a3-85c2-00ad17deeb08",
+  "name": "Foratog",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Foratog",
+      "manaCost": "{2}{G}",
+      "typeLine": "Creature — Atog",
+      "oracleText": "{G}, Sacrifice a Forest: This creature gets +2/+2 until end of turn.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

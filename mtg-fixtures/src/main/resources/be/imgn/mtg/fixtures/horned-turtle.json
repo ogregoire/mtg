@@ -1,0 +1,16 @@
+{
+  "oracleId": "7a4ae76b-6241-4fa8-b239-5ec941a0e7df",
+  "name": "Horned Turtle",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Horned Turtle",
+      "manaCost": "{2}{U}",
+      "typeLine": "Creature — Turtle",
+      "oracleText": "",
+      "power": "1",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

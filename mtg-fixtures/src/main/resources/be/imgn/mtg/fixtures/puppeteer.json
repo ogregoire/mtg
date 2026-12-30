@@ -1,0 +1,16 @@
+{
+  "oracleId": "b6597ae6-ae32-4409-8ba9-1015b6ffe2d2",
+  "name": "Puppeteer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Puppeteer",
+      "manaCost": "{2}{U}",
+      "typeLine": "Creature — Human Wizard",
+      "oracleText": "{U}, {T}: You may tap or untap target creature.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

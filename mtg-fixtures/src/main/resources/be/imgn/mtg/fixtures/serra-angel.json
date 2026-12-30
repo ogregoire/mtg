@@ -1,0 +1,16 @@
+{
+  "oracleId": "4b7ac066-e5c7-43e6-9e7e-2739b24a905d",
+  "name": "Serra Angel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Serra Angel",
+      "manaCost": "{3}{W}{W}",
+      "typeLine": "Creature — Angel",
+      "oracleText": "Flying\nVigilance (Attacking doesn't cause this creature to tap.)",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

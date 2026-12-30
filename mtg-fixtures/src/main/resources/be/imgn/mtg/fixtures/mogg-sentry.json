@@ -1,0 +1,16 @@
+{
+  "oracleId": "ac6f490b-6cf7-4afc-910e-4c8b51fcb2de",
+  "name": "Mogg Sentry",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mogg Sentry",
+      "manaCost": "{R}",
+      "typeLine": "Creature — Goblin Warrior",
+      "oracleText": "Whenever an opponent casts a spell, this creature gets +2/+2 until end of turn.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

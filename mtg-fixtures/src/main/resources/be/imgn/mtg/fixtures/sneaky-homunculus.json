@@ -1,0 +1,16 @@
+{
+  "oracleId": "0b76bb3b-1ada-4c78-bd13-3464371d4fa0",
+  "name": "Sneaky Homunculus",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sneaky Homunculus",
+      "manaCost": "{1}{U}",
+      "typeLine": "Creature — Homunculus Illusion",
+      "oracleText": "This creature can't block or be blocked by creatures with power 2 or greater.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

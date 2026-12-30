@@ -1,0 +1,14 @@
+{
+  "oracleId": "b196045d-ece1-46ac-a647-b65f04225c10",
+  "name": "Searing Wind",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Searing Wind",
+      "manaCost": "{8}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Searing Wind deals 10 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

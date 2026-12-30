@@ -1,0 +1,14 @@
+{
+  "oracleId": "965139fb-2e58-4ef2-b639-3ceaa2995c00",
+  "name": "Catalog",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Catalog",
+      "manaCost": "{2}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Draw two cards, then discard a card.",
+      "colorIndicator": []
+    }
+  ]
+}

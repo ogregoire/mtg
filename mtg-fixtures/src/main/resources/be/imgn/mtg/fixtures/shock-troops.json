@@ -1,0 +1,16 @@
+{
+  "oracleId": "fdf2a8da-2933-44c5-b483-f035144da752",
+  "name": "Shock Troops",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Shock Troops",
+      "manaCost": "{3}{R}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "Sacrifice this creature: It deals 2 damage to any target.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

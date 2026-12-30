@@ -1,0 +1,16 @@
+{
+  "oracleId": "04936918-7ef3-42fa-b0cd-87d18cb69d2c",
+  "name": "Hulking Cyclops",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Hulking Cyclops",
+      "manaCost": "{3}{R}{R}",
+      "typeLine": "Creature — Cyclops",
+      "oracleText": "This creature can't block.",
+      "power": "5",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

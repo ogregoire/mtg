@@ -1,0 +1,14 @@
+{
+  "oracleId": "a2fe1e2b-b621-4406-b5e0-f2eebd12c2ba",
+  "name": "Murderous Betrayal",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Murderous Betrayal",
+      "manaCost": "{B}{B}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "{B}{B}, Pay half your life, rounded up: Destroy target nonblack creature. It can't be regenerated.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "2692dd66-c200-4d0b-9427-30deaa2342ab",
+  "name": "Cowardice",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Cowardice",
+      "manaCost": "{3}{U}{U}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a creature becomes the target of a spell or ability, return that creature to its owner's hand. (It won't be affected by the spell or ability.)",
+      "colorIndicator": []
+    }
+  ]
+}

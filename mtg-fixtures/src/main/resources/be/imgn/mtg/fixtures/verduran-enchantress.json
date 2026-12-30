@@ -1,0 +1,16 @@
+{
+  "oracleId": "cd98a31b-cc7e-43f9-982e-109ad9850908",
+  "name": "Verduran Enchantress",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Verduran Enchantress",
+      "manaCost": "{1}{G}{G}",
+      "typeLine": "Creature — Human Druid",
+      "oracleText": "Whenever you cast an enchantment spell, you may draw a card.",
+      "power": "0",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

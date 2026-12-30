@@ -1,0 +1,16 @@
+{
+  "oracleId": "7744bae4-a8b7-44a5-9b4c-0048ad4cc448",
+  "name": "Air Elemental",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Air Elemental",
+      "manaCost": "{3}{U}{U}",
+      "typeLine": "Creature — Elemental",
+      "oracleText": "Flying",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

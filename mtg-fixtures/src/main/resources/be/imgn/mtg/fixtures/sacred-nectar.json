@@ -1,0 +1,14 @@
+{
+  "oracleId": "30870ee5-6ad7-48a9-983e-d3b018f2344f",
+  "name": "Sacred Nectar",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sacred Nectar",
+      "manaCost": "{1}{W}",
+      "typeLine": "Sorcery",
+      "oracleText": "You gain 4 life.",
+      "colorIndicator": []
+    }
+  ]
+}

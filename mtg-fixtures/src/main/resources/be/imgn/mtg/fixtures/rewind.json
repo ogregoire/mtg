@@ -1,0 +1,14 @@
+{
+  "oracleId": "bb27bfdf-fe8d-45bd-ad62-8118dce06eda",
+  "name": "Rewind",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rewind",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Counter target spell. Untap up to four lands.",
+      "colorIndicator": []
+    }
+  ]
+}

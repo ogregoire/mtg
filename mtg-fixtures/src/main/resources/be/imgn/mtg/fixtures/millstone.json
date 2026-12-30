@@ -1,0 +1,14 @@
+{
+  "oracleId": "3212e47a-5492-4c50-9d4a-6ea562f1a6e1",
+  "name": "Millstone",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Millstone",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{2}, {T}: Target player mills two cards.",
+      "colorIndicator": []
+    }
+  ]
+}

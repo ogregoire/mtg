@@ -1,0 +1,14 @@
+{
+  "oracleId": "59180e94-ccdf-4d9f-9a4a-fe55497d0d63",
+  "name": "Creeping Mold",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Creeping Mold",
+      "manaCost": "{2}{G}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy target artifact, enchantment, or land.",
+      "colorIndicator": []
+    }
+  ]
+}

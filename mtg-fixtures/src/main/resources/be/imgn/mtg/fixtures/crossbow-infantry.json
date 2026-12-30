@@ -1,0 +1,16 @@
+{
+  "oracleId": "dd99d791-3305-4195-ad12-96d958a28764",
+  "name": "Crossbow Infantry",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Crossbow Infantry",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Human Soldier Archer",
+      "oracleText": "{T}: This creature deals 1 damage to target attacking or blocking creature.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

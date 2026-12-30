@@ -1,0 +1,14 @@
+{
+  "oracleId": "cade8b94-2998-4d23-87bb-9fbdddd19dea",
+  "name": "Elfhame Palace",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Elfhame Palace",
+      "manaCost": "",
+      "typeLine": "Land",
+      "oracleText": "This land enters tapped.\n{T}: Add {G} or {W}.",
+      "colorIndicator": []
+    }
+  ]
+}

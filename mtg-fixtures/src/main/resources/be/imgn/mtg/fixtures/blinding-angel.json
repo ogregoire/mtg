@@ -1,0 +1,16 @@
+{
+  "oracleId": "cb479ce1-59e8-4531-9a21-f7c97d334817",
+  "name": "Blinding Angel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blinding Angel",
+      "manaCost": "{3}{W}{W}",
+      "typeLine": "Creature — Angel",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhenever this creature deals combat damage to a player, that player skips their next combat phase.",
+      "power": "2",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

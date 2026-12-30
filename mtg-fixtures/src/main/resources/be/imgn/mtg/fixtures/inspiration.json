@@ -1,0 +1,14 @@
+{
+  "oracleId": "8f32ceb2-92c2-4dde-bf73-40bb79c3fcef",
+  "name": "Inspiration",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Inspiration",
+      "manaCost": "{3}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Target player draws two cards.",
+      "colorIndicator": []
+    }
+  ]
+}

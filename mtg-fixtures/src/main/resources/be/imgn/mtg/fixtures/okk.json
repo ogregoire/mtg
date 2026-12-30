@@ -1,0 +1,16 @@
+{
+  "oracleId": "f835a8d3-e117-4669-9952-6e9ce13b35fa",
+  "name": "Okk",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Okk",
+      "manaCost": "{1}{R}",
+      "typeLine": "Creature — Goblin",
+      "oracleText": "This creature can't attack unless a creature with greater power also attacks.\nThis creature can't block unless a creature with greater power also blocks.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

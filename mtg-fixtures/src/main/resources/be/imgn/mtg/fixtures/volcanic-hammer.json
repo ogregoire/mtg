@@ -1,0 +1,14 @@
+{
+  "oracleId": "98fa5a06-0553-40fd-999c-bc31c9b3f4db",
+  "name": "Volcanic Hammer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Volcanic Hammer",
+      "manaCost": "{1}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Volcanic Hammer deals 3 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

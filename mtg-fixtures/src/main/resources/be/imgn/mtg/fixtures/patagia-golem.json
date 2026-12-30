@@ -1,0 +1,16 @@
+{
+  "oracleId": "85308fb8-e5a1-4ff1-8606-283cf2056895",
+  "name": "Patagia Golem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Patagia Golem",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "{3}: This creature gains flying until end of turn.",
+      "power": "2",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

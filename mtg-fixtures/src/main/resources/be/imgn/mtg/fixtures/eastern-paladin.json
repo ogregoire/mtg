@@ -1,0 +1,16 @@
+{
+  "oracleId": "b445482a-9422-41c7-bedb-3b9f500d2f27",
+  "name": "Eastern Paladin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Eastern Paladin",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Creature — Phyrexian Zombie Knight",
+      "oracleText": "{B}{B}, {T}: Destroy target green creature.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

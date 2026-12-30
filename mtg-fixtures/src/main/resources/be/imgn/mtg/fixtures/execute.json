@@ -1,0 +1,14 @@
+{
+  "oracleId": "24d2cbf6-6268-4da3-8413-6c76679576fe",
+  "name": "Execute",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Execute",
+      "manaCost": "{2}{B}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target white creature. It can't be regenerated.\nDraw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

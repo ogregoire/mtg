@@ -1,0 +1,16 @@
+{
+  "oracleId": "4c9f5359-249e-488b-9a7e-db1a43c2b1f4",
+  "name": "Trained Armodon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Trained Armodon",
+      "manaCost": "{1}{G}{G}",
+      "typeLine": "Creature — Elephant",
+      "oracleText": "",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

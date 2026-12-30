@@ -1,0 +1,16 @@
+{
+  "oracleId": "a6649a99-c9cd-474e-91f2-cc8e75496864",
+  "name": "Vizzerdrix",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vizzerdrix",
+      "manaCost": "{6}{U}",
+      "typeLine": "Creature — Rabbit Beast",
+      "oracleText": "",
+      "power": "6",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

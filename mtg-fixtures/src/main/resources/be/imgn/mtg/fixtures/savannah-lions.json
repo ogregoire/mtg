@@ -1,0 +1,16 @@
+{
+  "oracleId": "60ba93eb-39e6-4af2-9c66-cd38f72daff2",
+  "name": "Savannah Lions",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Savannah Lions",
+      "manaCost": "{W}",
+      "typeLine": "Creature — Cat",
+      "oracleText": "",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

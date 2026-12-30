@@ -1,0 +1,14 @@
+{
+  "oracleId": "cf14d4e5-5965-45ad-97f7-26facf2884b5",
+  "name": "Fertile Ground",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fertile Ground",
+      "manaCost": "{1}{G}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional one mana of any color.",
+      "colorIndicator": []
+    }
+  ]
+}

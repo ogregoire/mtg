@@ -1,0 +1,14 @@
+{
+  "oracleId": "cd30a128-4b23-476e-8066-2272fdc395d9",
+  "name": "Disrupting Scepter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Disrupting Scepter",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{3}, {T}: Target player discards a card. Activate only during your turn.",
+      "colorIndicator": []
+    }
+  ]
+}

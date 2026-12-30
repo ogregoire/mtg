@@ -1,0 +1,14 @@
+{
+  "oracleId": "70e0b676-61a2-4dcf-8f61-d9281467ed43",
+  "name": "Blessed Reversal",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blessed Reversal",
+      "manaCost": "{1}{W}",
+      "typeLine": "Instant",
+      "oracleText": "You gain 3 life for each creature attacking you.",
+      "colorIndicator": []
+    }
+  ]
+}

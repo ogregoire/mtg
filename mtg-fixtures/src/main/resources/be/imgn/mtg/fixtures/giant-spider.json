@@ -1,0 +1,16 @@
+{
+  "oracleId": "e740ce2f-2134-473c-afa1-1b6d2d1e38ef",
+  "name": "Giant Spider",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Giant Spider",
+      "manaCost": "{3}{G}",
+      "typeLine": "Creature — Spider",
+      "oracleText": "Reach (This creature can block creatures with flying.)",
+      "power": "2",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

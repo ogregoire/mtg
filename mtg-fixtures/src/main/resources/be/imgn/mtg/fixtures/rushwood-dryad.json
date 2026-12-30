@@ -1,0 +1,16 @@
+{
+  "oracleId": "bb1963f9-261c-4d3f-a401-90aaced77e7f",
+  "name": "Rushwood Dryad",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rushwood Dryad",
+      "manaCost": "{1}{G}",
+      "typeLine": "Creature — Dryad",
+      "oracleText": "Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

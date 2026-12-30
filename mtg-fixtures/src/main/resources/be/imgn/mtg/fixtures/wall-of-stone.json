@@ -1,0 +1,16 @@
+{
+  "oracleId": "cd4cadb4-3156-49bd-b36e-12ba5c85938b",
+  "name": "Wall of Stone",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wall of Stone",
+      "manaCost": "{1}{R}{R}",
+      "typeLine": "Creature — Wall",
+      "oracleText": "Defender (This creature can't attack.)",
+      "power": "0",
+      "toughness": "8",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "2fa1bbfd-92b5-482c-b32d-4cdc286474c4",
+  "name": "Ravenous Rats",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ravenous Rats",
+      "manaCost": "{1}{B}",
+      "typeLine": "Creature — Rat",
+      "oracleText": "When this creature enters, target opponent discards a card.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

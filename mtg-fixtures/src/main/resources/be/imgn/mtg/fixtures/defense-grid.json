@@ -1,0 +1,14 @@
+{
+  "oracleId": "22ba474e-f6e6-450d-a4cf-0739f0b51079",
+  "name": "Defense Grid",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Defense Grid",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "Each spell costs {3} more to cast except during its controller's turn.",
+      "colorIndicator": []
+    }
+  ]
+}

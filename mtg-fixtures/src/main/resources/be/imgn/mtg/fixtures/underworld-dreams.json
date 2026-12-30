@@ -1,0 +1,14 @@
+{
+  "oracleId": "967cf377-ae26-464d-85ac-8448b5a911f7",
+  "name": "Underworld Dreams",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Underworld Dreams",
+      "manaCost": "{B}{B}{B}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever an opponent draws a card, this enchantment deals 1 damage to that player.",
+      "colorIndicator": []
+    }
+  ]
+}

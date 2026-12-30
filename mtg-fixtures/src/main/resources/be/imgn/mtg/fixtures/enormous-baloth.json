@@ -1,0 +1,16 @@
+{
+  "oracleId": "6189cd17-61aa-420a-ba53-5ddaf2bbc2ba",
+  "name": "Enormous Baloth",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Enormous Baloth",
+      "manaCost": "{6}{G}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "",
+      "power": "7",
+      "toughness": "7",
+      "colorIndicator": []
+    }
+  ]
+}

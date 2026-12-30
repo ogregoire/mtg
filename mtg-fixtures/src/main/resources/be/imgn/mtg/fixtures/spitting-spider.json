@@ -1,0 +1,16 @@
+{
+  "oracleId": "24ddcf3c-a4f3-4373-9483-5ce6e50d6150",
+  "name": "Spitting Spider",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Spitting Spider",
+      "manaCost": "{3}{G}{G}",
+      "typeLine": "Creature — Spider",
+      "oracleText": "Reach (This creature can block creatures with flying.)\nSacrifice a land: This creature deals 1 damage to each creature with flying.",
+      "power": "3",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "7695b61a-8d44-44b1-9783-ea3114111c3e",
+  "name": "Master Healer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Master Healer",
+      "manaCost": "{4}{W}",
+      "typeLine": "Creature — Human Cleric",
+      "oracleText": "{T}: Prevent the next 4 damage that would be dealt to any target this turn.",
+      "power": "1",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

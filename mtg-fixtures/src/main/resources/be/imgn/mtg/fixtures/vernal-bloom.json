@@ -1,0 +1,14 @@
+{
+  "oracleId": "238b270c-152a-48e5-a955-65f5cb80c174",
+  "name": "Vernal Bloom",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vernal Bloom",
+      "manaCost": "{3}{G}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a Forest is tapped for mana, its controller adds an additional {G}.",
+      "colorIndicator": []
+    }
+  ]
+}

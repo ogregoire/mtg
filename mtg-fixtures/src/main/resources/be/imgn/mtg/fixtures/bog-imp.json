@@ -1,0 +1,16 @@
+{
+  "oracleId": "45b94e3c-a905-435b-aee5-bec9239fd24c",
+  "name": "Bog Imp",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Bog Imp",
+      "manaCost": "{1}{B}",
+      "typeLine": "Creature — Imp",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

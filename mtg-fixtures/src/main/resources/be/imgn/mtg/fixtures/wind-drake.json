@@ -1,0 +1,16 @@
+{
+  "oracleId": "d6ffdaf0-ac08-4de9-bbce-2eab2f86bcca",
+  "name": "Wind Drake",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wind Drake",
+      "manaCost": "{2}{U}",
+      "typeLine": "Creature — Drake",
+      "oracleText": "Flying",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

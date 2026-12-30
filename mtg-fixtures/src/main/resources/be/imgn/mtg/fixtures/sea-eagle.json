@@ -1,0 +1,16 @@
+{
+  "oracleId": "acb57162-7093-4a3c-9818-d3b61ce757c6",
+  "name": "Sea Eagle",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sea Eagle",
+      "manaCost": "{1}{U}",
+      "typeLine": "Creature — Bird",
+      "oracleText": "Flying",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

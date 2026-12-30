@@ -2,12 +2,11 @@ package be.imgn.mtg.cli;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import be.imgn.json.JsonWriter;
-import be.imgn.json.stream.JsonStreamWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.StringJoiner;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -29,14 +28,15 @@ class HooksTest {
     }
 
     private static String call(String tool, String... members) {
-        JsonStreamWriter writer = new JsonWriter().streamWriter();
-        writer.beginObject().name("session_id").value("x").name("tool_name").value(tool);
-        writer.name("tool_input").beginObject();
+        var input = new StringJoiner(",", "{", "}");
         for (var i = 0; i < members.length; i += 2) {
-            writer.name(members[i]).value(members[i + 1]);
+            input.add(quote(members[i]) + ":" + quote(members[i + 1]));
         }
-        writer.endObject().endObject();
-        return new String(writer.toByteArray(), StandardCharsets.UTF_8);
+        return "{\"session_id\":\"x\",\"tool_name\":" + quote(tool) + ",\"tool_input\":" + input + "}";
+    }
+
+    private static String quote(String text) {
+        return "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\"";
     }
 
     private static void assertBlocked(Result result, String reason) {

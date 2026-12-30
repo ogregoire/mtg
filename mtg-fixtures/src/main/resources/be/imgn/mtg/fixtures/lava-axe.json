@@ -1,0 +1,14 @@
+{
+  "oracleId": "387b6b07-a283-412d-94c3-f7f1dc76e858",
+  "name": "Lava Axe",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lava Axe",
+      "manaCost": "{4}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Lava Axe deals 5 damage to target player or planeswalker.",
+      "colorIndicator": []
+    }
+  ]
+}

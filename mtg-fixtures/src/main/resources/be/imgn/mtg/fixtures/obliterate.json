@@ -1,0 +1,14 @@
+{
+  "oracleId": "47496941-8007-45a0-a981-76c683cbddc1",
+  "name": "Obliterate",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Obliterate",
+      "manaCost": "{6}{R}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "This spell can't be countered.\nDestroy all artifacts, creatures, and lands. They can't be regenerated.",
+      "colorIndicator": []
+    }
+  ]
+}

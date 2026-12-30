@@ -1,0 +1,14 @@
+{
+  "oracleId": "de26b0c6-dfb7-45a8-9d7f-f8d45522d675",
+  "name": "Invisibility",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Invisibility",
+      "manaCost": "{U}{U}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nEnchanted creature can't be blocked except by Walls.",
+      "colorIndicator": []
+    }
+  ]
+}

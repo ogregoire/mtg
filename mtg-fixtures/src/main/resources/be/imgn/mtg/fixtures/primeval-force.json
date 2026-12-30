@@ -1,0 +1,16 @@
+{
+  "oracleId": "f4170db0-3adf-4744-b0ec-e889c713bb93",
+  "name": "Primeval Force",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Primeval Force",
+      "manaCost": "{2}{G}{G}{G}",
+      "typeLine": "Creature — Elemental",
+      "oracleText": "When this creature enters, sacrifice it unless you sacrifice three Forests.",
+      "power": "8",
+      "toughness": "8",
+      "colorIndicator": []
+    }
+  ]
+}

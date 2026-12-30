@@ -1,0 +1,14 @@
+{
+  "oracleId": "99f9a4c8-b59f-4a41-8577-6c1e4684b240",
+  "name": "Worship",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Worship",
+      "manaCost": "{3}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "If you control a creature, damage that would reduce your life total to less than 1 reduces it to 1 instead.",
+      "colorIndicator": []
+    }
+  ]
+}

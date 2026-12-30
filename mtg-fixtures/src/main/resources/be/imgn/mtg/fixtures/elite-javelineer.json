@@ -1,0 +1,16 @@
+{
+  "oracleId": "649300e2-c491-435d-92d5-f1b88f0e2e2e",
+  "name": "Elite Javelineer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Elite Javelineer",
+      "manaCost": "{2}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "Whenever this creature blocks, it deals 1 damage to target attacking creature.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

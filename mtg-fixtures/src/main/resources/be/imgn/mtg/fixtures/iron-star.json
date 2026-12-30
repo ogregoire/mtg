@@ -1,0 +1,14 @@
+{
+  "oracleId": "e9ec67e1-7064-44d4-a1ed-04b7893ffb15",
+  "name": "Iron Star",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Iron Star",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a player casts a red spell, you may pay {1}. If you do, you gain 1 life.",
+      "colorIndicator": []
+    }
+  ]
+}

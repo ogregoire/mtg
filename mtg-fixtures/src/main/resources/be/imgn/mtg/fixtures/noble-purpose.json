@@ -1,0 +1,14 @@
+{
+  "oracleId": "84528204-faf2-45cb-bce0-365b8adf5339",
+  "name": "Noble Purpose",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Noble Purpose",
+      "manaCost": "{3}{W}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "Whenever a creature you control deals combat damage, you gain that much life.",
+      "colorIndicator": []
+    }
+  ]
+}

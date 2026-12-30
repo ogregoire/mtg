@@ -1,0 +1,16 @@
+{
+  "oracleId": "60efa8a2-6903-4756-92fd-29f6ba6ef67a",
+  "name": "Moss Monster",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Moss Monster",
+      "manaCost": "{3}{G}{G}",
+      "typeLine": "Creature — Elemental",
+      "oracleText": "",
+      "power": "3",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

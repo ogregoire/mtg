@@ -1,0 +1,14 @@
+{
+  "oracleId": "0596920f-9946-42f4-a03b-24aab67f9f1b",
+  "name": "Blaze",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blaze",
+      "manaCost": "{X}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Blaze deals X damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

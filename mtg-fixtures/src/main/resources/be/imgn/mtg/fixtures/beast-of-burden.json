@@ -1,0 +1,16 @@
+{
+  "oracleId": "67389ccc-dacc-4ce3-a9a2-f551a0d6e9d3",
+  "name": "Beast of Burden",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Beast of Burden",
+      "manaCost": "{6}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "Beast of Burden's power and toughness are each equal to the number of creatures on the battlefield.",
+      "power": "*",
+      "toughness": "*",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "23745133-e5e2-4ce3-b94a-73d0d3d8a013",
+  "name": "Phantom Warrior",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Phantom Warrior",
+      "manaCost": "{1}{U}{U}",
+      "typeLine": "Creature — Illusion Warrior",
+      "oracleText": "This creature can't be blocked.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

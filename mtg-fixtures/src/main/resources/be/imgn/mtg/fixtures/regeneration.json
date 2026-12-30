@@ -1,0 +1,14 @@
+{
+  "oracleId": "89390a33-b289-4edd-a114-6616e49a49c2",
+  "name": "Regeneration",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Regeneration",
+      "manaCost": "{1}{G}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\n{G}: Regenerate enchanted creature. (The next time that creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)",
+      "colorIndicator": []
+    }
+  ]
+}

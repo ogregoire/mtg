@@ -1,0 +1,14 @@
+{
+  "oracleId": "84de4fec-2f38-4293-93d3-b3882c5aac14",
+  "name": "Ambition's Cost",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ambition's Cost",
+      "manaCost": "{3}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "You draw three cards and lose 3 life.",
+      "colorIndicator": []
+    }
+  ]
+}

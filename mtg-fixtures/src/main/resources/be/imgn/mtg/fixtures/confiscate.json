@@ -1,0 +1,14 @@
+{
+  "oracleId": "d599a38c-7719-443e-bb59-55bd43a8fee6",
+  "name": "Confiscate",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Confiscate",
+      "manaCost": "{4}{U}{U}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant permanent\nYou control enchanted permanent.",
+      "colorIndicator": []
+    }
+  ]
+}

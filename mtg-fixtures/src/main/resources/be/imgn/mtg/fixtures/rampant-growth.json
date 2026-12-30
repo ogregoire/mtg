@@ -1,0 +1,14 @@
+{
+  "oracleId": "8539f295-5d58-4436-a73a-b9277c4c7795",
+  "name": "Rampant Growth",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rampant Growth",
+      "manaCost": "{1}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+      "colorIndicator": []
+    }
+  ]
+}

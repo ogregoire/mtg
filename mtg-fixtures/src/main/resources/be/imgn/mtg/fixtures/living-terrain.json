@@ -1,0 +1,14 @@
+{
+  "oracleId": "ffa40f10-4efb-48d8-b16e-8a5711fcfad1",
+  "name": "Living Terrain",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Living Terrain",
+      "manaCost": "{2}{G}{G}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant land\nEnchanted land is a 5/6 green Treefolk creature that's still a land.",
+      "colorIndicator": []
+    }
+  ]
+}

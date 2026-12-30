@@ -1,0 +1,16 @@
+{
+  "oracleId": "1a2030cc-d7ee-4059-b2d7-fb95ea8e267b",
+  "name": "Gravedigger",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Gravedigger",
+      "manaCost": "{3}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "When this creature enters, you may return target creature card from your graveyard to your hand.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

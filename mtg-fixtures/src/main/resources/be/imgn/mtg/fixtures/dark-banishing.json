@@ -1,0 +1,14 @@
+{
+  "oracleId": "0df450be-9bd2-45be-ae59-fa8d19f6a391",
+  "name": "Dark Banishing",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dark Banishing",
+      "manaCost": "{2}{B}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target nonblack creature. It can't be regenerated.",
+      "colorIndicator": []
+    }
+  ]
+}

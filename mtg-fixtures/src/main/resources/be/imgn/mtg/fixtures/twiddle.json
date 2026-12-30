@@ -1,0 +1,14 @@
+{
+  "oracleId": "773ad2ef-5acc-49ea-8d85-056330e87039",
+  "name": "Twiddle",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Twiddle",
+      "manaCost": "{U}",
+      "typeLine": "Instant",
+      "oracleText": "You may tap or untap target artifact, creature, or land.",
+      "colorIndicator": []
+    }
+  ]
+}

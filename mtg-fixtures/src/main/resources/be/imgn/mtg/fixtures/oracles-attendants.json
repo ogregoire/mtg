@@ -1,0 +1,16 @@
+{
+  "oracleId": "f4bc6674-8586-4dd9-ad3a-87ba704fda7a",
+  "name": "Oracle's Attendants",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Oracle's Attendants",
+      "manaCost": "{3}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "{T}: All damage that would be dealt to target creature this turn by a source of your choice is dealt to this creature instead.",
+      "power": "1",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

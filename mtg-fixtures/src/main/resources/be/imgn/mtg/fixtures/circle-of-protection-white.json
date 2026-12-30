@@ -1,0 +1,14 @@
+{
+  "oracleId": "5f46f86a-9779-4ed3-99cb-76a03d380598",
+  "name": "Circle of Protection: White",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Circle of Protection: White",
+      "manaCost": "{1}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "{1}: The next time a white source of your choice would deal damage to you this turn, prevent that damage.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "1389ae4a-c3a5-4678-9012-937a3cbaf7f7",
+  "name": "Dusk Imp",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dusk Imp",
+      "manaCost": "{2}{B}",
+      "typeLine": "Creature — Imp",
+      "oracleText": "Flying",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

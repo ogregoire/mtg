@@ -1,0 +1,16 @@
+{
+  "oracleId": "05425f2f-7228-4bf5-8fe1-6fe99107e8e0",
+  "name": "Spined Wurm",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Spined Wurm",
+      "manaCost": "{4}{G}",
+      "typeLine": "Creature — Wurm",
+      "oracleText": "",
+      "power": "5",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

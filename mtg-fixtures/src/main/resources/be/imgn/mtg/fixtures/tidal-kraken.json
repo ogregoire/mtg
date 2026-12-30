@@ -1,0 +1,16 @@
+{
+  "oracleId": "104a8f76-d178-4a33-bb59-e8767da3d982",
+  "name": "Tidal Kraken",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tidal Kraken",
+      "manaCost": "{5}{U}{U}{U}",
+      "typeLine": "Creature — Kraken",
+      "oracleText": "This creature can't be blocked.",
+      "power": "6",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

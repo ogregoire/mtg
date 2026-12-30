@@ -1,0 +1,14 @@
+{
+  "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+  "name": "Mountain",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mountain",
+      "manaCost": "",
+      "typeLine": "Basic Land — Mountain",
+      "oracleText": "({T}: Add {R}.)",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -55,6 +55,11 @@ public record Workspace(Path root, Path mainRoot) {
         return mainRoot.resolve(".mtg/db");
     }
 
+    /** Returns the directory of the temporary files of this worktree. */
+    Path temporary() {
+        return root.resolve(".mtg/tmp");
+    }
+
     /** Returns the results of the last test runs of this worktree. */
     Path results() {
         return root.resolve(".mtg/results");

@@ -1,0 +1,16 @@
+{
+  "oracleId": "ed836d84-ff1e-4af8-b4b8-314569b3faec",
+  "name": "Wall of Spears",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wall of Spears",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Wall",
+      "oracleText": "Defender (This creature can't attack.)\nFirst strike",
+      "power": "2",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

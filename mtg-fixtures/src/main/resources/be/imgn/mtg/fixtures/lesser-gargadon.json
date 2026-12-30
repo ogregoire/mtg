@@ -1,0 +1,16 @@
+{
+  "oracleId": "7e162cc1-9482-4812-8897-209ec2927ec0",
+  "name": "Lesser Gargadon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lesser Gargadon",
+      "manaCost": "{2}{R}{R}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "Whenever this creature attacks or blocks, sacrifice a land.",
+      "power": "6",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

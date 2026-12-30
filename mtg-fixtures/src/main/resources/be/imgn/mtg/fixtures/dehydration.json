@@ -1,0 +1,14 @@
+{
+  "oracleId": "db27c686-e202-4b60-9a10-0a0fef25576c",
+  "name": "Dehydration",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dehydration",
+      "manaCost": "{3}{U}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nEnchanted creature doesn't untap during its controller's untap step.",
+      "colorIndicator": []
+    }
+  ]
+}

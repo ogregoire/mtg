@@ -1,0 +1,14 @@
+{
+  "oracleId": "f0367926-4380-4d22-8cb8-46c2076f102a",
+  "name": "Coastal Tower",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Coastal Tower",
+      "manaCost": "",
+      "typeLine": "Land",
+      "oracleText": "This land enters tapped.\n{T}: Add {W} or {U}.",
+      "colorIndicator": []
+    }
+  ]
+}

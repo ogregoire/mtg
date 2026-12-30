@@ -1,0 +1,16 @@
+{
+  "oracleId": "872ef617-7cdb-4a7a-85f5-efc9e12bece5",
+  "name": "Elvish Piper",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Elvish Piper",
+      "manaCost": "{3}{G}",
+      "typeLine": "Creature — Elf Shaman",
+      "oracleText": "{G}, {T}: You may put a creature card from your hand onto the battlefield.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

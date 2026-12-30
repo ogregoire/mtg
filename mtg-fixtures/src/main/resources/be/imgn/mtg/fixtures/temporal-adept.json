@@ -1,0 +1,16 @@
+{
+  "oracleId": "fd9b5462-6578-4bf6-8026-23eaf5af3eee",
+  "name": "Temporal Adept",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Temporal Adept",
+      "manaCost": "{1}{U}{U}",
+      "typeLine": "Creature — Human Wizard",
+      "oracleText": "{U}{U}{U}, {T}: Return target permanent to its owner's hand.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

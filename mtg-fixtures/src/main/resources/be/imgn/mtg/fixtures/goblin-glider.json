@@ -1,0 +1,16 @@
+{
+  "oracleId": "72bce821-46f0-40eb-abdb-575d4305b8fd",
+  "name": "Goblin Glider",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Goblin Glider",
+      "manaCost": "{1}{R}",
+      "typeLine": "Creature — Goblin",
+      "oracleText": "Flying\nThis creature can't block.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

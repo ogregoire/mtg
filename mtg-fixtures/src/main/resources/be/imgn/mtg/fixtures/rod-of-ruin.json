@@ -1,0 +1,14 @@
+{
+  "oracleId": "c29a04ab-4e14-45d8-a993-3fffd0e2f6eb",
+  "name": "Rod of Ruin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rod of Ruin",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "{3}, {T}: This artifact deals 1 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

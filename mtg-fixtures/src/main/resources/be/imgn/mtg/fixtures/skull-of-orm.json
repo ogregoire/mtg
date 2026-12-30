@@ -1,0 +1,14 @@
+{
+  "oracleId": "67601399-089b-44fe-82db-c319729c75bf",
+  "name": "Skull of Orm",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Skull of Orm",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{5}, {T}: Return target enchantment card from your graveyard to your hand.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "caab555c-7852-418a-bdc3-f908af7e0932",
+  "name": "Phyrexian Colossus",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Phyrexian Colossus",
+      "manaCost": "{7}",
+      "typeLine": "Artifact Creature — Phyrexian Golem",
+      "oracleText": "This creature doesn't untap during your untap step.\nPay 8 life: Untap this creature.\nThis creature can't be blocked except by three or more creatures.",
+      "power": "8",
+      "toughness": "8",
+      "colorIndicator": []
+    }
+  ]
+}

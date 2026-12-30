@@ -1,0 +1,16 @@
+{
+  "oracleId": "c7ecb785-2bfc-4953-b356-db7c27406dbb",
+  "name": "Razorfoot Griffin",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Razorfoot Griffin",
+      "manaCost": "{3}{W}",
+      "typeLine": "Creature — Griffin",
+      "oracleText": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nFirst strike (This creature deals combat damage before creatures without first strike.)",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

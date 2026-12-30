@@ -1,0 +1,16 @@
+{
+  "oracleId": "2155864e-5788-4e72-a800-e2cf25cf59a7",
+  "name": "Tundra Wolves",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tundra Wolves",
+      "manaCost": "{W}",
+      "typeLine": "Creature — Wolf",
+      "oracleText": "First strike (This creature deals combat damage before creatures without first strike.)",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

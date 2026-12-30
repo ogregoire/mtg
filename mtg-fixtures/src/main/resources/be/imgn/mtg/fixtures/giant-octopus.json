@@ -1,0 +1,16 @@
+{
+  "oracleId": "c181d2a4-5959-4409-9bd3-ecedf8ec9516",
+  "name": "Giant Octopus",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Giant Octopus",
+      "manaCost": "{3}{U}",
+      "typeLine": "Creature — Octopus",
+      "oracleText": "",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

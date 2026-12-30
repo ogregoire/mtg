@@ -1,0 +1,14 @@
+{
+  "oracleId": "fac4da47-f0b2-4b57-9703-e0ed100d3499",
+  "name": "Karma",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Karma",
+      "manaCost": "{2}{W}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
+      "colorIndicator": []
+    }
+  ]
+}

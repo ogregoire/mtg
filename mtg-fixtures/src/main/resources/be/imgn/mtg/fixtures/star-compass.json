@@ -1,0 +1,14 @@
+{
+  "oracleId": "b5e9599f-9561-4e3f-9904-9a4dab98cabb",
+  "name": "Star Compass",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Star Compass",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "This artifact enters tapped.\n{T}: Add one mana of any color that a basic land you control could produce.",
+      "colorIndicator": []
+    }
+  ]
+}

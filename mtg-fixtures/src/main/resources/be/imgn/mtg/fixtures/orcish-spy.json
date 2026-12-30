@@ -1,0 +1,16 @@
+{
+  "oracleId": "0d058991-3751-4afe-80c9-79f0c6e10282",
+  "name": "Orcish Spy",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Orcish Spy",
+      "manaCost": "{R}",
+      "typeLine": "Creature — Orc Rogue",
+      "oracleText": "{T}: Look at the top three cards of target player's library.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}
