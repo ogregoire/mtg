@@ -1,12 +1,15 @@
 package be.imgn.mtg.cli;
 
+import be.imgn.gaia.core.collect.Sets;
 import be.imgn.inject.Inject;
 import be.imgn.inject.IntoMap;
 import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.db.CardDatabase;
 import be.imgn.mtg.db.CardSync;
 import be.imgn.mtg.db.SyncResult;
 import be.imgn.mtg.fixtures.FixtureWriter;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,7 +61,7 @@ public final class DbCommand implements Command {
                                 this::sync),
                         new Subcommands.Subcommand(
                                 "fixtures <card name>|-s <set>",
-                                "Creates or refreshes the fixtures of a card or a set",
+                                "Creates or refreshes the fixtures of a card, or of the Modern cards of a set",
                                 this::fixtures))
                 .run(console, arguments);
     }
@@ -121,13 +124,21 @@ public final class DbCommand implements Command {
         return instant.atZone(clock.getZone()).format(TIME);
     }
 
+    /** Returns the cards of a set that are legal in Modern: the others, such as banned cards, are out of scope. */
+    private static List<CardData> modernCards(CardDatabase database, String set) throws SQLException {
+        var modern = Sets.setCopy(database.inFormat("modern"));
+        return database.inSet(Cards.set(database, set)).stream()
+                .filter(modern::contains)
+                .toList();
+    }
+
     private int fixtures(List<String> arguments) {
         var ofSet = !arguments.isEmpty() && List.of("-s", "--set").contains(arguments.getFirst());
         if (arguments.size() != (ofSet ? 2 : 1)) {
             throw CommandException.usage(FIXTURES_USAGE);
         }
         List<CardData> selected = cards.query(database -> ofSet
-                ? database.inSet(Cards.set(database, arguments.getLast()))
+                ? modernCards(database, arguments.getLast())
                 : List.of(Cards.card(database, arguments.getFirst())));
         var written = 0;
         try {

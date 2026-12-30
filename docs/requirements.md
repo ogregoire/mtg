@@ -697,8 +697,8 @@ Selecting cards:
 
 - `-s <set>`, `--set <set>`: the cards of a set, by set name or code.
 - `-f <format>`, `--format <format>`: the cards of a Magic format, such as
-  `modern`, according to Scryfall's legalities. Include cards that are banned or
-  restricted in the format.
+  `modern`, according to Scryfall's legalities. Leave out cards that are banned in
+  the format; restricted cards are legal.
 - With both, select only the cards that match both. Each card appears once,
   however many printings it has.
 - An unknown set or format is an error that suggests the nearest one.
@@ -932,7 +932,8 @@ Work through Modern one set at a time, from the oldest set to the most recent.
 - Order sets by release date, starting with Eighth Edition. Include the sets that
   made cards legal in Modern; leave out reprint-only products, promos and tokens.
   Write the list to `docs/sets.md`, and mark each set there once it is complete.
-- Cards banned in Modern are in scope.
+- Cards banned in Modern are out of scope. A set is complete when every one of its
+  Modern-legal cards parses and works.
 
 ## Definition of "works"
 

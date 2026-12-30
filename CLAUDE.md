@@ -1,8 +1,8 @@
 # mtg
 
 A Magic: The Gathering game in Java 25. Every card is parsed from its English oracle text into a model, and the engine
-plays every element of that model exactly as the Comprehensive Rules say. The scope is the Modern format, one set at a
-time. [`docs/requirements.md`](docs/requirements.md) is the reference for what the project must do, and
+plays every element of that model exactly as the Comprehensive Rules say. The scope is the cards that are legal in Modern,
+not the banned ones, one set at a time. [`docs/requirements.md`](docs/requirements.md) is the reference for what the project must do, and
 [`docs/decisions.md`](docs/decisions.md) says why it is built this way, and [`docs/sets.md`](docs/sets.md) lists the
 sets in order.
 

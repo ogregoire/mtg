@@ -61,7 +61,7 @@ public record ScryfallCard(
     /** The same card printed on both sides, sometimes with the two faces of a double-faced card. */
     private static final String REVERSIBLE = "reversible_card";
 
-    private static final String NOT_LEGAL = "not_legal";
+    private static final Set<String> LEGAL = Set.of("legal", "restricted");
 
     /** What Scryfall lists among the cards, but cannot be part of a deck or a game as a card. */
     private static final Set<String> NOT_CARDS =
@@ -115,13 +115,13 @@ public record ScryfallCard(
     }
 
     /**
-     * Returns the formats in which the card exists, including those where it is banned or restricted.
+     * Returns the formats in which the card is legal, including those where it is restricted, but not banned.
      *
      * @return the names of the formats
      */
     public List<String> formats() {
         return legalities.entrySet().stream()
-                .filter(legality -> !legality.getValue().equals(NOT_LEGAL))
+                .filter(legality -> LEGAL.contains(legality.getValue()))
                 .map(Map.Entry::getKey)
                 .toList();
     }

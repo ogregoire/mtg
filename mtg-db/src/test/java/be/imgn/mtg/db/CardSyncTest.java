@@ -51,7 +51,8 @@ class CardSyncTest {
                 "mana_cost":"{G}",\
                 "type_line":"Creature — Bear","oracle_text":"%s","power":"2","toughness":"2","set":"%s",\
                 "set_name":"Set %s","set_type":"core","released_at":"2026-01-01",\
-                "legalities":{"modern":"banned","standard":"not_legal"}\
+                "legalities":{"modern":"legal","vintage":"restricted",\
+                "legacy":"banned","standard":"not_legal"}\
                 }""".formatted(id, name, language, text, set, set);
     }
 
@@ -80,7 +81,7 @@ class CardSyncTest {
             assertThat(bear.faces().getFirst().oracleText()).isEqualTo("Trample");
             assertThat(database.sets()).extracting(CardSet::code).containsExactly("1ed", "2ed");
             assertThat(database.inFormat("modern")).containsExactly(bear);
-            assertThat(database.formats()).containsExactly("modern");
+            assertThat(database.formats()).containsExactly("modern", "vintage");
             assertThat(database.rulings(bear)).extracting(Ruling::comment).containsExactly("Yes.");
         }
     }

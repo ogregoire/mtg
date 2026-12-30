@@ -18,8 +18,8 @@ import java.util.UUID;
 
 /** Reads the card database. Several processes can read it at the same time. */
 public final class CardDatabase implements AutoCloseable {
-    /** The name of the database file. */
-    static final String FILE = "cards.db";
+    /** The name of the database file. Its number changes with the content, so that an older database is not used. */
+    static final String FILE = "cards-2.db";
 
     private static final String SETS = """
             SELECT code, name, type, released_at,
@@ -100,7 +100,7 @@ public final class CardDatabase implements AutoCloseable {
     }
 
     /**
-     * Lists the cards of a format, including those that are banned or restricted in it.
+     * Lists the cards of a format, including those that are restricted in it, but not those that are banned.
      *
      * @param format the format, as {@link #formats} names it
      * @return the cards, ordered by name
