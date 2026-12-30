@@ -11,6 +11,7 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Turn;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Duration;
@@ -86,18 +87,28 @@ final class Turns {
         var turn = state.turn();
         return switch (turn.part()) {
             case CLEANUP -> turn.in(TurnPart.UNTAP);
-            case DECLARE_ATTACKERS ->
-                turn.in(
-                        Combat.withRole(table.current(), CombatRole.Attacking.class)
-                                        .isEmpty()
-                                ? TurnPart.END_OF_COMBAT
-                                : TurnPart.DECLARE_BLOCKERS);
+            case DECLARE_ATTACKERS -> turn.in(hadAttackers() ? TurnPart.DECLARE_BLOCKERS : TurnPart.END_OF_COMBAT);
             case COMBAT_DAMAGE -> turn.in(combatDamage.hasSecondStep() ? turn.part() : TurnPart.END_OF_COMBAT);
             default -> {
                 var part = PARTS.get(PARTS.indexOf(turn.part()) + 1);
                 yield part.phase() == turn.part().phase() ? turn.in(part) : nextPhase(turn);
             }
         };
+    }
+
+    /** Returns whether a creature attacked in this combat, even if it left combat since then. */
+    @Rule("508.8")
+    private boolean hadAttackers() {
+        var attacked = false;
+        for (var event : state.historyOf(Period.THIS_TURN).toList()) {
+            if (event instanceof GameEvent.Attack) {
+                attacked = true;
+            } else if (event instanceof GameEvent.TurnPartBegan began && began.part() == TurnPart.DECLARE_ATTACKERS) {
+                attacked = false;
+            }
+        }
+        return attacked
+                || !Combat.withRole(table.current(), CombatRole.Attacking.class).isEmpty();
     }
 
     /** Returns the beginning of the next phase that the active player does not skip. */

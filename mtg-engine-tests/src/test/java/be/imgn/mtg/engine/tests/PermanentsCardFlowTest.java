@@ -60,7 +60,7 @@ class PermanentsCardFlowTest {
 
         game.activate(ALICE, "Jayemdae Tome");
         assertThat(game.permanent("Jayemdae Tome")).isTapped();
-        game.assertIllegal("cannot do this now", () -> game.activate(ALICE, "Jayemdae Tome"));
+        game.assertIllegal("already tapped", () -> game.activate(ALICE, "Jayemdae Tome"));
     }
 
     @CardTest("Treasure Trove")
@@ -246,7 +246,7 @@ class PermanentsCardFlowTest {
 
         game.pass();
         game.assertIllegal(
-                "cannot do this now",
+                "this player, zone or time",
                 () -> game.activate(ALICE, "Disrupting Scepter", paying("3 Forest"), targeting(BOB)));
     }
 
@@ -597,11 +597,11 @@ class PermanentsCardFlowTest {
                 .startAt(ALICE, UPKEEP);
 
         game.assertIllegal(
-                "cannot do this now", () -> game.activate(ALICE, "Mind Slash", paying("Swamp"), targeting(BOB)));
+                "this player, zone or time", () -> game.activate(ALICE, "Mind Slash", paying("Swamp"), targeting(BOB)));
         game.advanceTo(BOB, PRECOMBAT_MAIN);
         game.pass();
         game.assertIllegal(
-                "cannot do this now", () -> game.activate(ALICE, "Mind Slash", paying("Swamp"), targeting(BOB)));
+                "this player, zone or time", () -> game.activate(ALICE, "Mind Slash", paying("Swamp"), targeting(BOB)));
     }
 
     @CardTest("Teferi's Puzzle Box")

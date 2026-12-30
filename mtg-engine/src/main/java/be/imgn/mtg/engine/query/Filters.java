@@ -232,7 +232,7 @@ final class Filters {
     }
 
     @Provides
-    @Rule({"115.1", "115.7"})
+    @Rule("115.9a")
     @IntoMap(value = FilterHandler.class, key = "WithSingleTarget")
     static FilterHandler withSingleTarget() {
         return FilterHandler.of(

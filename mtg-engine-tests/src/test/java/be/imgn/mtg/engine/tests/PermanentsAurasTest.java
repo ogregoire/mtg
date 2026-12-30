@@ -514,7 +514,7 @@ class PermanentsAurasTest {
         game.cast(ALICE, "Regeneration", targeting("Hill Giant"));
         game.resolve();
         game.pass();
-        game.assertIllegal("cannot do this now", () -> game.activate(BOB, "Regeneration", paying("#bob")));
+        game.assertIllegal("this player, zone or time", () -> game.activate(BOB, "Regeneration", paying("#bob")));
         assertThat(game.permanent("Regeneration")).isControlledBy(ALICE).isAttachedTo("Hill Giant");
     }
 

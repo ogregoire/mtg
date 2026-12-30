@@ -138,7 +138,10 @@ final class Casting {
 
     @Rule({"602.2", "602.2a", "602.2b"})
     void activate(PlayerId player, PlayerAction.Activate action) {
-        require(timing.activations(player).contains(action), player, action);
+        if (!timing.activations(player).contains(action)) {
+            throw new IllegalActionException("%s cannot activate this ability: %s"
+                    .formatted(player, timing.obstacle(table.current().known(action.object()), action.ability())));
+        }
         var ability = action.ability();
         if (Timing.isManaAbility(ability)) {
             payments.activateMana(player, action);

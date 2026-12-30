@@ -161,7 +161,7 @@ class ReferencesTest {
         three.hand(CAROL, creature(3, 3));
         three.answer(Question.OBJECTS, choice -> choice.player().equals(BOB) ? choice.options() : List.of());
         var chosen = new Selection.Chosen(
-                new Selection.Each(PlayerGroup.OTHERS),
+                new Selection.Except(new Selection.You()),
                 new Quantity.UpTo(Amount.of(1)),
                 new Objects(
                         Zone.HAND,
@@ -173,7 +173,8 @@ class ReferencesTest {
                         ALICE,
                         sorcery(new Effect.Move(
                                 chosen,
-                                new Destination.Battlefield(new Selection.OwnerOf(chosen), EntryStatus.UNTAPPED)))));
+                                new Destination.Battlefield(
+                                        new Selection.OwnerOf(new Selection.Current()), EntryStatus.UNTAPPED)))));
         assertThat(three.battlefield(ALICE)).isEmpty();
         assertThat(three.battlefield(BOB)).hasSize(1);
         assertThat(three.battlefield(CAROL)).isEmpty();

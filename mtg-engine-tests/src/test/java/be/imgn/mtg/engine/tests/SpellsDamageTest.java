@@ -58,7 +58,7 @@ class SpellsDamageTest {
     void hammerOfBogardanCannotReturnDuringTheMainPhase(Scenario scenario) {
         var game = buriedHammer(scenario, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cannot", () -> game.activate(ALICE, "Hammer of Bogardan"));
+        game.assertIllegal("time is not the right one", () -> game.activate(ALICE, "Hammer of Bogardan"));
         assertThat(game.graveyard(ALICE)).containsExactly("Hammer of Bogardan");
     }
 
@@ -136,7 +136,7 @@ class SpellsDamageTest {
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cannot", () -> game.cast(ALICE, "Blaze", x(1), targeting(BOB)));
+        game.assertIllegal("cannot pay", () -> game.cast(ALICE, "Blaze", x(1), targeting(BOB)));
         game.cast(ALICE, "Blaze", x(0), targeting(BOB));
         game.resolve();
 

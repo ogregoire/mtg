@@ -44,7 +44,7 @@ class PermanentsLandsTest {
         assertThat(game.mana(ALICE)).isEqualTo(mana);
         assertThat(game.permanent(land)).isTapped();
         assertThat(game.stack()).isEmpty();
-        game.assertIllegal("cannot do this now", () -> game.activate(ALICE, land));
+        game.assertIllegal("already tapped", () -> game.activate(ALICE, land));
     }
 
     @CardTest(table = """
@@ -290,7 +290,7 @@ class PermanentsLandsTest {
         game.play(ALICE, "Forest");
         game.cast(ALICE, "Living Terrain", targeting("Forest"));
         game.resolve();
-        game.assertIllegal("cannot do this now", () -> game.activate(ALICE, "Forest"));
+        game.assertIllegal("is new under the control", () -> game.activate(ALICE, "Forest"));
     }
 
     @CardTest("Fertile Ground")

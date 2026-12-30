@@ -51,7 +51,7 @@ class CreaturesBActivatedTest {
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cost", () -> game.activate(ALICE, card));
+        game.assertIllegal("already tapped", () -> game.activate(ALICE, card));
     }
 
     @CardTest("Archivist")
@@ -63,7 +63,7 @@ class CreaturesBActivatedTest {
 
         game.cast(ALICE, "Archivist");
         game.resolve();
-        game.assertIllegal("cost", () -> game.activate(ALICE, "Archivist"));
+        game.assertIllegal("is new under the control", () -> game.activate(ALICE, "Archivist"));
 
         game.advanceTo(ALICE, UPKEEP);
         game.activate(ALICE, "Archivist");
@@ -348,7 +348,7 @@ class CreaturesBActivatedTest {
         game.cast(BOB, "Shock", targeting(ALICE));
         game.pass();
 
-        game.assertIllegal("cost", () -> game.activate(ALICE, "Daring Apprentice", targeting("Shock")));
+        game.assertIllegal("already tapped", () -> game.activate(ALICE, "Daring Apprentice", targeting("Shock")));
     }
 
     @CardTest(table = """
@@ -649,7 +649,8 @@ class CreaturesBActivatedTest {
         var game = scenario.player(ALICE, p -> p.tapped("Phyrexian Plaguelord").battlefield("Grizzly Bears"))
                 .player(BOB, p -> p.battlefield("Hill Giant"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
-        game.assertIllegal("cost", () -> game.activate(ALICE, "Phyrexian Plaguelord: 1", targeting("Hill Giant")));
+        game.assertIllegal(
+                "already tapped", () -> game.activate(ALICE, "Phyrexian Plaguelord: 1", targeting("Hill Giant")));
 
         game.activate(ALICE, "Phyrexian Plaguelord: 2", targeting("Hill Giant"), sacrificing("Grizzly Bears"));
         assertThat(game.graveyard(ALICE)).containsExactly("Grizzly Bears");

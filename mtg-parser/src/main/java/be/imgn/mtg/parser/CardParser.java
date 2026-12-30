@@ -118,6 +118,14 @@ public final class CardParser {
             abilities.addAll(paragraph.abilities());
             ignored.addAll(paragraph.ignored());
         }
+        if (!face.oracleText().isEmpty()) {
+            var mentions = read(Wording.MENTIONS, text(face));
+            try {
+                Wording.check(mentions, types, abilities);
+            } catch (UnclearTextException e) {
+                throw new CardParseException(text(face), String.valueOf(e.getMessage()));
+            }
+        }
         return new Face(new Named(face.name()), cost, setCopy(indicator), types, stats(face), abilities);
     }
 

@@ -447,14 +447,27 @@ class CreaturesBCombatTest {
                 .startAt(BOB, PRECOMBAT_MAIN);
 
         game.advanceTo(DECLARE_ATTACKERS, attacking("#a", "#b", "Hill Giant", "Eager Cadet"));
-        game.advanceTo(DECLARE_BLOCKERS, blocking("Avatar of Hope", "#a", "#b", "Hill Giant"));
+        game.advanceTo(DECLARE_BLOCKERS, blocking("Avatar of Hope", "#a", "#b", "Hill Giant", "Eager Cadet"));
         game.advanceTo(
                 COMBAT_DAMAGE, assigning("Avatar of Hope", to("#a", 2), to("#b", 2)), by(BOB, ordering("1", "2")));
 
-        assertThat(game.life(ALICE)).isEqualTo(19);
-        assertThat(game.permanent("Avatar of Hope")).hasDamage(7);
+        assertThat(game.life(ALICE)).isEqualTo(20);
+        assertThat(game.permanent("Avatar of Hope")).hasDamage(8);
         assertThat(game.graveyard(BOB)).containsExactlyInAnyOrder("Grizzly Bears#a", "Grizzly Bears#b");
         assertThat(game.permanent("Hill Giant")).hasDamage(0);
+    }
+
+    @CardTest("Avatar of Hope")
+    @Rule("509.1a")
+    void avatarOfHopeNeedNotBlockALargeArmy(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Avatar of Hope"))
+                .player(BOB, p -> p.battlefield("40 Eager Cadet"))
+                .startAt(BOB, PRECOMBAT_MAIN);
+
+        game.advanceTo(DECLARE_ATTACKERS, attacking("40 Eager Cadet"));
+        game.advanceTo(DECLARE_BLOCKERS);
+
+        assertThat(game.permanent("Avatar of Hope")).isNotInCombat();
     }
 
     @CardTest("Horned Turtle")

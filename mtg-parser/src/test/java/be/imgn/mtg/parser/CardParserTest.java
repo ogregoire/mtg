@@ -53,6 +53,7 @@ import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** Compares real cards with their model. */
@@ -425,5 +426,42 @@ class CardParserTest {
                                         new EventPattern.Discard(ObjectFilter.self()),
                                         new Selection.Each(PlayerGroup.OPPONENTS))));
         assertThat(parse("Instant", "Change a target of target spell.")).isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"109.2", "201.5", "303.4b"})
+    void rejectsWordsThatContradictTheCard() {
+        assertThat(List.of(
+                        parse("Enchantment — Aura", "Enchant creature\nEnchanted land can't attack or block."),
+                        parse("Enchantment — Aura", "Enchant Swamp\nEnchanted creature gets +1/+1."),
+                        parse(
+                                "Enchantment — Aura",
+                                "Enchant land\nEnchanted land is a 5/6 green Treefolk creature"
+                                        + " that's still an artifact."),
+                        parse("Land", "This artifact enters tapped."),
+                        parse("Artifact", "{4}, {T}: This creature deals 4 damage to any target."),
+                        parse(
+                                "Instant",
+                                "Until end of turn, all lands become 2/2 creatures. They're still artifacts.")))
+                .allSatisfy(result -> assertThat(result).isInstanceOf(ParseResult.Failed.class));
+        assertThat(parse("Land", "This land enters tapped.")).isInstanceOf(ParseResult.Parsed.class);
+    }
+
+    @Test
+    @Rule("120.1")
+    void readsWhichDamageCounts() {
+        assertThat(damageKind("Blinding Angel")).isEqualTo(DamageKind.COMBAT);
+        assertThat(damageKind("Abyssal Specter")).isEqualTo(DamageKind.ANY);
+        assertThat(damageKind("Thieving Magpie")).isEqualTo(DamageKind.ANY);
+    }
+
+    private static DamageKind damageKind(String card) {
+        return face(card).abilities().stream()
+                .flatMap(ability -> ability instanceof Ability.Triggered triggered
+                                && triggered.event() instanceof EventPattern.DamageToPlayer damage
+                        ? Stream.of(damage.kind())
+                        : Stream.empty())
+                .findFirst()
+                .orElseThrow();
     }
 }

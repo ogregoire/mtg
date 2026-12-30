@@ -92,13 +92,13 @@ final class Blocks {
     void check(Map<ObjectId, List<ObjectId>> options, Map<ObjectId, List<ObjectId>> chosen) {
         var board = table.current();
         var active = rules.all(board);
-        var choices = new LinkedHashMap<ObjectId, List<List<ObjectId>>>();
+        var limits = new LinkedHashMap<ObjectId, Integer>();
         options.forEach((blocker, attackers) -> {
             var most = most(blocker, attackers.size(), active, board);
             Combat.require(
                     chosen.getOrDefault(blocker, List.of()).size() <= most,
                     "%s cannot block more than %d creatures".formatted(blocker, most));
-            choices.put(blocker, Requirements.choices(attackers, most));
+            limits.put(blocker, most);
         });
         Combat.require(isAllowed(chosen, active, board), "a restriction forbids these blocks: " + chosen);
 
@@ -106,8 +106,9 @@ final class Blocks {
                 .mapToInt(block -> obeyed(block.getKey(), block.getValue(), active, board))
                 .sum();
         var requirements = new Requirements<ObjectId>(
-                choices,
-                (blocker, attackers) -> obeyed(blocker, attackers, active, board),
+                options,
+                limits,
+                (blocker, attacker) -> obeyed(blocker, List.of(attacker), active, board),
                 blocks -> isAllowed(blocks, active, board));
         Combat.require(!requirements.canObeyMoreThan(obeyed), "more creatures must block than " + chosen);
     }

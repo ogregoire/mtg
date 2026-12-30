@@ -39,7 +39,7 @@ class CreaturesAActivatedTest {
         assertThat(game.mana(ALICE)).isEqualTo(mana);
         assertThat(game.stack()).isEmpty();
         assertThat(game.permanent(card)).isTapped();
-        game.assertIllegal("cannot", () -> game.activate(ALICE, card));
+        game.assertIllegal("already tapped", () -> game.activate(ALICE, card));
     }
 
     @CardTest(table = """
@@ -83,7 +83,7 @@ class CreaturesAActivatedTest {
         game.cast(ALICE, card);
         game.resolve();
 
-        game.assertIllegal("cannot", () -> game.activate(ALICE, card));
+        game.assertIllegal("is new under the control", () -> game.activate(ALICE, card));
     }
 
     @CardTest("Royal Assassin")
@@ -160,7 +160,7 @@ class CreaturesAActivatedTest {
                 .player(BOB, p -> p.battlefield(target))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cannot", () -> game.activate(ALICE, card, targeting(target)));
+        game.assertIllegal("cannot pay", () -> game.activate(ALICE, card, targeting(target)));
     }
 
     @CardTest("Intrepid Hero")
@@ -236,7 +236,7 @@ class CreaturesAActivatedTest {
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cannot", () -> game.activate(ALICE, card));
+        game.assertIllegal("cannot pay", () -> game.activate(ALICE, card));
     }
 
     @CardTest("Orcish Spy")
@@ -338,7 +338,7 @@ class CreaturesAActivatedTest {
                 .player(BOB, p -> p.battlefield("Plains"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cannot", () -> game.activate(ALICE, "Coastal Hornclaw"));
+        game.assertIllegal("SACRIFICE among []", () -> game.activate(ALICE, "Coastal Hornclaw"));
     }
 
     @CardTest("Foratog")
@@ -367,7 +367,7 @@ class CreaturesAActivatedTest {
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cannot", () -> game.activate(ALICE, "Foratog", sacrificing("Forest")));
+        game.assertIllegal("cannot pay", () -> game.activate(ALICE, "Foratog", sacrificing("Forest")));
     }
 
     @CardTest("Fallen Angel")
@@ -508,7 +508,7 @@ class CreaturesAActivatedTest {
         game.resolve();
 
         assertThat(game.permanent("Llanowar Behemoth")).isTapped().hasPowerToughness(5, 5);
-        game.assertIllegal("cannot", () -> game.activate(ALICE, "Llanowar Behemoth"));
+        game.assertIllegal("TAP among []", () -> game.activate(ALICE, "Llanowar Behemoth"));
     }
 
     @CardTest("Fleeting Image")

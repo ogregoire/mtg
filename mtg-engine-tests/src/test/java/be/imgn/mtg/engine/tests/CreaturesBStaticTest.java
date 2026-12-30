@@ -217,7 +217,8 @@ class CreaturesBStaticTest {
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("cost", () -> game.activate(ALICE, "Lord of the Undead", targeting("Maggot Carrier")));
+        game.assertIllegal(
+                "already tapped", () -> game.activate(ALICE, "Lord of the Undead", targeting("Maggot Carrier")));
     }
 
     @CardTest("Nightmare")

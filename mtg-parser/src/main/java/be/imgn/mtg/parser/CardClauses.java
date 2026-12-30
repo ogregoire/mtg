@@ -135,7 +135,9 @@ final class CardClauses {
                 var chosen =
                         new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(Zone.HAND, own));
                 return List.of(new Effect.Move(
-                        chosen, new Destination.Battlefield(new Selection.OwnerOf(chosen), EntryStatus.UNTAPPED)));
+                        chosen,
+                        new Destination.Battlefield(
+                                new Selection.OwnerOf(new Selection.Current()), EntryStatus.UNTAPPED)));
             }));
 
     @Rule({"401.4", "608.2c"})

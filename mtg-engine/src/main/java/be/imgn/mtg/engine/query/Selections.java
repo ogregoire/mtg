@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 /** What each selection refers to. */
@@ -56,8 +57,12 @@ final class Selections {
         return SelectionHandler.of(
                 Selection.Attached.class,
                 (selection, context) ->
-                        context.board().known(context.frame().source()).object().status().attachedTo().stream()
+                        context.frame().memory().get(Memory.ATTACHED).or(() -> attachedTo(context)).stream()
                                 .toList());
+    }
+
+    private static Optional<Subject> attachedTo(Context context) {
+        return context.board().known(context.frame().source()).object().status().attachedTo();
     }
 
     @Provides
@@ -117,8 +122,7 @@ final class Selections {
                 (selection, context) -> context.board().state().players().stream()
                         .filter(player -> switch (selection.group()) {
                             case ALL -> true;
-                            case OPPONENTS, OTHERS ->
-                                !player.equals(context.frame().you());
+                            case OPPONENTS -> !player.equals(context.frame().you());
                         })
                         .map(Subject.class::cast)
                         .toList());

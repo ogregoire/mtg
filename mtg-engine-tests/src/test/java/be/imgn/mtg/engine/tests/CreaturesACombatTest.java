@@ -465,7 +465,7 @@ class CreaturesACombatTest {
     }
 
     @CardTest("Crossbow Infantry")
-    @Rule({"602.2b", "601.2c"})
+    @Rule({"602.2b", "601.2c", "508.8"})
     void crossbowInfantryDamagesAnAttacker(Scenario scenario) {
         var game = scenario.player(ALICE, p -> p.battlefield("Crossbow Infantry"))
                 .player(BOB, p -> p.battlefield("Fugitive Wizard", "Storm Crow"))
@@ -482,6 +482,9 @@ class CreaturesACombatTest {
 
         assertThat(game.events()).contains("Crossbow Infantry deals 1 damage to Fugitive Wizard");
         assertThat(game.graveyard(BOB)).containsExactly("Fugitive Wizard");
+        // A creature was declared as an attacker, so rule 508.8 does not skip these steps.
+        game.advanceTo(DECLARE_BLOCKERS);
+        game.advanceTo(COMBAT_DAMAGE);
     }
 
     @CardTest("Crossbow Infantry")

@@ -97,11 +97,33 @@ final class Timing {
 
     @Rule({"302.6", "602.5a"})
     private boolean isAllowed(ObjectView object, Ability.Activated ability) {
-        var taps = ability.cost().components().stream().anyMatch(CostComponent.TapThis.class::isInstance);
-        var ready = !taps
-                || (!object.object().status().tapped()
-                        && (!object.characteristics().is(CardType.CREATURE) || isReady(object)));
-        return ready && ability.limits().stream().allMatch(limit -> isMet(limit, object, ability));
+        return !isTooTired(object, ability)
+                && !isTooNew(object, ability)
+                && ability.limits().stream().allMatch(limit -> isMet(limit, object, ability));
+    }
+
+    @Rule("118.3")
+    private static boolean isTooTired(ObjectView object, Ability.Activated ability) {
+        return taps(ability) && object.object().status().tapped();
+    }
+
+    @Rule({"302.6", "602.5a"})
+    private boolean isTooNew(ObjectView object, Ability.Activated ability) {
+        return taps(ability) && object.characteristics().is(CardType.CREATURE) && !isReady(object);
+    }
+
+    private static boolean taps(Ability.Activated ability) {
+        return ability.cost().components().stream().anyMatch(CostComponent.TapThis.class::isInstance);
+    }
+
+    /** Says why an ability cannot be activated. */
+    String obstacle(ObjectView object, Ability.Activated ability) {
+        if (isTooTired(object, ability)) {
+            return "its permanent is already tapped";
+        }
+        return isTooNew(object, ability)
+                ? "its permanent is new under the control of the player"
+                : "this player, zone or time is not the right one";
     }
 
     @Rule({"602.5b", "602.5d"})

@@ -337,6 +337,33 @@ class PermanentsCreaturesTest {
     }
 
     @CardTest("Cowardice")
+    @Rule("109.2")
+    void cowardiceIgnoresCreatureCardsAndCreatureSpells(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield("Cowardice").hand("Hill Giant").mana("{C}{C}{C}{R}"))
+                .player(
+                        BOB,
+                        p -> p.hand("Raise Dead", "Remove Soul")
+                                .graveyard("Grizzly Bears")
+                                .battlefield("2 Island", "Swamp"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Hill Giant");
+        game.pass();
+        game.cast(BOB, "Remove Soul", paying("2 Island"), targeting("Hill Giant"));
+        assertThat(game.stack()).containsExactly("Remove Soul", "Hill Giant");
+        game.resolve();
+        assertThat(game.graveyard(ALICE)).containsExactly("Hill Giant");
+
+        game.advanceTo(BOB, PRECOMBAT_MAIN);
+        game.cast(BOB, "Raise Dead", paying("Swamp"), targeting("Grizzly Bears"));
+        assertThat(game.stack()).containsExactly("Raise Dead");
+        game.resolve();
+        assertThat(game.hand(BOB)).contains("Grizzly Bears");
+    }
+
+    @CardTest("Cowardice")
     @Rule("603.2")
     void cowardiceIgnoresOtherTargetsAndUntargetedEffects(Scenario scenario) {
         var game = scenario.player(

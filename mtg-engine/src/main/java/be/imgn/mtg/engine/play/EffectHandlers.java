@@ -623,7 +623,7 @@ final class EffectHandlers {
             case Destination.Battlefield battlefield ->
                 objects.stream()
                         .map(object -> {
-                            var entry = Entry.under(controller(object, effect, battlefield, resolution));
+                            var entry = Entry.under(controller(object, battlefield, resolution));
                             return new Action.Move(
                                     object.id(),
                                     Zone.BATTLEFIELD,
@@ -635,17 +635,18 @@ final class EffectHandlers {
 
     /** Several objects can each enter under the control of their own owner. */
     @Rule("110.2a")
-    private static PlayerId controller(
-            ObjectView object, Effect.Move effect, Destination.Battlefield battlefield, Resolution resolution) {
-        if (battlefield.controller() instanceof Selection.OwnerOf owner
-                && owner.objects().equals(effect.objects())) {
-            return object.object().owner();
-        }
-        var players = resolution.players(battlefield.controller());
+    private static PlayerId controller(ObjectView object, Destination.Battlefield battlefield, Resolution resolution) {
+        var context = resolution.context();
+        // The current object is the one that enters, but the current player is still the one who acts.
+        var frame = battlefield.controller() instanceof Selection.OwnerOf
+                ? context.frame().about(object.id())
+                : context.frame();
+        var players = context.queries()
+                .players(battlefield.controller(), context.queries().context(context.board(), frame));
         if (players.size() != 1) {
             throw new UnsupportedElementException(battlefield);
         }
-        return players.getFirst();
+        return players.iterator().next();
     }
 
     /** The owner of several cards arranges them. The first one ends up on top, or above the others at the bottom. */
@@ -708,7 +709,16 @@ final class EffectHandlers {
     private static void start(Continuous effect, int remaining, Lifetime lifetime, Resolution resolution) {
         if (remaining > 0) {
             var timestamp = resolution.state().nextTimestamp();
-            resolution.state().start(new ResolvedRule(timestamp, lifetime.frame(), effect, remaining, lifetime));
+            var frame = lifetime.frame();
+            var attachedTo = resolution
+                    .context()
+                    .board()
+                    .known(resolution.frame().source())
+                    .object()
+                    .status()
+                    .attachedTo();
+            var memory = frame.memory().with(Memory.ATTACHED, attachedTo);
+            resolution.state().start(new ResolvedRule(timestamp, frame.with(memory), effect, remaining, lifetime));
         }
     }
 

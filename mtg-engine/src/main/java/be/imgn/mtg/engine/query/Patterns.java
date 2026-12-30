@@ -186,12 +186,13 @@ final class Patterns {
     }
 
     @Provides
-    @Rule("115.1")
+    @Rule({"109.2", "115.1"})
     @IntoMap(value = PatternHandler.class, key = "BecomesTarget")
     static PatternHandler becomesTarget() {
         return PatternHandler.of(
                 EventPattern.BecomesTarget.class,
                 (pattern, event, context) -> event instanceof GameEvent.BecameTarget became
+                        && became.object().object().isPermanent()
                         && context.queries().matches(pattern.objects(), became.object(), context));
     }
 

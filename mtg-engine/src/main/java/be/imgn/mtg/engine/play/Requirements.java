@@ -4,6 +4,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.ObjectId;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,44 +19,29 @@ import java.util.function.ToIntBiFunction;
  */
 @Rule({"508.1d", "509.1c"})
 final class Requirements<T> {
-    private final List<Creature<T>> creatures;
+    private final List<Option<T>> options = new ArrayList<>();
+    private final Map<ObjectId, Integer> most;
     private final Predicate<Map<ObjectId, List<T>>> restrictions;
 
     /**
      * Creates the search.
      *
-     * @param choices for each creature, everything that it could do
-     * @param obeyed how many requirements a creature obeys when it does something
+     * @param choices for each creature, everything that it could attack or block
+     * @param most how many of these it can attack or block at once
+     * @param obeyed how many requirements a creature obeys when it attacks or blocks something
      * @param restrictions whether a declaration disobeys no restriction
      */
     Requirements(
-            Map<ObjectId, List<List<T>>> choices,
-            ToIntBiFunction<ObjectId, List<T>> obeyed,
+            Map<ObjectId, List<T>> choices,
+            Map<ObjectId, Integer> most,
+            ToIntBiFunction<ObjectId, T> obeyed,
             Predicate<Map<ObjectId, List<T>>> restrictions) {
+        this.most = most;
         this.restrictions = restrictions;
-        this.creatures = new ArrayList<>();
-        choices.forEach((creature, all) -> creatures.add(new Creature<>(
-                creature,
-                all.stream()
-                        .map(choice -> new Option<>(choice, obeyed.applyAsInt(creature, choice)))
-                        .sorted(Comparator.<Option<T>>comparingInt(Option::obeyed)
-                                .reversed())
-                        .toList())));
-    }
-
-    /** Returns every way to choose at most a number of options. */
-    static <T> List<List<T>> choices(List<T> options, int most) {
-        List<List<T>> choices = new ArrayList<>(List.of(List.of()));
-        for (var option : options) {
-            for (var choice : List.copyOf(choices)) {
-                if (choice.size() < most) {
-                    var more = new ArrayList<>(choice);
-                    more.add(option);
-                    choices.add(more);
-                }
-            }
-        }
-        return choices;
+        choices.forEach((creature, all) -> all.stream()
+                .map(choice -> new Option<>(creature, choice, obeyed.applyAsInt(creature, choice)))
+                .sorted(Comparator.<Option<T>>comparingInt(Option::obeyed).reversed())
+                .forEach(options::add));
     }
 
     /** Returns whether some declaration obeys more requirements than a number. */
@@ -63,34 +49,44 @@ final class Requirements<T> {
         return search(0, number, new LinkedHashMap<>());
     }
 
+    /** Tries the options one by one, and gives up as soon as even obeying everything else is not enough. */
     private boolean search(int index, int excess, Map<ObjectId, List<T>> chosen) {
-        var possible = creatures.subList(index, creatures.size()).stream()
-                .mapToInt(Creature::most)
-                .sum();
-        if (possible <= excess) {
+        if (possible(index, chosen) <= excess) {
             return false;
         }
-        if (index == creatures.size()) {
+        if (index == options.size()) {
             return restrictions.test(chosen);
         }
-        var creature = creatures.get(index);
-        for (var option : creature.options()) {
-            chosen.put(creature.id(), option.choice());
+        var option = options.get(index);
+        var together = chosen.computeIfAbsent(option.creature(), _ -> new ArrayList<>());
+        if (together.size() < most.getOrDefault(option.creature(), 0)) {
+            together.add(option.choice());
             if (search(index + 1, excess - option.obeyed(), chosen)) {
                 return true;
             }
+            together.removeLast();
         }
-        chosen.remove(creature.id());
-        return false;
+        return search(index + 1, excess, chosen);
     }
 
-    /** One thing that a creature could do, and how many requirements that obeys. */
-    private record Option<T>(List<T> choice, int obeyed) {}
-
-    /** A creature with its options, the most obedient ones first. */
-    private record Creature<T>(ObjectId id, List<Option<T>> options) {
-        int most() {
-            return options.getFirst().obeyed();
+    /** Returns how many requirements the options from an index on could obey, without any restriction. */
+    private int possible(int index, Map<ObjectId, List<T>> chosen) {
+        var left = new HashMap<ObjectId, Integer>();
+        var possible = 0;
+        for (var option : options.subList(index, options.size())) {
+            var creature = option.creature();
+            var free = left.computeIfAbsent(
+                    creature,
+                    _ -> most.getOrDefault(creature, 0)
+                            - chosen.getOrDefault(creature, List.of()).size());
+            if (free > 0) {
+                possible += option.obeyed();
+                left.put(creature, free - 1);
+            }
         }
+        return possible;
     }
+
+    /** One thing that a creature could attack or block, and how many requirements that obeys. */
+    private record Option<T>(ObjectId creature, T choice, int obeyed) {}
 }

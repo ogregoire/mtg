@@ -83,14 +83,15 @@ final class Attacks {
                         Optional.ofNullable(chosen.get(creature)).stream().toList()));
         Combat.require(isAllowed(declared, active, board), "a restriction forbids this attack: " + chosen);
 
-        var choices = new LinkedHashMap<ObjectId, List<List<Subject>>>();
-        options.forEach((creature, players) -> choices.put(creature, Requirements.choices(players, 1)));
+        var limits = new LinkedHashMap<ObjectId, Integer>();
+        options.keySet().forEach(creature -> limits.put(creature, 1));
         var obeyed = declared.entrySet().stream()
                 .mapToInt(attack -> obeyed(attack.getKey(), attack.getValue(), active, board))
                 .sum();
         var requirements = new Requirements<Subject>(
-                choices,
-                (creature, attacked) -> obeyed(creature, attacked, active, board),
+                options,
+                limits,
+                (creature, attacked) -> obeyed(creature, List.of(attacked), active, board),
                 attacks -> isAllowed(attacks, active, board));
         Combat.require(!requirements.canObeyMoreThan(obeyed), "more creatures must attack than " + chosen);
     }
