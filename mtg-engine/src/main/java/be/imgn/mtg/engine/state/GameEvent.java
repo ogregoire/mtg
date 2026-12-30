@@ -175,6 +175,24 @@ public sealed interface GameEvent {
     }
 
     /**
+     * A permanent was dealt damage by one or more sources at once.
+     *
+     * @param permanent the permanent
+     * @param amount all the damage together
+     */
+    @Rule({"120.1", "603.2c"})
+    record DamageTaken(ObjectView permanent, int amount) implements GameEvent {
+        public DamageTaken {
+            requireNonNull(permanent, "permanent");
+        }
+
+        @Override
+        public Subject subject() {
+            return permanent.id();
+        }
+    }
+
+    /**
      * A permanent was tapped for mana.
      *
      * @param permanent the permanent
@@ -420,6 +438,23 @@ public sealed interface GameEvent {
         public CoinFlip {
             requireNonNull(player, "player");
             requireNonNull(side, "side");
+        }
+
+        @Override
+        public Subject subject() {
+            return player;
+        }
+    }
+
+    /**
+     * A player shuffled their library.
+     *
+     * @param player the player
+     */
+    @Rule("701.24a")
+    record Shuffle(PlayerId player) implements GameEvent {
+        public Shuffle {
+            requireNonNull(player, "player");
         }
 
         @Override

@@ -440,9 +440,16 @@ final class EffectHandlers {
     @Rule("701.24a")
     @IntoMap(value = EffectHandler.class, key = "Shuffle")
     static EffectHandler shuffle() {
-        return EffectHandler.of(
-                Effect.Shuffle.class,
-                (effect, resolution) -> resolution.players(effect.players()).forEach(resolution.state()::shuffle));
+        return EffectHandler.of(Effect.Shuffle.class, (effect, resolution) -> {
+            var players = resolution.players(effect.players());
+            players.forEach(resolution.state()::shuffle);
+            resolution
+                    .resolver()
+                    .performer()
+                    .announce(players.stream()
+                            .<GameEvent>map(GameEvent.Shuffle::new)
+                            .toList());
+        });
     }
 
     @Provides

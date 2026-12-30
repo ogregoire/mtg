@@ -55,9 +55,7 @@ final class Events {
             phrase("is tapped for mana")
                     .thenReturn(about(
                             subject, new EventPattern.TappedForMana(subject, new Selection.Each(PlayerGroup.ALL)))),
-            phrase("is dealt damage")
-                    .thenReturn(about(
-                            subject, new EventPattern.DamageToObject(new ObjectFilter.Any(), subject, DamageKind.ANY))),
+            phrase("is dealt damage").thenReturn(about(subject, new EventPattern.IsDealtDamage(subject))),
             phrase("becomes the target of a spell or ability")
                     .thenReturn(about(subject, new EventPattern.BecomesTarget(subject))),
             phrase("becomes tapped").thenReturn(about(subject, new EventPattern.BecomesTapped(subject)))));

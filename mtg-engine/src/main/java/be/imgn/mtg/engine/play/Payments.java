@@ -170,10 +170,19 @@ final class Payments {
         return quantity instanceof Quantity.Exactly exactly && exactly.amount() instanceof Amount.X;
     }
 
+    /** Mana is always possible, because the player may still activate mana abilities. */
+    @Rule({"118.3", "608.2d"})
+    private boolean isPossible(PlayerId player, Cost cost, Frame frame) {
+        var payment = new Payment(player, frame, table, queries, performer, asker);
+        return cost.components().stream().allMatch(component -> CostHandlers.isPossible(component, payment));
+    }
+
     /** Lets a player decide whether to pay a cost while something resolves. */
-    @Rule({"118.3", "118.12a", "800.4f"})
+    @Rule({"118.3", "118.12a", "608.2d", "800.4f"})
     Optional<Paid> offer(PlayerId player, Cost cost, Frame frame) {
-        if (!state.players().contains(player) || !asker.confirm(player, Question.PAY)) {
+        if (!state.players().contains(player)
+                || !isPossible(player, cost, frame)
+                || !asker.confirm(player, Question.PAY)) {
             return Optional.empty();
         }
         var snapshot = state.snapshot();

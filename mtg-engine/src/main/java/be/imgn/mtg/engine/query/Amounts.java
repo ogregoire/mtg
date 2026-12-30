@@ -55,6 +55,7 @@ final class Amounts {
             case GameEvent.DamageToPermanent damage -> damage.amount();
             case GameEvent.DamageToPlayer damage -> damage.amount();
             case GameEvent.DamageDealt damage -> damage.amount();
+            case GameEvent.DamageTaken damage -> damage.amount();
             case GameEvent.LifeGain gain -> gain.amount();
             case GameEvent.LifeLoss loss -> loss.amount();
             default -> throw new UnsupportedElementException(context.event());

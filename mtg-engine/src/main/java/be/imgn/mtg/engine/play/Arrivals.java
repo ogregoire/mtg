@@ -62,7 +62,7 @@ final class Arrivals {
      */
     @Rule({"404.3", "613.7m"})
     private List<Action> ordered(List<Action> actions) {
-        var groups = new LinkedHashMap<List<Object>, List<Action>>();
+        var groups = new LinkedHashMap<List<Object>, List<Action.Move>>();
         for (var action : actions) {
             if (action instanceof Action.Move move) {
                 var object = table.current().known(move.object());
@@ -78,14 +78,19 @@ final class Arrivals {
             groups.forEach((key, moves) -> {
                 if (key.contains(player)) {
                     result.removeAll(moves);
-                    result.addAll(asker.order(player, Question.OBJECT_ORDER, moves));
+                    var objects = moves.stream()
+                            .map(move -> table.current().known(move.object()))
+                            .toList();
+                    asker.order(player, Question.OBJECT_ORDER, objects).stream()
+                            .map(object -> moves.get(objects.indexOf(object)))
+                            .forEach(result::add);
                 }
             });
         }
         return result;
     }
 
-    private static void add(Map<List<Object>, List<Action>> groups, List<Object> key, Action action) {
+    private static void add(Map<List<Object>, List<Action.Move>> groups, List<Object> key, Action.Move action) {
         groups.computeIfAbsent(key, _ -> new ArrayList<>()).add(action);
     }
 

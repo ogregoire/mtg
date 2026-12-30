@@ -66,7 +66,7 @@ public sealed interface EventPattern {
     }
 
     /**
-     * A permanent is dealt damage.
+     * A source deals damage to a permanent.
      *
      * @param sources by which sources
      * @param recipients to which permanents
@@ -283,6 +283,18 @@ public sealed interface EventPattern {
         public DealsDamage {
             requireNonNull(sources, "sources");
             requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * A permanent is dealt damage, by one or more sources at once.
+     *
+     * @param recipients the permanents
+     */
+    @Rule({"120.1", "603.2c"})
+    record IsDealtDamage(ObjectFilter recipients) implements EventPattern {
+        public IsDealtDamage {
+            requireNonNull(recipients, "recipients");
         }
     }
 

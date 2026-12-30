@@ -14,6 +14,7 @@ import be.imgn.mtg.engine.state.Status;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -68,8 +69,8 @@ final class Performer {
         }
         var orphans = consistency.restore();
         var after = table.current();
-        var events =
-                withDamageDealt(found.stream().map(event -> event.apply(after)).toList());
+        var events = withDamageTogether(
+                found.stream().map(event -> event.apply(after)).toList());
         triggers.happened(events, before, after);
         exile(orphans);
         return Happened.of(!actual.isEmpty(), events);
@@ -79,9 +80,10 @@ final class Performer {
         return perform(List.of(action));
     }
 
-    /** Adds, for each source of damage, that it dealt damage. */
+    /** Adds, for each source and each damaged permanent, all the damage that it dealt or was dealt together. */
     @Rule({"120.9", "603.2c"})
-    private static List<GameEvent> withDamageDealt(List<GameEvent> events) {
+    private static List<GameEvent> withDamageTogether(List<GameEvent> events) {
+        var taken = new LinkedHashMap<ObjectId, GameEvent.DamageTaken>();
         var dealt = new LinkedHashMap<List<Object>, GameEvent.DamageDealt>();
         for (var event : events) {
             var part = switch (event) {
@@ -91,13 +93,21 @@ final class Performer {
                     Optional.of(new GameEvent.DamageDealt(damage.source(), damage.amount(), damage.combat()));
                 default -> Optional.<GameEvent.DamageDealt>empty();
             };
+            if (event instanceof GameEvent.DamageToPermanent damage) {
+                taken.merge(
+                        damage.permanent().id(),
+                        new GameEvent.DamageTaken(damage.permanent(), damage.amount()),
+                        (one, other) -> new GameEvent.DamageTaken(one.permanent(), one.amount() + other.amount()));
+            }
             part.ifPresent(found -> dealt.merge(
                     List.of(found.source().id(), found.combat()),
                     found,
                     (one, other) ->
                             new GameEvent.DamageDealt(one.source(), one.amount() + other.amount(), one.combat())));
         }
-        return Stream.concat(events.stream(), dealt.values().stream()).toList();
+        return Stream.of(events, dealt.values(), taken.values())
+                .<GameEvent>flatMap(Collection::stream)
+                .toList();
     }
 
     /** Several causes can move, destroy, tap or untap the same object, which happens only once. */

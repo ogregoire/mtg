@@ -247,6 +247,16 @@ final class Patterns {
     }
 
     @Provides
+    @Rule({"120.1", "603.2c"})
+    @IntoMap(value = PatternHandler.class, key = "IsDealtDamage")
+    static PatternHandler isDealtDamage() {
+        return PatternHandler.of(
+                EventPattern.IsDealtDamage.class,
+                (pattern, event, context) -> event instanceof GameEvent.DamageTaken damage
+                        && context.queries().matches(pattern.recipients(), damage.permanent(), context));
+    }
+
+    @Provides
     @Rule("603.2")
     @IntoMap(value = PatternHandler.class, key = "Caused")
     static PatternHandler caused() {
