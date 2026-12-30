@@ -23,8 +23,8 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
-import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -39,10 +39,8 @@ import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** What spells and abilities do as they resolve. */
@@ -152,31 +150,6 @@ final class Clauses {
                         .orElse(counter);
             }));
 
-    @Rule("106.4")
-    static final Parser<List<Effect>> ADD_MANA = opening("add")
-            .then(anyOf(
-                    phrase("one mana of any color")
-                            .thenReturn(List.of(mana(
-                                    1,
-                                    Set.of(
-                                            ManaType.WHITE,
-                                            ManaType.BLUE,
-                                            ManaType.BLACK,
-                                            ManaType.RED,
-                                            ManaType.GREEN)))),
-                    sequence(
-                            Symbols.MANA,
-                            anyOf(
-                                            string(",").then(Symbols.MANA),
-                                            phrase("or").then(Symbols.MANA),
-                                            string(",").then(phrase("or")).then(Symbols.MANA))
-                                    .atLeastOnce(),
-                            (first, others) -> List.of(mana(
-                                    1,
-                                    Stream.concat(Stream.of(first), others.stream())
-                                            .collect(Collectors.toSet())))),
-                    Symbols.MANA.atLeastOnce().map(Clauses::fixedMana)));
-
     /** What players do, in the imperative or in the third person. */
     static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> PLAYER_ACTION = Parser.anyOf(
             phrase("draws", "draw", "Draw")
@@ -198,6 +171,8 @@ final class Clauses {
                 scope.mention(new Selection.Found());
                 return new Effect.Reveal(inHand(players, new ObjectFilter.Any()));
             }),
+            phrase("skips their next combat phase")
+                    .thenReturn(players -> Phrase.of(new Effect.SkipPhase(players, Phase.COMBAT))),
             phrase("shuffles", "shuffle", "Shuffle").thenReturn(players -> Phrase.of(new Effect.Shuffle(players))),
             phrase("gains", "gain", "Gain")
                     .then(Amounts.LIFE)
@@ -278,6 +253,12 @@ final class Clauses {
                     new Quantity.Exactly(new Amount.Count(new Objects(Zone.BATTLEFIELD, filter))),
                     filter)));
 
+    @Rule("500.8")
+    static final Parser<Phrase<List<Effect>>> PHASES = opening("after this main phase")
+            .followedBy(",")
+            .followedBy(phrase("there is an additional combat phase followed by an additional main phase"))
+            .thenReturn(Phrase.of(List.of(new Effect.AddPhases(List.of(Phase.COMBAT, Phase.POSTCOMBAT_MAIN)))));
+
     static final Parser<Phrase<List<Effect>>> DRAW_DIFFERENCE = opening("if")
             .then(References.TARGET_PLAYERS)
             .followedBy(phrase("has more cards in hand than you, draw cards equal to the difference"))
@@ -332,7 +313,9 @@ final class Clauses {
                             CANT_BLOCK,
                             GROUP_CHANGE)
                     .map(effect -> effect.map(List::of)),
-            ADD_MANA.map(Phrase::of),
+            ManaClauses.ADD.map(Phrase::of),
+            ManaClauses.ADDITIONAL,
+            PHASES,
             CardClauses.SORT_CARDS,
             DamageClauses.PREVENT_FROM_SOURCE,
             DamageClauses.REDIRECT,
@@ -422,7 +405,7 @@ final class Clauses {
 
     /** Everything that a spell or ability does. */
     static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
-                    anyOf(IF_PAID, ANIMATION, CardClauses.DEPENDING_ON_TYPE, SENTENCE),
+                    anyOf(IF_PAID, ANIMATION, ManaClauses.INSTEAD, CardClauses.DEPENDING_ON_TYPE, SENTENCE),
                     NO_REGENERATION.optional(),
                     (effects, restriction) ->
                             restriction.isEmpty() ? effects : effects.map(Clauses::withoutRegeneration))
@@ -467,17 +450,6 @@ final class Clauses {
     private static int signed(char sign, String digits) {
         var value = Integer.parseInt(digits);
         return sign == '-' ? -value : value;
-    }
-
-    private static Effect mana(int amount, Set<ManaType> types) {
-        return new Effect.AddMana(new Selection.You(), Amount.of(amount), types);
-    }
-
-    private static List<Effect> fixedMana(List<ManaType> symbols) {
-        return symbols.stream()
-                .distinct()
-                .map(type -> mana((int) symbols.stream().filter(type::equals).count(), Set.of(type)))
-                .toList();
     }
 
     private static Function<Selection.OfPlayers, Phrase<Effect>> sacrifice(Quantity quantity, ObjectFilter permanents) {

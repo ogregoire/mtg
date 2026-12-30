@@ -8,6 +8,8 @@ import static com.google.common.labs.parse.Parser.digits;
 import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -123,6 +125,9 @@ final class Nouns {
 
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
+            phrase("that attacked this turn")
+                    .thenReturn(
+                            new ObjectFilter.Did(new EventPattern.Attack(new ObjectFilter.Any()), Period.THIS_TURN)),
             phrase("attacking you").thenReturn(new ObjectFilter.AttackingPlayers(new Selection.You())),
             CHOSEN_VALUE,
             phrase("with").then(anyOf(SIZE, Keywords.SIMPLE.map(ObjectFilter.WithKeyword::new))),

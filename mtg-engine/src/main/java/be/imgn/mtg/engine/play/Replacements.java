@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /** Applies replacement and prevention effects to everything that is about to happen. */
 @GameScoped
@@ -55,9 +56,10 @@ final class Replacements {
     /** Returns what really happens. An action that consists of others is followed by these. */
     @Rule({"614.6", "616.1"})
     List<Action> apply(List<Action> actions) {
-        return shieldOrder(actions).stream()
+        var happening = shieldOrder(actions).stream()
                 .flatMap(action -> apply(action, Set.of()).stream())
                 .toList();
+        return Stream.concat(happening.stream(), lifelink(happening).stream()).toList();
     }
 
     @Rule({"614.5", "616.1f"})
@@ -85,6 +87,24 @@ final class Replacements {
         newApplied.add(rule.key());
         return result.actions().stream()
                 .flatMap(changed -> apply(changed, newApplied).stream())
+                .toList();
+    }
+
+    /** Returns the life that damage makes players gain, at once for all the damage of one source. */
+    @Rule({"120.3f", "702.15b", "702.15e"})
+    private List<Action> lifelink(List<Action> actions) {
+        var gains = new LinkedHashMap<ObjectId, Action.GainLife>();
+        for (var action : actions) {
+            if (action instanceof Action.Damage damage
+                    && damage.source().characteristics().has(KeywordAbility.Simple.LIFELINK)) {
+                gains.merge(
+                        damage.source().id(),
+                        new Action.GainLife(damage.source().controller(), damage.amount()),
+                        (one, other) -> new Action.GainLife(one.player(), one.amount() + other.amount()));
+            }
+        }
+        return gains.values().stream()
+                .flatMap(gain -> apply(gain, Set.of()).stream())
                 .toList();
     }
 
@@ -178,7 +198,7 @@ final class Replacements {
     }
 
     /** Returns the other actions that an action consists of, or has as its result. */
-    @Rule({"120.3a", "120.3f", "616.1g", "701.8a", "701.9a"})
+    @Rule({"120.3a", "616.1g", "701.8a", "701.9a"})
     private List<Action> consequences(Action action) {
         return switch (action) {
             case Action.Destroy destroy -> {
@@ -190,16 +210,8 @@ final class Replacements {
                 yield List.of(new Action.Move(
                         card.id(), Zone.GRAVEYARD, Entry.under(card.object().owner())));
             }
-            case Action.Damage damage -> {
-                var results = new ArrayList<Action>();
-                if (damage.recipient() instanceof PlayerId player) {
-                    results.add(new Action.LoseLife(player, damage.amount()));
-                }
-                if (damage.source().characteristics().has(KeywordAbility.Simple.LIFELINK)) {
-                    results.add(new Action.GainLife(damage.source().controller(), damage.amount()));
-                }
-                yield results;
-            }
+            case Action.Damage damage
+            when damage.recipient() instanceof PlayerId player -> List.of(new Action.LoseLife(player, damage.amount()));
             default -> List.of();
         };
     }
@@ -223,7 +235,8 @@ final class Replacements {
             }
             case Action.Create create -> entering(() -> Optional.of(zones.create(create)), Optional.empty());
             case Action.Destroy destroy -> during(board, new GameEvent.Destruction(board.known(destroy.permanent())));
-            case Action.Discard discard -> during(board, new GameEvent.Discard(board.known(discard.card())));
+            case Action.Discard discard ->
+                during(board, new GameEvent.Discard(board.known(discard.card()), state.cause()));
             case Action.Damage damage -> during(board, event(damage, board));
             case Action.GainLife gain -> during(board, new GameEvent.LifeGain(gain.player(), gain.amount()));
             case Action.LoseLife loss -> during(board, new GameEvent.LifeLoss(loss.player(), loss.amount()));
@@ -254,7 +267,8 @@ final class Replacements {
             return move.get().map(id -> {
                 var board = table.calculate();
                 var after = board.known(id);
-                return new Prospect(new GameEvent.ZoneChange(before, Optional.of(after)), board, Optional.of(after));
+                return new Prospect(
+                        new GameEvent.ZoneChange(before, Optional.of(after), state.cause()), board, Optional.of(after));
             });
         } finally {
             snapshot.restore();

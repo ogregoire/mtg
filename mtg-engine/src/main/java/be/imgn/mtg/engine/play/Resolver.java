@@ -15,6 +15,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** Resolves what is on the stack. */
 @GameScoped
@@ -84,7 +85,10 @@ final class Resolver {
     /** Follows instructions. */
     @Rule("608.2c")
     void follow(List<Effect> effects, Frame frame, Map<ObjectId, ObjectId> moved) {
+        var before = state.cause();
+        state.setCause(Optional.of(frame.you()));
         new Resolution(this, frame, moved).follow(effects);
+        state.setCause(before);
     }
 
     /** Resolves the topmost spell or ability. */

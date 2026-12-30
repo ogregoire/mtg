@@ -2,6 +2,8 @@ package be.imgn.mtg.parser;
 
 import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static be.imgn.mtg.parser.Words.phrase;
+import static com.google.common.labs.parse.Parser.sequence;
+import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.ActivationLimit;
@@ -10,6 +12,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
@@ -22,8 +25,20 @@ import java.util.Set;
 final class Conditions {
     static final Set<TurnPart> WHOLE_TURN = setCopy(EnumSet.allOf(TurnPart.class));
 
-    static final Parser<Condition> CONDITION = Parser.anyOf(
+    /** A land with two land types, such as "Urza's Mine". */
+    @Rule("205.3i")
+    static final Parser<ObjectFilter> URZAS = string("Urza's")
+            .then(Types.SUBTYPE)
+            .map(type ->
+                    Nouns.allOf(List.of(new ObjectFilter.OfSubtype(LandType.URZAS), new ObjectFilter.OfSubtype(type))));
+
+    static final Parser<Condition> CONDITION = Parser.<Condition>anyOf(
             phrase("you control no").then(Nouns.PERMANENT).map(filter -> controlled(filter, Comparison.EQUAL, 0)),
+            sequence(
+                    phrase("you control an").then(URZAS),
+                    phrase("and an").then(URZAS),
+                    (first, second) -> new Condition.AllOf(List.of(
+                            controlled(first, Comparison.AT_LEAST, 1), controlled(second, Comparison.AT_LEAST, 1)))),
             phrase("you control an", "you control a")
                     .then(Nouns.PERMANENT)
                     .map(filter -> controlled(filter, Comparison.AT_LEAST, 1)),

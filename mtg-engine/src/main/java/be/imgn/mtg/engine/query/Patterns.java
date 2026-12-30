@@ -234,4 +234,38 @@ final class Patterns {
                 .orElseGet(() -> zones.containsAll(EnumSet.complementOf(
                         EnumSet.of(other.orElseThrow().object().zone()))));
     }
+
+    @Provides
+    @Rule({"120.9", "603.2c"})
+    @IntoMap(value = PatternHandler.class, key = "DealsDamage")
+    static PatternHandler dealsDamage() {
+        return PatternHandler.of(
+                EventPattern.DealsDamage.class,
+                (pattern, event, context) -> event instanceof GameEvent.DamageDealt damage
+                        && isOfKind(pattern.kind(), damage.combat())
+                        && context.queries().matches(pattern.sources(), damage.source(), context));
+    }
+
+    @Provides
+    @Rule("603.2")
+    @IntoMap(value = PatternHandler.class, key = "Caused")
+    static PatternHandler caused() {
+        return PatternHandler.of(
+                EventPattern.Caused.class,
+                (pattern, event, context) -> event.cause()
+                                .filter(context.queries().players(pattern.controllers(), context)::contains)
+                                .isPresent()
+                        && context.queries().matches(pattern.event(), event, context));
+    }
+
+    @Provides
+    @Rule({"106.12", "106.12a"})
+    @IntoMap(value = PatternHandler.class, key = "TappedForMana")
+    static PatternHandler tappedForMana() {
+        return PatternHandler.of(
+                EventPattern.TappedForMana.class,
+                (pattern, event, context) -> event instanceof GameEvent.TappedForMana tapped
+                        && context.queries().players(pattern.players(), context).contains(tapped.player())
+                        && context.queries().matches(pattern.permanents(), tapped.permanent(), context));
+    }
 }

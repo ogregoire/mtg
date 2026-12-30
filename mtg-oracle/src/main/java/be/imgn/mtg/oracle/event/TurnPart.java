@@ -28,5 +28,20 @@ public enum TurnPart {
     /** The end step. */
     END,
     /** The cleanup step. */
-    CLEANUP
+    CLEANUP;
+
+    /**
+     * Returns the phase that this step belongs to, or that it is.
+     *
+     * @return the phase
+     */
+    public Phase phase() {
+        return switch (this) {
+            case UNTAP, UPKEEP, DRAW -> Phase.BEGINNING;
+            case PRECOMBAT_MAIN -> Phase.PRECOMBAT_MAIN;
+            case BEGINNING_OF_COMBAT, DECLARE_ATTACKERS, DECLARE_BLOCKERS, COMBAT_DAMAGE, END_OF_COMBAT -> Phase.COMBAT;
+            case POSTCOMBAT_MAIN -> Phase.POSTCOMBAT_MAIN;
+            case END, CLEANUP -> Phase.ENDING;
+        };
+    }
 }

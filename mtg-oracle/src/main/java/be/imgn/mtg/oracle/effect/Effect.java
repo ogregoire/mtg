@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
@@ -471,6 +472,46 @@ public sealed interface Effect {
         public Look {
             requireNonNull(player, "player");
             requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * A player adds one mana of a color that permanents could produce.
+     *
+     * @param player the player
+     * @param permanents the permanents
+     */
+    @Rule("106.7")
+    record AddProducibleMana(Selection.OfPlayers player, ObjectFilter permanents) implements Effect {
+        public AddProducibleMana {
+            requireNonNull(player, "player");
+            requireNonNull(permanents, "permanents");
+        }
+    }
+
+    /**
+     * Players skip their next phase of a kind.
+     *
+     * @param players the players
+     * @param phase the phase
+     */
+    @Rule({"500.11", "614.10a"})
+    record SkipPhase(Selection.OfPlayers players, Phase phase) implements Effect {
+        public SkipPhase {
+            requireNonNull(players, "players");
+            requireNonNull(phase, "phase");
+        }
+    }
+
+    /**
+     * Phases are added after this main phase.
+     *
+     * @param phases the phases, in order
+     */
+    @Rule("500.8")
+    record AddPhases(List<Phase> phases) implements Effect {
+        public AddPhases {
+            phases = List.copyOf(phases);
         }
     }
 }

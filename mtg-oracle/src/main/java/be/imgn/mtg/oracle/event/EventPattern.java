@@ -271,4 +271,46 @@ public sealed interface EventPattern {
             requireNonNull(blockers, "blockers");
         }
     }
+
+    /**
+     * A source deals damage, to one or more recipients at once.
+     *
+     * @param sources the sources
+     * @param kind which damage
+     */
+    @Rule({"120.9", "603.2c"})
+    record DealsDamage(ObjectFilter sources, DamageKind kind) implements EventPattern {
+        public DealsDamage {
+            requireNonNull(sources, "sources");
+            requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * An event is caused by a spell or ability that one of the players controls.
+     *
+     * @param event the event
+     * @param controllers the players
+     */
+    @Rule("603.2")
+    record Caused(EventPattern event, Selection.OfPlayers controllers) implements EventPattern {
+        public Caused {
+            requireNonNull(event, "event");
+            requireNonNull(controllers, "controllers");
+        }
+    }
+
+    /**
+     * A permanent is tapped for mana.
+     *
+     * @param permanents the permanents
+     * @param players who taps it
+     */
+    @Rule({"106.12", "106.12a"})
+    record TappedForMana(ObjectFilter permanents, Selection.OfPlayers players) implements EventPattern {
+        public TappedForMana {
+            requireNonNull(permanents, "permanents");
+            requireNonNull(players, "players");
+        }
+    }
 }

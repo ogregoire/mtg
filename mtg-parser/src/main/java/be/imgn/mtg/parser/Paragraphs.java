@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Condition;
@@ -49,13 +50,7 @@ final class Paragraphs {
             .map(filter -> new KeywordAbility.Enchant(new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, filter))));
 
     @Rule("603.1")
-    static final Parser<Ability> TRIGGERED = sequence(
-                    Events.TRIGGER.followedBy(","),
-                    phrase("if").then(Conditions.CONDITION).followedBy(",").orElse(new Condition.Always()),
-                    INSTRUCTIONS,
-                    (event, condition, instructions) -> (Phrase<Ability>)
-                            scope -> new Ability.Triggered(event.in(scope), condition, instructions.in(scope)))
-            .map(Paragraphs::ability);
+    static final Parser<Ability> TRIGGERED = triggered(Events.TRIGGER);
 
     @Rule("602.1")
     static final Parser<Ability> ACTIVATED = sequence(
@@ -70,6 +65,7 @@ final class Paragraphs {
     static final Parser<List<Ability>> OF_SPELL = Parser.<Ability>anyOf(
                     Statics.THIS_CANT_BE_COUNTERED,
                     ACTIVATED,
+                    triggered(Events.IN_HAND),
                     INSTRUCTIONS.map(instructions -> ability(instructions.map(Ability.Spell::new))))
             .map(List::of);
 
@@ -88,6 +84,16 @@ final class Paragraphs {
         // The effects come first, because they are what adds the targets.
         var all = effects.in(scope);
         return new Instructions.Plain(scope.targets(), all);
+    }
+
+    private static Parser<Ability> triggered(Parser<Phrase<EventPattern>> trigger) {
+        return sequence(
+                        trigger.followedBy(","),
+                        phrase("if").then(Conditions.CONDITION).followedBy(",").orElse(new Condition.Always()),
+                        INSTRUCTIONS,
+                        (event, condition, instructions) -> (Phrase<Ability>)
+                                scope -> new Ability.Triggered(event.in(scope), condition, instructions.in(scope)))
+                .map(Paragraphs::ability);
     }
 
     private static Ability ability(Phrase<? extends Ability> phrase) {

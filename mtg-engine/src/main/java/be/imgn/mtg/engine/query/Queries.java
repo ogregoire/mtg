@@ -98,6 +98,12 @@ public final class Queries {
         if (pattern instanceof EventPattern.AnyOf any) {
             return any.patterns().stream().anyMatch(part -> looksBack(part, event));
         }
+        if (pattern instanceof EventPattern.Caused caused) {
+            return looksBack(caused.event(), event);
+        }
+        if (pattern instanceof EventPattern.Discard discard) {
+            return discard.cards().equals(ObjectFilter.self());
+        }
         var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
         return pattern instanceof EventPattern.ZoneChange change
                 && event instanceof GameEvent.ZoneChange moved

@@ -19,7 +19,9 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
@@ -33,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -211,15 +214,60 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.AddMana.class, (effect, resolution) -> {
             var amount = resolution.count(effect.amount());
             for (var player : resolution.players(effect.player())) {
-                if (amount > 0 && !effect.types().isEmpty()) {
-                    var options = effect.types().stream().sorted().toList();
-                    var type = resolution.resolver().asker().chooseOne(player, Question.MANA_TYPE, options);
-                    resolution.state().updatePlayer(player, adding -> {
-                        var mana = new LinkedHashMap<>(adding.mana());
-                        mana.merge(type, amount, Integer::sum);
-                        return adding.withMana(mana);
-                    });
-                }
+                addTo(player, amount, effect.types(), resolution);
+            }
+        });
+    }
+
+    @Provides
+    @Rule({"106.5", "106.7"})
+    @IntoMap(value = EffectHandler.class, key = "AddProducibleMana")
+    static EffectHandler addProducibleMana() {
+        return EffectHandler.of(Effect.AddProducibleMana.class, (effect, resolution) -> {
+            var colors = ProducibleMana.of(effect.permanents(), resolution.context()).stream()
+                    .filter(type -> type != ManaType.COLORLESS)
+                    .collect(Collectors.toSet());
+            for (var player : resolution.players(effect.player())) {
+                addTo(player, 1, colors, resolution);
+            }
+        });
+    }
+
+    private static void addTo(PlayerId player, int amount, Set<ManaType> types, Resolution resolution) {
+        if (amount > 0 && !types.isEmpty()) {
+            var options = types.stream().sorted().toList();
+            var type = resolution.resolver().asker().chooseOne(player, Question.MANA_TYPE, options);
+            resolution.state().updatePlayer(player, adding -> {
+                var mana = new LinkedHashMap<>(adding.mana());
+                mana.merge(type, amount, Integer::sum);
+                return adding.withMana(mana);
+            });
+        }
+    }
+
+    @Provides
+    @Rule({"500.11", "614.10a"})
+    @IntoMap(value = EffectHandler.class, key = "SkipPhase")
+    static EffectHandler skipPhase() {
+        return EffectHandler.of(
+                Effect.SkipPhase.class,
+                (effect, resolution) -> resolution
+                        .players(effect.players())
+                        .forEach(player -> resolution.state().skip(player, effect.phase())));
+    }
+
+    /** Outside a main phase there is no main phase to add the phases after. */
+    @Provides
+    @Rule({"500.8", "505.1"})
+    @IntoMap(value = EffectHandler.class, key = "AddPhases")
+    static EffectHandler addPhases() {
+        return EffectHandler.of(Effect.AddPhases.class, (effect, resolution) -> {
+            var turn = resolution.state().turn();
+            if (turn.part().phase() == Phase.PRECOMBAT_MAIN || turn.part().phase() == Phase.POSTCOMBAT_MAIN) {
+                resolution
+                        .state()
+                        .setTurn(turn.before(Stream.concat(effect.phases().stream(), turn.coming().stream())
+                                .toList()));
             }
         });
     }

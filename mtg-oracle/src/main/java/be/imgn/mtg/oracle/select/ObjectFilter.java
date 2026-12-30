@@ -5,6 +5,8 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.Subtype;
@@ -228,6 +230,20 @@ public sealed interface ObjectFilter {
     record AttackingPlayers(Selection.OfPlayers players) implements ObjectFilter {
         public AttackingPlayers {
             requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Took part in an event before, as in "that attacked this turn".
+     *
+     * @param event the event
+     * @param period when
+     */
+    @Rule("608.2i")
+    record Did(EventPattern event, Period period) implements ObjectFilter {
+        public Did {
+            requireNonNull(event, "event");
+            requireNonNull(period, "period");
         }
     }
 }

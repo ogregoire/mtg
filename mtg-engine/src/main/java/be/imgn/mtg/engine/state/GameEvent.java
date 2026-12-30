@@ -18,16 +18,39 @@ public sealed interface GameEvent {
     Subject subject();
 
     /**
+     * Returns who controls the spell or ability that caused this.
+     *
+     * @return the player, or empty if no spell or ability caused it or if nothing can depend on it
+     */
+    @Rule("603.2")
+    default Optional<PlayerId> cause() {
+        return Optional.empty();
+    }
+
+    /**
      * An object moved to another zone, or a token was created.
      *
      * @param before the object as it last existed in the previous zone, or empty for a new token
      * @param after the object that it became, or empty if it left the game with its owner
+     * @param cause who controls the spell or ability that caused it, if any
      */
     @Rule({"400.7", "603.6", "603.6c"})
-    record ZoneChange(Optional<ObjectView> before, Optional<ObjectView> after) implements GameEvent {
+    record ZoneChange(Optional<ObjectView> before, Optional<ObjectView> after, Optional<PlayerId> cause)
+            implements GameEvent {
         public ZoneChange {
             requireNonNull(before, "before");
             requireNonNull(after, "after");
+            requireNonNull(cause, "cause");
+        }
+
+        /**
+         * Creates an event that no spell or ability caused.
+         *
+         * @param before the object before, if it existed
+         * @param after the object after, if it still exists
+         */
+        public ZoneChange(Optional<ObjectView> before, Optional<ObjectView> after) {
+            this(before, after, Optional.empty());
         }
 
         @Override
@@ -128,6 +151,44 @@ public sealed interface GameEvent {
         @Override
         public Subject subject() {
             return spell.id();
+        }
+    }
+
+    /**
+     * A source dealt damage to one or more recipients at once.
+     *
+     * @param source the source
+     * @param amount all the damage together
+     * @param combat whether it is combat damage
+     */
+    @Rule({"120.9", "603.2c"})
+    record DamageDealt(ObjectView source, int amount, boolean combat) implements GameEvent {
+        public DamageDealt {
+            requireNonNull(source, "source");
+        }
+
+        @Override
+        public Subject subject() {
+            return source.id();
+        }
+    }
+
+    /**
+     * A permanent was tapped for mana.
+     *
+     * @param permanent the permanent
+     * @param player who activated its mana ability
+     */
+    @Rule({"106.12", "106.12a"})
+    record TappedForMana(ObjectView permanent, PlayerId player) implements GameEvent {
+        public TappedForMana {
+            requireNonNull(permanent, "permanent");
+            requireNonNull(player, "player");
+        }
+
+        @Override
+        public Subject subject() {
+            return permanent.id();
         }
     }
 
@@ -277,11 +338,13 @@ public sealed interface GameEvent {
      * A card is discarded.
      *
      * @param card the card in the hand
+     * @param cause who controls the spell or ability that caused it, if any
      */
     @Rule("701.9a")
-    record Discard(ObjectView card) implements GameEvent {
+    record Discard(ObjectView card, Optional<PlayerId> cause) implements GameEvent {
         public Discard {
             requireNonNull(card, "card");
+            requireNonNull(cause, "cause");
         }
 
         @Override

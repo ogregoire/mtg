@@ -8,16 +8,22 @@ import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -103,7 +109,11 @@ final class Payments {
             state.activated(action);
             if (action.ability().instructions() instanceof Instructions.Plain plain) {
                 var memory = frame.memory().withSacrificed(paid.sacrificed());
+                var before = mana();
                 resolver.get().follow(plain.effects(), frame.with(memory), paid.moved());
+                if (taps(action.ability()) && !mana().equals(before)) {
+                    tappedForMana(player, action.object());
+                }
             }
         } finally {
             activating.remove(action);
@@ -111,6 +121,37 @@ final class Payments {
     }
 
     /** Returns whether a player must choose the value of X. */
+    private static boolean taps(Ability.Activated ability) {
+        return ability.cost().components().stream().anyMatch(CostComponent.TapThis.class::isInstance);
+    }
+
+    private List<Map<ManaType, Integer>> mana() {
+        return state.players().stream()
+                .map(player -> state.player(player).mana())
+                .toList();
+    }
+
+    /** Announces that a permanent was tapped for mana, and resolves the mana abilities that this triggers. */
+    @Rule({"106.12a", "605.4a"})
+    private void tappedForMana(PlayerId player, ObjectId permanent) {
+        performer.announce(List.of(new GameEvent.TappedForMana(table.current().known(permanent), player)));
+        var mana = new ArrayList<PendingTrigger>();
+        for (var trigger : state.takePending()) {
+            if (Timing.isManaAbility(trigger.ability())) {
+                mana.add(trigger);
+            } else {
+                state.trigger(trigger);
+            }
+        }
+        for (var trigger : mana) {
+            var context = queries.context(table.current(), trigger.frame());
+            if (trigger.ability().instructions() instanceof Instructions.Plain plain
+                    && queries.holds(trigger.ability().condition(), context)) {
+                resolver.get().follow(plain.effects(), trigger.frame(), Map.of());
+            }
+        }
+    }
+
     @Rule("107.3a")
     static boolean hasX(List<CostComponent> components) {
         return components.stream().anyMatch(component -> switch (component) {

@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,11 +64,11 @@ final class Turns {
     @Rule({"117.3a", "500.2", "500.3", "514.3", "514.3a"})
     void advance() {
         state.setPriority(Optional.empty());
-        var part = state.turn().part() == TurnPart.CLEANUP && state.turn().number() > 0 ? TurnPart.CLEANUP : next();
+        var turn = state.turn().part() == TurnPart.CLEANUP && state.turn().number() > 0 ? state.turn() : next();
         while (state.players().size() > 1) {
             end();
-            begin(part);
-            var receives = switch (part) {
+            begin(turn);
+            var receives = switch (turn.part()) {
                 case UNTAP -> false;
                 case CLEANUP -> priority.settle();
                 default -> true;
@@ -76,22 +77,43 @@ final class Turns {
                 priority.give(state.turn().activePlayer());
                 return;
             }
-            part = next();
+            turn = next();
         }
     }
 
     @Rule({"500.1", "508.8", "510.4"})
-    private TurnPart next() {
-        var part = state.turn().part();
-        return switch (part) {
-            case CLEANUP -> TurnPart.UNTAP;
+    private Turn next() {
+        var turn = state.turn();
+        return switch (turn.part()) {
+            case CLEANUP -> turn.in(TurnPart.UNTAP);
             case DECLARE_ATTACKERS ->
-                Combat.withRole(table.current(), CombatRole.Attacking.class).isEmpty()
-                        ? TurnPart.END_OF_COMBAT
-                        : TurnPart.DECLARE_BLOCKERS;
-            case COMBAT_DAMAGE -> combatDamage.hasSecondStep() ? part : TurnPart.END_OF_COMBAT;
-            default -> PARTS.get(PARTS.indexOf(part) + 1);
+                turn.in(
+                        Combat.withRole(table.current(), CombatRole.Attacking.class)
+                                        .isEmpty()
+                                ? TurnPart.END_OF_COMBAT
+                                : TurnPart.DECLARE_BLOCKERS);
+            case COMBAT_DAMAGE -> turn.in(combatDamage.hasSecondStep() ? turn.part() : TurnPart.END_OF_COMBAT);
+            default -> {
+                var part = PARTS.get(PARTS.indexOf(turn.part()) + 1);
+                yield part.phase() == turn.part().phase() ? turn.in(part) : nextPhase(turn);
+            }
         };
+    }
+
+    /** Returns the beginning of the next phase that the active player does not skip. */
+    @Rule({"500.8", "500.11", "614.10a"})
+    private Turn nextPhase(Turn turn) {
+        var coming = new ArrayList<>(turn.coming());
+        var phase = coming.removeFirst();
+        while (state.skips(turn.activePlayer(), phase)) {
+            phase = coming.removeFirst();
+        }
+        var begun = phase;
+        var part = PARTS.stream()
+                .filter(first -> first.phase() == begun)
+                .findFirst()
+                .orElseThrow();
+        return turn.before(coming).in(part);
     }
 
     @Rule({"106.4", "500.5", "511.3"})
@@ -108,11 +130,12 @@ final class Turns {
 
     /** Begins a step or phase, with its turn-based actions. */
     @Rule({"500.6", "703.4"})
-    private void begin(TurnPart part) {
+    private void begin(Turn turn) {
+        var part = turn.part();
         if (part == TurnPart.UNTAP) {
             beginTurn();
         } else {
-            state.setTurn(new Turn(state.turn().number(), state.turn().activePlayer(), part));
+            state.setTurn(turn);
         }
         performer.settle();
         performer.announce(

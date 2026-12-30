@@ -1,6 +1,8 @@
 package be.imgn.mtg.engine.state;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.event.Period;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.ArrayList;
@@ -17,6 +19,7 @@ import java.util.SplittableRandom;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** The complete state of one game. Everything in it is immutable, so a snapshot of it is cheap. */
 public final class GameState {
@@ -36,7 +39,9 @@ public final class GameState {
     private final Map<ObjectId, PlayerId> controllers = new LinkedHashMap<>();
     private final Set<ObjectId> steady = new LinkedHashSet<>();
     private final Map<Object, Integer> activations = new LinkedHashMap<>();
+    private final List<Skip> skips = new ArrayList<>();
     private Set<ObjectId> firstStrikers = Set.of();
+    private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
     private Optional<PlayerId> priority = Optional.empty();
     private int passes;
@@ -669,6 +674,66 @@ public final class GameState {
     }
 
     /**
+     * Returns the events of a period.
+     *
+     * @param period the period
+     * @return the events, in order
+     */
+    @Rule("608.2i")
+    public Stream<GameEvent> historyOf(Period period) {
+        return history.stream()
+                .filter(past -> switch (period) {
+                    case THIS_TURN -> past.turn() == turn.number();
+                    case LAST_TURN -> past.turn() == turn.number() - 1;
+                    case THIS_GAME -> true;
+                })
+                .map(PastEvent::event);
+    }
+
+    /**
+     * Makes a player skip their next phase of a kind.
+     *
+     * @param player the player
+     * @param phase the phase
+     */
+    @Rule("614.10a")
+    public void skip(PlayerId player, Phase phase) {
+        skips.add(new Skip(player, phase));
+    }
+
+    /**
+     * Returns whether a player skips a phase now, which uses up one effect.
+     *
+     * @param player the player
+     * @param phase the phase that would begin
+     * @return whether it is skipped
+     */
+    @Rule("614.10a")
+    public boolean skips(PlayerId player, Phase phase) {
+        return skips.remove(new Skip(player, phase));
+    }
+
+    /**
+     * Returns who controls the spell or ability that is resolving.
+     *
+     * @return the player, or empty if nothing is resolving
+     */
+    @Rule("608.1")
+    public Optional<PlayerId> cause() {
+        return cause;
+    }
+
+    /**
+     * Changes who controls the spell or ability that is resolving.
+     *
+     * @param newCause the player, or empty if nothing is resolving
+     */
+    @Rule("608.1")
+    public void setCause(Optional<PlayerId> newCause) {
+        cause = newCause;
+    }
+
+    /**
      * Remembers the current state.
      *
      * @return what is needed to return to it
@@ -688,6 +753,8 @@ public final class GameState {
         restores.add(saved(pending));
         restores.add(saved(history));
         restores.add(saved(steady));
+        restores.add(saved(skips));
+        var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;
         var oldPriority = priority;
@@ -700,6 +767,7 @@ public final class GameState {
         return () -> {
             restores.forEach(Snapshot::restore);
             firstStrikers = oldFirstStrikers;
+            cause = oldCause;
             damageSteps = oldDamageSteps;
             priority = oldPriority;
             passes = oldPasses;
@@ -726,6 +794,10 @@ public final class GameState {
             collection.addAll(copy);
         };
     }
+
+    /** A phase that a player skips once. */
+    @Rule("614.10a")
+    private record Skip(PlayerId player, Phase phase) {}
 
     /** A state to return to. */
     @FunctionalInterface

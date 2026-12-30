@@ -54,6 +54,7 @@ final class Amounts {
         return AmountHandler.of(Amount.FromEvent.class, (amount, context) -> switch (context.event()) {
             case GameEvent.DamageToPermanent damage -> damage.amount();
             case GameEvent.DamageToPlayer damage -> damage.amount();
+            case GameEvent.DamageDealt damage -> damage.amount();
             case GameEvent.LifeGain gain -> gain.amount();
             case GameEvent.LifeLoss loss -> loss.amount();
             default -> throw new UnsupportedElementException(context.event());
@@ -64,17 +65,11 @@ final class Amounts {
     @Rule({"608.2h", "608.2i"})
     @IntoMap(value = AmountHandler.class, key = "Occurrences")
     static AmountHandler occurrences() {
-        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> {
-            var turn = context.board().state().turn().number();
-            return (int) context.board().state().history().stream()
-                    .filter(past -> switch (amount.period()) {
-                        case THIS_TURN -> past.turn() == turn;
-                        case LAST_TURN -> past.turn() == turn - 1;
-                        case THIS_GAME -> true;
-                    })
-                    .filter(past -> context.queries().matches(amount.event(), past.event(), context))
-                    .count();
-        });
+        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> (int) context.board()
+                .state()
+                .historyOf(amount.period())
+                .filter(event -> context.queries().matches(amount.event(), event, context))
+                .count());
     }
 
     @Provides

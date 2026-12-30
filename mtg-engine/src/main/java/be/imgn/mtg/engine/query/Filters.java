@@ -186,4 +186,17 @@ final class Filters {
                                         .filter(context.queries().players(filter.players(), context)::contains)
                                         .isPresent());
     }
+
+    @Provides
+    @Rule("608.2i")
+    @IntoMap(value = FilterHandler.class, key = "Did")
+    static FilterHandler did() {
+        return FilterHandler.of(
+                ObjectFilter.Did.class,
+                (filter, object, context) -> context.board()
+                        .state()
+                        .historyOf(filter.period())
+                        .anyMatch(event -> event.subject().equals(object.id())
+                                && context.queries().matches(filter.event(), event, context)));
+    }
 }

@@ -145,6 +145,8 @@ final class Triggers {
                     && !change.from().equals(Set.of(Zone.BATTLEFIELD)) ->
                 change.to().contains(zone) || change.from().contains(zone);
             case EventPattern.SpellCast cast when cast.spells().equals(ObjectFilter.self()) -> zone == Zone.STACK;
+            case EventPattern.Discard discard when discard.cards().equals(ObjectFilter.self()) -> zone == Zone.HAND;
+            case EventPattern.Caused caused -> functions(object, caused.event());
             case EventPattern.AnyOf any -> any.patterns().stream().anyMatch(part -> functions(object, part));
             default -> zone == Zone.BATTLEFIELD;
         };

@@ -50,13 +50,17 @@ final class Events {
             phrase("attacks").thenReturn(about(subject, new EventPattern.Attack(subject))),
             phrase("blocks").thenReturn(blocks(subject)),
             phrase("becomes blocked").thenReturn(about(subject, new EventPattern.BecomesBlocked(subject))),
+            sequence(DEALS_DAMAGE.followedBy(phrase("to")), PLAYER, (kind, player) -> damage(subject, player, kind)),
+            DEALS_DAMAGE.map(kind -> about(subject, new EventPattern.DealsDamage(subject, kind))),
+            phrase("is tapped for mana")
+                    .thenReturn(about(
+                            subject, new EventPattern.TappedForMana(subject, new Selection.Each(PlayerGroup.ALL)))),
             phrase("is dealt damage")
                     .thenReturn(about(
                             subject, new EventPattern.DamageToObject(new ObjectFilter.Any(), subject, DamageKind.ANY))),
             phrase("becomes the target of a spell or ability")
                     .thenReturn(about(subject, new EventPattern.BecomesTarget(subject))),
-            phrase("becomes tapped").thenReturn(about(subject, new EventPattern.BecomesTapped(subject))),
-            sequence(DEALS_DAMAGE.followedBy(phrase("to")), PLAYER, (kind, player) -> damage(subject, player, kind))));
+            phrase("becomes tapped").thenReturn(about(subject, new EventPattern.BecomesTapped(subject)))));
 
     static final Parser<Phrase<EventPattern>> OF_PLAYERS = PLAYER.flatMap(player -> anyOf(
             phrase("casts", "cast").then(phrase("a", "an")).then(Nouns.SPELL).map(spells -> cast(spells, player)),
@@ -66,9 +70,33 @@ final class Events {
                     .map(cards -> discards(cards, player)),
             phrase("draws a card", "draw a card")
                     .thenReturn(player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.SUBJECT))),
+            phrase("taps a")
+                    .then(Nouns.PERMANENT)
+                    .followedBy(phrase("for mana"))
+                    .map(permanents -> player(
+                            new EventPattern.TappedForMana(permanents, player),
+                            new Selection.ControllerOf(new Selection.FromEvent(EventRole.SUBJECT)))),
             phrase("gains life", "gain life")
                     .thenReturn(
                             player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.SUBJECT)))));
+
+    /** What a spell or ability of an opponent does. */
+    @Rule("603.2")
+    static final Parser<Phrase<EventPattern>> CAUSED = phrase("a spell or ability an opponent controls causes")
+            .then(sequence(
+                    phrase("a").then(Nouns.PERMANENT),
+                    phrase("to be put into your graveyard from the battlefield"),
+                    (permanents, _) -> about(
+                            permanents,
+                            EventPattern.dies(
+                                    Nouns.allOf(List.of(permanents, new ObjectFilter.OwnedBy(new Selection.You())))))))
+            .map(event -> event.map(Events::byOpponent));
+
+    /** An event that this card can wait for while it is in a hand. */
+    @Rule("113.6k")
+    static final Parser<Phrase<EventPattern>> IN_HAND = phrase(
+                    "When a spell or ability an opponent controls causes you to discard this card")
+            .thenReturn(about(ObjectFilter.self(), byOpponent(new EventPattern.Discard(ObjectFilter.self()))));
 
     static final Parser<TurnPart> STEP = anyOf(
             phrase("upkeep").thenReturn(TurnPart.UPKEEP),
@@ -87,11 +115,15 @@ final class Events {
                             .thenReturn(begins(TurnPart.END, new Selection.Each(PlayerGroup.ALL)))));
 
     static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
-            phrase("Whenever", "When").then(anyOf(OF_PLAYERS, OF_OBJECTS)),
+            phrase("Whenever", "When").then(anyOf(CAUSED, OF_PLAYERS, OF_OBJECTS)),
             phrase("When").then(Conditions.CONDITION).map(state -> Phrase.of(new EventPattern.StateHolds(state))),
             phrase("At").then(BEGINNING));
 
     private Events() {}
+
+    private static EventPattern byOpponent(EventPattern event) {
+        return new EventPattern.Caused(event, new Selection.Each(PlayerGroup.OPPONENTS));
+    }
 
     private static ObjectFilter other() {
         return new ObjectFilter.Not(ObjectFilter.self());

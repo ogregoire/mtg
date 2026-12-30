@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
@@ -126,8 +127,21 @@ final class Timing {
     static boolean isManaAbility(Ability.Activated ability) {
         return ability.instructions() instanceof Instructions.Plain plain
                 && plain.targets().isEmpty()
-                && all(plain.effects()).anyMatch(Effect.AddMana.class::isInstance)
+                && all(plain.effects()).anyMatch(Timing::addsMana)
                 && all(plain.effects()).noneMatch(Timing::usesLibrary);
+    }
+
+    /** Returns whether a triggered ability resolves without the stack. */
+    @Rule({"605.1b", "605.4a"})
+    static boolean isManaAbility(Ability.Triggered ability) {
+        return ability.event() instanceof EventPattern.TappedForMana
+                && ability.instructions() instanceof Instructions.Plain plain
+                && plain.targets().isEmpty()
+                && all(plain.effects()).anyMatch(Timing::addsMana);
+    }
+
+    private static boolean addsMana(Effect effect) {
+        return effect instanceof Effect.AddMana || effect instanceof Effect.AddProducibleMana;
     }
 
     private static boolean usesLibrary(Effect effect) {
@@ -136,11 +150,11 @@ final class Timing {
                 || (effect instanceof Effect.Move move && move.destination() instanceof Destination.Library);
     }
 
-    private static Stream<Effect> all(List<Effect> effects) {
+    static Stream<Effect> all(List<Effect> effects) {
         return effects.stream().flatMap(effect -> Stream.concat(Stream.of(effect), all(parts(effect))));
     }
 
-    private static List<Effect> parts(Effect effect) {
+    static List<Effect> parts(Effect effect) {
         return switch (effect) {
             case Effect.May may -> may.effects();
             case Effect.If branch ->
@@ -172,6 +186,9 @@ final class Timing {
                     Effect.GainLife _,
                     Effect.LoseLife _,
                     Effect.AddMana _,
+                    Effect.AddProducibleMana _,
+                    Effect.SkipPhase _,
+                    Effect.AddPhases _,
                     Effect.CreateTokens _,
                     Effect.Apply _,
                     Effect.Delay _ -> List.of();

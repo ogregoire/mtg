@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 /** Makes things happen: everything in one call happens at the same time. */
 @GameScoped
@@ -72,7 +73,8 @@ final class Performer {
         }
         var orphans = consistency.restore();
         var after = table.current();
-        var events = found.stream().map(event -> event.apply(after)).toList();
+        var events =
+                withDamageDealt(found.stream().map(event -> event.apply(after)).toList());
         triggers.happened(events, before, after);
         exile(orphans);
         return new Happened(!actual.isEmpty(), Happened.moves(events));
@@ -80,6 +82,27 @@ final class Performer {
 
     Happened perform(Action action) {
         return perform(List.of(action));
+    }
+
+    /** Adds, for each source of damage, that it dealt damage. */
+    @Rule({"120.9", "603.2c"})
+    private static List<GameEvent> withDamageDealt(List<GameEvent> events) {
+        var dealt = new LinkedHashMap<List<Object>, GameEvent.DamageDealt>();
+        for (var event : events) {
+            var part = switch (event) {
+                case GameEvent.DamageToPlayer damage ->
+                    Optional.of(new GameEvent.DamageDealt(damage.source(), damage.amount(), damage.combat()));
+                case GameEvent.DamageToPermanent damage ->
+                    Optional.of(new GameEvent.DamageDealt(damage.source(), damage.amount(), damage.combat()));
+                default -> Optional.<GameEvent.DamageDealt>empty();
+            };
+            part.ifPresent(found -> dealt.merge(
+                    List.of(found.source().id(), found.combat()),
+                    found,
+                    (one, other) ->
+                            new GameEvent.DamageDealt(one.source(), one.amount() + other.amount(), one.combat())));
+        }
+        return Stream.concat(events.stream(), dealt.values().stream()).toList();
     }
 
     /** Several causes can move, destroy, tap or untap the same object, which happens only once. */
@@ -144,7 +167,10 @@ final class Performer {
                         .toList();
             }
             case Action.Create create -> List.of(entered(Optional.empty(), zones.create(create)));
-            case Action.Destroy _, Action.Discard _ -> List.of(_ -> announcement(action, before));
+            case Action.Destroy _, Action.Discard _ -> {
+                var event = announcement(action, before);
+                yield List.of(_ -> event);
+            }
             case Action.Damage damage -> {
                 mark(damage);
                 yield List.of(_ -> Replacements.event(damage, before));
@@ -176,16 +202,16 @@ final class Performer {
 
     /** Returns the event of an action that other actions carry out. */
     @Rule({"701.8a", "701.9a"})
-    private static GameEvent announcement(Action action, Board before) {
+    private GameEvent announcement(Action action, Board before) {
         return switch (action) {
             case Action.Destroy destroy -> new GameEvent.Destruction(before.known(destroy.permanent()));
-            case Action.Discard discard -> new GameEvent.Discard(before.known(discard.card()));
+            case Action.Discard discard -> new GameEvent.Discard(before.known(discard.card()), state.cause());
             default -> throw new IllegalArgumentException("not carried out by other actions: " + action);
         };
     }
 
-    private static Function<Board, GameEvent> entered(Optional<ObjectView> before, ObjectId after) {
-        return board -> new GameEvent.ZoneChange(before, Optional.of(board.known(after)));
+    private Function<Board, GameEvent> entered(Optional<ObjectView> before, ObjectId after) {
+        return board -> new GameEvent.ZoneChange(before, Optional.of(board.known(after)), state.cause());
     }
 
     @Rule({"120.3e", "120.6", "702.2b"})
