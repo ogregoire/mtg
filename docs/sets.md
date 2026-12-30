@@ -3,6 +3,8 @@
 The sets that made cards legal in Modern, in the order in which the project works through them: by release date,
 starting with Eighth Edition. Mark a set as complete once every one of its cards parses and works in the engine.
 
+A set belongs here only if it adds cards to Modern: at least one of its Modern cards is in no earlier set of the list.
+
 - **Included**: every core set and expansion, and the other products that put new cards into Modern: Modern Horizons
   1 to 3, The Lord of the Rings, Assassin's Creed, and the M19 Gift Pack, which is the only source of three cards.
 - **Left out**: products that only reprint cards of these sets, such as Modern Masters, and Through the Omenpaths, the
