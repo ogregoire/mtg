@@ -1,6 +1,6 @@
 package be.imgn.mtg.parser;
 
-import static be.imgn.mtg.parser.Words.listOf;
+import static be.imgn.mtg.parser.Lists.andList;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.digits;
@@ -36,7 +36,7 @@ final class Changes {
 
     @Rule("613.1f")
     static final Parser<List<Modification>> GAINS = phrase("gains", "gain", "has", "have")
-            .then(listOf(Keywords.KEYWORD, "and"))
+            .then(andList(Keywords.KEYWORD))
             .map(keywords -> Keywords.flatten(keywords).stream()
                     .<Modification>map(Modification.GainAbility::new)
                     .toList());

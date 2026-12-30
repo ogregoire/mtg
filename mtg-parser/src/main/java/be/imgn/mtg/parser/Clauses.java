@@ -295,10 +295,7 @@ final class Clauses {
             }));
 
     static final Parser<Phrase<List<Effect>>> PLAYER_ACTIONS = anyOf(
-            sequence(
-                    anyOf(References.PLAYERS, References.YOU),
-                    sequence(PLAYER_ACTION, phrase("and").then(PLAYER_ACTION).zeroOrMore(), Clauses::prepend),
-                    Clauses::sameSubject),
+            sequence(anyOf(References.PLAYERS, References.YOU), Lists.andList(PLAYER_ACTION), Clauses::sameSubject),
             PLAYER_ACTION.map(action -> action.apply(new Selection.You()).map(List::of)));
 
     static final Parser<Phrase<Effect>> SACRIFICE_OBJECT = opening("sacrifice")

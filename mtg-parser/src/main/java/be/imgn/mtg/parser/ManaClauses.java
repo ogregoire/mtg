@@ -4,7 +4,6 @@ import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
-import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -33,11 +32,7 @@ final class ManaClauses {
             phrase("one mana of any color").thenReturn(player -> List.of(mana(player, 1, COLORS))),
             sequence(
                     Symbols.MANA,
-                    anyOf(
-                                    string(",").then(Symbols.MANA),
-                                    phrase("or").then(Symbols.MANA),
-                                    string(",").then(phrase("or")).then(Symbols.MANA))
-                            .atLeastOnce(),
+                    Lists.orListTail(Symbols.MANA),
                     (first, others) -> player -> List.of(mana(
                             player,
                             1,

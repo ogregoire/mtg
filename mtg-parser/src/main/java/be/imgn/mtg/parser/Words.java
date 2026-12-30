@@ -2,14 +2,12 @@ package be.imgn.mtg.parser;
 
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.digits;
-import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
 import com.google.common.labs.parse.Parser;
 import com.google.mu.util.CharPredicate;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -48,24 +46,5 @@ final class Words {
                 .map(entry -> phrase(entry.getKey()).thenReturn(entry.getValue()))
                 .collect(Parser.or());
         return anyOf(word, digits().map(Integer::parseInt));
-    }
-
-    /** Matches a list such as "a", "a and b", or "a, b, and c". */
-    static <T> Parser<List<T>> listOf(Parser<T> item, String conjunction) {
-        return listOf(item, phrase(conjunction));
-    }
-
-    /** Matches a list with one of several conjunctions. */
-    static <T> Parser<List<T>> listOf(Parser<T> item, Parser<String> conjunction) {
-        var last = anyOf(string(",").then(conjunction), conjunction).then(item);
-        return sequence(
-                        item,
-                        string(",").then(item).zeroOrMore(),
-                        (first, others) ->
-                                Stream.concat(Stream.of(first), others.stream()).toList())
-                .optionallyFollowedBy(
-                        last,
-                        (items, end) ->
-                                Stream.concat(items.stream(), Stream.of(end)).toList());
     }
 }

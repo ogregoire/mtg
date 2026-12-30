@@ -3,7 +3,6 @@ package be.imgn.mtg.parser;
 import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
-import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
@@ -13,7 +12,6 @@ import com.google.common.labs.parse.Parser;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Stream;
 
 /** Keyword abilities. */
 @Rule("702.1")
@@ -35,22 +33,16 @@ final class Keywords {
     /** Protection from two qualities is two abilities. */
     @Rule({"702.16a", "702.16g"})
     static final Parser<List<KeywordAbility>> PROTECTION = opening("protection")
-            .then(sequence(
-                    phrase("from").then(color()),
-                    phrase("and from").then(color()).zeroOrMore(),
-                    (first, others) -> Stream.concat(Stream.of(first), others.stream())
-                            .<KeywordAbility>map(KeywordAbility.Protection::new)
-                            .toList()));
+            .then(Lists.andList(phrase("from")
+                    .then(Nouns.COLOR)
+                    .map(ObjectFilter.OfColor::new)
+                    .map(KeywordAbility.Protection::new)));
 
     /** One keyword ability, or the several abilities that one use of the keyword stands for. */
     static final Parser<List<KeywordAbility>> KEYWORD =
             anyOf(PROTECTION, Parser.<KeywordAbility>anyOf(LANDWALK, SIMPLE).map(List::of));
 
     private Keywords() {}
-
-    private static Parser<ObjectFilter> color() {
-        return Nouns.COLOR.map(ObjectFilter.OfColor::new);
-    }
 
     static List<KeywordAbility> flatten(List<List<KeywordAbility>> keywords) {
         return keywords.stream().flatMap(List::stream).toList();

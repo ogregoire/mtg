@@ -1,6 +1,6 @@
 package be.imgn.mtg.parser;
 
-import static be.imgn.mtg.parser.Words.listOf;
+import static be.imgn.mtg.parser.Lists.unionList;
 import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
@@ -107,7 +107,7 @@ final class Nouns {
                     .atLeastOnce()
                     .map(Nouns::allOf));
 
-    static final Parser<ObjectFilter> HEAD = listOf(TYPES, phrase("or", "and")).map(Nouns::oneOf);
+    static final Parser<ObjectFilter> HEAD = unionList(TYPES).map(Nouns::oneOf);
 
     static final Parser<ObjectFilter> SIZE = anyOf(
             phrase("power greater than the number of cards in your hand")

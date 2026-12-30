@@ -28,12 +28,11 @@ final class TokenTexts {
     /** One or more colors, or "colorless". */
     @Rule("105.2")
     static final Parser<Set<Color>> COLORS = Parser.anyOf(
-            phrase("colorless").thenReturn(Set.of()),
-            Words.listOf(Nouns.COLOR, "and").map(Set::copyOf));
+            phrase("colorless").thenReturn(Set.of()), Lists.andList(Nouns.COLOR).map(Set::copyOf));
 
     @Rule({"702.1", "111.3"})
     static final Parser<List<WrittenAbility>> KEYWORDS =
-            phrase("with").then(Words.listOf(Keywords.KEYWORD, "and")).map(all -> List.copyOf(Keywords.flatten(all)));
+            phrase("with").then(Lists.andList(Keywords.KEYWORD)).map(all -> List.copyOf(Keywords.flatten(all)));
 
     /** A creature token, as in "4/4 red Bird creature token with flying". */
     static final Parser<TokenDefinition> CREATURE = sequence(
