@@ -130,6 +130,16 @@ class ReplacementsTest {
     }
 
     @Test
+    @Rule("701.19c")
+    void aRegenerationShieldIsNotAppliedToACreatureThatCannotBeRegenerated() {
+        var bear = scenario.permanent(ALICE, creature(2, 2));
+        resolve(shield(new EventPattern.Destruction(type(CardType.CREATURE)), new Replacement.Regenerate()));
+        resolve(new Effect.Destroy(CREATURES, false));
+        assertThat(scenario.isOnBattlefield(bear)).isFalse();
+        assertThat(scenario.state().rules()).hasSize(1);
+    }
+
+    @Test
     @Rule({"615.7", "615.6"})
     void aShieldPreventsACertainAmountOfDamage() {
         var bear = scenario.permanent(ALICE, creature(2, 9));

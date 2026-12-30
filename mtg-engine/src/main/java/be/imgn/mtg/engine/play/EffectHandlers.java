@@ -55,7 +55,7 @@ final class EffectHandlers {
         return EffectHandler.of(
                 Effect.Destroy.class,
                 (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
-                        .map(object -> new Action.Destroy(object.id()))
+                        .map(object -> new Action.Destroy(object.id(), effect.canBeRegenerated()))
                         .toList()));
     }
 

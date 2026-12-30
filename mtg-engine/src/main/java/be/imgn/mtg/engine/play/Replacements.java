@@ -66,7 +66,9 @@ final class Replacements {
             return List.of();
         }
         var prospect = prospect(action);
-        var applicable = prospect.map(event -> applicable(event, applied)).orElse(List.of());
+        var applicable = prospect.map(event -> applicable(event, applied)).orElse(List.of()).stream()
+                .filter(rule -> canBeRegenerated(action) || !isRegeneration(rule))
+                .toList();
         if (applicable.isEmpty()) {
             var all = new ArrayList<Action>();
             all.add(action);
@@ -84,6 +86,16 @@ final class Replacements {
         return result.actions().stream()
                 .flatMap(changed -> apply(changed, newApplied).stream())
                 .toList();
+    }
+
+    private static boolean isRegeneration(ActiveRule rule) {
+        return rule.effect() instanceof Continuous.Replace replace
+                && replace.replacement() instanceof Replacement.Regenerate;
+    }
+
+    @Rule("701.19c")
+    private static boolean canBeRegenerated(Action action) {
+        return action instanceof Action.Destroy destroy && destroy.canBeRegenerated();
     }
 
     private ReplacementHandler.Result result(ActiveRule rule, Action action, Board board) {

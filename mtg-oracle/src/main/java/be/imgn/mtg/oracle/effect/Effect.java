@@ -39,11 +39,21 @@ public sealed interface Effect {
      * Permanents are destroyed.
      *
      * @param objects the permanents
+     * @param canBeRegenerated whether regeneration can replace this destruction
      */
-    @Rule("701.8a")
-    record Destroy(Selection.OfObjects objects) implements Effect {
+    @Rule({"701.8a", "701.19c"})
+    record Destroy(Selection.OfObjects objects, boolean canBeRegenerated) implements Effect {
         public Destroy {
             requireNonNull(objects, "objects");
+        }
+
+        /**
+         * Destroys permanents that can be regenerated.
+         *
+         * @param objects the permanents
+         */
+        public Destroy(Selection.OfObjects objects) {
+            this(objects, true);
         }
     }
 

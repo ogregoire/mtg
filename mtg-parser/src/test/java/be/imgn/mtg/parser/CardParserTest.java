@@ -212,11 +212,22 @@ class CardParserTest {
     }
 
     @Test
+    @Rule({"608.2c", "701.19c"})
+    void readsWhatCannotBeRegenerated() {
+        var creatures = new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE));
+        assertThat(face("Wrath of God").abilities())
+                .containsExactly(new Ability.Spell(Instructions.of(new Effect.Destroy(creatures, false))));
+        assertThat(parse("Sorcery", "Draw a card. It can't be regenerated.")).isInstanceOf(ParseResult.Failed.class);
+        assertThat(parse("Sorcery", "Destroy target creature. It can't be regenerated this turn."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
     void showsTheTextThatFailed() {
-        assertThat(new CardParser().parse(Fixtures.card("Wrath of God")))
+        assertThat(new CardParser().parse(Fixtures.card("Millstone")))
                 .isInstanceOfSatisfying(ParseResult.Failed.class, failure -> {
-                    assertThat(failure.face()).isEqualTo("Wrath of God");
-                    assertThat(failure.text()).isEqualTo("They can't be regenerated.");
+                    assertThat(failure.face()).isEqualTo("Millstone");
+                    assertThat(failure.text()).isEqualTo("mills two cards.");
                 });
     }
 

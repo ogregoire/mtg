@@ -79,3 +79,9 @@ card fails: guessing would give a wrong model.
 
 `ExactnessTest` removes each word of each card in the fixtures. If the model stays the same, the parser has dropped
 something, and the test fails. Only words that repeat what the sentence already says are listed as exceptions.
+
+## 2026-12-30: "Can't be regenerated" is a boolean on `Destroy`
+
+Nearly every card with this wording says it about the destruction right before it, so `Effect.Destroy` has
+`canBeRegenerated`, which is true by default. Regeneration shields are then not applied, and not used up (rule 701.19c).
+The few cards that say "can't be regenerated this turn" need an effect with a duration, and do not parse yet.

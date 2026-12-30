@@ -233,8 +233,21 @@ final class Clauses {
                     (first, others) -> concat(prepend(first, others)))
             .followedBy(".");
 
+    /** A sentence that changes the meaning of the destruction before it. */
+    @Rule({"608.2c", "701.19c"})
+    static final Parser<String> NO_REGENERATION = phrase(
+                    "It", "They", "That creature", "The creature", "A creature destroyed this way")
+            .followedBy(phrase("can't be regenerated"))
+            .followedBy(".");
+
     /** Everything that a spell or ability does. */
-    static final Parser<Phrase<List<Effect>>> EFFECTS = SENTENCE.atLeastOnce().map(Clauses::concat);
+    static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
+                    SENTENCE,
+                    NO_REGENERATION.optional(),
+                    (effects, restriction) ->
+                            restriction.isEmpty() ? effects : effects.map(Clauses::withoutRegeneration))
+            .atLeastOnce()
+            .map(Clauses::concat);
 
     private Clauses() {}
 
@@ -284,6 +297,18 @@ final class Clauses {
 
     private static Function<Selection.OfPlayers, Phrase<Effect>> sacrifice(Quantity quantity, ObjectFilter permanents) {
         return players -> Phrase.of(new Effect.Sacrifice(players, quantity, permanents));
+    }
+
+    private static List<Effect> withoutRegeneration(List<Effect> effects) {
+        if (effects.size() != 1) {
+            throw new UnclearTextException("It is not clear what can't be regenerated");
+        }
+        return List.of(
+                switch (effects.getFirst()) {
+                    case Effect.Destroy destroy -> new Effect.Destroy(destroy.objects(), false);
+                    case Effect.May may -> new Effect.May(may.player(), withoutRegeneration(may.effects()));
+                    default -> throw new UnclearTextException("Nothing is destroyed that could be regenerated");
+                });
     }
 
     private static Phrase<List<Effect>> concat(List<Phrase<List<Effect>>> parts) {

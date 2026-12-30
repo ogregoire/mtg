@@ -55,6 +55,8 @@ the tests that failed.
 - The model contains no `null`, and no text except the name in `Named`. Before changing it, look for something to
   reuse or generalise. Refactoring an element that proves too specific is mandatory.
 - **The model says exactly what the card says.** A text that is only nearly understood must fail.
+- Keep booleans positive, such as `canBeRegenerated`, and give the usual value as a default, such as with a second
+  constructor.
 - No "unknown" nodes, special cases for single cards, skipped tests or approximations.
 - Never assume two players, and never keep the state of a game in a singleton.
 - Never weaken a quality gate to make the build pass.

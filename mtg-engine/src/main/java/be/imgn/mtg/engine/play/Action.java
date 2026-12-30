@@ -41,8 +41,13 @@ sealed interface Action {
     }
 
     /** A permanent is destroyed. */
-    @Rule("701.8a")
-    record Destroy(ObjectId permanent) implements Action {
+    @Rule({"701.8a", "701.19c"})
+    record Destroy(ObjectId permanent, boolean canBeRegenerated) implements Action {
+        /** Destroys a permanent that can be regenerated. */
+        Destroy(ObjectId permanent) {
+            this(permanent, true);
+        }
+
         @Override
         public Subject affected() {
             return permanent;

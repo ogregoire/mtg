@@ -15,6 +15,7 @@ import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -68,7 +69,9 @@ class ModelTypesTest {
             var components = components(type);
             for (var component : components) {
                 if (!component.getType().isPrimitive()) {
-                    var constructor = type.getDeclaredConstructors()[0];
+                    var constructor = type.getDeclaredConstructor(Arrays.stream(components)
+                            .map(RecordComponent::getType)
+                            .toArray(Class[]::new));
                     var arguments = new Object[components.length];
                     for (var i = 0; i < components.length; i++) {
                         arguments[i] = sample(components[i].getType());
