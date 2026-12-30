@@ -5,6 +5,7 @@ module be.imgn.mtg.cli {
     requires be.imgn.mtg.carddata;
     requires be.imgn.mtg.db;
     requires be.imgn.mtg.fixtures;
+    requires be.imgn.mtg.parser;
     requires be.imgn.mtg.rules;
     requires be.imgn.toml;
     requires java.net.http;

@@ -21,6 +21,8 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg build <module>` | While working: only that module and those it depends on |
 | `./mtg db sync` | To update the card data. It reuses recent data. Never use `--force` unless the user asks |
 | `./mtg db fixtures <card name>`, `-s <set>` | To create or refresh the card data that tests use |
+| `./mtg oracle <card>` | To read oracle text as the parser receives it; `-s <set>` or `-f <format>` for many cards, with filters |
+| `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, and `--unparsed` |
 | `./mtg rules show <number>` | To read a rule, with everything under it: `704.5a`, `704.5`, `704` |
 | `./mtg rules search "<text>"` | To find rules and glossary entries |
 | `./mtg rules sync` | To download a newer version of the rules; at most one check a day |
@@ -39,6 +41,7 @@ the tests that failed.
 | `mtg-engine` | Plays the game. Start with `GameFactory`; everything that happens goes through `Performer` | `mtg-oracle`, `mtg-annotations` |
 | `mtg-card-data` | The plain data of a card, as stored and parsed | nothing |
 | `mtg-fixtures` | The card data that tests use | `mtg-card-data` |
+| `mtg-parser` | Turns card data into the model. Start with `CardParser` | `mtg-oracle`, `mtg-card-data`, `mtg-annotations` |
 | `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |
 | `mtg-cli` | The commands of `./mtg` | every module |
 
@@ -51,6 +54,7 @@ the tests that failed.
 - **A rule that is not implemented fails explicitly.** Never approximate one because it is rare or inconvenient.
 - The model contains no `null`, and no text except the name in `Named`. Before changing it, look for something to
   reuse or generalise. Refactoring an element that proves too specific is mandatory.
+- **The model says exactly what the card says.** A text that is only nearly understood must fail.
 - No "unknown" nodes, special cases for single cards, skipped tests or approximations.
 - Never assume two players, and never keep the state of a game in a singleton.
 - Never weaken a quality gate to make the build pass.

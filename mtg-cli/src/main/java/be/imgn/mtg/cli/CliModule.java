@@ -6,6 +6,7 @@ import be.imgn.inject.Singleton;
 import be.imgn.mtg.db.CardSync;
 import be.imgn.mtg.db.ScryfallWeb;
 import be.imgn.mtg.fixtures.FixtureWriter;
+import be.imgn.mtg.parser.CardParser;
 import be.imgn.mtg.rules.RulesDownloader;
 import be.imgn.mtg.rules.RulesLibrary;
 import be.imgn.mtg.rules.Web;
@@ -79,6 +80,11 @@ final class CliModule {
                 clock,
                 configuration.refreshAfter(),
                 new CardSync.Directories(workspace.downloads(), workspace.database(), workspace.temporary()));
+    }
+
+    @Provides
+    static CardParser cardParser() {
+        return new CardParser();
     }
 
     @Provides

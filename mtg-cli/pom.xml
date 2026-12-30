@@ -37,6 +37,14 @@
     </dependency>
     <dependency>
       <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-oracle</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-parser</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>be.imgn.mtg</groupId>
       <artifactId>mtg-rules</artifactId>
     </dependency>
     <dependency>
