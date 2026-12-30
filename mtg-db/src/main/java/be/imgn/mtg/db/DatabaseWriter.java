@@ -25,15 +25,14 @@ final class DatabaseWriter {
                     + " is_current INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE face (name TEXT NOT NULL COLLATE NOCASE, oracle_id TEXT NOT NULL)",
             "CREATE TABLE printing (set_code TEXT, oracle_id TEXT, PRIMARY KEY (set_code, oracle_id)) WITHOUT ROWID",
-            "CREATE TABLE format (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)",
-            "CREATE TABLE card_legality (oracle_id TEXT REFERENCES card, format_id INTEGER REFERENCES format,"
-                    + " legality TEXT NOT NULL, PRIMARY KEY (oracle_id, format_id)) WITHOUT ROWID",
+            Schema.FORMAT,
+            Schema.CARD_LEGALITY,
             "CREATE TABLE card_set (code TEXT PRIMARY KEY, name TEXT, type TEXT, released_at TEXT) WITHOUT ROWID",
             "CREATE TABLE ruling (oracle_id TEXT NOT NULL, published_at TEXT NOT NULL, comment TEXT NOT NULL)",
             "CREATE TABLE source (file TEXT PRIMARY KEY) WITHOUT ROWID");
     private static final List<String> INDEXES = List.of(
             "CREATE INDEX card_name ON card (name COLLATE NOCASE)",
-            "CREATE INDEX legality_card ON card_legality (format_id, legality, oracle_id)",
+            Schema.LEGALITY_INDEX,
             "CREATE INDEX face_name ON face (name)",
             "CREATE INDEX ruling_card ON ruling (oracle_id)");
 
@@ -82,6 +81,7 @@ final class DatabaseWriter {
                 Rows.update(source, String.valueOf(rulings.getFileName()));
             }
             execute(connection, INDEXES);
+            Schema.writeVersion(connection);
             connection.commit();
             checkEveryPrintingHasACard(connection);
         }

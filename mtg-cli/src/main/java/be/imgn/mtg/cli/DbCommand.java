@@ -80,6 +80,9 @@ public final class DbCommand implements Command {
             throw CommandException.usage("Usage: ./mtg db sync [--force]");
         }
         try {
+            if (sync.upgrade()) {
+                console.out().println("Upgraded the card database to a new version of its tables, with all its cards.");
+            }
             return switch (sync.sync(force)) {
                 case SyncResult.UpToDate(var since, var next) -> {
                     console.out()

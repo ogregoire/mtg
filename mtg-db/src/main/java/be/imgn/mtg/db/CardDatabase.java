@@ -25,11 +25,8 @@ import java.util.stream.Stream;
  * longer has, which can be found by their name or identifier, but are in no list.
  */
 public final class CardDatabase implements AutoCloseable {
-    /**
-     * The name of the database file. Its number changes with the tables, so that an older database is not used. Later
-     * versions must copy the cards that Scryfall no longer has from the previous file, because no card is ever removed.
-     */
-    static final String FILE = "cards-3.db";
+    /** The name of the database file. {@link Schema} knows the version of its tables. */
+    static final String FILE = "cards.db";
 
     private static final String SETS = """
             SELECT code, name, type, released_at,
@@ -50,14 +47,21 @@ public final class CardDatabase implements AutoCloseable {
      * @param temporary where the driver may put temporary files
      * @return the database
      * @throws NoSuchFileException if there is no database yet
-     * @throws SQLException if it cannot be read
+     * @throws SQLException if it cannot be read, or if its tables have another version
      */
     public static CardDatabase open(Path directory, Path temporary) throws NoSuchFileException, SQLException {
         var file = directory.resolve(FILE);
         if (!Files.exists(file)) {
             throw new NoSuchFileException(file.toString());
         }
-        return new CardDatabase(Sqlite.open(file, temporary, true));
+        var connection = Sqlite.open(file, temporary, true);
+        try {
+            Schema.check(Schema.version(connection));
+        } catch (SQLException e) {
+            connection.close();
+            throw e;
+        }
+        return new CardDatabase(connection);
     }
 
     /**

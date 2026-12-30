@@ -62,7 +62,23 @@ public final class CardSync {
     }
 
     /**
+     * Upgrades the tables of an older database, with all its cards.
+     *
+     * @return whether there was something to upgrade
+     * @throws IOException if it cannot be upgraded; the database is then as before
+     */
+    public boolean upgrade() throws IOException {
+        Files.createDirectories(database);
+        try {
+            return Schema.upgrade(database, temporary);
+        } catch (SQLException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    /**
      * Updates the database if Scryfall may be asked for new data and has some, or if the database is missing or empty.
+     * It is upgraded first.
      *
      * @param force whether to ignore the normal period between two checks, but never the minimum
      * @return what was done
@@ -70,7 +86,7 @@ public final class CardSync {
      */
     public SyncResult sync(boolean force) throws IOException {
         Files.createDirectories(downloads);
-        Files.createDirectories(database);
+        upgrade();
         var state = SyncState.read(downloads.resolve(STATE));
         try {
             return switch (policy.decide(state, releases(), force)) {
@@ -167,9 +183,9 @@ public final class CardSync {
                 } else {
                     var differences = new ArrayList<>(card.changesSince(previous));
                     var id = card.oracleId().toString();
-                    var oldLegality = oldLegalities.getOrDefault(id, Legality.NOT_LEGAL);
+                    var oldLegality = oldLegalities.get(id);
                     var legality = legalities.getOrDefault(id, Legality.NOT_LEGAL);
-                    if (legality != oldLegality) {
+                    if (oldLegality != null && legality != oldLegality) {
                         differences.add("legality in Modern: %s -> %s".formatted(oldLegality.code(), legality.code()));
                     }
                     if (!differences.isEmpty()) {

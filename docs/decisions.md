@@ -120,3 +120,10 @@ checks that exactly one object was mentioned.
 The database is built again from the bulk files, and then takes over from the previous one the cards that Scryfall no longer
 has. They have `is_current = 0`: they can be found by name, but no list contains them. The tables `format` and
 `card_legality` contain the legality of every card in every format, so that scope is a matter of queries only.
+
+## 2026-12-30: The card database is one file, which a sync upgrades
+
+The name of the file used to contain the version of its tables, and a new version started from nothing. That loses the
+cards that only the database still has. The file is now always `cards.db`, its version is in SQLite's `user_version`, and
+`Schema` contains an upgrade to each version. A sync upgrades a copy, which then replaces the file. It also takes over the
+older files with a number, and deletes them once the database has all their cards.

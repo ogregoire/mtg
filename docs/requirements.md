@@ -476,6 +476,9 @@ Downloads the full Scryfall data into a local, embedded database.
 - Store every format, and for each card whether it is legal, restricted, banned
   or not legal in each of them. What is out of scope, such as cards that are not
   legal in Modern, is left out by the queries, not by the database.
+- The database is one file, whose name never changes. It contains the version of
+  its tables. A sync upgrades an older version without losing a card, and a
+  version newer than the code is refused.
 - When a sync creates the database, or fills an empty one, it says so, with the
   number of cards. Later syncs show how many cards were added, removed by
   Scryfall and changed.

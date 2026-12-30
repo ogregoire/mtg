@@ -134,6 +134,86 @@ class CardSyncTest {
         assertThat(scryfall.requests).isEmpty();
     }
 
+    private void execute(Path file, String... statements) throws Exception {
+        try (var connection = Sqlite.open(file, directory.resolve("tmp"), false);
+                var statement = connection.createStatement()) {
+            for (var sql : statements) {
+                statement.execute(sql);
+            }
+        }
+    }
+
+    @Test
+    void takesOverTheFileWithANumberInItsName() throws Exception {
+        sync(Duration.ZERO, false);
+        scryfall.requests.clear();
+        var numbered = directory.resolve("db").resolve("cards-3.db");
+        Files.move(directory.resolve("db").resolve(CardDatabase.FILE), numbered);
+        execute(numbered, "PRAGMA user_version = 0");
+
+        assertThat(sync(Duration.ofDays(1), false)).isInstanceOf(SyncResult.UpToDate.class);
+        assertThat(numbered).doesNotExist();
+        assertThat(scryfall.requests).isEmpty();
+        try (var database = open()) {
+            assertThat(database.inFormat("modern")).hasSize(1);
+        }
+    }
+
+    @Test
+    void upgradesVersion2WithTheCardsThatScryfallNoLongerHas() throws Exception {
+        sync(Duration.ZERO, false);
+        scryfall.requests.clear();
+        var old = directory.resolve("db").resolve("cards-2.db");
+        Files.move(directory.resolve("db").resolve(CardDatabase.FILE), old);
+        // The tables of version 2, with a card that the bulk file does not have.
+        execute(
+                old,
+                "PRAGMA user_version = 0",
+                "DROP TABLE card_legality",
+                "DROP TABLE format",
+                "ALTER TABLE card DROP COLUMN is_current",
+                "CREATE TABLE format (format TEXT, oracle_id TEXT, PRIMARY KEY (format, oracle_id)) WITHOUT ROWID",
+                "INSERT INTO format SELECT 'modern', oracle_id FROM card",
+                "INSERT INTO card SELECT '%s', 'Claw', replace(replace(data, '%s', '%s'), 'Bear', 'Claw') FROM card"
+                        .formatted(CLAW, BEAR, CLAW));
+
+        assertThat(sync(Duration.ofDays(1), false))
+                .isEqualTo(new SyncResult.Updated(false, List.of(), List.of("Claw"), List.of()));
+        assertThat(old).doesNotExist();
+        assertThat(scryfall.requests).isEmpty();
+        try (var database = open()) {
+            assertThat(database.byName("Claw")).isPresent();
+            assertThat(database.names()).containsExactly("Bear");
+            assertThat(database.inFormat("modern")).extracting(CardData::name).containsExactly("Bear");
+        }
+    }
+
+    @Test
+    void keepsAnOldFileWithACardThatTheDatabaseDoesNotHave() throws Exception {
+        sync(Duration.ZERO, false);
+        var database = directory.resolve("db").resolve(CardDatabase.FILE);
+        var old = directory.resolve("db").resolve("cards-3.db");
+        Files.copy(database, old);
+        execute(old, "INSERT INTO card VALUES ('%s', 'Claw', '{}', 1)".formatted(CLAW));
+        sync(Duration.ofDays(1), false);
+        assertThat(old).exists();
+    }
+
+    @Test
+    void refusesADatabaseOfANewerVersion() throws Exception {
+        sync(Duration.ZERO, false);
+        var file = directory.resolve("db").resolve(CardDatabase.FILE);
+        execute(file, "PRAGMA user_version = 99");
+        var content = Files.readAllBytes(file);
+
+        assertThatThrownBy(() -> sync(Duration.ofDays(8), false)).hasMessageContaining("Update the code");
+        assertThatThrownBy(this::open).hasMessageContaining("Update the code");
+        assertThat(file).hasBinaryContent(content);
+
+        execute(file, "PRAGMA user_version = 2");
+        assertThatThrownBy(this::open).hasMessageContaining("./mtg db sync");
+    }
+
     @Test
     void downloadsOnlyWhatChangedAndReportsTheDifferences() throws Exception {
         sync(Duration.ZERO, false);
