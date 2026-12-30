@@ -171,9 +171,15 @@ final class Nouns {
             SPELL_WORD.thenReturn(ObjectFilter.State.SPELL));
 
     /** Permanents. A description that goes on with "card" or "spell" is not one of permanents. */
-    static final Parser<ObjectFilter> PERMANENT = DESCRIBED
-            .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
-            .followedByZeroOrMore(SUFFIX, (filter, suffix) -> allOf(List.of(filter, suffix)));
+    static final Parser<ObjectFilter> PERMANENT = sequence(
+                    DESCRIBED.notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell"),
+                    SUFFIX.zeroOrMore(),
+                    (filter, suffixes) ->
+                            Stream.concat(Stream.of(filter), suffixes.stream()).toList())
+            .suchThat(Nouns::isClear, "a quality that belongs to all alternatives")
+            .map(filters -> filters.stream()
+                    .reduce((filter, suffix) -> allOf(List.of(filter, suffix)))
+                    .orElseThrow());
 
     static final Parser<Noun> NOUN = anyOf(
             PERMANENT.map(filter -> new Noun(filter, Zone.BATTLEFIELD)),
@@ -184,6 +190,31 @@ final class Nouns {
             sequence(CARD, CARD_ZONE, (filter, zone) -> new Noun(allOf(List.of(filter, zone.filter())), zone.zone())));
 
     private Nouns() {}
+
+    /**
+     * Returns whether the qualities at the end can only belong to the whole description. In "artifact or creature with
+     * flying", only the creature needs flying, but in "Elf or Goblin with flying" it could be both, and nothing in the
+     * text tells which of these it is. Every object has a mana value, so that one always belongs to all alternatives.
+     */
+    @Rule({"202.3", "208.3"})
+    private static boolean isClear(List<ObjectFilter> parts) {
+        return !endsWithAlternatives(parts.getFirst()) || parts.stream().skip(1).noneMatch(Nouns::isOfCreatures);
+    }
+
+    /** Adjectives come first, so that the alternatives in "attacking or blocking creature" are not at the end. */
+    private static boolean endsWithAlternatives(ObjectFilter filter) {
+        return filter instanceof ObjectFilter.AnyOf
+                || (filter instanceof ObjectFilter.AllOf(var filters)
+                        && filters.getLast() instanceof ObjectFilter.AnyOf);
+    }
+
+    private static boolean isOfCreatures(ObjectFilter suffix) {
+        return switch (suffix) {
+            case ObjectFilter.WithKeyword _, ObjectFilter.Not(ObjectFilter.WithKeyword _) -> true;
+            case ObjectFilter.WithStat size -> size.stat() != Stat.MANA_VALUE;
+            default -> false;
+        };
+    }
 
     static ObjectFilter allOf(List<ObjectFilter> filters) {
         var parts = filters.stream()

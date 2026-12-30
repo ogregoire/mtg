@@ -1,0 +1,16 @@
+{
+  "oracleId": "da790c72-63e7-4955-9435-d073767f9bb5",
+  "name": "Oversoul of Dusk",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Oversoul of Dusk",
+      "manaCost": "{G/W}{G/W}{G/W}{G/W}{G/W}",
+      "typeLine": "Creature — Spirit Avatar",
+      "oracleText": "Protection from blue, from black, and from red",
+      "power": "5",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

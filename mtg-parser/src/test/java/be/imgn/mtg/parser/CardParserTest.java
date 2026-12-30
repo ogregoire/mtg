@@ -140,6 +140,57 @@ class CardParserTest {
     }
 
     @Test
+    @Rule({"109.5", "608.2c"})
+    void givesEveryActionOfAListTheSameSubject() {
+        assertThat(players("Mind Drain"))
+                .containsExactly(
+                        new Selection.Target(0), new Selection.Target(0), new Selection.Target(0), new Selection.You());
+        var everyone = new Selection.Each(PlayerGroup.ALL);
+        assertThat(players("Smallpox")).containsExactly(everyone, everyone, everyone, everyone);
+        assertThat(parse("Sorcery", "Discards a card.")).isInstanceOf(ParseResult.Failed.class);
+        assertThat(parse("Sorcery", "Target player discard a card.")).isInstanceOf(ParseResult.Failed.class);
+    }
+
+    private static List<Selection> players(String card) {
+        return face(card).abilities().stream()
+                .flatMap(ability -> ability instanceof Ability.Spell(Instructions.Plain plain)
+                        ? plain.effects().stream()
+                        : Stream.empty())
+                .<Selection>map(effect -> switch (effect) {
+                    case Effect.Discard discard -> discard.players();
+                    case Effect.Mill mill -> mill.players();
+                    case Effect.LoseLife lose -> lose.players();
+                    case Effect.GainLife gain -> gain.players();
+                    case Effect.Sacrifice sacrifice -> sacrifice.players();
+                    default -> throw new AssertionError(effect);
+                })
+                .toList();
+    }
+
+    @Test
+    @Rule("702.16g")
+    void readsProtectionFromSeveralColors() {
+        assertThat(face("Oversoul of Dusk").abilities())
+                .containsExactly(
+                        new KeywordAbility.Protection(new ObjectFilter.OfColor(Color.BLUE)),
+                        new KeywordAbility.Protection(new ObjectFilter.OfColor(Color.BLACK)),
+                        new KeywordAbility.Protection(new ObjectFilter.OfColor(Color.RED)));
+    }
+
+    @Test
+    @Rule({"202.3", "208.3"})
+    void failsIfAQualityMayBelongToOneAlternative() {
+        assertThat(List.of(
+                        "Destroy target artifact, enchantment, or creature with flying.",
+                        "Destroy target artifact or creature with power 4 or greater."))
+                .allSatisfy(text -> assertThat(parse("Instant", text)).isInstanceOf(ParseResult.Failed.class));
+        assertThat(List.of(
+                        "Destroy target artifact or enchantment with mana value 3 or less.",
+                        "Destroy target attacking or blocking creature with power 3 or less."))
+                .allSatisfy(text -> assertThat(parse("Instant", text)).isInstanceOf(ParseResult.Parsed.class));
+    }
+
+    @Test
     void failsIfAWordCanReferToSeveralThings() {
         assertThat(parse(
                         "Creature",

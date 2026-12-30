@@ -154,17 +154,12 @@ final class Clauses {
                         .orElse(counter);
             }));
 
-    /** What players do, in the imperative or in the third person. */
-    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> PLAYER_ACTION = Parser.anyOf(
-            phrase("draws", "draw", "Draw")
-                    .then(Amounts.CARDS)
-                    .map(amount -> players -> Phrase.of(new Effect.Draw(players, amount))),
-            phrase("discards", "discard", "Discard")
-                    .then(Amounts.CARDS)
-                    .map(amount -> players -> Phrase.of(new Effect.Discard(players, amount, DiscardMethod.CHOICE))),
-            phrase("mills", "mill", "Mill")
-                    .then(Amounts.CARDS)
-                    .map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))),
+    /** What "you" do, or what the controller is told to do, as in "draw a card". */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> YOUR_ACTION = playerAction(Words::opening);
+
+    /** What another player does, as in "draws a card". It needs a subject, because it is never about the controller. */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> THEIR_ACTION = Parser.anyOf(
+            playerAction(verb -> phrase(verb + "s")),
             phrase("discards")
                     .then(CardClauses.FOUND)
                     .map(cards -> players -> cards.map(discarded -> new Effect.DiscardCards(players, discarded))),
@@ -176,22 +171,7 @@ final class Clauses {
                 return new Effect.Reveal(inHand(players, new ObjectFilter.Any()));
             }),
             phrase("skips their next combat phase")
-                    .thenReturn(players -> Phrase.of(new Effect.SkipPhase(players, Phase.COMBAT))),
-            phrase("shuffles", "shuffle", "Shuffle").thenReturn(players -> Phrase.of(new Effect.Shuffle(players))),
-            phrase("gains", "gain", "Gain")
-                    .then(Amounts.LIFE)
-                    .map(amount -> players -> amount.map(life -> new Effect.GainLife(players, life))),
-            phrase("loses", "lose", "Lose")
-                    .then(Amounts.LIFE)
-                    .map(amount -> players -> amount.map(life -> new Effect.LoseLife(players, life))),
-            phrase("sacrifices", "sacrifice", "Sacrifice")
-                    .then(sequence(
-                            Parser.anyOf(
-                                    phrase("a", "an").thenReturn(Quantity.exactly(1)),
-                                    Amounts.NUMBER.map(Quantity.Exactly::new)),
-                            Nouns.PERMANENT,
-                            Clauses::sacrifice))
-                    .optionallyFollowedBy(phrase("of their choice")));
+                    .thenReturn(players -> Phrase.of(new Effect.SkipPhase(players, Phase.COMBAT))));
 
     @Rule("120.1")
     static final Parser<Phrase<DamagePortion>> PORTION = sequence(
@@ -203,7 +183,7 @@ final class Clauses {
     static final Parser<Phrase<Selection>> OTHER_RECIPIENT = Parser.<Phrase<Selection>>anyOf(
                     References.EVERY.map(objects -> objects.map(all -> all)),
                     References.PLAYERS.map(players -> players.map(all -> all)))
-            .notFollowedBy(anyOf(PLAYER_ACTION, Changes.CHANGES), "the rest of another clause");
+            .notFollowedBy(anyOf(THEIR_ACTION, YOUR_ACTION, Changes.CHANGES), "the rest of another clause");
 
     static final Parser<Phrase<List<DamagePortion>>> PORTIONS = PORTION.<Phrase<List<DamagePortion>>>map(
                     portion -> portion.map(List::of))
@@ -295,8 +275,9 @@ final class Clauses {
             }));
 
     static final Parser<Phrase<List<Effect>>> PLAYER_ACTIONS = anyOf(
-            sequence(anyOf(References.PLAYERS, References.YOU), Lists.andList(PLAYER_ACTION), Clauses::sameSubject),
-            PLAYER_ACTION.map(action -> action.apply(new Selection.You()).map(List::of)));
+            sequence(References.PLAYERS, actions(THEIR_ACTION), Clauses::sameSubject),
+            sequence(References.YOU, actions(YOUR_ACTION), Clauses::sameSubject),
+            YOUR_ACTION.map(action -> action.apply(new Selection.You()).map(List::of)));
 
     static final Parser<Phrase<Effect>> SACRIFICE_OBJECT = opening("sacrifice")
             .then(anyOf(References.THIS_OBJECT, phrase("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::it)))
@@ -351,7 +332,7 @@ final class Clauses {
             opening("you may")
                     .then(SIMPLE)
                     .map(effects -> effects.map(all -> List.of(new Effect.May(new Selection.You(), all)))),
-            sequence(References.PLAYERS.followedBy(phrase("may")), PLAYER_ACTION, (subject, action) -> scope -> {
+            sequence(References.PLAYERS.followedBy(phrase("may")), YOUR_ACTION, (subject, action) -> scope -> {
                 var player = subject.in(scope);
                 return List.of(
                         new Effect.May(player, List.of(action.apply(player).in(scope))));
@@ -444,6 +425,46 @@ final class Clauses {
             .map(Clauses::concat);
 
     private Clauses() {}
+
+    /** Actions with the same subject. "Then" says only that they are followed in order, which they always are. */
+    @Rule("608.2c")
+    private static <T> Parser<List<T>> actions(Parser<T> action) {
+        return Lists.joinedList(action, phrase("and", "then"));
+    }
+
+    /**
+     * What players do, whoever they are.
+     *
+     * @param verb matches a verb in the right person
+     */
+    private static Parser<Function<Selection.OfPlayers, Phrase<Effect>>> playerAction(
+            Function<String, Parser<String>> verb) {
+        return Parser.anyOf(
+                verb.apply("draw")
+                        .then(Amounts.CARDS)
+                        .map(amount -> players -> Phrase.of(new Effect.Draw(players, amount))),
+                verb.apply("discard")
+                        .then(Amounts.CARDS)
+                        .map(amount -> players -> Phrase.of(new Effect.Discard(players, amount, DiscardMethod.CHOICE))),
+                verb.apply("mill")
+                        .then(Amounts.CARDS)
+                        .map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))),
+                verb.apply("shuffle").thenReturn(players -> Phrase.of(new Effect.Shuffle(players))),
+                verb.apply("gain")
+                        .then(Amounts.LIFE)
+                        .map(amount -> players -> amount.map(life -> new Effect.GainLife(players, life))),
+                verb.apply("lose")
+                        .then(Amounts.LIFE)
+                        .map(amount -> players -> amount.map(life -> new Effect.LoseLife(players, life))),
+                verb.apply("sacrifice")
+                        .then(sequence(
+                                Parser.anyOf(
+                                        phrase("a", "an").thenReturn(Quantity.exactly(1)),
+                                        Amounts.NUMBER.map(Quantity.Exactly::new)),
+                                Nouns.PERMANENT,
+                                Clauses::sacrifice))
+                        .optionallyFollowedBy(phrase("of their choice")));
+    }
 
     private static Parser<Phrase<Effect>> onObjects(String verb, Function<Selection.OfObjects, Effect> effect) {
         return opening(verb).then(References.OBJECTS).map(objects -> objects.map(effect));
