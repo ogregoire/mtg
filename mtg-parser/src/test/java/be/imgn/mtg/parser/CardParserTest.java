@@ -79,7 +79,7 @@ class CardParserTest {
     }
 
     private static TargetSpec target(ObjectFilter filter) {
-        return new TargetSpec(Quantity.exactly(1), new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, filter)));
+        return new TargetSpec(Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, filter));
     }
 
     @Test
@@ -202,8 +202,7 @@ class CardParserTest {
     @Rule({"602.1", "118.12a"})
     void readsActivatedAbilities() {
         var pay = new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))));
-        var spell = new TargetSpec(
-                Quantity.exactly(1), new TargetKind.OneObject(new Objects(Zone.STACK, ObjectFilter.State.SPELL)));
+        var spell = new TargetSpec(Quantity.exactly(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL));
         assertThat(face("Spiketail Hatchling").abilities())
                 .last()
                 .isEqualTo(new Ability.Activated(

@@ -37,7 +37,7 @@ final class CardClauses {
                             phrase("player's").thenReturn(PlayerGroup.ALL)))
                     .followedBy(phrase("library"))
                     .map(group -> scope -> {
-                        var owner = scope.target(new TargetSpec(Quantity.exactly(1), new TargetKind.OnePlayer(group)));
+                        var owner = scope.target(new TargetSpec(Quantity.exactly(1), new TargetKind.Players(group)));
                         scope.mention((Selection.OfPlayers) owner);
                         return owner;
                     }));

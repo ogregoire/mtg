@@ -63,8 +63,7 @@ class StackTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
     private static final TargetSpec CREATURE = new TargetSpec(
-            Quantity.exactly(1),
-            new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE))));
+            Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE)));
     private static final Selection.Target TARGET = new Selection.Target(0);
     private static final Nature MURDER =
             instant(new Instructions.Plain(List.of(CREATURE), List.of(new Effect.Destroy(TARGET))));
@@ -78,9 +77,7 @@ class StackTest {
         var counter = scenario.hand(
                 BOB,
                 instant(new Instructions.Plain(
-                        List.of(new TargetSpec(
-                                Quantity.exactly(1),
-                                new TargetKind.OneObject(new Objects(Zone.STACK, ObjectFilter.State.SPELL)))),
+                        List.of(new TargetSpec(Quantity.exactly(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL))),
                         List.of(new Effect.CounterSpell(TARGET)))));
         scenario.cast(ALICE, gain);
         assertThat(scenario.active()).isEqualTo(ALICE);

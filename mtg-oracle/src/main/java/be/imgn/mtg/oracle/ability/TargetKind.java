@@ -7,33 +7,21 @@ import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import java.util.List;
 
-/** What can be a target. */
+/** What each target can be: {@link Objects}, players, or both. */
 @Rule("115.1")
-public sealed interface TargetKind {
+public sealed interface TargetKind permits Objects, TargetKind.AnyTarget, TargetKind.Players, TargetKind.Either {
     /** A creature, player, planeswalker or battle. */
     @Rule("115.4")
     record AnyTarget() implements TargetKind {}
 
     /**
-     * An object.
-     *
-     * @param objects which objects
-     */
-    @Rule("115.2")
-    record OneObject(Objects objects) implements TargetKind {
-        public OneObject {
-            requireNonNull(objects, "objects");
-        }
-    }
-
-    /**
-     * A player.
+     * Players.
      *
      * @param group which players
      */
     @Rule("115.2")
-    record OnePlayer(PlayerGroup group) implements TargetKind {
-        public OnePlayer {
+    record Players(PlayerGroup group) implements TargetKind {
+        public Players {
             requireNonNull(group, "group");
         }
     }

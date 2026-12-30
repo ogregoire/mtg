@@ -3,6 +3,7 @@ package be.imgn.mtg.oracle.select;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.TargetKind;
 
 /**
  * The objects in a zone that match a filter.
@@ -10,8 +11,8 @@ import be.imgn.mtg.annotations.Rule;
  * @param zone the zone
  * @param filter what they must match
  */
-@Rule("109.2")
-public record Objects(Zone zone, ObjectFilter filter) {
+@Rule({"109.2", "115.2"})
+public record Objects(Zone zone, ObjectFilter filter) implements TargetKind {
     public Objects {
         requireNonNull(zone, "zone");
         requireNonNull(filter, "filter");

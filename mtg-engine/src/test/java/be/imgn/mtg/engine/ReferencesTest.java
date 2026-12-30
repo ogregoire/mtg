@@ -229,10 +229,10 @@ class ReferencesTest {
         var deflection = instant(new Instructions.Plain(
                 List.of(new TargetSpec(
                         Quantity.exactly(1),
-                        new TargetKind.OneObject(new Objects(
+                        new Objects(
                                 Zone.STACK,
                                 new ObjectFilter.AllOf(
-                                        List.of(ObjectFilter.State.SPELL, new ObjectFilter.WithSingleTarget())))))),
+                                        List.of(ObjectFilter.State.SPELL, new ObjectFilter.WithSingleTarget()))))),
                 List.of(new Effect.ChangeTarget(new Selection.Target(0)))));
         scenario.answer(Question.TARGETS, ALICE);
         scenario.cast(ALICE, scenario.hand(ALICE, divided(3)));

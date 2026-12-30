@@ -268,8 +268,7 @@ class ChoicesTest {
     @Test
     @Rule({"115.1", "601.2c"})
     void becomingATargetTriggers() {
-        var target = new TargetSpec(
-                Quantity.exactly(1), new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE))));
+        var target = new TargetSpec(Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
         scenario.permanent(
                 BOB,
                 enchantment(new Ability.Triggered(
@@ -288,7 +287,7 @@ class ChoicesTest {
     @Test
     @Rule({"115.4", "702.18a"})
     void aPlayerWithShroudIsNotATarget() {
-        var target = new TargetSpec(Quantity.exactly(1), new TargetKind.OnePlayer(PlayerGroup.ALL));
+        var target = new TargetSpec(Quantity.exactly(1), new TargetKind.Players(PlayerGroup.ALL));
         scenario.permanent(
                 ALICE,
                 enchantment(

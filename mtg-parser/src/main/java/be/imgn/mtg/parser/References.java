@@ -42,11 +42,10 @@ final class References {
     static final Parser<TargetKind> TARGET_PLAYER = anyOf(
             phrase("player or planeswalker")
                     .thenReturn(new TargetKind.Either(List.of(
-                            new TargetKind.OnePlayer(PlayerGroup.ALL),
-                            new TargetKind.OneObject(
-                                    new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.PLANESWALKER)))))),
-            phrase("player").thenReturn(new TargetKind.OnePlayer(PlayerGroup.ALL)),
-            phrase("opponent").thenReturn(new TargetKind.OnePlayer(PlayerGroup.OPPONENTS)));
+                            new TargetKind.Players(PlayerGroup.ALL),
+                            new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.PLANESWALKER))))),
+            phrase("player").thenReturn(new TargetKind.Players(PlayerGroup.ALL)),
+            phrase("opponent").thenReturn(new TargetKind.Players(PlayerGroup.OPPONENTS)));
 
     static final Parser<Quantity> TARGET_QUANTITY = anyOf(
             opening("up to").then(Amounts.NUMBER).followedBy(phrase("target")).map(Quantity.UpTo::new),
@@ -57,7 +56,7 @@ final class References {
     @Rule("115.1")
     static final Parser<Phrase<Selection.OfObjects>> TARGET_OBJECT =
             sequence(TARGET_QUANTITY, SUBJECTS, (quantity, noun) -> scope -> {
-                var target = scope.target(new TargetSpec(quantity, new TargetKind.OneObject(noun.objects())));
+                var target = scope.target(new TargetSpec(quantity, noun.objects()));
                 scope.mention((Selection.OfObjects) target);
                 return target;
             });

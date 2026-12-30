@@ -15,6 +15,7 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
 import java.util.List;
@@ -71,9 +72,8 @@ final class Targeting {
                                                 .anyMatch(ANY_TARGET::contains))
                                 .map(ObjectView::id),
                         context.board().state().players().stream());
-            case TargetKind.OneObject one ->
-                queries.all(one.objects(), context).stream().map(ObjectView::id);
-            case TargetKind.OnePlayer one -> queries.subjects(new Selection.Each(one.group()), context).stream();
+            case Objects objects -> queries.all(objects, context).stream().map(ObjectView::id);
+            case TargetKind.Players players -> queries.subjects(new Selection.Each(players.group()), context).stream();
             case TargetKind.Either either ->
                 either.kinds().stream()
                         .flatMap(option -> possible(option, context))

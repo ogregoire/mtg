@@ -5,7 +5,6 @@ import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
-import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.CardDefinition;
 import be.imgn.mtg.oracle.card.Face;
@@ -98,7 +97,7 @@ final class Models {
     }
 
     static Nature aura(ObjectFilter enchanted, WrittenAbility... abilities) {
-        var enchant = new KeywordAbility.Enchant(new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, enchanted)));
+        var enchant = new KeywordAbility.Enchant(new Objects(Zone.BATTLEFIELD, enchanted));
         var all = new ArrayList<WrittenAbility>(List.of(abilities));
         all.add(enchant);
         return free(CardType.ENCHANTMENT, Set.of(EnchantmentType.AURA), all.toArray(WrittenAbility[]::new));

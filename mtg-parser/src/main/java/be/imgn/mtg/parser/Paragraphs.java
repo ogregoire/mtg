@@ -12,7 +12,6 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
-import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -48,7 +47,7 @@ final class Paragraphs {
     @Rule("702.5a")
     static final Parser<KeywordAbility> ENCHANT = phrase("Enchant")
             .then(Nouns.PERMANENT)
-            .map(filter -> new KeywordAbility.Enchant(new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, filter))));
+            .map(filter -> new KeywordAbility.Enchant(new Objects(Zone.BATTLEFIELD, filter)));
 
     @Rule("603.1")
     static final Parser<Ability> TRIGGERED = triggered(Events.TRIGGER);

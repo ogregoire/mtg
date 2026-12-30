@@ -9,9 +9,9 @@ import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
-import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.TypeLine;
@@ -90,10 +90,10 @@ final class Wording {
     @Rule("702.5a")
     private static List<CardType> enchanted(List<WrittenAbility> abilities) {
         return abilities.stream()
-                .flatMap(ability -> ability instanceof KeywordAbility.Enchant enchant
-                                && enchant.target() instanceof TargetKind.OneObject(var objects)
-                        ? types(objects.filter())
-                        : Stream.empty())
+                .flatMap(ability ->
+                        ability instanceof KeywordAbility.Enchant enchant && enchant.target() instanceof Objects objects
+                                ? types(objects.filter())
+                                : Stream.empty())
                 .toList();
     }
 
