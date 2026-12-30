@@ -9,7 +9,9 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Rounding;
@@ -27,11 +29,17 @@ final class Costs {
             .map(object -> object.map(_ -> new CostComponent.Sacrifice(Quantity.exactly(1), ObjectFilter.self())));
 
     static final Parser<CostComponent> SYMBOLS = Parser.<CostComponent>anyOf(
-            Symbols.TAP.thenReturn(new CostComponent.TapThis()), Symbols.MANA_COST.map(CostComponent.Mana::new));
+            Symbols.TAP.thenReturn(new CostComponent.Tap(new Selection.This())),
+            Symbols.MANA_COST.map(CostComponent.Mana::new));
 
     static final Parser<CostComponent> OTHER_ACTIONS = Parser.<CostComponent>anyOf(
             opening("sacrifice").then(sequence(QUANTITY, Nouns.PERMANENT, CostComponent.Sacrifice::new)),
-            opening("tap").then(sequence(QUANTITY, Nouns.PERMANENT, CostComponent.Tap::new)),
+            opening("tap")
+                    .then(sequence(
+                            QUANTITY,
+                            Nouns.PERMANENT,
+                            (quantity, permanents) -> new CostComponent.Tap(new Selection.Chosen(
+                                    new Selection.You(), quantity, new Objects(Zone.BATTLEFIELD, permanents))))),
             opening("discard this card")
                     .thenReturn(new CostComponent.Discard(Quantity.exactly(1), ObjectFilter.self())),
             opening("discard").then(sequence(QUANTITY, Nouns.CARD, CostComponent.Discard::new)),

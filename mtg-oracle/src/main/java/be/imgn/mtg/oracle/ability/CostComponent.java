@@ -5,6 +5,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 
@@ -22,10 +23,6 @@ public sealed interface CostComponent {
             requireNonNull(cost, "cost");
         }
     }
-
-    /** The tap symbol. */
-    @Rule("107.5")
-    record TapThis() implements CostComponent {}
 
     /**
      * Life to pay.
@@ -68,16 +65,15 @@ public sealed interface CostComponent {
     }
 
     /**
-     * Tap untapped permanents.
+     * Untapped permanents to tap. The tap symbol means "Tap this permanent". No card says that in words, so a cost that
+     * taps {@link Selection.This} always comes from the symbol, which a creature cannot use at once.
      *
-     * @param quantity how many
-     * @param permanents which ones
+     * @param objects the permanents: this one, or others that the player chooses
      */
-    @Rule("701.26a")
-    record Tap(Quantity quantity, ObjectFilter permanents) implements CostComponent {
+    @Rule({"107.5", "302.6", "701.26a"})
+    record Tap(Selection.OfObjects objects) implements CostComponent {
         public Tap {
-            requireNonNull(quantity, "quantity");
-            requireNonNull(permanents, "permanents");
+            requireNonNull(objects, "objects");
         }
     }
 }

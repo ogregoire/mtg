@@ -227,7 +227,8 @@ class ChoicesTest {
     @Rule("701.26a")
     void onlyUntappedPermanentsPay() {
         var gain = ability(
-                new CostComponent.Tap(Quantity.exactly(1), type(CardType.CREATURE)),
+                new CostComponent.Tap(new Selection.Chosen(
+                        YOU, Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)))),
                 new Effect.GainLife(YOU, Amount.of(1)));
         var source = scenario.permanent(ALICE, artifact(gain));
         var bear = scenario.permanent(ALICE, creature(2, 2));

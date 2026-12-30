@@ -6,9 +6,11 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
@@ -37,19 +39,6 @@ final class CostHandlers {
             if (chosen.life() > 0) {
                 payment.perform(List.of(new Action.LoseLife(player, chosen.life())));
             }
-        });
-    }
-
-    @Provides
-    @Rule({"107.5", "118.3"})
-    @IntoMap(value = CostHandler.class, key = "TapThis")
-    static CostHandler tapThis() {
-        return CostHandler.of(CostComponent.TapThis.class, (_, payment) -> {
-            var source = payment.context().frame().source();
-            if (!isUntapped(payment)) {
-                throw new IllegalActionException(source + " cannot be tapped to pay a cost");
-            }
-            payment.perform(List.of(new Action.Tap(source)));
         });
     }
 
@@ -95,15 +84,26 @@ final class CostHandlers {
     }
 
     @Provides
-    @Rule("701.26a")
+    @Rule({"107.5", "118.3", "701.26a"})
     @IntoMap(value = CostHandler.class, key = "Tap")
     static CostHandler tap() {
         return CostHandler.of(CostComponent.Tap.class, (component, payment) -> {
-            payment.give(
-                    Question.TAP,
-                    component.quantity(),
-                    candidates(component, payment),
-                    object -> new Action.Tap(object.id()));
+            switch (component.objects()) {
+                case Selection.This _ -> {
+                    var source = payment.context().frame().source();
+                    if (!isUntapped(payment)) {
+                        throw new IllegalActionException(source + " cannot be tapped to pay a cost");
+                    }
+                    payment.perform(List.of(new Action.Tap(source)));
+                }
+                case Selection.Chosen chosen ->
+                    payment.give(
+                            Question.TAP,
+                            chosen.quantity(),
+                            candidates(component, payment),
+                            object -> new Action.Tap(object.id()));
+                default -> throw new UnsupportedElementException(component);
+            }
         });
     }
 
@@ -112,14 +112,18 @@ final class CostHandlers {
     static boolean isPossible(CostComponent component, Payment payment) {
         return switch (component) {
             case CostComponent.Mana _ -> true;
-            case CostComponent.TapThis _ -> isUntapped(payment);
             case CostComponent.PayLife life ->
                 canPay(
                         life(life, payment),
                         payment.state().player(payment.player()).life());
             case CostComponent.Sacrifice sacrifice -> hasEnough(sacrifice.quantity(), component, payment);
             case CostComponent.Discard discard -> hasEnough(discard.quantity(), component, payment);
-            case CostComponent.Tap tap -> hasEnough(tap.quantity(), component, payment);
+            case CostComponent.Tap(var objects) ->
+                switch (objects) {
+                    case Selection.This _ -> isUntapped(payment);
+                    case Selection.Chosen chosen -> hasEnough(chosen.quantity(), component, payment);
+                    default -> throw new UnsupportedElementException(component);
+                };
         };
     }
 
@@ -139,8 +143,8 @@ final class CostHandlers {
                 among(Zone.HAND, discard.cards(), payment)
                         .filter(object -> object.object().owner().equals(player))
                         .toList();
-            case CostComponent.Tap tap ->
-                among(Zone.BATTLEFIELD, tap.permanents(), payment)
+            case CostComponent.Tap(Selection.Chosen chosen) ->
+                among(chosen.objects().zone(), chosen.objects().filter(), payment)
                         .filter(object -> object.controller().equals(player)
                                 && !object.object().status().tapped())
                         .toList();

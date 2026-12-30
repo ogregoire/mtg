@@ -16,12 +16,12 @@ import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
-import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
@@ -112,18 +112,13 @@ final class Payments {
                 var memory = frame.memory().with(Memory.SACRIFICED, paid.sacrificed());
                 var before = mana();
                 resolver.get().follow(plain.effects(), frame.with(memory), paid.moved());
-                if (taps(action.ability()) && !mana().equals(before)) {
+                if (Timing.taps(action.ability()) && !mana().equals(before)) {
                     tappedForMana(player, action.object());
                 }
             }
         } finally {
             activating.remove(action);
         }
-    }
-
-    /** Returns whether a player must choose the value of X. */
-    private static boolean taps(Ability.Activated ability) {
-        return ability.cost().components().stream().anyMatch(CostComponent.TapThis.class::isInstance);
     }
 
     private List<Map<ManaType, Integer>> mana() {
@@ -153,6 +148,7 @@ final class Payments {
         }
     }
 
+    /** Returns whether a player must choose the value of X. */
     @Rule("107.3a")
     static boolean hasX(List<CostComponent> components) {
         return components.stream().anyMatch(component -> switch (component) {
@@ -160,8 +156,8 @@ final class Payments {
             case CostComponent.PayLife life -> life.amount() instanceof Amount.X;
             case CostComponent.Sacrifice sacrifice -> hasX(sacrifice.quantity());
             case CostComponent.Discard discard -> hasX(discard.quantity());
-            case CostComponent.Tap tap -> hasX(tap.quantity());
-            case CostComponent.TapThis _ -> false;
+            case CostComponent.Tap(var objects) ->
+                objects instanceof Selection.Chosen chosen && hasX(chosen.quantity());
         });
     }
 

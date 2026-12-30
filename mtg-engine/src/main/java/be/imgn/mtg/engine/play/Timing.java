@@ -110,8 +110,10 @@ final class Timing {
         return taps(ability) && object.characteristics().is(CardType.CREATURE) && !isReady(object);
     }
 
-    private static boolean taps(Ability.Activated ability) {
-        return ability.cost().components().stream().anyMatch(CostComponent.TapThis.class::isInstance);
+    /** Returns whether the cost contains the tap symbol. */
+    @Rule("107.5")
+    static boolean taps(Ability.Activated ability) {
+        return ability.cost().components().contains(new CostComponent.Tap(new Selection.This()));
     }
 
     /** Says why an ability cannot be activated. */

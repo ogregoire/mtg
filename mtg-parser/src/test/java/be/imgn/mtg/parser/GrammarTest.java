@@ -153,7 +153,7 @@ class GrammarTest {
                         .in(new Scope())
                         .components())
                 .containsExactly(
-                        new CostComponent.TapThis(),
+                        new CostComponent.Tap(new Selection.This()),
                         new CostComponent.PayLife(Amount.of(2)),
                         new CostComponent.Discard(Quantity.exactly(1), new ObjectFilter.OfType(CardType.LAND)),
                         new CostComponent.Sacrifice(Quantity.exactly(2), new ObjectFilter.OfSubtype(LandType.FOREST)));

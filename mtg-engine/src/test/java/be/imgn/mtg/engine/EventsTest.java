@@ -65,7 +65,7 @@ class EventsTest {
 
     private static Ability.Activated tap(Effect... effects) {
         return new Ability.Activated(
-                new Cost(List.of(new CostComponent.TapThis())), Instructions.of(effects), List.of());
+                new Cost(List.of(new CostComponent.Tap(new Selection.This()))), Instructions.of(effects), List.of());
     }
 
     private void resolve(PlayerId player, Effect... effects) {

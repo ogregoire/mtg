@@ -58,7 +58,7 @@ public sealed interface Selection {
     }
 
     /**
-     * Objects that a player chooses, without targeting them, as the effect is applied.
+     * Objects that a player chooses, without targeting them, as the effect is applied or the cost is paid.
      *
      * @param chooser who chooses
      * @param quantity how many

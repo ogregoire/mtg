@@ -151,3 +151,10 @@ constants, which excludes symbols that don't exist, such as {3/W}, and two value
 itself a `ManaSymbol`, because {W} to {C} are exactly the types of mana. The names of the constants differ from each
 other over all the symbols, so that a dump of a cost is clear without the names of the types. Each constant holds its
 colors, so `ModelTypesTest` allows the constants of enums to have final values of the types that the model allows.
+
+## 2026-12-30: The tap symbol is Tap[This]
+
+Rule 107.5 says that {T} means "Tap this permanent", but a creature that has just arrived can still be tapped for a cost in
+words, and not for the symbol (rule 602.5a). No card legal in Modern says "Tap this creature" as a cost in words, so a cost
+that taps `This` always comes from the symbol. "Tap an untapped creature you control" taps `Chosen` permanents. Fishing
+Pole's "Tap Fishing Pole" is about the Equipment that gives the ability, so it is not `This` either.
