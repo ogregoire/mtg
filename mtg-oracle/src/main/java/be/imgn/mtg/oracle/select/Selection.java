@@ -1,0 +1,116 @@
+package be.imgn.mtg.oracle.select;
+
+import static java.util.Objects.requireNonNull;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.value.Quantity;
+
+/** What an effect refers to. */
+@Rule("608.2")
+public sealed interface Selection {
+    /** A selection of objects. */
+    sealed interface OfObjects extends Selection {}
+
+    /** A selection of players. */
+    sealed interface OfPlayers extends Selection {}
+
+    /**
+     * One of the targets of the spell or ability.
+     *
+     * @param index the position of the target requirement, from 0
+     */
+    @Rule("115.1")
+    record Target(int index) implements OfObjects, OfPlayers {}
+
+    /**
+     * Something in the event that triggered the ability, as in "that creature".
+     *
+     * @param role its part in the event
+     */
+    @Rule("608.2k")
+    record FromEvent(EventRole role) implements OfObjects, OfPlayers {
+        public FromEvent {
+            requireNonNull(role, "role");
+        }
+    }
+
+    /** The object that has the ability. */
+    @Rule("201.5")
+    record This() implements OfObjects {}
+
+    /** The object that this object is attached to, such as the enchanted creature. */
+    @Rule({"303.4b", "301.5a"})
+    record Attached() implements OfObjects {}
+
+    /**
+     * Every object of a kind.
+     *
+     * @param objects the objects
+     */
+    @Rule("109.2")
+    record Every(Objects objects) implements OfObjects {
+        public Every {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Objects that a player chooses, without targeting them, as the effect is applied.
+     *
+     * @param chooser who chooses
+     * @param quantity how many
+     * @param objects among which objects
+     */
+    @Rule("608.2d")
+    record Chosen(OfPlayers chooser, Quantity quantity, Objects objects) implements OfObjects {
+        public Chosen {
+            requireNonNull(chooser, "chooser");
+            requireNonNull(quantity, "quantity");
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /** The controller of the ability. */
+    @Rule("109.5")
+    record You() implements OfPlayers {}
+
+    /**
+     * Every player of a group.
+     *
+     * @param group the players
+     */
+    @Rule("102.1")
+    record Each(PlayerGroup group) implements OfPlayers {
+        public Each {
+            requireNonNull(group, "group");
+        }
+    }
+
+    /**
+     * The controller of an object.
+     *
+     * @param objects the object
+     */
+    @Rule("108.4")
+    record ControllerOf(OfObjects objects) implements OfPlayers {
+        public ControllerOf {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * The owner of an object.
+     *
+     * @param objects the object
+     */
+    @Rule("108.3")
+    record OwnerOf(OfObjects objects) implements OfPlayers {
+        public OwnerOf {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /** The player whose turn it is. */
+    @Rule("102.1")
+    record ActivePlayer() implements OfPlayers {}
+}

@@ -1,0 +1,212 @@
+package be.imgn.mtg.oracle.event;
+
+import static be.imgn.gaia.core.collect.Sets.setCopy;
+import static java.util.Objects.requireNonNull;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import java.util.EnumSet;
+import java.util.Set;
+
+/** A description of events, which triggered abilities, replacement effects and questions about the past use. */
+@Rule({"603.2", "614.1"})
+public sealed interface EventPattern {
+    /**
+     * Describes objects that go to the graveyard from the battlefield.
+     *
+     * @param objects which objects
+     * @return the description
+     */
+    @Rule("700.4")
+    static EventPattern dies(ObjectFilter objects) {
+        return new ZoneChange(objects, Set.of(Zone.BATTLEFIELD), Set.of(Zone.GRAVEYARD));
+    }
+
+    /**
+     * Describes objects that enter the battlefield from anywhere.
+     *
+     * @param objects which objects
+     * @return the description
+     */
+    @Rule("603.6a")
+    static EventPattern enters(ObjectFilter objects) {
+        return new ZoneChange(objects, EnumSet.complementOf(EnumSet.of(Zone.BATTLEFIELD)), Set.of(Zone.BATTLEFIELD));
+    }
+
+    /**
+     * An object moves from one zone to another.
+     *
+     * @param objects which objects
+     * @param from from which zones
+     * @param to to which zones
+     */
+    @Rule("603.6")
+    record ZoneChange(ObjectFilter objects, Set<Zone> from, Set<Zone> to) implements EventPattern {
+        public ZoneChange {
+            requireNonNull(objects, "objects");
+            from = setCopy(from);
+            to = setCopy(to);
+        }
+    }
+
+    /**
+     * A permanent is destroyed.
+     *
+     * @param objects which permanents
+     */
+    @Rule("701.8a")
+    record Destruction(ObjectFilter objects) implements EventPattern {
+        public Destruction {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * A permanent is dealt damage.
+     *
+     * @param sources by which sources
+     * @param recipients to which permanents
+     * @param kind the kind of damage
+     */
+    @Rule("120.1")
+    record DamageToObject(ObjectFilter sources, ObjectFilter recipients, DamageKind kind) implements EventPattern {
+        public DamageToObject {
+            requireNonNull(sources, "sources");
+            requireNonNull(recipients, "recipients");
+            requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * A player is dealt damage.
+     *
+     * @param sources by which sources
+     * @param recipients to which players
+     * @param kind the kind of damage
+     */
+    @Rule("120.1")
+    record DamageToPlayer(ObjectFilter sources, Selection.OfPlayers recipients, DamageKind kind)
+            implements EventPattern {
+        public DamageToPlayer {
+            requireNonNull(sources, "sources");
+            requireNonNull(recipients, "recipients");
+            requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * A step or phase begins.
+     *
+     * @param part the step or phase
+     * @param player during whose turn
+     */
+    @Rule("603.2b")
+    record TurnPartBegins(TurnPart part, Selection.OfPlayers player) implements EventPattern {
+        public TurnPartBegins {
+            requireNonNull(part, "part");
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player casts a spell.
+     *
+     * @param spells which spells
+     * @param player who casts them
+     */
+    @Rule("601.2i")
+    record SpellCast(ObjectFilter spells, Selection.OfPlayers player) implements EventPattern {
+        public SpellCast {
+            requireNonNull(spells, "spells");
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A creature attacks.
+     *
+     * @param attackers which creatures
+     */
+    @Rule("508.3a")
+    record Attack(ObjectFilter attackers) implements EventPattern {
+        public Attack {
+            requireNonNull(attackers, "attackers");
+        }
+    }
+
+    /**
+     * A creature blocks a creature.
+     *
+     * @param blockers the blocking creatures
+     * @param attackers the creatures they block
+     */
+    @Rule("509.3a")
+    record Block(ObjectFilter blockers, ObjectFilter attackers) implements EventPattern {
+        public Block {
+            requireNonNull(blockers, "blockers");
+            requireNonNull(attackers, "attackers");
+        }
+    }
+
+    /**
+     * An attacking creature becomes blocked.
+     *
+     * @param attackers which creatures
+     */
+    @Rule("509.3c")
+    record BecomesBlocked(ObjectFilter attackers) implements EventPattern {
+        public BecomesBlocked {
+            requireNonNull(attackers, "attackers");
+        }
+    }
+
+    /**
+     * A player gains life.
+     *
+     * @param player the player
+     */
+    @Rule("119.9")
+    record LifeGain(Selection.OfPlayers player) implements EventPattern {
+        public LifeGain {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player loses life.
+     *
+     * @param player the player
+     */
+    @Rule("119.3")
+    record LifeLoss(Selection.OfPlayers player) implements EventPattern {
+        public LifeLoss {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player draws a card.
+     *
+     * @param player the player
+     */
+    @Rule("121.1")
+    record CardDraw(Selection.OfPlayers player) implements EventPattern {
+        public CardDraw {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A permanent becomes tapped.
+     *
+     * @param objects which permanents
+     */
+    @Rule("603.2e")
+    record BecomesTapped(ObjectFilter objects) implements EventPattern {
+        public BecomesTapped {
+            requireNonNull(objects, "objects");
+        }
+    }
+}

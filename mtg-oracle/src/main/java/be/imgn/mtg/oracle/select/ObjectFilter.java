@@ -1,0 +1,208 @@
+package be.imgn.mtg.oracle.select;
+
+import static java.util.Objects.requireNonNull;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.Subtype;
+import be.imgn.mtg.oracle.type.Supertype;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Stat;
+import java.util.List;
+
+/** A description of objects. */
+@Rule("109.2")
+public sealed interface ObjectFilter {
+    /**
+     * Matches only the object that has the ability.
+     *
+     * @return the filter
+     */
+    static ObjectFilter self() {
+        return new Among(new Selection.This());
+    }
+
+    /** Every object. */
+    @Rule("109.2")
+    record Any() implements ObjectFilter {}
+
+    /**
+     * Objects with a card type.
+     *
+     * @param type the card type
+     */
+    @Rule("205.2")
+    record OfType(CardType type) implements ObjectFilter {
+        public OfType {
+            requireNonNull(type, "type");
+        }
+    }
+
+    /**
+     * Objects with a supertype.
+     *
+     * @param supertype the supertype
+     */
+    @Rule("205.4")
+    record OfSupertype(Supertype supertype) implements ObjectFilter {
+        public OfSupertype {
+            requireNonNull(supertype, "supertype");
+        }
+    }
+
+    /**
+     * Objects with a subtype.
+     *
+     * @param subtype the subtype
+     */
+    @Rule("205.3")
+    record OfSubtype(Subtype subtype) implements ObjectFilter {
+        public OfSubtype {
+            requireNonNull(subtype, "subtype");
+        }
+    }
+
+    /**
+     * Objects with a color.
+     *
+     * @param color the color
+     */
+    @Rule("105.2")
+    record OfColor(Color color) implements ObjectFilter {
+        public OfColor {
+            requireNonNull(color, "color");
+        }
+    }
+
+    /**
+     * Objects with a keyword ability.
+     *
+     * @param keyword the keyword
+     */
+    @Rule("702.1d")
+    record WithKeyword(KeywordAbility.Simple keyword) implements ObjectFilter {
+        public WithKeyword {
+            requireNonNull(keyword, "keyword");
+        }
+    }
+
+    /**
+     * Objects with a name.
+     *
+     * @param name the name
+     */
+    @Rule("201.2")
+    record WithName(Named name) implements ObjectFilter {
+        public WithName {
+            requireNonNull(name, "name");
+        }
+    }
+
+    /**
+     * Objects with a numeric characteristic in a range.
+     *
+     * @param stat the characteristic
+     * @param comparison how to compare it
+     * @param amount the number
+     */
+    @Rule({"208.1", "202.3"})
+    record WithStat(Stat stat, Comparison comparison, Amount amount) implements ObjectFilter {
+        public WithStat {
+            requireNonNull(stat, "stat");
+            requireNonNull(comparison, "comparison");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Objects that a player controls.
+     *
+     * @param players the player
+     */
+    @Rule("109.4")
+    record ControlledBy(Selection.OfPlayers players) implements ObjectFilter {
+        public ControlledBy {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Objects that a player owns.
+     *
+     * @param players the player
+     */
+    @Rule("108.3")
+    record OwnedBy(Selection.OfPlayers players) implements ObjectFilter {
+        public OwnedBy {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * The selected objects themselves.
+     *
+     * @param objects the objects
+     */
+    record Among(Selection.OfObjects objects) implements ObjectFilter {
+        public Among {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /** A state that an object is in. */
+    @Rule("110.5")
+    enum State implements ObjectFilter {
+        /** Tapped permanents. */
+        @Rule("110.5")
+        TAPPED,
+        /** Attacking creatures. */
+        @Rule("508.1k")
+        ATTACKING,
+        /** Blocking creatures. */
+        @Rule("509.1g")
+        BLOCKING,
+        /** Tokens. */
+        @Rule("111.1")
+        TOKEN,
+        /** Spells. */
+        @Rule("112.1")
+        SPELL
+    }
+
+    /**
+     * Objects that do not match a filter.
+     *
+     * @param filter the filter
+     */
+    record Not(ObjectFilter filter) implements ObjectFilter {
+        public Not {
+            requireNonNull(filter, "filter");
+        }
+    }
+
+    /**
+     * Objects that match every filter.
+     *
+     * @param filters the filters
+     */
+    record AllOf(List<ObjectFilter> filters) implements ObjectFilter {
+        public AllOf {
+            filters = List.copyOf(filters);
+        }
+    }
+
+    /**
+     * Objects that match at least one filter.
+     *
+     * @param filters the filters
+     */
+    record AnyOf(List<ObjectFilter> filters) implements ObjectFilter {
+        public AnyOf {
+            filters = List.copyOf(filters);
+        }
+    }
+}

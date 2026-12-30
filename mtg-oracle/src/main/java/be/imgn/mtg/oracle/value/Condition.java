@@ -1,0 +1,82 @@
+package be.imgn.mtg.oracle.value;
+
+import static be.imgn.gaia.core.collect.Sets.setCopy;
+import static java.util.Objects.requireNonNull;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
+import java.util.List;
+import java.util.Set;
+
+/** Something that is either true or false in the game. */
+public sealed interface Condition {
+    /** No condition. */
+    record Always() implements Condition {}
+
+    /**
+     * A comparison of two amounts.
+     *
+     * @param left the first amount
+     * @param comparison how to compare them
+     * @param right the second amount
+     */
+    record Compare(Amount left, Comparison comparison, Amount right) implements Condition {
+        public Compare {
+            requireNonNull(left, "left");
+            requireNonNull(comparison, "comparison");
+            requireNonNull(right, "right");
+        }
+    }
+
+    /**
+     * An object matches a filter.
+     *
+     * @param object the object
+     * @param filter what it must match
+     */
+    @Rule("109.2")
+    record Matches(Selection.OfObjects object, ObjectFilter filter) implements Condition {
+        public Matches {
+            requireNonNull(object, "object");
+            requireNonNull(filter, "filter");
+        }
+    }
+
+    /**
+     * A part of the turn of a certain player.
+     *
+     * @param parts the parts of the turn
+     * @param player whose turn
+     */
+    @Rule("500.1")
+    record During(Set<TurnPart> parts, Selection.OfPlayers player) implements Condition {
+        public During {
+            parts = setCopy(parts);
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * The opposite of a condition.
+     *
+     * @param condition the condition
+     */
+    record Not(Condition condition) implements Condition {
+        public Not {
+            requireNonNull(condition, "condition");
+        }
+    }
+
+    /**
+     * Several conditions together.
+     *
+     * @param conditions the conditions
+     */
+    record AllOf(List<Condition> conditions) implements Condition {
+        public AllOf {
+            conditions = List.copyOf(conditions);
+        }
+    }
+}

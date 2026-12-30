@@ -1,0 +1,295 @@
+package be.imgn.mtg.oracle.effect;
+
+import static be.imgn.gaia.core.collect.Sets.setCopy;
+import static java.util.Objects.requireNonNull;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Quantity;
+import java.util.List;
+import java.util.Set;
+
+/** An instruction that is followed as a spell or ability resolves. */
+@Rule("608.2c")
+public sealed interface Effect {
+    /**
+     * An object deals damage.
+     *
+     * @param source what deals the damage
+     * @param amount how much
+     * @param recipients to what, or to whom
+     */
+    @Rule("120.1")
+    record DealDamage(Selection.OfObjects source, Amount amount, Selection recipients) implements Effect {
+        public DealDamage {
+            requireNonNull(source, "source");
+            requireNonNull(amount, "amount");
+            requireNonNull(recipients, "recipients");
+        }
+    }
+
+    /**
+     * Permanents are destroyed.
+     *
+     * @param objects the permanents
+     */
+    @Rule("701.8a")
+    record Destroy(Selection.OfObjects objects) implements Effect {
+        public Destroy {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Objects are put into a zone, as in "exile" and "return to its owner's hand".
+     *
+     * @param objects the objects
+     * @param destination where they go
+     */
+    @Rule({"400.7", "701.13a"})
+    record Move(Selection.OfObjects objects, Destination destination) implements Effect {
+        public Move {
+            requireNonNull(objects, "objects");
+            requireNonNull(destination, "destination");
+        }
+    }
+
+    /**
+     * Players sacrifice permanents of their choice.
+     *
+     * @param players the players
+     * @param quantity how many permanents each of them sacrifices
+     * @param permanents which permanents
+     */
+    @Rule("701.21a")
+    record Sacrifice(Selection.OfPlayers players, Quantity quantity, ObjectFilter permanents) implements Effect {
+        public Sacrifice {
+            requireNonNull(players, "players");
+            requireNonNull(quantity, "quantity");
+            requireNonNull(permanents, "permanents");
+        }
+    }
+
+    /**
+     * Permanents are tapped.
+     *
+     * @param objects the permanents
+     */
+    @Rule("701.26a")
+    record Tap(Selection.OfObjects objects) implements Effect {
+        public Tap {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Permanents are untapped.
+     *
+     * @param objects the permanents
+     */
+    @Rule("701.26b")
+    record Untap(Selection.OfObjects objects) implements Effect {
+        public Untap {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Spells or abilities are countered.
+     *
+     * @param objects what is countered
+     */
+    @Rule("701.6a")
+    record CounterSpell(Selection.OfObjects objects) implements Effect {
+        public CounterSpell {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Counters are put on objects.
+     *
+     * @param objects the objects
+     * @param amount how many on each
+     * @param kind the kind of counter
+     */
+    @Rule("122.6")
+    record PutCounters(Selection.OfObjects objects, Amount amount, CounterKind kind) implements Effect {
+        public PutCounters {
+            requireNonNull(objects, "objects");
+            requireNonNull(amount, "amount");
+            requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * Players draw cards.
+     *
+     * @param players the players
+     * @param amount how many cards
+     */
+    @Rule("121.1")
+    record Draw(Selection.OfPlayers players, Amount amount) implements Effect {
+        public Draw {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Players discard cards.
+     *
+     * @param players the players
+     * @param amount how many cards
+     * @param method who or what decides which cards
+     */
+    @Rule("701.9a")
+    record Discard(Selection.OfPlayers players, Amount amount, DiscardMethod method) implements Effect {
+        public Discard {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+            requireNonNull(method, "method");
+        }
+    }
+
+    /**
+     * Players gain life.
+     *
+     * @param players the players
+     * @param amount how much
+     */
+    @Rule("119.3")
+    record GainLife(Selection.OfPlayers players, Amount amount) implements Effect {
+        public GainLife {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Players lose life.
+     *
+     * @param players the players
+     * @param amount how much
+     */
+    @Rule("119.3")
+    record LoseLife(Selection.OfPlayers players, Amount amount) implements Effect {
+        public LoseLife {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * A player adds mana of one type to their mana pool.
+     *
+     * @param player the player
+     * @param amount how much mana
+     * @param types the types that the player chooses one from
+     */
+    @Rule("106.4")
+    record AddMana(Selection.OfPlayers player, Amount amount, Set<ManaType> types) implements Effect {
+        public AddMana {
+            requireNonNull(player, "player");
+            requireNonNull(amount, "amount");
+            types = setCopy(types);
+        }
+    }
+
+    /**
+     * Players create tokens.
+     *
+     * @param players the players
+     * @param amount how many tokens each
+     * @param token the token
+     */
+    @Rule({"111.2", "701.7a"})
+    record CreateTokens(Selection.OfPlayers players, Amount amount, TokenDefinition token) implements Effect {
+        public CreateTokens {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+            requireNonNull(token, "token");
+        }
+    }
+
+    /**
+     * A continuous effect begins.
+     *
+     * @param effect the effect
+     * @param duration how long it lasts
+     */
+    @Rule("611.2")
+    record Apply(Continuous effect, Duration duration) implements Effect {
+        public Apply {
+            requireNonNull(effect, "effect");
+            requireNonNull(duration, "duration");
+        }
+    }
+
+    /**
+     * A delayed triggered ability is created.
+     *
+     * @param ability the ability
+     * @param uses whether it triggers once, or every time this turn
+     */
+    @Rule("603.7a")
+    record Delay(Ability.Triggered ability, Uses uses) implements Effect {
+        public Delay {
+            requireNonNull(ability, "ability");
+            requireNonNull(uses, "uses");
+        }
+    }
+
+    /**
+     * A player may do something.
+     *
+     * @param player the player
+     * @param effects what the player may do
+     */
+    @Rule("608.2d")
+    record May(Selection.OfPlayers player, List<Effect> effects) implements Effect {
+        public May {
+            requireNonNull(player, "player");
+            effects = List.copyOf(effects);
+        }
+    }
+
+    /**
+     * Something happens only if a condition is true.
+     *
+     * @param condition the condition
+     * @param then what happens if it is true
+     * @param otherwise what happens if it is not
+     */
+    @Rule("608.2c")
+    record If(Condition condition, List<Effect> then, List<Effect> otherwise) implements Effect {
+        public If {
+            requireNonNull(condition, "condition");
+            then = List.copyOf(then);
+            otherwise = List.copyOf(otherwise);
+        }
+    }
+
+    /**
+     * Something happens unless a player pays a cost.
+     *
+     * @param player the player
+     * @param cost the cost
+     * @param effects what happens if the player does not pay
+     */
+    @Rule("118.12a")
+    record Unless(Selection.OfPlayers player, Cost cost, List<Effect> effects) implements Effect {
+        public Unless {
+            requireNonNull(player, "player");
+            requireNonNull(cost, "cost");
+            effects = List.copyOf(effects);
+        }
+    }
+}

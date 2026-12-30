@@ -32,6 +32,7 @@ the tests that failed.
 |---|---|---|
 | `mtg-annotations` | `@Rule`, which cites the rules | nothing |
 | `mtg-rules` | Reads, downloads and compares the rules, and finds the citations | nothing |
+| `mtg-oracle` | The model of a card: records, enums and sealed interfaces | `mtg-annotations` |
 | `mtg-cli` | The commands of `./mtg` | every module |
 
 ## Principles
@@ -41,6 +42,8 @@ the tests that failed.
   if a cited rule does not exist. If a card contradicts the rules, the card wins, for that situation only: rule 101.1.
 - **Ground everything** in the rules and in the current code. Read both, in this session, before acting.
 - **A rule that is not implemented fails explicitly.** Never approximate one because it is rare or inconvenient.
+- The model contains no `null`, and no text except the name in `Named`. Before changing it, look for something to
+  reuse or generalise. Refactoring an element that proves too specific is mandatory.
 - No "unknown" nodes, special cases for single cards, skipped tests or approximations.
 - Never assume two players, and never keep the state of a game in a singleton.
 - Never weaken a quality gate to make the build pass.

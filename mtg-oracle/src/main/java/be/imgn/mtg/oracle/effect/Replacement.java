@@ -1,0 +1,61 @@
+package be.imgn.mtg.oracle.effect;
+
+import static java.util.Objects.requireNonNull;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Amount;
+
+/** What happens instead of an event. */
+@Rule("614.1")
+public sealed interface Replacement {
+    /** The permanent enters tapped. */
+    @Rule("614.1d")
+    record EnterTapped() implements Replacement {}
+
+    /**
+     * The permanent enters with counters.
+     *
+     * @param amount how many
+     * @param kind the kind of counter
+     */
+    @Rule("614.1c")
+    record EnterWithCounters(Amount amount, CounterKind kind) implements Replacement {
+        public EnterWithCounters {
+            requireNonNull(amount, "amount");
+            requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * The object goes to another zone.
+     *
+     * @param zone the zone
+     */
+    @Rule("614.1a")
+    record MoveTo(Zone zone) implements Replacement {
+        public MoveTo {
+            requireNonNull(zone, "zone");
+        }
+    }
+
+    /** All the damage is prevented. */
+    @Rule("615.1a")
+    record PreventDamage() implements Replacement {}
+
+    /**
+     * A certain amount of damage is prevented, however many times it is dealt.
+     *
+     * @param amount how much
+     */
+    @Rule("615.7")
+    record PreventNextDamage(Amount amount) implements Replacement {
+        public PreventNextDamage {
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /** The permanent is regenerated instead of being destroyed. */
+    @Rule("701.19b")
+    record Regenerate() implements Replacement {}
+}
