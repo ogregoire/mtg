@@ -156,7 +156,7 @@ class EventsTest {
                                 new Effect.AddMana(
                                         new Selection.ControllerOf(new Selection.FromEvent(EventRole.SUBJECT)),
                                         Amount.of(1),
-                                        Set.of(ManaType.GREEN))),
+                                        ManaType.GREEN)),
                         when(tapped, gain(1))));
         var forest = scenario.permanent(ALICE, basicLand(LandType.FOREST));
         tapForMana(forest);

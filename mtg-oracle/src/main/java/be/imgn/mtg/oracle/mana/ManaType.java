@@ -5,7 +5,7 @@ import java.util.List;
 
 /** The six types of mana: the five colors, and colorless. Each of them is also a symbol in costs. */
 @Rule({"106.1b", "107.4a", "107.4c"})
-public enum ManaType implements ManaSymbol {
+public enum ManaType implements ManaSymbol, ManaChoice {
     /** White mana. */
     WHITE(Color.WHITE),
     /** Blue mana. */
@@ -46,5 +46,10 @@ public enum ManaType implements ManaSymbol {
     @Override
     public List<Color> colors() {
         return colors;
+    }
+
+    @Override
+    public List<ManaType> types() {
+        return List.of(this);
     }
 }

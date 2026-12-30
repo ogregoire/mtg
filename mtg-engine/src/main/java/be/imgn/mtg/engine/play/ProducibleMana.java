@@ -55,7 +55,8 @@ final class ProducibleMana {
         for (var effect : effects) {
             switch (effect) {
                 case Effect.AddMana add
-                when context.queries().count(add.amount(), context) > 0 -> types.addAll(add.types());
+                when context.queries().count(add.amount(), context) > 0 ->
+                    types.addAll(add.mana().types());
                 case Effect.AddProducibleMana add -> types.addAll(find(add.permanents(), context));
                 case Effect.If branch ->
                     types.addAll(added(

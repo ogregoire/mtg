@@ -7,12 +7,12 @@ import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -20,26 +20,23 @@ import java.util.stream.Stream;
 /** How effects add mana. */
 @Rule("106.4")
 final class ManaClauses {
-    @Rule("106.1a")
-    private static final Set<ManaType> COLORS =
-            Set.of(ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN);
-
     static final Parser<Function<Selection.OfPlayers, List<Effect>>> MANA = anyOf(
             phrase("one mana of any color that a")
                     .then(Nouns.PERMANENT)
                     .followedBy(phrase("could produce"))
                     .map(lands -> player -> List.of(new Effect.AddProducibleMana(player, lands))),
-            phrase("one mana of any color").thenReturn(player -> List.of(mana(player, 1, COLORS))),
+            phrase("one mana of any color")
+                    .thenReturn(player -> List.of(mana(player, 1, ManaChoice.AnyColor.ANY_ONE_COLOR))),
             sequence(
                     Symbols.MANA,
                     Parser.<Function<ManaType, Function<Selection.OfPlayers, List<Effect>>>>anyOf(
                                     Lists.orListTail(Symbols.MANA)
-                                            .map(others -> first -> player ->
-                                                    List.of(mana(player, 1, Set.copyOf(prepend(first, others))))),
+                                            .map(others -> first -> player -> List.of(
+                                                    mana(player, 1, new ManaChoice.OneOf(prepend(first, others))))),
                                     Symbols.MANA
                                             .atLeastOnce()
                                             .map(others -> first -> player -> fixed(player, prepend(first, others))))
-                            .orElse(only -> player -> List.of(mana(player, 1, Set.of(only)))),
+                            .orElse(only -> player -> List.of(mana(player, 1, only))),
                     (first, others) -> others.apply(first)));
 
     static final Parser<List<Effect>> ADD = opening("add").then(MANA).map(mana -> mana.apply(new Selection.You()));
@@ -67,15 +64,15 @@ final class ManaClauses {
         return Stream.concat(Stream.of(first), others.stream()).toList();
     }
 
-    private static Effect mana(Selection.OfPlayers player, int amount, Set<ManaType> types) {
-        return new Effect.AddMana(player, Amount.of(amount), types);
+    private static Effect mana(Selection.OfPlayers player, int amount, ManaChoice mana) {
+        return new Effect.AddMana(player, Amount.of(amount), mana);
     }
 
     private static List<Effect> fixed(Selection.OfPlayers player, List<ManaType> symbols) {
         return symbols.stream()
                 .distinct()
                 .map(type ->
-                        mana(player, (int) symbols.stream().filter(type::equals).count(), Set.of(type)))
+                        mana(player, (int) symbols.stream().filter(type::equals).count(), type))
                 .toList();
     }
 }

@@ -145,7 +145,7 @@ public final class Layers {
     private static HeldAbility manaAbility(ManaType mana) {
         var ability = new Ability.Activated(
                 new Cost(List.of(new CostComponent.Tap(new Selection.This()))),
-                Instructions.of(new Effect.AddMana(new Selection.You(), Amount.of(1), Set.of(mana))),
+                Instructions.of(new Effect.AddMana(new Selection.You(), Amount.of(1), mana)),
                 List.of());
         return new HeldAbility(ability, 0);
     }

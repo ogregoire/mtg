@@ -35,11 +35,11 @@ import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -252,7 +252,7 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.AddMana.class, (effect, resolution) -> {
             var amount = resolution.count(effect.amount());
             for (var player : resolution.players(effect.player())) {
-                addTo(player, amount, effect.types(), resolution);
+                addTo(player, amount, effect.mana().types(), resolution);
             }
         });
     }
@@ -271,7 +271,7 @@ final class EffectHandlers {
         });
     }
 
-    private static void addTo(PlayerId player, int amount, Set<ManaType> types, Resolution resolution) {
+    private static void addTo(PlayerId player, int amount, Collection<ManaType> types, Resolution resolution) {
         if (amount > 0 && !types.isEmpty()) {
             var options = types.stream().sorted().toList();
             var type = resolution.resolver().asker().chooseOne(player, Question.MANA_TYPE, options);

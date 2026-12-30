@@ -7,7 +7,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.event.Phase;
-import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
@@ -214,14 +214,14 @@ public sealed interface Effect {
      *
      * @param player the player
      * @param amount how much mana
-     * @param types the types that the player chooses one from
+     * @param mana which mana
      */
     @Rule("106.4")
-    record AddMana(Selection.OfPlayers player, Amount amount, Set<ManaType> types) implements Effect {
+    record AddMana(Selection.OfPlayers player, Amount amount, ManaChoice mana) implements Effect {
         public AddMana {
             requireNonNull(player, "player");
             requireNonNull(amount, "amount");
-            types = setCopy(types);
+            requireNonNull(mana, "mana");
         }
     }
 
