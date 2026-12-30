@@ -7,6 +7,7 @@ module be.imgn.mtg.engine {
     requires static org.jspecify;
 
     exports be.imgn.mtg.engine.layer;
+    exports be.imgn.mtg.engine.game;
     exports be.imgn.mtg.engine.query;
     exports be.imgn.mtg.engine.state;
     exports be.imgn.mtg.engine.support;

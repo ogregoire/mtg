@@ -6,7 +6,10 @@ import be.imgn.inject.Inject;
 import be.imgn.inject.Singleton;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Change;
+import be.imgn.mtg.engine.state.Characteristics;
 import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.HeldAbility;
@@ -18,6 +21,7 @@ import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
@@ -36,12 +40,12 @@ import java.util.stream.Collectors;
 @Rule("613.1")
 @Singleton
 public final class Layers {
-    private static final Map<LandType, ManaType> BASIC_LAND_TYPES = mapCopy(new EnumMap<>(Map.of(
-            LandType.PLAINS, ManaType.WHITE,
-            LandType.ISLAND, ManaType.BLUE,
-            LandType.SWAMP, ManaType.BLACK,
-            LandType.MOUNTAIN, ManaType.RED,
-            LandType.FOREST, ManaType.GREEN)));
+    private static final Map<LandType, HeldAbility> MANA_ABILITIES = mapCopy(new EnumMap<>(Map.of(
+            LandType.PLAINS, manaAbility(ManaType.WHITE),
+            LandType.ISLAND, manaAbility(ManaType.BLUE),
+            LandType.SWAMP, manaAbility(ManaType.BLACK),
+            LandType.MOUNTAIN, manaAbility(ManaType.RED),
+            LandType.FOREST, manaAbility(ManaType.GREEN))));
 
     private final Handlers<ModificationHandler> modifications;
     private final Queries queries;
@@ -53,15 +57,35 @@ public final class Layers {
     }
 
     /**
+     * Determines what an effect of a resolving spell or ability does, once and for all.
+     *
+     * @param modifications the changes, as the model describes them
+     * @param context what they refer to
+     * @param timestamp the timestamp of the effect
+     * @return the changes
+     */
+    @Rule({"611.2d", "613.7b"})
+    public List<Change> resolve(List<Modification> modifications, Context context, long timestamp) {
+        var origin = new ModificationHandler.Origin(timestamp, false);
+        return modifications.stream()
+                .map(modification -> this.modifications.of(modification).resolve(modification, context, origin))
+                .toList();
+    }
+
+    /**
      * Determines how every object looks now.
      *
      * @param state the state of the game
+     * @param printed the printed characteristics that were needed before in the same game
      * @return all objects, with their characteristics
      */
     @Rule("613.5")
-    public Board apply(GameState state) {
-        var board =
-                new Board(state, state.objects().stream().map(Layers::printed).toList());
+    public Board apply(GameState state, Printed printed) {
+        var board = new Board(
+                state,
+                state.objects().stream()
+                        .map(object -> printed(object, printed.of(object.nature())))
+                        .toList());
         var sources = new EffectSources(modifications, queries);
         for (var layer : Layer.values()) {
             board = apply(layer, board, sources);
@@ -95,8 +119,7 @@ public final class Layers {
         return defining.isEmpty() ? pending : defining;
     }
 
-    private static ObjectView printed(GameObject object) {
-        var characteristics = PrintedCharacteristics.of(object.nature());
+    private static ObjectView printed(GameObject object, Characteristics characteristics) {
         return new ObjectView(object, characteristics, characteristics, object.controller());
     }
 
@@ -109,9 +132,9 @@ public final class Layers {
                 .collect(Collectors.toSet());
         return board.with(lands, land -> {
             var abilities = new ArrayList<>(land.characteristics().abilities());
-            BASIC_LAND_TYPES.forEach((type, mana) -> {
+            MANA_ABILITIES.forEach((type, ability) -> {
                 if (land.characteristics().types().subtypes().contains(type)) {
-                    abilities.add(new HeldAbility(manaAbility(mana), 0));
+                    abilities.add(ability);
                 }
             });
             return land.with(land.characteristics().withAbilities(abilities));
@@ -119,11 +142,12 @@ public final class Layers {
     }
 
     @Rule("305.6")
-    private static Ability manaAbility(ManaType mana) {
-        return new Ability.Activated(
+    private static HeldAbility manaAbility(ManaType mana) {
+        var ability = new Ability.Activated(
                 new Cost(List.of(new CostComponent.TapThis())),
                 Instructions.of(new Effect.AddMana(new Selection.You(), Amount.of(1), Set.of(mana))),
                 List.of());
+        return new HeldAbility(ability, 0);
     }
 
     /** Takes power and toughness from everything that cannot have them, and gives them to every creature. */

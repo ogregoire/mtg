@@ -1,0 +1,292 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.Inject;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.GameObject;
+import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.ResolvedRule;
+import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.engine.support.Handlers;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
+
+/** Applies replacement and prevention effects to everything that is about to happen. */
+@GameScoped
+final class Replacements {
+    private final GameState state;
+    private final Table table;
+    private final Zones zones;
+    private final RuleEffects rules;
+    private final Queries queries;
+    private final Asker asker;
+    private final Handlers<ReplacementHandler> handlers;
+
+    @Inject
+    Replacements(Table table, Zones zones, Asker asker, Map<String, ReplacementHandler> handlers) {
+        this.state = table.state();
+        this.table = table;
+        this.zones = zones;
+        this.rules = table.rules();
+        this.queries = table.queries();
+        this.asker = asker;
+        this.handlers = new Handlers<>(handlers);
+    }
+
+    /** Returns what really happens. An action that consists of others is followed by these. */
+    @Rule({"614.6", "616.1"})
+    List<Action> apply(List<Action> actions) {
+        return shieldOrder(actions).stream()
+                .flatMap(action -> apply(action, Set.of()).stream())
+                .toList();
+    }
+
+    @Rule({"614.5", "616.1f"})
+    private List<Action> apply(Action action, Set<Object> applied) {
+        if (!happens(action)) {
+            return List.of();
+        }
+        var prospect = prospect(action);
+        var applicable = prospect.map(event -> applicable(event, applied)).orElse(List.of());
+        if (applicable.isEmpty()) {
+            var all = new ArrayList<Action>();
+            all.add(action);
+            for (var part : consequences(action)) {
+                all.addAll(apply(part, Set.of()));
+            }
+            return all;
+        }
+        var chooser = affected(action);
+        var rule = asker.chooseOne(chooser, Question.REPLACEMENT, applicable);
+        var result = result(rule, action, prospect.orElseThrow().board());
+        rule.resolved().ifPresent(resolved -> state.use(resolved.timestamp(), result.used()));
+        var newApplied = new LinkedHashSet<>(applied);
+        newApplied.add(rule.key());
+        return result.actions().stream()
+                .flatMap(changed -> apply(changed, newApplied).stream())
+                .toList();
+    }
+
+    private ReplacementHandler.Result result(ActiveRule rule, Action action, Board board) {
+        if (!(rule.effect() instanceof Continuous.Replace replace)) {
+            throw new IllegalArgumentException("not a replacement effect: " + rule);
+        }
+        var remaining = rule.resolved().map(ResolvedRule::remaining).orElse(ResolvedRule.UNLIMITED);
+        var context = queries.context(board, rule.frame());
+        return handlers.of(replace.replacement())
+                .replace(replace.replacement(), new ReplacementHandler.Proposal(action, context, remaining));
+    }
+
+    /** Returns whether an action happens at all. */
+    @Rule({"101.3", "119.10", "120.8", "614.17"})
+    private boolean happens(Action action) {
+        var exists = switch (action.affected()) {
+            case PlayerId player -> isInGame(player);
+            case ObjectId object -> state.object(object).isPresent();
+        };
+        return exists && action.size() > 0 && isPossible(action);
+    }
+
+    @Rule({"701.26a", "701.26b"})
+    private boolean isPossible(Action action) {
+        return switch (action) {
+            case Action.Move move -> isInGame(move.entry().controller()) || !isControlled(move.to());
+            case Action.Destroy destroy -> canBeDestroyed(destroy.permanent());
+            case Action.Damage damage -> canBeDealtDamage(damage.recipient());
+            case Action.Tap tap -> isPermanent(tap.permanent()) && !isTapped(tap.permanent());
+            case Action.Untap untap -> isPermanent(untap.permanent()) && isTapped(untap.permanent());
+            case Action.Regenerate regenerate -> isPermanent(regenerate.permanent());
+            default -> true;
+        };
+    }
+
+    private boolean isInGame(PlayerId player) {
+        return state.players().contains(player);
+    }
+
+    @Rule("800.4b")
+    private static boolean isControlled(Zone zone) {
+        return zone == Zone.BATTLEFIELD || zone == Zone.STACK;
+    }
+
+    private boolean isPermanent(ObjectId object) {
+        return state.object(object).filter(GameObject::isPermanent).isPresent();
+    }
+
+    private boolean isTapped(ObjectId object) {
+        return state.object(object).filter(found -> found.status().tapped()).isPresent();
+    }
+
+    @Rule("702.12b")
+    private boolean canBeDestroyed(ObjectId object) {
+        var board = table.current();
+        return isPermanent(object)
+                && rules.all(board).stream()
+                        .noneMatch(rule -> rule.effect() instanceof Continuous.CantBeDestroyed cant
+                                && queries.matches(
+                                        cant.objects(), board.known(object), queries.context(board, rule.frame())));
+    }
+
+    @Rule("120.1a")
+    private boolean canBeDealtDamage(Subject recipient) {
+        return switch (recipient) {
+            case PlayerId _ -> true;
+            case ObjectId object ->
+                table.current()
+                        .current(object)
+                        .filter(found -> found.object().isPermanent()
+                                && found.characteristics().is(CardType.CREATURE))
+                        .isPresent();
+        };
+    }
+
+    /** Returns the other actions that an action consists of, or has as its result. */
+    @Rule({"120.3a", "120.3f", "616.1g", "701.8a"})
+    private List<Action> consequences(Action action) {
+        return switch (action) {
+            case Action.Destroy destroy -> {
+                var object = table.current().known(destroy.permanent());
+                yield List.of(new Action.Move(object.id(), Zone.GRAVEYARD, Entry.under(object.controller())));
+            }
+            case Action.Damage damage -> {
+                var results = new ArrayList<Action>();
+                if (damage.recipient() instanceof PlayerId player) {
+                    results.add(new Action.LoseLife(player, damage.amount()));
+                }
+                if (damage.source().characteristics().has(KeywordAbility.Simple.LIFELINK)) {
+                    results.add(new Action.GainLife(damage.source().controller(), damage.amount()));
+                }
+                yield results;
+            }
+            default -> List.of();
+        };
+    }
+
+    /** Returns who chooses which effect applies first. */
+    @Rule("616.1")
+    private PlayerId affected(Action action) {
+        return switch (action.affected()) {
+            case PlayerId player -> player;
+            case ObjectId object -> table.current().known(object).controller();
+        };
+    }
+
+    /** Returns the event that would happen, or empty if no pattern can describe it. */
+    private Optional<Prospect> prospect(Action action) {
+        var board = table.current();
+        return switch (action) {
+            case Action.Move move -> {
+                var before = board.known(move.object());
+                yield entering(() -> zones.move(before, move), Optional.of(before));
+            }
+            case Action.Create create -> entering(() -> Optional.of(zones.create(create)), Optional.empty());
+            case Action.Destroy destroy -> during(board, new GameEvent.Destruction(board.known(destroy.permanent())));
+            case Action.Damage damage -> during(board, event(damage, board));
+            case Action.GainLife gain -> during(board, new GameEvent.LifeGain(gain.player(), gain.amount()));
+            case Action.LoseLife loss -> during(board, new GameEvent.LifeLoss(loss.player(), loss.amount()));
+            case Action.Draw draw -> during(board, new GameEvent.CardDraw(draw.player()));
+            case Action.Tap tap -> during(board, new GameEvent.BecameTapped(board.known(tap.permanent())));
+            case Action.Untap _, Action.PutCounters _, Action.Regenerate _ -> Optional.empty();
+        };
+    }
+
+    private static Optional<Prospect> during(Board board, GameEvent event) {
+        return Optional.of(new Prospect(event, board, Optional.empty()));
+    }
+
+    static GameEvent event(Action.Damage damage, Board board) {
+        return switch (damage.recipient()) {
+            case PlayerId player ->
+                new GameEvent.DamageToPlayer(damage.source(), player, damage.amount(), damage.combat());
+            case ObjectId object ->
+                new GameEvent.DamageToPermanent(damage.source(), board.known(object), damage.amount(), damage.combat());
+        };
+    }
+
+    /** Tries a move, to see the object as it would exist in its new zone. */
+    @Rule("614.12")
+    private Optional<Prospect> entering(Supplier<Optional<ObjectId>> move, Optional<ObjectView> before) {
+        var snapshot = state.snapshot();
+        try {
+            return move.get().map(id -> {
+                var board = table.calculate();
+                var after = board.known(id);
+                return new Prospect(new GameEvent.ZoneChange(before, Optional.of(after)), board, Optional.of(after));
+            });
+        } finally {
+            snapshot.restore();
+        }
+    }
+
+    /**
+     * Returns the replacement effects that apply to an event. An object that enters the battlefield replaces that
+     * itself only with effects about nothing but itself.
+     */
+    @Rule({"614.12", "616.2"})
+    private List<ActiveRule> applicable(Prospect prospect, Set<Object> applied) {
+        var candidates = new ArrayList<>(rules.all(table.current()));
+        prospect.entering()
+                .ifPresent(object -> rules.of(object, prospect.board()).stream()
+                        .filter(rule -> rule.effect() instanceof Continuous.Replace replace
+                                && replace.event() instanceof EventPattern.ZoneChange change
+                                && change.objects().equals(ObjectFilter.self()))
+                        .forEach(candidates::add));
+        return candidates.stream()
+                .filter(rule -> !applied.contains(rule.key()))
+                .filter(rule -> rule.effect() instanceof Continuous.Replace replace
+                        && queries.matches(
+                                replace.event(), prospect.event(), queries.context(prospect.board(), rule.frame())))
+                .toList();
+    }
+
+    /** Lets a player choose which of several simultaneous damage a shield prevents first. */
+    @Rule("615.7")
+    private List<Action> shieldOrder(List<Action> actions) {
+        var ordered = new ArrayList<>(actions);
+        var byRecipient = new LinkedHashMap<Subject, List<Action>>();
+        for (var action : actions) {
+            if (action instanceof Action.Damage damage && happens(damage)) {
+                byRecipient
+                        .computeIfAbsent(damage.recipient(), _ -> new ArrayList<>())
+                        .add(damage);
+            }
+        }
+        byRecipient.values().stream()
+                .filter(damage -> damage.size() > 1 && isShielded(damage))
+                .forEach(damage -> {
+                    ordered.removeAll(damage);
+                    ordered.addAll(asker.order(affected(damage.getFirst()), Question.DAMAGE_ORDER, damage));
+                });
+        return ordered;
+    }
+
+    private boolean isShielded(List<Action> damage) {
+        return damage.stream()
+                .flatMap(action -> prospect(action).stream())
+                .flatMap(prospect -> applicable(prospect, Set.of()).stream())
+                .anyMatch(rule -> rule.effect() instanceof Continuous.Replace replace
+                        && replace.replacement() instanceof Replacement.PreventNextDamage);
+    }
+
+    /** An event that would happen, with the board to look at and the object that would enter a zone, if any. */
+    private record Prospect(GameEvent event, Board board, Optional<ObjectView> entering) {}
+}

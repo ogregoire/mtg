@@ -21,10 +21,10 @@ public sealed interface GameEvent {
      * An object moved to another zone, or a token was created.
      *
      * @param before the object as it last existed in the previous zone, or empty for a new token
-     * @param after the object that it became
+     * @param after the object that it became, or empty if it left the game with its owner
      */
-    @Rule({"400.7", "603.6"})
-    record ZoneChange(Optional<ObjectView> before, ObjectView after) implements GameEvent {
+    @Rule({"400.7", "603.6", "603.6c"})
+    record ZoneChange(Optional<ObjectView> before, Optional<ObjectView> after) implements GameEvent {
         public ZoneChange {
             requireNonNull(before, "before");
             requireNonNull(after, "after");
@@ -32,7 +32,7 @@ public sealed interface GameEvent {
 
         @Override
         public Subject subject() {
-            return after.id();
+            return after.or(() -> before).orElseThrow().id();
         }
     }
 
@@ -226,13 +226,11 @@ public sealed interface GameEvent {
      * A player drew a card.
      *
      * @param player the player
-     * @param card the card, in the hand
      */
     @Rule("121.1")
-    record CardDraw(PlayerId player, ObjectView card) implements GameEvent {
+    record CardDraw(PlayerId player) implements GameEvent {
         public CardDraw {
             requireNonNull(player, "player");
-            requireNonNull(card, "card");
         }
 
         @Override

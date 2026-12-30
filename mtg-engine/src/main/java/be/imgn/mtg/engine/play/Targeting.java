@@ -1,0 +1,110 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.Inject;
+import be.imgn.inject.Singleton;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.query.Context;
+import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.type.CardType;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/** Finds what can be a target, and what an Aura can enchant. */
+@Singleton
+final class Targeting {
+    private static final Set<CardType> ANY_TARGET = Set.of(CardType.CREATURE, CardType.PLANESWALKER, CardType.BATTLE);
+
+    private final Queries queries;
+    private final RuleEffects rules;
+
+    @Inject
+    Targeting(Queries queries, RuleEffects rules) {
+        this.queries = queries;
+        this.rules = rules;
+    }
+
+    /** Returns the legal targets for a spell or ability on the stack. */
+    @Rule({"115.1", "115.5", "702.11b", "702.16b", "702.18a"})
+    List<Subject> candidates(TargetKind kind, Frame frame, ObjectId onStack, Board board) {
+        var source = board.known(frame.source()).controlledBy(frame.you());
+        var all = rules.all(board);
+        return possible(kind, queries.context(board, frame))
+                .filter(subject -> !subject.equals(onStack))
+                .filter(subject -> !(subject instanceof ObjectId object)
+                        || all.stream().noneMatch(rule -> forbids(rule, board.known(object), source, board)))
+                .toList();
+    }
+
+    private boolean forbids(ActiveRule rule, ObjectView target, ObjectView source, Board board) {
+        var context = queries.context(board, rule.frame());
+        return rule.effect() instanceof Continuous.CantBeTargeted cant
+                && queries.matches(cant.objects(), target, context)
+                && queries.matches(cant.sources(), source, context);
+    }
+
+    @Rule({"115.2", "115.4"})
+    private Stream<Subject> possible(TargetKind kind, Context context) {
+        return switch (kind) {
+            case TargetKind.AnyTarget _ ->
+                Stream.concat(
+                        context.board().objects().stream()
+                                .filter(object -> object.object().isPermanent()
+                                        && object.characteristics().types().cardTypes().stream()
+                                                .anyMatch(ANY_TARGET::contains))
+                                .map(ObjectView::id),
+                        context.board().state().players().stream());
+            case TargetKind.OneObject one ->
+                queries.all(one.objects(), context).stream().map(ObjectView::id);
+            case TargetKind.OnePlayer one -> queries.subjects(new Selection.Each(one.group()), context).stream();
+            case TargetKind.Either either ->
+                either.kinds().stream()
+                        .flatMap(option -> possible(option, context))
+                        .distinct();
+        };
+    }
+
+    /**
+     * Returns what an Aura can enchant. An Aura without an enchant ability, or that is a creature, enchants nothing.
+     */
+    @Rule({"303.4a", "303.4c", "303.4d", "702.16c"})
+    List<Subject> enchantable(ObjectView aura, Board board) {
+        if (aura.characteristics().is(CardType.CREATURE)) {
+            return List.of();
+        }
+        var context = queries.context(board, Frame.of(aura));
+        return aura.characteristics().abilities().stream()
+                .flatMap(held -> held.ability() instanceof KeywordAbility.Enchant enchant
+                        ? Stream.of(possible(enchant.target(), context).toList())
+                        : Stream.<List<Subject>>empty())
+                .reduce(Targeting::common)
+                .orElse(List.of())
+                .stream()
+                .filter(subject -> !subject.equals(aura.id()))
+                .filter(subject ->
+                        !(subject instanceof ObjectId object) || !isProtected(board.known(object), aura, board))
+                .toList();
+    }
+
+    private static List<Subject> common(List<Subject> first, List<Subject> second) {
+        return first.stream().filter(second::contains).toList();
+    }
+
+    /** Returns whether an object has protection from another one. */
+    @Rule({"702.16c", "702.16d"})
+    boolean isProtected(ObjectView object, ObjectView other, Board board) {
+        var context = queries.context(board, Frame.of(object));
+        return object.characteristics().abilities().stream()
+                .anyMatch(held -> held.ability() instanceof KeywordAbility.Protection protection
+                        && queries.matches(protection.quality(), other, context));
+    }
+}

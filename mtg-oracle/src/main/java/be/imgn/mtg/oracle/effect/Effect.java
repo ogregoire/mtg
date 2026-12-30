@@ -234,12 +234,13 @@ public sealed interface Effect {
     }
 
     /**
-     * A delayed triggered ability is created.
+     * A delayed triggered ability is created. It can refer to the targets of the spell or ability that creates it. The
+     * targets of its own come after these.
      *
      * @param ability the ability
      * @param uses whether it triggers once, or every time this turn
      */
-    @Rule("603.7a")
+    @Rule({"603.7a", "603.7c"})
     record Delay(Ability.Triggered ability, Uses uses) implements Effect {
         public Delay {
             requireNonNull(ability, "ability");

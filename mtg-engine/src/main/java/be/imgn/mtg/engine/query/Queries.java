@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.query;
 import be.imgn.inject.Inject;
 import be.imgn.inject.Singleton;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -23,6 +24,7 @@ import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /** Answers questions about the game that are asked with elements of the model. */
@@ -85,6 +87,27 @@ public final class Queries {
     }
 
     /**
+     * Returns whether an event is compared with a pattern as the game was just before the event.
+     *
+     * @param pattern the pattern
+     * @param event the event
+     * @return whether it looks back in time
+     */
+    @Rule({"603.10", "603.10a"})
+    public boolean looksBack(EventPattern pattern, GameEvent event) {
+        var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
+        return pattern instanceof EventPattern.ZoneChange change
+                && event instanceof GameEvent.ZoneChange moved
+                && (change.from().equals(Set.of(Zone.BATTLEFIELD))
+                        || change.from().equals(Set.of(Zone.GRAVEYARD))
+                        || (moved.after()
+                                        .filter(after ->
+                                                hidden.contains(after.object().zone()))
+                                        .isPresent()
+                                && change.from().stream().noneMatch(hidden::contains)));
+    }
+
+    /**
      * Returns the objects of a kind, in their zone.
      *
      * @param objects the zone and the filter
@@ -121,8 +144,21 @@ public final class Queries {
     public List<ObjectView> objects(Selection.OfObjects selection, Context context) {
         return subjects(selection, context).stream()
                 .flatMap(subject -> subject instanceof ObjectId id ? Stream.of(id) : Stream.empty())
-                .map(context.board()::known)
+                .map(id -> information(id, context))
                 .toList();
+    }
+
+    /** An ability that triggered on a permanent leaving the battlefield uses the permanent as it last existed there. */
+    @Rule({"603.10", "608.2h"})
+    private static ObjectView information(ObjectId id, Context context) {
+        return context.frame().event().stream()
+                .flatMap(event -> event instanceof GameEvent.ZoneChange change ? Stream.of(change) : Stream.empty())
+                .filter(change ->
+                        change.after().filter(after -> after.id().equals(id)).isPresent())
+                .flatMap(change -> change.before().stream())
+                .filter(before -> before.object().isPermanent())
+                .findFirst()
+                .orElseGet(() -> context.board().known(id));
     }
 
     /**
@@ -199,7 +235,9 @@ public final class Queries {
         if (!(object.characteristics().cost() instanceof PrintedCost.Mana mana)) {
             return 0;
         }
-        var x = object.object().zone() == Zone.STACK ? object.object().x() : 0;
+        var x = object.object().zone() == Zone.STACK
+                ? object.object().announcement().x()
+                : 0;
         return mana.cost().symbols().stream()
                 .mapToInt(symbol -> switch (symbol) {
                     case ManaSymbol.Generic generic -> generic.amount();

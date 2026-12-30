@@ -17,6 +17,7 @@ import be.imgn.mtg.oracle.effect.TokenName;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.type.Subtype;
+import be.imgn.mtg.oracle.type.TypeLine;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -27,12 +28,24 @@ import java.util.stream.Collectors;
 /** Finds the characteristics that an object starts with, before any continuous effect. */
 @Rule("613.1")
 final class PrintedCharacteristics {
+    /** An ability on the stack has no characteristics besides its text. */
+    @Rule("405.4")
+    private static final Characteristics ABILITY = new Characteristics(
+            Set.of(),
+            new PrintedCost.None(),
+            Set.of(),
+            new TypeLine(Set.of(), Set.of(), Set.of()),
+            List.of(),
+            OptionalInt.empty(),
+            OptionalInt.empty());
+
     private PrintedCharacteristics() {}
 
     static Characteristics of(Nature nature) {
         return switch (nature) {
             case Nature.Card card -> of(card.definition());
             case Nature.Token token -> of(token.definition());
+            case Nature.StackAbility _ -> ABILITY;
         };
     }
 

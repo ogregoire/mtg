@@ -1,0 +1,203 @@
+package be.imgn.mtg.engine;
+
+import static be.imgn.mtg.engine.Models.basicLand;
+import static be.imgn.mtg.engine.Models.creature;
+import static be.imgn.mtg.engine.Models.instant;
+import static be.imgn.mtg.engine.Models.legend;
+import static be.imgn.mtg.engine.Models.permanents;
+import static be.imgn.mtg.engine.Models.type;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.card.PrintedNumber;
+import be.imgn.mtg.oracle.card.Stats;
+import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.Destination;
+import be.imgn.mtg.oracle.effect.DiscardMethod;
+import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.effect.TokenDefinition;
+import be.imgn.mtg.oracle.effect.TokenName;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.TypeLine;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Quantity;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class EffectsTest {
+    private static final PlayerId ALICE = Scenario.ALICE;
+    private static final PlayerId BOB = Scenario.BOB;
+    private static final Selection.OfPlayers EVERYONE = new Selection.Each(PlayerGroup.ALL);
+    private static final Selection.OfObjects CREATURES = permanents(type(CardType.CREATURE));
+
+    private final Scenario scenario = new Scenario();
+
+    private void resolve(Effect... effects) {
+        scenario.resolve(ALICE, scenario.hand(ALICE, instant(effects)));
+    }
+
+    @Test
+    @Rule({"701.9a", "701.21a", "121.2"})
+    void playersDiscardSacrificeAndDraw() {
+        scenario.permanent(ALICE, creature(1, 1));
+        var kept = scenario.permanent(BOB, creature(1, 1));
+        var sacrificed = scenario.permanent(BOB, creature(2, 2));
+        scenario.hand(BOB, basicLand(LandType.ISLAND));
+        scenario.answer(
+                Question.SACRIFICE, _ -> List.of(scenario.find(sacrificed).orElseThrow()));
+        resolve(
+                new Effect.Sacrifice(EVERYONE, Quantity.exactly(1), type(CardType.CREATURE)),
+                new Effect.Discard(EVERYONE, Amount.of(2), DiscardMethod.RANDOM),
+                new Effect.Draw(EVERYONE, Amount.of(3)));
+
+        assertThat(scenario.battlefield(ALICE)).isEmpty();
+        assertThat(scenario.battlefield(BOB)).extracting(ObjectView::id).containsExactly(kept);
+        assertThat(scenario.size(Zone.HAND, BOB)).isEqualTo(3);
+        assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(2);
+    }
+
+    @Test
+    @Rule({"111.2", "111.8", "704.5d"})
+    void tokensCeaseToExistOutsideTheBattlefield() {
+        var token = new TokenDefinition(
+                new TokenName.FromSubtypes(),
+                Set.of(Color.GREEN),
+                new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.BEAR)),
+                new Stats.Creature(new PrintedNumber.Fixed(2), new PrintedNumber.Fixed(2)),
+                List.of());
+        resolve(new Effect.CreateTokens(EVERYONE, Amount.of(2), token));
+        assertThat(scenario.battlefield(ALICE)).hasSize(2);
+        assertThat(scenario.battlefield(BOB)).hasSize(2);
+
+        resolve(new Effect.Move(CREATURES, new Destination.OwnersZone(Zone.HAND)));
+        assertThat(scenario.battlefield(BOB)).isEmpty();
+        assertThat(scenario.size(Zone.HAND, BOB)).isZero();
+    }
+
+    @Test
+    @Rule({"122.1a", "704.5f", "704.5q"})
+    void oppositeCountersCancelAndZeroToughnessKills() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        resolve(new Effect.PutCounters(CREATURES, Amount.of(2), new CounterKind.PowerToughness(1, 1)));
+        resolve(new Effect.PutCounters(CREATURES, Amount.of(1), new CounterKind.PowerToughness(-1, -1)));
+        assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(3);
+        assertThat(scenario.state().object(bear).orElseThrow().counters()).hasSize(1);
+
+        resolve(new Effect.PutCounters(CREATURES, Amount.of(3), new CounterKind.PowerToughness(-1, -1)));
+        assertThat(scenario.isOnBattlefield(bear)).isFalse();
+    }
+
+    @Test
+    @Rule("704.5j")
+    void aPlayerKeepsOneLegend() {
+        scenario.permanent(ALICE, legend(1, 1));
+        scenario.permanent(BOB, legend(3, 3));
+        scenario.resolve(ALICE, scenario.hand(ALICE, legend(2, 2)));
+
+        assertThat(scenario.battlefield(ALICE)).hasSize(1);
+        assertThat(scenario.battlefield(BOB)).hasSize(1);
+        assertThat(scenario.size(Zone.GRAVEYARD, ALICE)).isEqualTo(1);
+    }
+
+    @Test
+    @Rule({"611.2a", "611.2c", "514.2", "302.6"})
+    void aStolenCreatureReturnsAtTheEndOfTurn() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        resolve(new Effect.Apply(
+                new Continuous.Modify(CREATURES, List.of(new Modification.ChangeController(new Selection.You()))),
+                Duration.Fixed.UNTIL_END_OF_TURN));
+        assertThat(scenario.battlefield(ALICE)).extracting(ObjectView::id).containsExactly(bear);
+        assertThat(scenario.state().isSteady(bear)).isFalse();
+        var later = scenario.permanent(BOB, creature(1, 1));
+        assertThat(scenario.battlefield(BOB)).extracting(ObjectView::id).containsExactly(later);
+
+        scenario.passUntil(TurnPart.UPKEEP);
+        assertThat(scenario.battlefield(BOB)).hasSize(2);
+    }
+
+    @Test
+    @Rule("611.2b")
+    void anEffectEndsWithItsCondition() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        var island = scenario.permanent(ALICE, basicLand(LandType.ISLAND));
+        var hasLand = new Condition.Compare(
+                new Amount.Count(new Objects(Zone.BATTLEFIELD, type(CardType.LAND))),
+                Comparison.AT_LEAST,
+                Amount.of(1));
+        resolve(new Effect.Apply(
+                new Continuous.Modify(CREATURES, List.of(new Modification.ChangeController(new Selection.You()))),
+                new Duration.AsLongAs(hasLand)));
+        assertThat(scenario.battlefield(ALICE)).hasSize(2);
+
+        resolve(new Effect.Destroy(permanents(type(CardType.LAND))));
+        assertThat(scenario.isOnBattlefield(island)).isFalse();
+        assertThat(scenario.battlefield(BOB)).extracting(ObjectView::id).containsExactly(bear);
+        assertThat(scenario.state().effects()).isEmpty();
+    }
+
+    @Test
+    @Rule({"608.2c", "608.2d"})
+    void choicesAndConditionsDecideWhatHappens() {
+        var gain = List.<Effect>of(new Effect.GainLife(new Selection.You(), Amount.of(1)));
+        resolve(new Effect.May(new Selection.You(), gain));
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+        scenario.agree(Question.MAY);
+        resolve(new Effect.May(new Selection.You(), gain));
+        assertThat(scenario.life(ALICE)).isEqualTo(21);
+
+        resolve(new Effect.If(
+                new Condition.Not(new Condition.Always()),
+                gain,
+                List.of(new Effect.LoseLife(new Selection.You(), Amount.of(5)))));
+        assertThat(scenario.life(ALICE)).isEqualTo(16);
+    }
+
+    @Test
+    @Rule({"401.4", "400.3"})
+    void theOwnerArrangesCardsOnTopOfTheLibrary() {
+        var first = scenario.permanent(BOB, creature(1, 1));
+        var second = scenario.permanent(BOB, creature(2, 2));
+        scenario.answer(Question.OBJECT_ORDER, choice -> choice.options().reversed());
+        resolve(new Effect.Move(CREATURES, Destination.Library.TOP));
+
+        assertThat(List.of(first, second)).noneMatch(scenario::isOnBattlefield);
+        var powers = scenario.state().zone(Zone.LIBRARY, BOB).stream()
+                .limit(2)
+                .map(id -> scenario.find(id)
+                        .orElseThrow()
+                        .characteristics()
+                        .power()
+                        .orElseThrow());
+        assertThat(powers).containsExactly(2, 1);
+    }
+
+    @Test
+    @Rule({"608.2i", "608.2h"})
+    void anEffectLooksBackAtTheTurn() {
+        resolve(new Effect.GainLife(new Selection.You(), Amount.of(2)));
+        resolve(new Effect.GainLife(new Selection.You(), Amount.of(2)));
+        resolve(new Effect.LoseLife(
+                new Selection.Each(PlayerGroup.OPPONENTS),
+                new Amount.Occurrences(new EventPattern.LifeGain(new Selection.You()), Period.THIS_TURN)));
+        assertThat(scenario.life(BOB)).isEqualTo(18);
+    }
+}

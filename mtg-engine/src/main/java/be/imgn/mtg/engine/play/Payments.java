@@ -1,0 +1,144 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.Inject;
+import be.imgn.inject.Provider;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.IllegalActionException;
+import be.imgn.mtg.engine.game.PlayerAction;
+import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.support.Handlers;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Quantity;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/** Lets players pay costs, and activate mana abilities for that. */
+@GameScoped
+final class Payments {
+    private final GameState state;
+    private final Table table;
+    private final Queries queries;
+    private final Performer performer;
+    private final Asker asker;
+    private final Timing timing;
+    private final Provider<Resolver> resolver;
+    private final Handlers<CostHandler> handlers;
+    private final Set<PlayerAction.Activate> activating = new LinkedHashSet<>();
+
+    @Inject
+    Payments(
+            Table table,
+            Performer performer,
+            Asker asker,
+            Timing timing,
+            Provider<Resolver> resolver,
+            Map<String, CostHandler> handlers) {
+        this.state = table.state();
+        this.table = table;
+        this.queries = table.queries();
+        this.performer = performer;
+        this.asker = asker;
+        this.timing = timing;
+        this.resolver = resolver;
+        this.handlers = new Handlers<>(handlers);
+    }
+
+    /**
+     * Pays a cost completely.
+     *
+     * @return the objects that this moved to a public zone, with the objects that they became
+     */
+    @Rule({"601.2g", "601.2h"})
+    Map<ObjectId, ObjectId> pay(PlayerId player, List<CostComponent> components, Frame frame) {
+        var ordered = components;
+        if (components.size() > 1) {
+            ordered = asker.order(player, Question.COST_ORDER, components);
+        }
+        if (components.stream().anyMatch(CostComponent.Mana.class::isInstance)) {
+            offerManaAbilities(player);
+        }
+        var payment = new Payment(player, frame, table, queries, performer, asker);
+        for (var component : ordered) {
+            handlers.of(component).pay(component, payment);
+        }
+        return payment.moved();
+    }
+
+    @Rule({"605.3a", "605.3c"})
+    private void offerManaAbilities(PlayerId player) {
+        while (true) {
+            var available = timing.activations(player).stream()
+                    .filter(action -> Timing.isManaAbility(action.ability()) && !activating.contains(action))
+                    .toList();
+            var chosen = asker.choose(player, Question.MANA_ABILITY, 0, 1, available);
+            if (chosen.isEmpty()) {
+                return;
+            }
+            activateMana(player, chosen.getFirst());
+        }
+    }
+
+    /** Activates a mana ability, which resolves immediately. */
+    @Rule({"605.3b", "605.3c"})
+    void activateMana(PlayerId player, PlayerAction.Activate action) {
+        if (hasX(action.ability().cost().components())) {
+            throw new UnsupportedElementException(action.ability());
+        }
+        activating.add(action);
+        try {
+            var frame = new Frame(action.object(), player, List.of(), Optional.empty(), 0);
+            var moved = pay(player, action.ability().cost().components(), frame);
+            state.activated(action);
+            if (action.ability().instructions() instanceof Instructions.Plain plain) {
+                resolver.get().follow(plain.effects(), frame, moved);
+            }
+        } finally {
+            activating.remove(action);
+        }
+    }
+
+    /** Returns whether a player must choose the value of X. */
+    @Rule("107.3a")
+    static boolean hasX(List<CostComponent> components) {
+        return components.stream().anyMatch(component -> switch (component) {
+            case CostComponent.Mana mana ->
+                mana.cost().symbols().stream().anyMatch(ManaSymbol.Variable.class::isInstance);
+            case CostComponent.PayLife life -> life.amount() instanceof Amount.X;
+            case CostComponent.Sacrifice sacrifice -> hasX(sacrifice.quantity());
+            case CostComponent.Discard discard -> hasX(discard.quantity());
+            case CostComponent.TapThis _ -> false;
+        });
+    }
+
+    private static boolean hasX(Quantity quantity) {
+        return quantity instanceof Quantity.Exactly exactly && exactly.amount() instanceof Amount.X;
+    }
+
+    /** Lets a player decide whether to pay a cost while something resolves. */
+    @Rule({"118.3", "118.12a", "800.4f"})
+    Optional<Map<ObjectId, ObjectId>> offer(PlayerId player, Cost cost, Frame frame) {
+        if (!state.players().contains(player) || !asker.confirm(player, Question.PAY)) {
+            return Optional.empty();
+        }
+        var snapshot = state.snapshot();
+        try {
+            return Optional.of(pay(player, cost.components(), frame));
+        } catch (IllegalActionException _) {
+            snapshot.restore();
+            return Optional.empty();
+        }
+    }
+}

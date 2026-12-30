@@ -2,6 +2,7 @@ package be.imgn.mtg.engine.query;
 
 import static java.util.Objects.requireNonNull;
 
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 
 /**

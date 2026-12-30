@@ -1,0 +1,88 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.Inject;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.Counters;
+import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Nature;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.Status;
+import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
+import java.util.LinkedHashMap;
+import java.util.Optional;
+import java.util.Set;
+
+/** Moves objects between zones. Replacement effects have already been applied. */
+@GameScoped
+final class Zones {
+    private static final Set<Zone> CONTROLLED = Set.of(Zone.BATTLEFIELD, Zone.STACK);
+
+    private final GameState state;
+
+    @Inject
+    Zones(GameState state) {
+        this.state = state;
+    }
+
+    /** Moves an object, if it can move there, and returns the object that it became. An ability ceases to exist. */
+    @Rule({"400.3", "400.7", "111.8", "608.2n", "701.6a"})
+    Optional<ObjectId> move(ObjectView before, Action.Move move) {
+        var object = before.object();
+        var token = object.nature() instanceof Nature.Token;
+        if (object.nature() instanceof Nature.StackAbility) {
+            state.remove(before);
+            return Optional.empty();
+        }
+        if ((move.to() == Zone.BATTLEFIELD && !canEnterBattlefield(before)) || (token && !object.isPermanent())) {
+            return Optional.empty();
+        }
+        state.remove(before);
+        var after = enter(object.nature(), object.owner(), move.to(), move.entry());
+        if (object.zone() == Zone.STACK && move.to() == Zone.BATTLEFIELD) {
+            state.continueOn(object.id(), after);
+        }
+        return Optional.of(after);
+    }
+
+    /** Draws a card, if there is one. */
+    @Rule({"121.1", "121.4", "704.5b"})
+    Optional<ObjectId> draw(PlayerId player, Board board) {
+        var library = state.zone(Zone.LIBRARY, player);
+        if (library.isEmpty()) {
+            state.updatePlayer(player, drawing -> drawing.withDrewFromEmptyLibrary(true));
+            return Optional.empty();
+        }
+        var card = board.known(library.getFirst());
+        return move(card, new Action.Move(card.id(), Zone.HAND, Entry.under(player)));
+    }
+
+    @Rule("111.2")
+    ObjectId create(Action.Create create) {
+        return enter(new Nature.Token(create.token()), create.entry().controller(), Zone.BATTLEFIELD, create.entry());
+    }
+
+    private ObjectId enter(Nature nature, PlayerId owner, Zone zone, Entry entry) {
+        var controller = CONTROLLED.contains(zone) ? entry.controller() : owner;
+        var created = state.create(nature, owner, controller, zone);
+        var counters = new LinkedHashMap<CounterKind, Counters>();
+        entry.counters().forEach((kind, count) -> counters.put(kind, new Counters(count, state.nextTimestamp())));
+        state.update(created.withCounters(counters)
+                .withAnnouncement(entry.announcement())
+                .withStatus(Status.INITIAL.withTapped(entry.tapped()).withAttachedTo(entry.attachedTo())));
+        if (entry.first()) {
+            state.putFirst(created);
+        }
+        return created.id();
+    }
+
+    @Rule("400.4a")
+    private static boolean canEnterBattlefield(ObjectView object) {
+        return !object.characteristics().is(CardType.INSTANT)
+                && !object.characteristics().is(CardType.SORCERY);
+    }
+}

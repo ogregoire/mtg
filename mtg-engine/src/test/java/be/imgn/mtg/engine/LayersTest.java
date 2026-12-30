@@ -14,11 +14,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import be.imgn.inject.Injector;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.layer.Layers;
+import be.imgn.mtg.engine.layer.Printed;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.Counters;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
+import be.imgn.mtg.engine.state.Lifetime;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -43,6 +46,7 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -56,7 +60,7 @@ class LayersTest {
             List.of(type(CardType.LAND), new ObjectFilter.Not(new ObjectFilter.OfSupertype(Supertype.BASIC))));
 
     private final Layers layers = Injector.create().getInstance(Layers.class);
-    private final GameState state = new GameState(List.of(ALICE, BOB));
+    private final GameState state = new GameState(List.of(ALICE, BOB), 0);
 
     @Test
     void anObjectWithoutEffectsIsAsPrinted() {
@@ -265,7 +269,7 @@ class LayersTest {
     void aStaticCopyEffectIsRejected() {
         permanent(enchantment(always(new Selection.This(), new Modification.BecomeCopy(new Selection.This()))));
 
-        assertThatThrownBy(() -> layers.apply(state)).isInstanceOf(UnsupportedElementException.class);
+        assertThatThrownBy(() -> layers.apply(state, new Printed())).isInstanceOf(UnsupportedElementException.class);
     }
 
     private ObjectId permanent(Nature nature) {
@@ -273,7 +277,11 @@ class LayersTest {
     }
 
     private void resolved(ObjectId object, Change change) {
-        state.start(new ResolvedEffect(state.nextTimestamp(), Set.of(object), List.of(change)));
+        state.start(new ResolvedEffect(
+                state.nextTimestamp(),
+                Set.of(object),
+                List.of(change),
+                new Lifetime(Duration.Fixed.INDEFINITE, Frame.of(view(object)))));
     }
 
     private Change gain(Ability ability) {
@@ -287,7 +295,7 @@ class LayersTest {
     }
 
     private ObjectView view(ObjectId object) {
-        return layers.apply(state).known(object);
+        return layers.apply(state, new Printed()).known(object);
     }
 
     private String powerToughness(ObjectId object) {

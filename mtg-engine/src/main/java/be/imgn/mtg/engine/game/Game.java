@@ -1,0 +1,55 @@
+package be.imgn.mtg.engine.game;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.PlayerId;
+import java.util.List;
+import java.util.Optional;
+
+/** One game. Whenever it does not have an outcome yet, a player has priority and the game waits for their action. */
+public interface Game {
+    /**
+     * Returns the game as it is now.
+     *
+     * @return all objects, with the state of the game
+     */
+    Board board();
+
+    /**
+     * Returns how the game ended.
+     *
+     * @return the outcome, or empty if the game goes on
+     */
+    @Rule({"104.2a", "104.4a"})
+    Optional<Outcome> outcome();
+
+    /**
+     * Returns who has priority.
+     *
+     * @return the player, or empty if the game has ended
+     */
+    @Rule("117.1")
+    Optional<PlayerId> priority();
+
+    /**
+     * Returns what the player with priority can do now. Whether there are legal targets, and whether the player can pay
+     * the costs, shows only when the player does it.
+     *
+     * @return the possible actions besides conceding, or none if the game has ended
+     */
+    @Rule("117.1")
+    List<PlayerAction> actions();
+
+    /**
+     * Lets a player act, and plays on until a player has priority again or the game ends.
+     *
+     * @param player the player, who must have priority unless they concede
+     * @param action what the player does
+     * @throws IllegalActionException if the action, or a decision that it leads to, is illegal; the game is then as it
+     *     was before
+     * @throws be.imgn.mtg.engine.support.UnsupportedElementException if a rule is needed that is not implemented; the
+     *     game is then as it was before
+     */
+    @Rule({"117.3b", "117.3c", "117.3d", "734.1"})
+    void act(PlayerId player, PlayerAction action);
+}

@@ -2,10 +2,10 @@ package be.imgn.mtg.engine.layer;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Board;
-import be.imgn.mtg.engine.query.Frame;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.Counters;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
 import be.imgn.mtg.engine.state.ObjectId;

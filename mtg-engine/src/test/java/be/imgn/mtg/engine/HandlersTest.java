@@ -8,6 +8,9 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.TypeLiteral;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.layer.ModificationHandler;
+import be.imgn.mtg.engine.play.CostHandler;
+import be.imgn.mtg.engine.play.EffectHandler;
+import be.imgn.mtg.engine.play.ReplacementHandler;
 import be.imgn.mtg.engine.query.AmountHandler;
 import be.imgn.mtg.engine.query.ConditionHandler;
 import be.imgn.mtg.engine.query.FilterHandler;
@@ -15,7 +18,10 @@ import be.imgn.mtg.engine.query.PatternHandler;
 import be.imgn.mtg.engine.query.SelectionHandler;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
@@ -50,6 +56,10 @@ class HandlersTest {
                         Condition.class, injector.getInstance(new TypeLiteral<Map<String, ConditionHandler>>() {})),
                 Arguments.of(
                         EventPattern.class, injector.getInstance(new TypeLiteral<Map<String, PatternHandler>>() {})),
+                Arguments.of(Effect.class, injector.getInstance(new TypeLiteral<Map<String, EffectHandler>>() {})),
+                Arguments.of(
+                        Replacement.class, injector.getInstance(new TypeLiteral<Map<String, ReplacementHandler>>() {})),
+                Arguments.of(CostComponent.class, injector.getInstance(new TypeLiteral<Map<String, CostHandler>>() {})),
                 Arguments.of(
                         Modification.class,
                         injector.getInstance(new TypeLiteral<Map<String, ModificationHandler>>() {})));

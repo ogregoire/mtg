@@ -1,13 +1,8 @@
-package be.imgn.mtg.engine.query;
+package be.imgn.mtg.engine.state;
 
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.engine.state.GameEvent;
-import be.imgn.mtg.engine.state.ObjectId;
-import be.imgn.mtg.engine.state.ObjectView;
-import be.imgn.mtg.engine.state.PlayerId;
-import be.imgn.mtg.engine.state.Subject;
 import java.util.List;
 import java.util.Optional;
 

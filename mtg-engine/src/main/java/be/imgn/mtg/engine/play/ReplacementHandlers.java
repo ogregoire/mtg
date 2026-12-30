@@ -1,0 +1,108 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.value.Amount;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+
+/** What each replacement and prevention effect does. */
+final class ReplacementHandlers {
+    private ReplacementHandlers() {}
+
+    @Provides
+    @Rule({"614.1d", "614.12"})
+    @IntoMap(value = ReplacementHandler.class, key = "EnterTapped")
+    static ReplacementHandler enterTapped() {
+        return ReplacementHandler.of(Replacement.EnterTapped.class, (replacement, proposal) -> {
+            var move = entering(proposal.action());
+            return ReplacementHandler.Result.of(move.apply(Entry::asTapped), 1);
+        });
+    }
+
+    @Provides
+    @Rule({"614.1c", "614.12"})
+    @IntoMap(value = ReplacementHandler.class, key = "EnterWithCounters")
+    static ReplacementHandler enterWithCounters() {
+        return ReplacementHandler.of(Replacement.EnterWithCounters.class, (replacement, proposal) -> {
+            var count = Math.max(0, count(replacement.amount(), proposal));
+            var move = entering(proposal.action());
+            return ReplacementHandler.Result.of(move.apply(entry -> entry.with(replacement.kind(), count)), 1);
+        });
+    }
+
+    @Provides
+    @Rule("614.1a")
+    @IntoMap(value = ReplacementHandler.class, key = "MoveTo")
+    static ReplacementHandler moveTo() {
+        return ReplacementHandler.of(Replacement.MoveTo.class, (replacement, proposal) -> switch (proposal.action()) {
+            case Action.Move move ->
+                ReplacementHandler.Result.of(
+                        new Action.Move(
+                                move.object(),
+                                replacement.zone(),
+                                Entry.under(move.entry().controller())),
+                        1);
+            default -> throw new UnsupportedElementException(replacement);
+        });
+    }
+
+    @Provides
+    @Rule("615.1a")
+    @IntoMap(value = ReplacementHandler.class, key = "PreventDamage")
+    static ReplacementHandler preventDamage() {
+        return ReplacementHandler.of(
+                Replacement.PreventDamage.class, (replacement, proposal) -> switch (proposal.action()) {
+                    case Action.Damage _ -> ReplacementHandler.Result.nothing(1);
+                    default -> throw new UnsupportedElementException(replacement);
+                });
+    }
+
+    @Provides
+    @Rule("615.7")
+    @IntoMap(value = ReplacementHandler.class, key = "PreventNextDamage")
+    static ReplacementHandler preventNextDamage() {
+        return ReplacementHandler.of(
+                Replacement.PreventNextDamage.class, (replacement, proposal) -> switch (proposal.action()) {
+                    case Action.Damage damage -> {
+                        var prevented = Math.min(damage.amount(), proposal.remaining());
+                        yield ReplacementHandler.Result.of(
+                                new Action.Damage(
+                                        damage.source(),
+                                        damage.recipient(),
+                                        damage.amount() - prevented,
+                                        damage.combat()),
+                                prevented);
+                    }
+                    default -> throw new UnsupportedElementException(replacement);
+                });
+    }
+
+    @Provides
+    @Rule({"614.8", "701.19a", "701.19b"})
+    @IntoMap(value = ReplacementHandler.class, key = "Regenerate")
+    static ReplacementHandler regenerate() {
+        return ReplacementHandler.of(
+                Replacement.Regenerate.class, (replacement, proposal) -> switch (proposal.action()) {
+                    case Action.Destroy destroy ->
+                        ReplacementHandler.Result.of(new Action.Regenerate(destroy.permanent()), 1);
+                    default -> throw new UnsupportedElementException(replacement);
+                });
+    }
+
+    private static int count(Amount amount, ReplacementHandler.Proposal proposal) {
+        return proposal.context().queries().count(amount, proposal.context());
+    }
+
+    /** Returns a function that changes how something enters the battlefield. */
+    private static Function<UnaryOperator<Entry>, Action> entering(Action action) {
+        return switch (action) {
+            case Action.Move move -> change -> new Action.Move(move.object(), move.to(), change.apply(move.entry()));
+            case Action.Create create -> change -> new Action.Create(create.token(), change.apply(create.entry()));
+            default -> throw new IllegalArgumentException("nothing enters the battlefield: " + action);
+        };
+    }
+}

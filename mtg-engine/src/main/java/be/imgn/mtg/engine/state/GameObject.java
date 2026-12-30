@@ -18,7 +18,7 @@ import java.util.Map;
  * @param zone where it is
  * @param timestamp when it entered that zone, or got a later timestamp
  * @param counters the counters on it
- * @param x the value chosen for X, or 0
+ * @param announcement what was chosen when it was put on the stack
  * @param status its physical state
  */
 @Rule({"109.1", "108.4a", "110.2"})
@@ -30,7 +30,7 @@ public record GameObject(
         Zone zone,
         long timestamp,
         Map<CounterKind, Counters> counters,
-        int x,
+        Announcement announcement,
         Status status) {
     public GameObject {
         requireNonNull(id, "id");
@@ -39,6 +39,7 @@ public record GameObject(
         requireNonNull(controller, "controller");
         requireNonNull(zone, "zone");
         counters = mapCopy(counters);
+        requireNonNull(announcement, "announcement");
         requireNonNull(status, "status");
     }
 
@@ -53,13 +54,23 @@ public record GameObject(
     }
 
     /**
+     * Returns this object with other choices.
+     *
+     * @param newAnnouncement what was chosen
+     * @return the changed object
+     */
+    public GameObject withAnnouncement(Announcement newAnnouncement) {
+        return new GameObject(id, nature, owner, controller, zone, timestamp, counters, newAnnouncement, status);
+    }
+
+    /**
      * Returns this object with another physical state.
      *
      * @param newStatus the state
      * @return the changed object
      */
     public GameObject withStatus(Status newStatus) {
-        return new GameObject(id, nature, owner, controller, zone, timestamp, counters, x, newStatus);
+        return new GameObject(id, nature, owner, controller, zone, timestamp, counters, announcement, newStatus);
     }
 
     /**
@@ -69,7 +80,7 @@ public record GameObject(
      * @return the changed object
      */
     public GameObject withCounters(Map<CounterKind, Counters> newCounters) {
-        return new GameObject(id, nature, owner, controller, zone, timestamp, newCounters, x, status);
+        return new GameObject(id, nature, owner, controller, zone, timestamp, newCounters, announcement, status);
     }
 
     /**
@@ -79,6 +90,6 @@ public record GameObject(
      * @return the changed object
      */
     public GameObject withTimestamp(long newTimestamp) {
-        return new GameObject(id, nature, owner, controller, zone, newTimestamp, counters, x, status);
+        return new GameObject(id, nature, owner, controller, zone, newTimestamp, counters, announcement, status);
     }
 }

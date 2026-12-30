@@ -126,7 +126,8 @@ final class Filters {
             case ATTACKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Attacking;
             case BLOCKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Blocking;
             case TOKEN -> object.object().nature() instanceof Nature.Token;
-            case SPELL -> object.object().zone() == Zone.STACK;
+            case SPELL ->
+                object.object().zone() == Zone.STACK && !(object.object().nature() instanceof Nature.StackAbility);
         });
     }
 

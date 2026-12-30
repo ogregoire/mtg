@@ -1,0 +1,70 @@
+package be.imgn.mtg.engine.game;
+
+import be.imgn.mtg.annotations.Rule;
+
+/** What a player is asked to decide. */
+public enum Question {
+    /** Whether to take a mulligan. */
+    @Rule("103.5")
+    MULLIGAN,
+    /** Which cards go on the bottom of the library after a mulligan, in what order. */
+    @Rule("103.5")
+    BOTTOM_OF_LIBRARY,
+    /** Which modes of a spell or ability to use. */
+    @Rule("601.2b")
+    MODES,
+    /** The value of X. */
+    @Rule("601.2b")
+    X,
+    /** The targets for one use of the word "target". */
+    @Rule("601.2c")
+    TARGETS,
+    /** Which mana ability to activate next while paying a cost, if any. */
+    @Rule("601.2g")
+    MANA_ABILITY,
+    /** Which mana to spend. */
+    @Rule("601.2h")
+    MANA,
+    /** In what order to pay the parts of a cost. */
+    @Rule("601.2h")
+    COST_ORDER,
+    /** Which type of mana to add. */
+    @Rule("106.4")
+    MANA_TYPE,
+    /** What to sacrifice. */
+    @Rule("701.21a")
+    SACRIFICE,
+    /** What to discard. */
+    @Rule("701.9b")
+    DISCARD,
+    /** Which objects an effect affects. */
+    @Rule("608.2d")
+    OBJECTS,
+    /** Whether to do what an effect allows. */
+    @Rule("608.2d")
+    MAY,
+    /** Whether to pay a cost to avoid an effect. */
+    @Rule("118.12a")
+    PAY,
+    /** In what order triggered abilities go on the stack, from the first to the last. */
+    @Rule("603.3b")
+    TRIGGER_ORDER,
+    /** Which event makes a delayed ability trigger. */
+    @Rule("603.7b")
+    TRIGGER_EVENT,
+    /** Which replacement or prevention effect applies next. */
+    @Rule("616.1")
+    REPLACEMENT,
+    /** From which damage a shield protects first. */
+    @Rule("615.7")
+    DAMAGE_ORDER,
+    /** In what order objects that move together get their timestamps or their place in a library or graveyard. */
+    @Rule({"613.7m", "401.4", "404.3"})
+    OBJECT_ORDER,
+    /** What an Aura that was not cast enchants. */
+    @Rule("303.4f")
+    ENCHANT,
+    /** Which legendary permanent to keep. */
+    @Rule("704.5j")
+    LEGEND
+}

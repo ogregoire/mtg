@@ -1,0 +1,151 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.Inject;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.PlayerAction;
+import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.ActivationLimit;
+import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.Destination;
+import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/** When players can do what needs their main phase, and which abilities they can activate. */
+@GameScoped
+final class Timing {
+    private static final Set<TurnPart> MAIN = Set.of(TurnPart.PRECOMBAT_MAIN, TurnPart.POSTCOMBAT_MAIN);
+
+    private final GameState state;
+    private final Table table;
+    private final Queries queries;
+
+    @Inject
+    Timing(GameState state, Table table, Queries queries) {
+        this.state = state;
+        this.table = table;
+        this.queries = queries;
+    }
+
+    /** Returns whether a player with priority could cast a sorcery. */
+    @Rule({"307.1", "307.5"})
+    boolean isSorceryTime(PlayerId player) {
+        return state.turn().activePlayer().equals(player)
+                && MAIN.contains(state.turn().part())
+                && state.zone(Zone.STACK).isEmpty();
+    }
+
+    /** Returns whether a permanent has been under control long enough, or has haste. */
+    @Rule({"302.6", "702.10b", "702.10c"})
+    boolean isReady(ObjectView creature) {
+        return state.isSteady(creature.id()) || creature.characteristics().has(KeywordAbility.Simple.HASTE);
+    }
+
+    /** Returns the abilities that a player can activate now, as far as it does not depend on costs and targets. */
+    @Rule({"602.2", "602.5"})
+    List<PlayerAction.Activate> activations(PlayerId player) {
+        return table.current().objects().stream()
+                .filter(object -> object.controller().equals(player))
+                .flatMap(object -> object.characteristics().abilities().stream()
+                        .flatMap(held -> held.ability() instanceof Ability.Activated ability
+                                        && object.object().zone() == zone(ability)
+                                        && isAllowed(object, ability)
+                                ? Stream.of(new PlayerAction.Activate(object.id(), ability))
+                                : Stream.empty()))
+                .distinct()
+                .toList();
+    }
+
+    /** An ability that costs discarding its own card functions in the hand, because that is where it can be paid. */
+    @Rule({"113.6", "113.6j"})
+    private static Zone zone(Ability.Activated ability) {
+        var discardsItself = ability.cost().components().stream()
+                .anyMatch(component -> component instanceof CostComponent.Discard discard
+                        && discard.cards().equals(ObjectFilter.self()));
+        return discardsItself ? Zone.HAND : Zone.BATTLEFIELD;
+    }
+
+    @Rule({"302.6", "602.5a"})
+    private boolean isAllowed(ObjectView object, Ability.Activated ability) {
+        var taps = ability.cost().components().stream().anyMatch(CostComponent.TapThis.class::isInstance);
+        var ready = !taps
+                || (!object.object().status().tapped()
+                        && (!object.characteristics().is(CardType.CREATURE) || isReady(object)));
+        return ready && ability.limits().stream().allMatch(limit -> isMet(limit, object, ability));
+    }
+
+    @Rule({"602.5b", "602.5d"})
+    private boolean isMet(ActivationLimit limit, ObjectView object, Ability.Activated ability) {
+        return switch (limit) {
+            case ActivationLimit.AsSorcery _ -> isSorceryTime(object.controller());
+            case ActivationLimit.OnlyIf only ->
+                queries.holds(only.condition(), queries.context(table.current(), Frame.of(object)));
+            case ActivationLimit.TimesEachTurn times -> {
+                var same = object.characteristics().abilities().stream()
+                        .filter(held -> held.ability().equals(ability))
+                        .count();
+                if (same > 1) {
+                    throw new UnsupportedElementException(ability);
+                }
+                yield state.activations(new PlayerAction.Activate(object.id(), ability)) < times.times();
+            }
+        };
+    }
+
+    /** Returns whether an activated ability is a mana ability. No effect moves cards from a library but drawing. */
+    @Rule("605.1a")
+    static boolean isManaAbility(Ability.Activated ability) {
+        return ability.instructions() instanceof Instructions.Plain plain
+                && plain.targets().isEmpty()
+                && all(plain.effects()).anyMatch(Effect.AddMana.class::isInstance)
+                && all(plain.effects()).noneMatch(Timing::usesLibrary);
+    }
+
+    private static boolean usesLibrary(Effect effect) {
+        return effect instanceof Effect.Draw
+                || (effect instanceof Effect.Move move && move.destination() instanceof Destination.Library);
+    }
+
+    private static Stream<Effect> all(List<Effect> effects) {
+        return effects.stream().flatMap(effect -> Stream.concat(Stream.of(effect), all(parts(effect))));
+    }
+
+    private static List<Effect> parts(Effect effect) {
+        return switch (effect) {
+            case Effect.May may -> may.effects();
+            case Effect.If branch ->
+                Stream.concat(branch.then().stream(), branch.otherwise().stream())
+                        .toList();
+            case Effect.Unless unless -> unless.effects();
+            case Effect.DealDamage _,
+                    Effect.Destroy _,
+                    Effect.Move _,
+                    Effect.Sacrifice _,
+                    Effect.Tap _,
+                    Effect.Untap _,
+                    Effect.CounterSpell _,
+                    Effect.PutCounters _,
+                    Effect.Draw _,
+                    Effect.Discard _,
+                    Effect.GainLife _,
+                    Effect.LoseLife _,
+                    Effect.AddMana _,
+                    Effect.CreateTokens _,
+                    Effect.Apply _,
+                    Effect.Delay _ -> List.of();
+        };
+    }
+}

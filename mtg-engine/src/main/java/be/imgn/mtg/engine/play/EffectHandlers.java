@@ -1,0 +1,409 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.state.DelayedTrigger;
+import be.imgn.mtg.engine.state.Lifetime;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.ResolvedEffect;
+import be.imgn.mtg.engine.state.ResolvedRule;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Destination;
+import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Quantity;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/** What each effect does. */
+final class EffectHandlers {
+    private EffectHandlers() {}
+
+    @Provides
+    @Rule({"120.1", "120.7"})
+    @IntoMap(value = EffectHandler.class, key = "DealDamage")
+    static EffectHandler dealDamage() {
+        return EffectHandler.of(Effect.DealDamage.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            var context = resolution.context();
+            var recipients = context.queries().subjects(effect.recipients(), context);
+            resolution.perform(context.queries().objects(effect.source(), context).stream()
+                    .flatMap(source ->
+                            recipients.stream().map(recipient -> new Action.Damage(source, recipient, amount, false)))
+                    .toList());
+        });
+    }
+
+    @Provides
+    @Rule("701.8a")
+    @IntoMap(value = EffectHandler.class, key = "Destroy")
+    static EffectHandler destroy() {
+        return EffectHandler.of(
+                Effect.Destroy.class,
+                (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
+                        .map(object -> new Action.Destroy(object.id()))
+                        .toList()));
+    }
+
+    @Provides
+    @Rule({"400.3", "401.4", "110.2a"})
+    @IntoMap(value = EffectHandler.class, key = "Move")
+    static EffectHandler move() {
+        return EffectHandler.of(
+                Effect.Move.class, (effect, resolution) -> resolution.perform(moves(effect, resolution)));
+    }
+
+    @Provides
+    @Rule({"101.4", "701.21a"})
+    @IntoMap(value = EffectHandler.class, key = "Sacrifice")
+    static EffectHandler sacrifice() {
+        return EffectHandler.of(Effect.Sacrifice.class, (effect, resolution) -> {
+            var chosen = new ArrayList<Action>();
+            for (var player : resolution.players(effect.players())) {
+                var context = resolution.context();
+                var own = context.queries().all(new Objects(Zone.BATTLEFIELD, effect.permanents()), context).stream()
+                        .filter(object -> object.controller().equals(player))
+                        .toList();
+                chosen.addAll(toGraveyard(resolution, player, Question.SACRIFICE, effect.quantity(), own));
+            }
+            resolution.perform(chosen);
+        });
+    }
+
+    @Provides
+    @Rule("701.26a")
+    @IntoMap(value = EffectHandler.class, key = "Tap")
+    static EffectHandler tap() {
+        return EffectHandler.of(
+                Effect.Tap.class,
+                (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
+                        .map(object -> new Action.Tap(object.id()))
+                        .toList()));
+    }
+
+    @Provides
+    @Rule("701.26b")
+    @IntoMap(value = EffectHandler.class, key = "Untap")
+    static EffectHandler untap() {
+        return EffectHandler.of(
+                Effect.Untap.class,
+                (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
+                        .map(object -> new Action.Untap(object.id()))
+                        .toList()));
+    }
+
+    @Provides
+    @Rule("701.6a")
+    @IntoMap(value = EffectHandler.class, key = "CounterSpell")
+    static EffectHandler counterSpell() {
+        return EffectHandler.of(
+                Effect.CounterSpell.class,
+                (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
+                        .filter(object -> object.object().zone() == Zone.STACK)
+                        .map(EffectHandlers::toGraveyard)
+                        .toList()));
+    }
+
+    @Provides
+    @Rule("122.6")
+    @IntoMap(value = EffectHandler.class, key = "PutCounters")
+    static EffectHandler putCounters() {
+        return EffectHandler.of(Effect.PutCounters.class, (effect, resolution) -> {
+            var count = resolution.count(effect.amount());
+            resolution.perform(resolution.objects(effect.objects()).stream()
+                    .map(object -> new Action.PutCounters(object.id(), effect.kind(), count))
+                    .toList());
+        });
+    }
+
+    @Provides
+    @Rule({"121.2", "121.2c"})
+    @IntoMap(value = EffectHandler.class, key = "Draw")
+    static EffectHandler draw() {
+        return EffectHandler.of(Effect.Draw.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            for (var player : resolution.players(effect.players())) {
+                for (var i = 0; i < amount; i++) {
+                    resolution.perform(List.of(new Action.Draw(player)));
+                }
+            }
+        });
+    }
+
+    @Provides
+    @Rule({"101.4", "701.9b"})
+    @IntoMap(value = EffectHandler.class, key = "Discard")
+    static EffectHandler discard() {
+        return EffectHandler.of(Effect.Discard.class, (effect, resolution) -> {
+            var quantity = new Quantity.Exactly(effect.amount());
+            var chosen = new ArrayList<Action>();
+            for (var player : resolution.players(effect.players())) {
+                var hand = resolution.state().zone(Zone.HAND, player).stream()
+                        .map(resolution.context().board()::known)
+                        .toList();
+                chosen.addAll(
+                        switch (effect.method()) {
+                            case CHOICE -> toGraveyard(resolution, player, Question.DISCARD, quantity, hand);
+                            case RANDOM -> atRandom(resolution, resolution.count(effect.amount()), hand);
+                        });
+            }
+            resolution.perform(chosen);
+        });
+    }
+
+    @Provides
+    @Rule("119.3")
+    @IntoMap(value = EffectHandler.class, key = "GainLife")
+    static EffectHandler gainLife() {
+        return EffectHandler.of(Effect.GainLife.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            resolution.perform(resolution.players(effect.players()).stream()
+                    .map(player -> new Action.GainLife(player, amount))
+                    .toList());
+        });
+    }
+
+    @Provides
+    @Rule("119.3")
+    @IntoMap(value = EffectHandler.class, key = "LoseLife")
+    static EffectHandler loseLife() {
+        return EffectHandler.of(Effect.LoseLife.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            resolution.perform(resolution.players(effect.players()).stream()
+                    .map(player -> new Action.LoseLife(player, amount))
+                    .toList());
+        });
+    }
+
+    @Provides
+    @Rule({"106.4", "106.5"})
+    @IntoMap(value = EffectHandler.class, key = "AddMana")
+    static EffectHandler addMana() {
+        return EffectHandler.of(Effect.AddMana.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            for (var player : resolution.players(effect.player())) {
+                if (amount > 0 && !effect.types().isEmpty()) {
+                    var options = effect.types().stream().sorted().toList();
+                    var type = resolution.resolver().asker().chooseOne(player, Question.MANA_TYPE, options);
+                    resolution.state().updatePlayer(player, adding -> {
+                        var mana = new LinkedHashMap<>(adding.mana());
+                        mana.merge(type, amount, Integer::sum);
+                        return adding.withMana(mana);
+                    });
+                }
+            }
+        });
+    }
+
+    @Provides
+    @Rule({"111.2", "701.7a"})
+    @IntoMap(value = EffectHandler.class, key = "CreateTokens")
+    static EffectHandler createTokens() {
+        return EffectHandler.of(Effect.CreateTokens.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            resolution.perform(resolution.players(effect.players()).stream()
+                    .flatMap(player -> Stream.generate(() -> new Action.Create(effect.token(), Entry.under(player)))
+                            .limit(amount))
+                    .toList());
+        });
+    }
+
+    @Provides
+    @Rule({"611.2", "611.2b"})
+    @IntoMap(value = EffectHandler.class, key = "Apply")
+    static EffectHandler apply() {
+        return EffectHandler.of(Effect.Apply.class, (effect, resolution) -> {
+            var context = resolution.context();
+            if (effect.duration() instanceof Duration.AsLongAs duration
+                    && !context.queries().holds(duration.condition(), context)) {
+                return;
+            }
+            var lifetime = new Lifetime(effect.duration(), resolution.lasting());
+            switch (effect.effect()) {
+                case Continuous.Modify modify -> start(modify, lifetime, resolution);
+                case Continuous.Replace replace -> start(replace, remaining(replace, resolution), lifetime, resolution);
+                default -> start(effect.effect(), ResolvedRule.UNLIMITED, lifetime, resolution);
+            }
+            resolution.resolver().performer().settle();
+        });
+    }
+
+    @Provides
+    @Rule("603.7a")
+    @IntoMap(value = EffectHandler.class, key = "Delay")
+    static EffectHandler delay() {
+        return EffectHandler.of(
+                Effect.Delay.class,
+                (effect, resolution) -> resolution
+                        .state()
+                        .delay(new DelayedTrigger(resolution.lasting(), effect.ability(), effect.uses())));
+    }
+
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = EffectHandler.class, key = "May")
+    static EffectHandler may() {
+        return EffectHandler.of(Effect.May.class, (effect, resolution) -> {
+            for (var player : resolution.players(effect.player())) {
+                if (resolution.resolver().asker().confirm(player, Question.MAY)) {
+                    resolution.follow(effect.effects());
+                }
+            }
+        });
+    }
+
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = EffectHandler.class, key = "If")
+    static EffectHandler ifTrue() {
+        return EffectHandler.of(Effect.If.class, (effect, resolution) -> {
+            var context = resolution.context();
+            resolution.follow(
+                    context.queries().holds(effect.condition(), context) ? effect.then() : effect.otherwise());
+        });
+    }
+
+    @Provides
+    @Rule("118.12a")
+    @IntoMap(value = EffectHandler.class, key = "Unless")
+    static EffectHandler unless() {
+        return EffectHandler.of(Effect.Unless.class, (effect, resolution) -> {
+            for (var player : resolution.players(effect.player())) {
+                var paid = resolution.resolver().payments().offer(player, effect.cost(), resolution.frame());
+                if (paid.isPresent()) {
+                    resolution.found(paid.get());
+                    return;
+                }
+            }
+            resolution.follow(effect.effects());
+        });
+    }
+
+    @Rule({"110.2a", "110.5b", "400.3"})
+    private static List<Action> moves(Effect.Move effect, Resolution resolution) {
+        var objects = resolution.objects(effect.objects());
+        return switch (effect.destination()) {
+            case Destination.OwnersZone zone ->
+                objects.stream()
+                        .<Action>map(object -> new Action.Move(
+                                object.id(),
+                                zone.zone(),
+                                Entry.under(object.object().owner())))
+                        .toList();
+            case Destination.Library place -> toLibrary(objects, place, resolution);
+            case Destination.Battlefield battlefield ->
+                objects.stream()
+                        .<Action>map(object -> {
+                            var entry = Entry.under(controller(object, effect, battlefield, resolution));
+                            return new Action.Move(
+                                    object.id(),
+                                    Zone.BATTLEFIELD,
+                                    battlefield.status() == EntryStatus.TAPPED ? entry.asTapped() : entry);
+                        })
+                        .toList();
+        };
+    }
+
+    /** Several objects can each enter under the control of their own owner. */
+    @Rule("110.2a")
+    private static PlayerId controller(
+            ObjectView object, Effect.Move effect, Destination.Battlefield battlefield, Resolution resolution) {
+        if (battlefield.controller() instanceof Selection.OwnerOf owner
+                && owner.objects().equals(effect.objects())) {
+            return object.object().owner();
+        }
+        var players = resolution.players(battlefield.controller());
+        if (players.size() != 1) {
+            throw new UnsupportedElementException(battlefield);
+        }
+        return players.getFirst();
+    }
+
+    /** The owner of several cards arranges them. The first one ends up on top, or above the others at the bottom. */
+    @Rule("401.4")
+    private static List<Action> toLibrary(List<ObjectView> objects, Destination.Library place, Resolution resolution) {
+        var moves = new ArrayList<Action>();
+        for (var owner : resolution.state().playersFromActive()) {
+            var own = objects.stream()
+                    .filter(object -> object.object().owner().equals(owner))
+                    .toList();
+            var ordered = resolution.resolver().asker().order(owner, Question.OBJECT_ORDER, own);
+            var entry = Entry.under(owner);
+            for (var object : place == Destination.Library.TOP ? ordered.reversed() : ordered) {
+                moves.add(new Action.Move(
+                        object.id(), Zone.LIBRARY, place == Destination.Library.TOP ? entry.onTop() : entry));
+            }
+        }
+        return moves;
+    }
+
+    private static Action toGraveyard(ObjectView object) {
+        return new Action.Move(
+                object.id(), Zone.GRAVEYARD, Entry.under(object.object().owner()));
+    }
+
+    /** Lets a player choose as many objects as the effect says, or as there are. */
+    @Rule("609.3")
+    private static List<Action> toGraveyard(
+            Resolution resolution, PlayerId player, Question question, Quantity quantity, List<ObjectView> among) {
+        var context = resolution.context();
+        var minimum = Math.min(among.size(), Quantities.minimum(quantity, context));
+        var maximum = Math.min(among.size(), Quantities.maximum(quantity, context));
+        return resolution.resolver().asker().choose(player, question, minimum, maximum, among).stream()
+                .map(EffectHandlers::toGraveyard)
+                .toList();
+    }
+
+    private static List<Action> atRandom(Resolution resolution, int amount, List<ObjectView> among) {
+        var left = new ArrayList<>(among);
+        var chosen = new ArrayList<Action>();
+        while (chosen.size() < amount && !left.isEmpty()) {
+            chosen.add(toGraveyard(left.remove(resolution.state().random(left.size()))));
+        }
+        return chosen;
+    }
+
+    /** Starts an effect on the objects that it affects now. */
+    @Rule({"611.2c", "611.2d"})
+    private static void start(Continuous.Modify modify, Lifetime lifetime, Resolution resolution) {
+        var objects = resolution.objects(modify.objects()).stream()
+                .map(ObjectView::id)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!objects.isEmpty()) {
+            var timestamp = resolution.state().nextTimestamp();
+            var changes =
+                    resolution.resolver().layers().resolve(modify.modifications(), resolution.context(), timestamp);
+            resolution.state().start(new ResolvedEffect(timestamp, objects, changes, lifetime));
+        }
+    }
+
+    private static void start(Continuous effect, int remaining, Lifetime lifetime, Resolution resolution) {
+        if (remaining > 0) {
+            var timestamp = resolution.state().nextTimestamp();
+            resolution.state().start(new ResolvedRule(timestamp, lifetime.frame(), effect, remaining, lifetime));
+        }
+    }
+
+    /** Returns how much damage a shield prevents, or how often another effect applies. */
+    @Rule({"614.3", "615.7"})
+    private static int remaining(Continuous.Replace replace, Resolution resolution) {
+        if (replace.replacement() instanceof Replacement.PreventNextDamage prevention) {
+            return resolution.count(prevention.amount());
+        }
+        return replace.uses() == Uses.ONCE ? 1 : ResolvedRule.UNLIMITED;
+    }
+}

@@ -1,0 +1,91 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.ManaPayment;
+import be.imgn.mtg.engine.state.PlayerState;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.mana.ManaCost;
+import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.mana.ManaType;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/** Finds the ways to pay mana costs. */
+final class ManaPayments {
+    private static final int PHYREXIAN_LIFE = 2;
+    private static final ManaPayment NOTHING = new ManaPayment(Map.of(), 0);
+
+    private ManaPayments() {}
+
+    /** Returns every way to pay a cost with the mana in a pool. */
+    @Rule({"107.4f", "119.4"})
+    static List<ManaPayment> options(ManaCost cost, int x, PlayerState player) {
+        var payments = Set.of(NOTHING);
+        for (var symbol : cost.symbols()) {
+            payments = payments.stream()
+                    .flatMap(payment -> with(payment, symbol, x, player.mana()))
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+        }
+        return payments.stream()
+                .filter(payment -> payment.life() == 0 || payment.life() <= player.life())
+                .toList();
+    }
+
+    @Rule({"107.4a", "107.4b", "107.4c", "107.4e", "107.4f"})
+    private static Stream<ManaPayment> with(
+            ManaPayment payment, ManaSymbol symbol, int x, Map<ManaType, Integer> pool) {
+        return switch (symbol) {
+            case ManaSymbol.Generic generic -> any(payment, generic.amount(), pool);
+            case ManaSymbol.Variable _ -> any(payment, x, pool);
+            case ManaSymbol.Typed typed -> one(payment, typed.type(), pool);
+            case ManaSymbol.Hybrid hybrid ->
+                Stream.concat(one(payment, hybrid.first(), pool), one(payment, hybrid.second(), pool));
+            case ManaSymbol.GenericHybrid hybrid ->
+                Stream.concat(one(payment, ManaType.of(hybrid.color()), pool), any(payment, hybrid.amount(), pool));
+            case ManaSymbol.Phyrexian phyrexian ->
+                Stream.concat(
+                        phyrexian.colors().stream().flatMap(color -> one(payment, ManaType.of(color), pool)),
+                        Stream.of(new ManaPayment(payment.mana(), payment.life() + PHYREXIAN_LIFE)));
+            case ManaSymbol.Snow snow -> throw new UnsupportedElementException(snow);
+        };
+    }
+
+    private static Stream<ManaPayment> any(ManaPayment payment, int amount, Map<ManaType, Integer> pool) {
+        var payments = Set.of(payment);
+        for (var i = 0; i < amount; i++) {
+            payments = payments.stream()
+                    .flatMap(partial -> pool.keySet().stream().flatMap(type -> one(partial, type, pool)))
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+        }
+        return payments.stream();
+    }
+
+    private static Stream<ManaPayment> one(ManaPayment payment, ManaType type, Map<ManaType, Integer> pool) {
+        var spent = payment.mana().getOrDefault(type, 0);
+        if (spent >= pool.getOrDefault(type, 0)) {
+            return Stream.empty();
+        }
+        var more = new EnumMap<ManaType, Integer>(ManaType.class);
+        more.putAll(payment.mana());
+        more.put(type, spent + 1);
+        return Stream.of(new ManaPayment(more, payment.life()));
+    }
+
+    /** Returns what is left in a pool after a payment. */
+    @Rule("118.3a")
+    static Map<ManaType, Integer> left(Map<ManaType, Integer> pool, ManaPayment payment) {
+        var left = new EnumMap<ManaType, Integer>(ManaType.class);
+        pool.forEach((type, amount) -> {
+            var rest = amount - payment.mana().getOrDefault(type, 0);
+            if (rest > 0) {
+                left.put(type, rest);
+            }
+        });
+        return left;
+    }
+}

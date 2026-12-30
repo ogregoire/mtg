@@ -45,3 +45,26 @@ known cases.
 
 One class per family of the model lists its handlers, contributed with `@IntoMap` under the simple name of the element.
 Each one cites its rules, and `HandlersTest` fails if an element has no handler.
+
+## 2026-12-30: The engine has a small API, and hides the rest
+
+`be.imgn.mtg.engine.game` holds what a user of the engine needs: `GameFactory`, `Game`, and the decisions that players
+make. The package `play` implements them and is not exported. Every game has its own child injector, which hosts
+`@GameScoped`, so nothing that changes is shared between games.
+
+## 2026-12-30: Everything that happens is an `Action`
+
+A turn-based action, a cost, an effect or a state-based action only proposes a list of simultaneous `Action`s. `Performer`
+lets replacement effects change them, performs them, records the `GameEvent`s and finds the triggered abilities. Nothing
+else changes what players can see happen, so no event can escape a replacement effect or a trigger.
+
+## 2026-12-30: The engine asks, and undoes what is illegal
+
+`Decisions` is called while the engine runs, because a choice can come up in the middle of anything. The engine offers
+only legal options, checks every answer, and returns to a snapshot of the state when an action turns out to be illegal
+(rule 734.1), for example because its cost cannot be paid. A rule that is not implemented has the same effect.
+
+## 2026-12-30: Whole random games as a test
+
+`RandomGamesTest` plays games with random decisions, with a fixed seed for each game. It finds combinations that nobody
+thought of, and it shows that every game comes to an end.

@@ -3,6 +3,9 @@ package be.imgn.mtg.engine;
 import be.imgn.mtg.engine.state.CardId;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.card.CardDefinition;
 import be.imgn.mtg.oracle.card.Face;
 import be.imgn.mtg.oracle.card.Layout;
@@ -11,6 +14,7 @@ import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
@@ -21,15 +25,19 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Condition;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 /** Cards for the tests of the engine. */
 final class Models {
+    static final PrintedCost FREE = new PrintedCost.Mana(new ManaCost(List.of()));
     private static final PrintedCost GREEN_COST = new PrintedCost.Mana(
             new ManaCost(List.of(new ManaSymbol.Generic(1), new ManaSymbol.Typed(ManaType.GREEN))));
 
@@ -71,13 +79,52 @@ final class Models {
                 abilities);
     }
 
-    private static Nature card(PrintedCost cost, TypeLine types, Stats stats, Ability... abilities) {
+    /** An instant without targets that costs {0}. */
+    static Nature instant(Effect... effects) {
+        return instant(Instructions.of(effects));
+    }
+
+    static Nature instant(Instructions instructions) {
+        return free(CardType.INSTANT, Set.of(), new Ability.Spell(instructions));
+    }
+
+    static Nature sorcery(Effect... effects) {
+        return free(CardType.SORCERY, Set.of(), new Ability.Spell(Instructions.of(effects)));
+    }
+
+    static Nature artifact(Ability... abilities) {
+        return free(CardType.ARTIFACT, Set.of(), abilities);
+    }
+
+    static Nature aura(ObjectFilter enchanted, Ability... abilities) {
+        var enchant = new KeywordAbility.Enchant(new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, enchanted)));
+        var all = new ArrayList<Ability>(List.of(abilities));
+        all.add(enchant);
+        return free(CardType.ENCHANTMENT, Set.of(EnchantmentType.AURA), all.toArray(Ability[]::new));
+    }
+
+    static Nature legend(int power, int toughness) {
+        return card(
+                FREE,
+                new TypeLine(Set.of(Supertype.LEGENDARY), Set.of(CardType.CREATURE), Set.of()),
+                new Stats.Creature(new PrintedNumber.Fixed(power), new PrintedNumber.Fixed(toughness)));
+    }
+
+    private static Nature free(CardType type, Set<Subtype> subtypes, Ability... abilities) {
+        return card(FREE, new TypeLine(Set.of(), Set.of(type), subtypes), new Stats.None(), abilities);
+    }
+
+    static Nature card(PrintedCost cost, TypeLine types, Stats stats, Ability... abilities) {
         var face = new Face(new Named("Test Card"), cost, Set.of(), types, stats, List.of(abilities));
         return new Nature.Card(new CardId(0), new CardDefinition(new Layout.Normal(face)));
     }
 
     static Selection.OfObjects permanents(ObjectFilter... filters) {
         return new Selection.Every(new Objects(Zone.BATTLEFIELD, new ObjectFilter.AllOf(List.of(filters))));
+    }
+
+    static ObjectFilter self() {
+        return ObjectFilter.self();
     }
 
     static ObjectFilter type(CardType type) {

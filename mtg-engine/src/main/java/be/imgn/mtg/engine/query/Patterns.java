@@ -11,6 +11,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 /** Which events each pattern matches. */
@@ -166,28 +167,23 @@ final class Patterns {
         };
     }
 
-    /** Matches a new token, which comes from no zone, only if the origin does not matter. */
+    /**
+     * Matches a new token, which comes from no zone, only if the origin does not matter, and a permanent that leaves
+     * the game only if the destination does not matter.
+     */
+    @Rule({"111.2", "603.6c"})
     private static boolean matches(EventPattern.ZoneChange pattern, GameEvent.ZoneChange change, Context context) {
-        var to = change.after().object().zone();
-        var from = change.before().map(before -> before.object().zone());
-        var comesFrom = from.map(pattern.from()::contains)
-                .orElseGet(() -> pattern.from().containsAll(EnumSet.complementOf(EnumSet.of(to))));
-        return comesFrom
-                && pattern.to().contains(to)
-                && context.queries()
-                        .matches(pattern.objects(), looksBack(pattern, to) ? before(change) : change.after(), context);
+        var before = change.before();
+        var after = change.after();
+        var object = context.queries().looksBack(pattern, change) ? before.or(() -> after) : after.or(() -> before);
+        return includes(pattern.from(), before, after)
+                && includes(pattern.to(), after, before)
+                && context.queries().matches(pattern.objects(), object.orElseThrow(), context);
     }
 
-    private static ObjectView before(GameEvent.ZoneChange change) {
-        return change.before().orElse(change.after());
-    }
-
-    /** Returns whether the pattern is about the object as it was before it changed zones. */
-    @Rule("603.10a")
-    private static boolean looksBack(EventPattern.ZoneChange pattern, Zone to) {
-        var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
-        return pattern.from().equals(Set.of(Zone.BATTLEFIELD))
-                || pattern.from().equals(Set.of(Zone.GRAVEYARD))
-                || (hidden.contains(to) && pattern.from().stream().noneMatch(hidden::contains));
+    private static boolean includes(Set<Zone> zones, Optional<ObjectView> object, Optional<ObjectView> other) {
+        return object.map(existing -> zones.contains(existing.object().zone()))
+                .orElseGet(() -> zones.containsAll(EnumSet.complementOf(
+                        EnumSet.of(other.orElseThrow().object().zone()))));
     }
 }

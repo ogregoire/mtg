@@ -10,14 +10,16 @@ import java.util.Optional;
  *
  * @param tapped whether it is tapped
  * @param damage the damage marked on it
+ * @param deathtouched whether a source with deathtouch dealt damage to it since state-based actions were last checked
  * @param attachedTo what it is attached to, if anything
  * @param combat what it does in combat, if anything
  */
-@Rule({"110.5", "120.6"})
-public record Status(boolean tapped, int damage, Optional<Subject> attachedTo, Optional<CombatRole> combat) {
+@Rule({"110.5", "120.6", "704.5h"})
+public record Status(
+        boolean tapped, int damage, boolean deathtouched, Optional<Subject> attachedTo, Optional<CombatRole> combat) {
     /** An untapped permanent, without damage, not attached and not in combat. */
     @Rule("110.5b")
-    public static final Status INITIAL = new Status(false, 0, Optional.empty(), Optional.empty());
+    public static final Status INITIAL = new Status(false, 0, false, Optional.empty(), Optional.empty());
 
     public Status {
         requireNonNull(attachedTo, "attachedTo");
@@ -31,7 +33,7 @@ public record Status(boolean tapped, int damage, Optional<Subject> attachedTo, O
      * @return the changed state
      */
     public Status withTapped(boolean newTapped) {
-        return new Status(newTapped, damage, attachedTo, combat);
+        return new Status(newTapped, damage, deathtouched, attachedTo, combat);
     }
 
     /**
@@ -41,7 +43,17 @@ public record Status(boolean tapped, int damage, Optional<Subject> attachedTo, O
      * @return the changed state
      */
     public Status withDamage(int newDamage) {
-        return new Status(tapped, newDamage, attachedTo, combat);
+        return new Status(tapped, newDamage, deathtouched, attachedTo, combat);
+    }
+
+    /**
+     * Returns this state, but dealt damage by a source with deathtouch, or not.
+     *
+     * @param newDeathtouched whether it was
+     * @return the changed state
+     */
+    public Status withDeathtouched(boolean newDeathtouched) {
+        return new Status(tapped, damage, newDeathtouched, attachedTo, combat);
     }
 
     /**
@@ -51,7 +63,7 @@ public record Status(boolean tapped, int damage, Optional<Subject> attachedTo, O
      * @return the changed state
      */
     public Status withAttachedTo(Optional<Subject> newAttachedTo) {
-        return new Status(tapped, damage, newAttachedTo, combat);
+        return new Status(tapped, damage, deathtouched, newAttachedTo, combat);
     }
 
     /**
@@ -61,6 +73,6 @@ public record Status(boolean tapped, int damage, Optional<Subject> attachedTo, O
      * @return the changed state
      */
     public Status withCombat(Optional<CombatRole> newCombat) {
-        return new Status(tapped, damage, attachedTo, newCombat);
+        return new Status(tapped, damage, deathtouched, attachedTo, newCombat);
     }
 }

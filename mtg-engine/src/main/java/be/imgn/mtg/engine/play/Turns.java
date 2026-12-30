@@ -1,0 +1,182 @@
+package be.imgn.mtg.engine.play;
+
+import be.imgn.inject.Inject;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.state.CombatRole;
+import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.Turn;
+import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/** Goes through the turns. */
+@GameScoped
+final class Turns {
+    private static final int MAXIMUM_HAND = 7;
+    private static final List<TurnPart> PARTS = List.of(TurnPart.values());
+
+    private final GameState state;
+    private final Table table;
+    private final Performer performer;
+    private final Priority priority;
+    private final Combat combat;
+    private final CombatDamage combatDamage;
+    private final Asker asker;
+    private final Map<TurnPart, Runnable> turnBasedActions;
+
+    @Inject
+    Turns(
+            GameState state,
+            Table table,
+            Performer performer,
+            Priority priority,
+            Combat combat,
+            CombatDamage combatDamage,
+            Asker asker) {
+        this.state = state;
+        this.table = table;
+        this.performer = performer;
+        this.priority = priority;
+        this.combat = combat;
+        this.combatDamage = combatDamage;
+        this.asker = asker;
+        this.turnBasedActions = Map.of(
+                TurnPart.UNTAP, this::untap,
+                TurnPart.DRAW, this::draw,
+                TurnPart.DECLARE_ATTACKERS, combat::declareAttackers,
+                TurnPart.DECLARE_BLOCKERS, combat::declareBlockers,
+                TurnPart.COMBAT_DAMAGE, combatDamage::deal,
+                TurnPart.CLEANUP, this::cleanUp);
+    }
+
+    /** Ends the current step or phase, and goes on until a player gets priority or the game ends. */
+    @Rule({"117.3a", "500.2", "500.3", "514.3", "514.3a"})
+    void advance() {
+        state.setPriority(Optional.empty());
+        var part = state.turn().part() == TurnPart.CLEANUP && state.turn().number() > 0 ? TurnPart.CLEANUP : next();
+        while (state.players().size() > 1) {
+            end();
+            begin(part);
+            var receives = switch (part) {
+                case UNTAP -> false;
+                case CLEANUP -> priority.settle();
+                default -> true;
+            };
+            if (receives) {
+                priority.give(state.turn().activePlayer());
+                return;
+            }
+            part = next();
+        }
+    }
+
+    @Rule({"500.1", "508.8", "510.4"})
+    private TurnPart next() {
+        var part = state.turn().part();
+        return switch (part) {
+            case CLEANUP -> TurnPart.UNTAP;
+            case DECLARE_ATTACKERS ->
+                Combat.withRole(table.current(), CombatRole.Attacking.class).isEmpty()
+                        ? TurnPart.END_OF_COMBAT
+                        : TurnPart.DECLARE_BLOCKERS;
+            case COMBAT_DAMAGE -> combatDamage.hasSecondStep() ? part : TurnPart.END_OF_COMBAT;
+            default -> PARTS.get(PARTS.indexOf(part) + 1);
+        };
+    }
+
+    @Rule({"106.4", "500.5", "511.3"})
+    private void end() {
+        if (state.turn().part() == TurnPart.END_OF_COMBAT) {
+            combat.end();
+        }
+        for (var player : state.players()) {
+            if (!state.player(player).mana().isEmpty()) {
+                state.updatePlayer(player, unspent -> unspent.withMana(Map.of()));
+            }
+        }
+    }
+
+    /** Begins a step or phase, with its turn-based actions. */
+    @Rule({"500.6", "703.4"})
+    private void begin(TurnPart part) {
+        if (part == TurnPart.UNTAP) {
+            beginTurn();
+        } else {
+            state.setTurn(new Turn(state.turn().number(), state.turn().activePlayer(), part));
+        }
+        performer.settle();
+        performer.announce(
+                List.of(new GameEvent.TurnPartBegan(part, state.turn().activePlayer())));
+        Optional.ofNullable(turnBasedActions.get(part)).ifPresent(Runnable::run);
+    }
+
+    @Rule({"102.1", "302.6", "305.2a", "500.1", "602.5b"})
+    private void beginTurn() {
+        var previous = state.turn();
+        var order = state.playersFrom(previous.activePlayer());
+        var isFirst = previous.number() == 0;
+        var again = isFirst || !order.getFirst().equals(previous.activePlayer());
+        var active = order.get(again ? 0 : 1);
+        state.setTurn(new Turn(previous.number() + 1, active, TurnPart.UNTAP));
+        state.forgetActivations();
+        for (var player : state.players()) {
+            state.updatePlayer(player, playing -> playing.withLandsPlayed(0));
+        }
+        state.beganTurnWith(permanents(active).map(ObjectView::id).toList());
+    }
+
+    private Stream<ObjectView> permanents(PlayerId player) {
+        return table.current().objects().stream()
+                .filter(object ->
+                        object.object().isPermanent() && object.controller().equals(player));
+    }
+
+    @Rule("502.3")
+    private void untap() {
+        performer.perform(permanents(state.turn().activePlayer())
+                .map(object -> new Action.Untap(object.id()))
+                .toList());
+    }
+
+    /** In a two-player game, the player who plays first does not draw on the first turn. */
+    @Rule({"103.8a", "103.8c", "504.1"})
+    private void draw() {
+        if (state.turn().number() > 1 || state.seats().size() > 2) {
+            performer.perform(new Action.Draw(state.turn().activePlayer()));
+        }
+    }
+
+    @Rule({"514.1", "514.2"})
+    private void cleanUp() {
+        var active = state.turn().activePlayer();
+        var hand = state.zone(Zone.HAND, active);
+        var excess = hand.size() - MAXIMUM_HAND;
+        if (excess > 0) {
+            performer.perform(asker.choose(active, Question.DISCARD, excess, excess, hand).stream()
+                    .map(card -> new Action.Move(card, Zone.GRAVEYARD, Entry.under(active)))
+                    .toList());
+        }
+        for (var object : state.objects()) {
+            var status = object.status();
+            if (status.damage() > 0 || status.deathtouched()) {
+                state.update(object.withStatus(status.withDamage(0).withDeathtouched(false)));
+            }
+        }
+        state.end(lifetime -> lifetime.duration() == Duration.Fixed.UNTIL_END_OF_TURN);
+        for (var trigger : state.delayed()) {
+            if (trigger.uses() == Uses.ALWAYS) {
+                state.cancel(trigger);
+            }
+        }
+        performer.settle();
+    }
+}
