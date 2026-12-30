@@ -32,6 +32,7 @@ final class Launcher {
     private static final String LAST_RUN = ".mtg/results/last-run.tsv";
 
     private static final Pattern FAILED_TEST = Pattern.compile(" -- Time elapsed: .*<<< (?:FAILURE|ERROR)!$");
+    private static final Pattern MAVEN_LINE = Pattern.compile("^\\[(?:INFO|WARN|WARNING|ERROR)\\]");
     private static final Pattern TEST_TOTAL =
             Pattern.compile("\\[(?:INFO|WARNING|WARN|ERROR)\\] Tests run: (\\d+), Failures: \\d+, Errors: \\d+, Skipped: \\d+$");
     /** The lines of Maven that say nothing about the problem itself. */
@@ -73,7 +74,27 @@ final class Launcher {
         if (!arguments.isEmpty() && arguments.getFirst().equals("test") && !arguments.contains("--results")) {
             return test(arguments);
         }
-        return cli(arguments);
+        if (arguments.equals(List.of("repo", "check"))) {
+            return checkRepository();
+        }
+        var news = root.resolve(".mtg/tmp/new-data");
+        Files.deleteIfExists(news);
+        var exitCode = cli(arguments);
+        // The new data is kept, whatever the checks say.
+        return Files.exists(news) ? Math.max(exitCode, checkRepository()) : exitCode;
+    }
+
+    /** Runs the checks of the whole repository, which are tests, and those of the cards. */
+    private int checkRepository() throws IOException, InterruptedException {
+        var checks = maven(
+                "repo", List.of("--fail-at-end", "-Prepo", "test", "-Dcheckstyle.skip", "-Dgroups=card | repo"));
+        replaceResults(Set.of());
+        if (checks.exitCode() != 0) {
+            checks.reportFailure("The repository is not consistent.");
+        } else {
+            checks.reportSuccess();
+        }
+        return checks.exitCode();
     }
 
     /** Runs the tests of the cards that the arguments select. */
@@ -234,7 +255,7 @@ final class Launcher {
             var problems = new LinkedHashSet<String>();
             var testMessage = 0;
             for (var line : lines()) {
-                if (line.startsWith("\tat ") || line.startsWith("[")) {
+                if (line.startsWith("\tat ") || MAVEN_LINE.matcher(line).find()) {
                     testMessage = 0;
                 } else if (testMessage > 0 && !line.isBlank()) {
                     // The lines between the name of a failed test and its stack trace.

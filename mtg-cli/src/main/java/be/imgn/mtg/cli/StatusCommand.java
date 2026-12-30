@@ -5,24 +5,14 @@ import be.imgn.inject.IntoMap;
 import be.imgn.mtg.carddata.CardData;
 import be.imgn.mtg.parser.CardParser;
 import be.imgn.mtg.parser.ParseResult;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.MatchResult;
-import java.util.regex.Pattern;
 
 /** {@code ./mtg status}. */
 @IntoMap(value = Command.class, key = "status")
 public final class StatusCommand implements Command {
-    /** A line of the table in docs/sets.md. */
-    private static final Pattern SET = Pattern.compile("(?m)^\\| (\\w+) \\| ([^|]+) \\| \\d{4}-.*\\| ([^|]*)\\|$");
-
-    private static final int COMPLETE = 3;
-
     private final Console console;
     private final Cards cards;
     private final TestResults results;
@@ -61,35 +51,24 @@ public final class StatusCommand implements Command {
         var byCard = results.byCard();
         var legal = new HashSet<>(cards.query(database -> database.inFormat("modern")));
         console.out().println("Code  Cards  Parsed  Verified  Set");
-        for (var set : sets()) {
-            var code = set.group(1);
-            var selection = cards.query(database -> database.inSet(Cards.set(database, code))).stream()
+        for (var set : SetList.read(workspace)) {
+            var selection = cards.query(database -> database.inSet(Cards.set(database, set.code()))).stream()
                     .filter(legal::contains)
                     .toList();
             console.out()
                     .printf(
                             "%-4s  %5d  %6d  %8d  %s%s%n",
-                            code,
+                            set.code(),
                             selection.size(),
                             selection.stream().filter(this::parses).count(),
                             selection.stream()
                                     .filter(card -> isVerified(card, byCard))
                                     .count(),
-                            set.group(2),
-                            set.group(COMPLETE).isBlank() ? "" : ", complete");
+                            set.name(),
+                            set.isComplete() ? ", complete" : "");
         }
         warn(byCard);
         return SUCCESS;
-    }
-
-    private List<MatchResult> sets() {
-        try {
-            return SET.matcher(Files.readString(workspace.root().resolve("docs/sets.md")))
-                    .results()
-                    .toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     private boolean parses(CardData card) {

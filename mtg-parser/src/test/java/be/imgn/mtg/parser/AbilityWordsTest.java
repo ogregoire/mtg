@@ -6,9 +6,11 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.rules.RulesLibrary;
 import java.nio.file.Path;
 import java.util.Arrays;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Compares the ability words with those of the latest rules. */
+@Tag("repo")
 class AbilityWordsTest {
     @Test
     @Rule("207.2c")

@@ -27,6 +27,7 @@ public final class DbCommand implements Command {
     private final CardSync sync;
     private final Cards cards;
     private final FixtureWriter fixtures;
+    private final Workspace workspace;
 
     /**
      * Creates the command.
@@ -36,14 +37,17 @@ public final class DbCommand implements Command {
      * @param sync what updates the database
      * @param cards what finds cards
      * @param fixtures what writes fixtures
+     * @param workspace where the project is
      */
     @Inject
-    public DbCommand(Console console, Clock clock, CardSync sync, Cards cards, FixtureWriter fixtures) {
+    public DbCommand(
+            Console console, Clock clock, CardSync sync, Cards cards, FixtureWriter fixtures, Workspace workspace) {
         this.console = console;
         this.clock = clock;
         this.sync = sync;
         this.cards = cards;
         this.fixtures = fixtures;
+        this.workspace = workspace;
     }
 
     @Override
@@ -89,6 +93,9 @@ public final class DbCommand implements Command {
                             "The last check failed less than 10 minutes ago. Try again after " + time(next) + ".");
                 case SyncResult.Updated updated -> {
                     report(updated);
+                    if (updated.downloaded()) {
+                        workspace.announceNews();
+                    }
                     yield SUCCESS;
                 }
             };

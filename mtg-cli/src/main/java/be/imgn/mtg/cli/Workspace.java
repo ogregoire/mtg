@@ -20,7 +20,7 @@ public record Workspace(Path root, Path mainRoot) {
      * @param root the root of this worktree
      * @return the workspace
      */
-    static Workspace of(Path root) {
+    public static Workspace of(Path root) {
         var absolute = root.toAbsolutePath().normalize();
         var git = absolute.resolve(".git");
         if (!Files.isRegularFile(git)) {
@@ -50,14 +50,32 @@ public record Workspace(Path root, Path mainRoot) {
         return mainRoot.resolve(".mtg/downloads");
     }
 
-    /** Returns the directory of the card database, shared by the worktrees. */
-    Path database() {
+    /**
+     * Returns the directory of the card database, shared by the worktrees.
+     *
+     * @return the directory
+     */
+    public Path database() {
         return mainRoot.resolve(".mtg/db");
     }
 
-    /** Returns the directory of the temporary files of this worktree. */
-    Path temporary() {
+    /**
+     * Returns the directory of the temporary files of this worktree.
+     *
+     * @return the directory
+     */
+    public Path temporary() {
         return root.resolve(".mtg/tmp");
+    }
+
+    /** Tells the launcher that a sync brought something new, so that it checks the repository. */
+    void announceNews() {
+        try {
+            Files.createDirectories(temporary());
+            Files.writeString(temporary().resolve("new-data"), "");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /** Returns the results of the last test runs of this worktree. */

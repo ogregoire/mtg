@@ -26,6 +26,7 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, and `--unparsed` |
 | `./mtg test <card>` | To run the tests of a card in the engine; the same options, such as `-s <set>`. It lists the cards without a test |
 | `./mtg status` | To see how many cards of each set parse and work |
+| `./mtg repo check` | Before declaring a set complete, and before committing a change to the structure of the model or the grammar. The syncs run it when they bring something new |
 | `./mtg rules show <number>` | To read a rule, with everything under it: `704.5a`, `704.5`, `704` |
 | `./mtg rules search "<text>"` | To find rules and glossary entries |
 | `./mtg rules sync` | To download a newer version of the rules; at most one check a day |
@@ -49,6 +50,7 @@ the tests that failed.
 | `mtg-engine-tests` | Plays real cards in the engine; it has only tests | `mtg-engine-testing` and what it uses |
 | `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |
 | `mtg-cli` | The commands of `./mtg` | every module |
+| `mtg-repo` | The checks of `./mtg repo check`, only built with the Maven profile `repo` | every module |
 
 ## Principles
 

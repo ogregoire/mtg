@@ -112,6 +112,7 @@ public final class RulesCommand implements Command {
                 }
                 case Outcome.Downloaded(var version) -> {
                     console.out().println("Downloaded the version of " + version + ".");
+                    workspace.announceNews();
                     yield check(List.of());
                 }
             };

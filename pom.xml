@@ -76,6 +76,11 @@
       </dependency>
       <dependency>
         <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-cli</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
         <artifactId>mtg-fixtures</artifactId>
         <version>${project.version}</version>
       </dependency>
@@ -199,4 +204,14 @@
       </plugins>
     </pluginManagement>
   </build>
+
+  <profiles>
+    <!-- What ./mtg repo check runs. It needs the card database, so it is not a part of the build. -->
+    <profile>
+      <id>repo</id>
+      <modules>
+        <module>mtg-repo</module>
+      </modules>
+    </profile>
+  </profiles>
 </project>

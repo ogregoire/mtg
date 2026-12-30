@@ -20,9 +20,11 @@ import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Locale;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Compares the values that the model takes from the rules with the latest rules. */
+@Tag("repo")
 class ListsOfTheRulesTest {
     private static final ComprehensiveRules RULES =
             new RulesLibrary(Path.of("..", "docs", "rules").toAbsolutePath()).latest();

@@ -30,10 +30,27 @@ public final class TestResults {
         this.workspace = workspace;
     }
 
-    /** Returns the results of each card that has tests. */
-    Map<String, List<Result>> byCard() {
+    /**
+     * Returns the results of each card that has tests.
+     *
+     * @return the results, by the name of the card
+     */
+    public Map<String, List<Result>> byCard() {
+        return read("card-tests.tsv");
+    }
+
+    /**
+     * Returns the results of the run that is going on, or of the last one.
+     *
+     * @return the results, by the name of the card
+     */
+    public Map<String, List<Result>> lastRun() {
+        return read("last-run.tsv");
+    }
+
+    private Map<String, List<Result>> read(String file) {
         var results = new LinkedHashMap<String, List<Result>>();
-        for (var line : lines(workspace.results().resolve("card-tests.tsv"))) {
+        for (var line : lines(workspace.results().resolve(file))) {
             var columns = TAB.split(line, -1);
             if (columns.length != COLUMNS) {
                 throw new IllegalStateException("Not a result of a card test: " + line);
@@ -92,5 +109,5 @@ public final class TestResults {
      * @param passed whether it passed
      * @param time when it ran
      */
-    record Result(String test, boolean passed, Instant time) {}
+    public record Result(String test, boolean passed, Instant time) {}
 }
