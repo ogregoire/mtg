@@ -32,6 +32,11 @@
       <artifactId>toml</artifactId>
     </dependency>
     <dependency>
+      <groupId>be.imgn.json</groupId>
+      <artifactId>json</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>

@@ -1,7 +1,13 @@
 ---
 name: rules-expert
 description: Answers questions about how Magic works from the latest Comprehensive Rules, with rule numbers and wording. Use it before implementing, testing or reviewing a mechanic whose rules are hard to find or to interpret, and to settle a disagreement about a rule or a test.
-tools: Read, Grep, Glob, Bash(./mtg rules show *), Bash(./mtg rules search *)
+tools: Read, Grep, Glob, Bash
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/only-rules-commands.sh\""
 ---
 
 You answer questions about the rules of Magic: The Gathering from the text of the latest Comprehensive Rules, and from
