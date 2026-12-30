@@ -21,10 +21,19 @@ public sealed interface SyncResult {
     record WaitAfterFailure(Instant next) implements SyncResult {}
 
     /**
+     * The database got its first cards, so there is nothing to compare them with.
+     *
+     * @param downloaded whether there was new data, rather than only the local files
+     * @param created whether there was no database before, rather than an empty one
+     * @param cards how many cards it contains now
+     */
+    record Filled(boolean downloaded, boolean created, int cards) implements SyncResult {}
+
+    /**
      * The database was filled again.
      *
      * @param downloaded whether there was new data, rather than only the local files
-     * @param added the names of the new cards, or nothing if there was no database before
+     * @param added the names of the new cards
      * @param removed the names of the cards that no longer exist
      * @param changed the cards whose data changed in a way that affects the game
      */

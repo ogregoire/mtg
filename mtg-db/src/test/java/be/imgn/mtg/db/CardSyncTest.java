@@ -73,7 +73,7 @@ class CardSyncTest {
                         card(CLAW, "Klaue", "de", "2ed", "")),
                 ruling(BEAR));
 
-        assertThat(sync(Duration.ZERO, false)).isInstanceOf(SyncResult.Updated.class);
+        assertThat(sync(Duration.ZERO, false)).isEqualTo(new SyncResult.Filled(true, true, 1));
 
         try (var database = open()) {
             assertThat(database.names()).containsExactly("Bear");
@@ -102,8 +102,24 @@ class CardSyncTest {
         scryfall.requests.clear();
         Files.delete(directory.resolve("db").resolve(CardDatabase.FILE));
 
-        assertThat(sync(Duration.ofDays(1), false))
-                .isEqualTo(new SyncResult.Updated(false, List.of(), List.of(), List.of()));
+        assertThat(sync(Duration.ofDays(1), false)).isEqualTo(new SyncResult.Filled(false, true, 1));
+        assertThat(scryfall.requests).isEmpty();
+    }
+
+    @Test
+    void populatesAnEmptyDatabase() throws Exception {
+        sync(Duration.ZERO, false);
+        scryfall.requests.clear();
+        var file = directory.resolve("db").resolve(CardDatabase.FILE);
+        Files.write(file, new byte[0]);
+        assertThat(sync(Duration.ofDays(1), false)).isEqualTo(new SyncResult.Filled(false, false, 1));
+
+        try (var connection = Sqlite.open(file, directory.resolve("tmp"), false);
+                var statement = connection.createStatement()) {
+            statement.executeUpdate("DELETE FROM card");
+        }
+        assertThat(sync(Duration.ofDays(1), false)).isEqualTo(new SyncResult.Filled(false, false, 1));
+        assertThat(sync(Duration.ofDays(1), false)).isInstanceOf(SyncResult.UpToDate.class);
         assertThat(scryfall.requests).isEmpty();
     }
 

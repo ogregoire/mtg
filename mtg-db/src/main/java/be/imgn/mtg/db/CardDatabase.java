@@ -86,6 +86,15 @@ public final class CardDatabase implements AutoCloseable {
         return cards("SELECT data FROM card ORDER BY name, oracle_id");
     }
 
+    /** Returns how many cards there are. */
+    int size() throws SQLException {
+        try (var statement = connection.createStatement();
+                var result = statement.executeQuery("SELECT count(*) FROM card")) {
+            result.next();
+            return result.getInt(1);
+        }
+    }
+
     /**
      * Lists the cards of a set.
      *

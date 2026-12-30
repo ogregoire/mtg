@@ -59,7 +59,7 @@ public final class CardSync {
     }
 
     /**
-     * Updates the database if Scryfall may be asked for new data and has some, or if the database is missing.
+     * Updates the database if Scryfall may be asked for new data and has some, or if the database is missing or empty.
      *
      * @param force whether to ignore the normal period between two checks, but never the minimum
      * @return what was done
@@ -140,13 +140,16 @@ public final class CardSync {
     }
 
     private SyncResult compare(Path building, boolean downloaded) throws IOException, SQLException {
+        if (!hasCards()) {
+            var created = !Files.exists(database.resolve(CardDatabase.FILE));
+            try (var first = CardDatabase.open(building, temporary)) {
+                return new SyncResult.Filled(downloaded, created, first.size());
+            }
+        }
         var added = new ArrayList<String>();
         var changed = new ArrayList<SyncResult.Change>();
         var old = new LinkedHashMap<UUID, CardData>();
         var wasLegal = new HashSet<UUID>();
-        if (!Files.exists(database.resolve(CardDatabase.FILE))) {
-            return new SyncResult.Updated(downloaded, List.of(), List.of(), List.of());
-        }
         try (var before = CardDatabase.open(database, temporary)) {
             before.all().forEach(card -> old.put(card.oracleId(), card));
             wasLegal.addAll(legalCards(before));
@@ -204,9 +207,20 @@ public final class CardSync {
                 && names(state).stream().allMatch(name -> Files.exists(downloads.resolve(name)));
     }
 
+    /** Returns whether there is a database that is not empty. */
+    private boolean hasCards() throws IOException, SQLException {
+        var file = database.resolve(CardDatabase.FILE);
+        if (!Files.exists(file) || Files.size(file) == 0) {
+            return false;
+        }
+        try (var current = CardDatabase.open(database, temporary)) {
+            return current.size() > 0;
+        }
+    }
+
     /** Returns whether the database was made from the downloaded files. */
     private boolean isCurrent(SyncState state) throws IOException, SQLException {
-        if (!Files.exists(database.resolve(CardDatabase.FILE))) {
+        if (!hasCards()) {
             return false;
         }
         try (var current = CardDatabase.open(database, temporary)) {
@@ -215,7 +229,7 @@ public final class CardSync {
     }
 
     private List<LocalDate> releases() throws IOException, SQLException {
-        if (!Files.exists(database.resolve(CardDatabase.FILE))) {
+        if (!hasCards()) {
             return List.of();
         }
         try (var current = CardDatabase.open(database, temporary)) {

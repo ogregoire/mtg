@@ -91,11 +91,14 @@ public final class DbCommand implements Command {
                 case SyncResult.WaitAfterFailure(var next) ->
                     throw CommandException.failure(
                             "The last check failed less than 10 minutes ago. Try again after " + time(next) + ".");
+                case SyncResult.Filled filled -> {
+                    console.out().println(describe(filled));
+                    announce(filled.downloaded());
+                    yield SUCCESS;
+                }
                 case SyncResult.Updated updated -> {
                     report(updated);
-                    if (updated.downloaded()) {
-                        workspace.announceNews();
-                    }
+                    announce(updated.downloaded());
                     yield SUCCESS;
                 }
             };
@@ -104,12 +107,26 @@ public final class DbCommand implements Command {
         }
     }
 
+    private void announce(boolean downloaded) {
+        if (downloaded) {
+            workspace.announceNews();
+        }
+    }
+
+    static String describe(SyncResult.Filled filled) {
+        return "%s with %d cards%s."
+                .formatted(
+                        filled.created() ? "Created the card database" : "Populated the empty card database",
+                        filled.cards(),
+                        filled.downloaded() ? "" : " from the files that were already downloaded");
+    }
+
     private void report(SyncResult.Updated updated) {
         console.out()
                 .println(
                         updated.downloaded()
                                 ? "Downloaded new card data."
-                                : "Filled the card database from the local files.");
+                                : "Updated the card database from the files that were already downloaded.");
         updated.added().forEach(card -> console.out().println("New card: " + card));
         updated.removed().forEach(card -> console.out().println("Removed card: " + card));
         for (var change : updated.changed()) {
@@ -118,7 +135,7 @@ public final class DbCommand implements Command {
         }
         console.out()
                 .printf(
-                        "%d new cards, %d removed, %d changed in a way that affects the game.%n",
+                        "%d cards added, %d removed, %d changed in a way that affects the game.%n",
                         updated.added().size(),
                         updated.removed().size(),
                         updated.changed().size());
