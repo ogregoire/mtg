@@ -38,6 +38,7 @@ import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -48,14 +49,15 @@ import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
+import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -81,7 +83,7 @@ class ChoicesTest {
         return new Ability.Static(new Condition.Always(), new Continuous.Replace(event, replacement, Uses.ALWAYS));
     }
 
-    private static Ability.Static choosing(Characteristic characteristic) {
+    private static Ability.Static choosing(ValueKind characteristic) {
         return replace(EventPattern.enters(self()), new Replacement.ChooseAsItEnters(characteristic));
     }
 
@@ -108,7 +110,8 @@ class ChoicesTest {
                 scenario.hand(
                         ALICE,
                         artifact(
-                                choosing(Characteristic.COLOR), always(CREATURES, new Modification.SetChosenColor()))));
+                                choosing(ValueKind.COLOR),
+                                always(CREATURES, new Modification.SetColors(Set.of(new ColorChoice.ChosenColor()))))));
         assertThat(view(bear).characteristics().colors()).containsExactly(Color.BLUE);
     }
 
@@ -117,7 +120,7 @@ class ChoicesTest {
     @Rule({"614.12", "305.7"})
     void aLandThatWillLoseItsAbilitiesChoosesNothingAsItEnters() {
         scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
-        var cavern = land(Set.of(), Set.of(), choosing(Characteristic.CREATURE_TYPE));
+        var cavern = land(Set.of(), Set.of(), choosing(ValueKind.CREATURE_TYPE));
         scenario.play(ALICE, scenario.hand(ALICE, cavern));
         assertThat(scenario.asked()).containsOnlyOnce(Question.CREATURE_TYPE);
         var nonbasic = new ObjectFilter.AllOf(
@@ -136,13 +139,13 @@ class ChoicesTest {
     void aPermanentRemembersTheChosenCreatureType() {
         var bear = scenario.permanent(BOB, creature(2, 2));
         var bonus = always(
-                permanents(new ObjectFilter.OfChosen(Characteristic.CREATURE_TYPE)),
+                permanents(new ObjectFilter.OfSubtype(new SubtypeChoice.ChosenCreatureType())),
                 new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))));
         scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
-        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(Characteristic.CREATURE_TYPE), bonus)));
+        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(ValueKind.CREATURE_TYPE), bonus)));
         assertThat(view(bear).characteristics().power()).hasValue(2);
         scenario.answer(Question.CREATURE_TYPE, CreatureType.BEAR);
-        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(Characteristic.CREATURE_TYPE), bonus)));
+        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(ValueKind.CREATURE_TYPE), bonus)));
         assertThat(view(bear).characteristics().power()).hasValue(3);
     }
 

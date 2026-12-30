@@ -11,8 +11,10 @@ import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.Color;
-import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.value.Size;
+import be.imgn.mtg.oracle.value.ValueKind;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 /** What each modification does, and in which layer. */
@@ -83,8 +85,7 @@ final class Modifications {
     @IntoMap(value = ModificationHandler.class, key = "SetColors")
     static ModificationHandler setColors() {
         return ModificationHandler.of(
-                Modification.SetColors.class,
-                (modification, context, origin) -> new Change.SetColors(modification.colors()));
+                Modification.SetColors.class, (modification, context, origin) -> colors(modification, context));
     }
 
     @Provides
@@ -176,16 +177,21 @@ final class Modifications {
     }
 
     /** A color that nobody chose changes nothing. */
-    @Provides
-    @Rule({"105.3", "607.2d", "613.1e"})
-    @IntoMap(value = ModificationHandler.class, key = "SetChosenColor")
-    static ModificationHandler setChosenColor() {
-        return ModificationHandler.of(
-                Modification.SetChosenColor.class,
-                (modification, context, origin) ->
-                        context.frame().memory().get(Memory.CHOSEN).get(Characteristic.COLOR) instanceof Color color
-                                ? new Change.SetColors(Set.of(color))
-                                : new Change.AddColors(Set.of()));
+    @Rule({"105.3", "607.2d"})
+    private static Change colors(Modification.SetColors modification, Context context) {
+        var colors = new LinkedHashSet<Color>();
+        for (var choice : modification.colors()) {
+            switch (choice) {
+                case Color color -> colors.add(color);
+                case ColorChoice.ChosenColor _ -> {
+                    if (!(context.frame().memory().get(Memory.CHOSEN).get(ValueKind.COLOR) instanceof Color chosen)) {
+                        return new Change.AddColors(Set.of());
+                    }
+                    colors.add(chosen);
+                }
+            }
+        }
+        return new Change.SetColors(colors);
     }
 
     @Provides

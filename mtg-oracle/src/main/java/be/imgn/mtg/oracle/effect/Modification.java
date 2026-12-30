@@ -7,6 +7,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.type.TypeLine;
@@ -95,7 +96,7 @@ public sealed interface Modification {
      * @param colors the new colors
      */
     @Rule({"613.1e", "105.3"})
-    record SetColors(Set<Color> colors) implements Modification {
+    record SetColors(Set<ColorChoice> colors) implements Modification {
         public SetColors {
             colors = setCopy(colors);
         }
@@ -170,10 +171,6 @@ public sealed interface Modification {
     /** Its power and toughness are switched. */
     @Rule("613.4d")
     record SwitchPowerToughness() implements Modification {}
-
-    /** Is only the color that a player chose. */
-    @Rule({"105.3", "607.2d", "613.1e"})
-    record SetChosenColor() implements Modification {}
 
     /** Every instance of the chosen word in the text becomes the other chosen word. */
     @Rule({"612.1", "613.1c"})

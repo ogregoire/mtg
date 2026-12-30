@@ -11,6 +11,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -19,9 +20,9 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
@@ -125,8 +126,9 @@ final class Nouns {
 
     @Rule("607.2d")
     static final Parser<ObjectFilter> CHOSEN_VALUE = anyOf(
-            phrase("of the chosen color").thenReturn(new ObjectFilter.OfChosen(Characteristic.COLOR)),
-            phrase("of the chosen type").thenReturn(new ObjectFilter.OfChosen(Characteristic.CREATURE_TYPE)));
+            phrase("of the chosen color").thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
+            phrase("of the chosen type")
+                    .thenReturn(new ObjectFilter.OfSubtype(new SubtypeChoice.ChosenCreatureType())));
 
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),

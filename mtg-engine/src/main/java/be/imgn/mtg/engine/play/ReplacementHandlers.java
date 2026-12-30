@@ -148,11 +148,10 @@ final class ReplacementHandlers {
                 Replacement.ChooseAsItEnters.class,
                 (replacement, proposal) -> ReplacementHandler.Result.of(
                         entering(proposal.action()).apply(entry -> {
-                            var characteristic = replacement.characteristic();
-                            var value = EffectHandlers.value(characteristic, entry.controller(), proposal.asker());
+                            var value = EffectHandlers.value(replacement.value(), entry.controller(), proposal.asker());
                             var announcement = entry.announcement();
                             return entry.announced(
-                                    announcement.with(announcement.memory().choosing(characteristic, value)));
+                                    announcement.with(announcement.memory().choosing(replacement.value(), value)));
                         }),
                         1));
     }

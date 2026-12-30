@@ -19,6 +19,7 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -35,6 +36,7 @@ import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
+import be.imgn.mtg.oracle.value.ValueKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
@@ -142,15 +144,16 @@ final class Statics {
 
     @Rule({"105.3", "607.2d"})
     static final Parser<Function<Selection.OfObjects, Continuous>> CHOSEN_COLOR = phrase("are the chosen color")
-            .thenReturn(objects -> new Continuous.Modify(objects, List.of(new Modification.SetChosenColor())));
+            .thenReturn(objects -> new Continuous.Modify(
+                    objects, List.of(new Modification.SetColors(Set.of(new ColorChoice.ChosenColor())))));
 
     @Rule({"607.2d", "614.12"})
     static final Parser<Continuous> CHOICE = phrase("As")
             .then(References.THIS)
             .then(phrase("enters, choose a"))
             .then(anyOf(
-                    phrase("color").thenReturn(Characteristic.COLOR),
-                    phrase("creature type").thenReturn(Characteristic.CREATURE_TYPE)))
+                    phrase("color").thenReturn(ValueKind.COLOR),
+                    phrase("creature type").thenReturn(ValueKind.CREATURE_TYPE)))
             .map(chosen -> new Continuous.Replace(
                     EventPattern.enters(ObjectFilter.self()), new Replacement.ChooseAsItEnters(chosen), Uses.ALWAYS));
 

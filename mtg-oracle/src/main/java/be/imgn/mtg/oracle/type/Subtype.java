@@ -5,7 +5,7 @@ import java.util.Set;
 
 /** A subtype. Each kind of subtype belongs to certain card types. */
 @Rule("205.3")
-public sealed interface Subtype
+public sealed interface Subtype extends SubtypeChoice
         permits ArtifactType,
                 BattleType,
                 CreatureType,

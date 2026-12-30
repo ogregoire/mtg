@@ -2,16 +2,16 @@ package be.imgn.mtg.oracle.value;
 
 import be.imgn.mtg.annotations.Rule;
 
-/** A characteristic whose value a player can choose. */
-@Rule("607.2d")
+/** A characteristic that objects can have in common. */
+@Rule("109.3")
 public enum Characteristic {
-    /** One of the five colors. */
-    @Rule("105.4")
+    /** The colors. */
+    @Rule("105.2")
     COLOR,
-    /** One creature type. */
+    /** The creature types. */
     @Rule("205.3m")
     CREATURE_TYPE,
-    /** The name of a card. */
-    @Rule("201.4")
+    /** The names. */
+    @Rule("201.2")
     NAME
 }

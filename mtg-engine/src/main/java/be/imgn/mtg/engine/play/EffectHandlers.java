@@ -31,10 +31,10 @@ import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.ValueKind;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -523,9 +523,8 @@ final class EffectHandlers {
     static EffectHandler chooseValue() {
         return EffectHandler.of(Effect.ChooseValue.class, (effect, resolution) -> {
             for (var player : resolution.players(effect.player())) {
-                var value = value(
-                        effect.characteristic(), player, resolution.resolver().asker());
-                resolution.remember(resolution.memory().choosing(effect.characteristic(), value));
+                var value = value(effect.value(), player, resolution.resolver().asker());
+                resolution.remember(resolution.memory().choosing(effect.value(), value));
             }
         });
     }
@@ -551,11 +550,11 @@ final class EffectHandlers {
     }
 
     @Rule({"105.4", "205.3m"})
-    static Object value(Characteristic characteristic, PlayerId player, Asker asker) {
-        return switch (characteristic) {
+    static Object value(ValueKind kind, PlayerId player, Asker asker) {
+        return switch (kind) {
             case COLOR -> asker.chooseOne(player, Question.COLOR, List.of(Color.values()));
             case CREATURE_TYPE -> asker.chooseOne(player, Question.CREATURE_TYPE, List.of(CreatureType.values()));
-            case NAME -> asker.name(player);
+            case CARD_NAME -> asker.name(player);
         };
     }
 

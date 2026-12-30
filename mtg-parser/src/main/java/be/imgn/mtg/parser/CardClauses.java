@@ -8,6 +8,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.TargetSpec;
+import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
@@ -18,10 +19,10 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.ValueKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.function.Function;
@@ -173,12 +174,13 @@ final class CardClauses {
                 var player = players.in(scope);
                 var card = new Selection.Revealed();
                 return List.of(
-                        new Effect.ChooseValue(player, Characteristic.NAME),
+                        new Effect.ChooseValue(player, ValueKind.CARD_NAME),
                         new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
                         new Effect.If(
                                 new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
                                 List.of(new Effect.If(
-                                        new Condition.Matches(card, new ObjectFilter.OfChosen(Characteristic.NAME)),
+                                        new Condition.Matches(
+                                                card, new ObjectFilter.WithName(new NameChoice.ChosenName())),
                                         List.of(new Effect.Move(card, new PlayerZone.Hand(player))),
                                         List.of(
                                                 new Effect.Move(card, new PlayerZone.Graveyard(player)),

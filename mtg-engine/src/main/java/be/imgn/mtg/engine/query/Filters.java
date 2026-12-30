@@ -7,10 +7,17 @@ import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.oracle.card.NameChoice;
+import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.type.Subtype;
+import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -50,19 +57,26 @@ final class Filters {
     @Rule("205.3")
     @IntoMap(value = FilterHandler.class, key = "OfSubtype")
     static FilterHandler ofSubtype() {
-        return FilterHandler.of(
-                ObjectFilter.OfSubtype.class,
-                (filter, object, context) ->
-                        object.characteristics().types().subtypes().contains(filter.subtype()));
+        return FilterHandler.of(ObjectFilter.OfSubtype.class, (filter, object, context) -> {
+            var subtypes = object.characteristics().types().subtypes();
+            return switch (filter.subtype()) {
+                case Subtype subtype -> subtypes.contains(subtype);
+                case SubtypeChoice.ChosenCreatureType _ -> isChosen(ValueKind.CREATURE_TYPE, subtypes, context);
+            };
+        });
     }
 
     @Provides
     @Rule("105.2")
     @IntoMap(value = FilterHandler.class, key = "OfColor")
     static FilterHandler ofColor() {
-        return FilterHandler.of(
-                ObjectFilter.OfColor.class,
-                (filter, object, context) -> object.characteristics().colors().contains(filter.color()));
+        return FilterHandler.of(ObjectFilter.OfColor.class, (filter, object, context) -> {
+            var colors = object.characteristics().colors();
+            return switch (filter.color()) {
+                case Color color -> colors.contains(color);
+                case ColorChoice.ChosenColor _ -> isChosen(ValueKind.COLOR, colors, context);
+            };
+        });
     }
 
     @Provides
@@ -78,9 +92,13 @@ final class Filters {
     @Rule("201.2a")
     @IntoMap(value = FilterHandler.class, key = "WithName")
     static FilterHandler withName() {
-        return FilterHandler.of(
-                ObjectFilter.WithName.class,
-                (filter, object, context) -> object.characteristics().names().contains(filter.name()));
+        return FilterHandler.of(ObjectFilter.WithName.class, (filter, object, context) -> {
+            var names = object.characteristics().names();
+            return switch (filter.name()) {
+                case Named name -> names.contains(name);
+                case NameChoice.ChosenName _ -> isChosen(ValueKind.CARD_NAME, names, context);
+            };
+        });
     }
 
     @Provides
@@ -168,19 +186,10 @@ final class Filters {
                         .anyMatch(part -> context.queries().matches(part, object, context)));
     }
 
-    @Provides
     @Rule("607.2d")
-    @IntoMap(value = FilterHandler.class, key = "OfChosen")
-    static FilterHandler ofChosen() {
-        return FilterHandler.of(ObjectFilter.OfChosen.class, (filter, object, context) -> {
-            var value = context.frame().memory().get(Memory.CHOSEN).get(filter.characteristic());
-            return switch (filter.characteristic()) {
-                case COLOR -> value != null && object.characteristics().colors().contains(value);
-                case CREATURE_TYPE ->
-                    value != null && object.characteristics().types().subtypes().contains(value);
-                case NAME -> value != null && object.characteristics().names().contains(value);
-            };
-        });
+    private static boolean isChosen(ValueKind kind, Set<?> values, Context context) {
+        var chosen = context.frame().memory().get(Memory.CHOSEN).get(kind);
+        return chosen != null && values.contains(chosen);
     }
 
     @Provides

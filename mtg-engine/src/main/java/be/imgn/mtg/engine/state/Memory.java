@@ -5,8 +5,8 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.Zone;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.CoinSide;
+import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +52,7 @@ public record Memory(Map<Key<?>, Object> values) {
 
     /** The values that a player chose. */
     @Rule("607.2d")
-    public static final Key<Map<Characteristic, Object>> CHOSEN = new Key<>("chosen", Map.of());
+    public static final Key<Map<ValueKind, Object>> CHOSEN = new Key<>("chosen", Map.of());
 
     /** The one object or player, of several, that the words are applied to. */
     @Rule("608.2f")
@@ -110,14 +110,14 @@ public record Memory(Map<Key<?>, Object> values) {
     /**
      * Remembers a value that a player chose.
      *
-     * @param characteristic what was chosen
+     * @param kind what was chosen
      * @param value the value
      * @return the changed memory
      */
     @Rule("607.2d")
-    public Memory choosing(Characteristic characteristic, Object value) {
+    public Memory choosing(ValueKind kind, Object value) {
         var all = new LinkedHashMap<>(get(CHOSEN));
-        all.put(characteristic, value);
+        all.put(kind, value);
         return with(CHOSEN, mapCopy(all));
     }
 

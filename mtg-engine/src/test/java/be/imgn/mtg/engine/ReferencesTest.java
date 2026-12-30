@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.TargetSpec;
+import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
@@ -48,6 +49,7 @@ import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
+import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -207,9 +209,9 @@ class ReferencesTest {
     void aCardCanHaveTheChosenName() {
         var top = new Selection.Top(Amount.of(1), new PlayerZone.Library(YOU));
         var guess = sorcery(
-                new Effect.ChooseValue(YOU, Characteristic.NAME),
+                new Effect.ChooseValue(YOU, ValueKind.CARD_NAME),
                 new Effect.If(
-                        new Condition.Matches(top, new ObjectFilter.OfChosen(Characteristic.NAME)),
+                        new Condition.Matches(top, new ObjectFilter.WithName(new NameChoice.ChosenName())),
                         List.of(new Effect.GainLife(YOU, Amount.of(1))),
                         List.of(new Effect.LoseLife(YOU, Amount.of(1)))));
         scenario.name(scenario.game()

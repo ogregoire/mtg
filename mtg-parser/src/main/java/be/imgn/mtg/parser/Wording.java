@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.EnchantmentType;
+import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.TypeLine;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -100,7 +101,7 @@ final class Wording {
     private static Stream<CardType> types(ObjectFilter filter) {
         return switch (filter) {
             case ObjectFilter.OfType(var type) -> Stream.of(type);
-            case ObjectFilter.OfSubtype(var subtype) -> subtype.cardTypes().stream();
+            case ObjectFilter.OfSubtype(Subtype subtype) -> subtype.cardTypes().stream();
             case ObjectFilter.AllOf(var filters) -> filters.stream().flatMap(Wording::types);
             case ObjectFilter.AnyOf(var filters) -> filters.stream().flatMap(Wording::types);
             default -> Stream.empty();

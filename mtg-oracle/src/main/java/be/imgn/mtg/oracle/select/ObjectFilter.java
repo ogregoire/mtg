@@ -4,12 +4,12 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
-import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
-import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.type.CardType;
-import be.imgn.mtg.oracle.type.Subtype;
+import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
@@ -63,7 +63,7 @@ public sealed interface ObjectFilter {
      * @param subtype the subtype
      */
     @Rule("205.3")
-    record OfSubtype(Subtype subtype) implements ObjectFilter {
+    record OfSubtype(SubtypeChoice subtype) implements ObjectFilter {
         public OfSubtype {
             requireNonNull(subtype, "subtype");
         }
@@ -75,7 +75,7 @@ public sealed interface ObjectFilter {
      * @param color the color
      */
     @Rule("105.2")
-    record OfColor(Color color) implements ObjectFilter {
+    record OfColor(ColorChoice color) implements ObjectFilter {
         public OfColor {
             requireNonNull(color, "color");
         }
@@ -99,7 +99,7 @@ public sealed interface ObjectFilter {
      * @param name the name
      */
     @Rule("201.2")
-    record WithName(Named name) implements ObjectFilter {
+    record WithName(NameChoice name) implements ObjectFilter {
         public WithName {
             requireNonNull(name, "name");
         }
@@ -206,18 +206,6 @@ public sealed interface ObjectFilter {
     record AnyOf(List<ObjectFilter> filters) implements ObjectFilter {
         public AnyOf {
             filters = List.copyOf(filters);
-        }
-    }
-
-    /**
-     * Has the value that a player chose for a characteristic.
-     *
-     * @param characteristic the characteristic
-     */
-    @Rule("607.2d")
-    record OfChosen(Characteristic characteristic) implements ObjectFilter {
-        public OfChosen {
-            requireNonNull(characteristic, "characteristic");
         }
     }
 

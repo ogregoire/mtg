@@ -6,7 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.List;
 
 /** What happens instead of an event. */
@@ -83,14 +83,14 @@ public sealed interface Replacement {
     record MultiplyDamage(int factor) implements Replacement {}
 
     /**
-     * The controller of a permanent chooses a value for a characteristic as the permanent enters.
+     * The controller of a permanent chooses a value as the permanent enters.
      *
-     * @param characteristic what to choose
+     * @param value what to choose
      */
     @Rule({"607.2d", "614.12"})
-    record ChooseAsItEnters(Characteristic characteristic) implements Replacement {
+    record ChooseAsItEnters(ValueKind value) implements Replacement {
         public ChooseAsItEnters {
-            requireNonNull(characteristic, "characteristic");
+            requireNonNull(value, "value");
         }
     }
 

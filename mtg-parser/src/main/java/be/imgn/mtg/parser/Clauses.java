@@ -27,6 +27,7 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -34,12 +35,12 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Stat;
+import be.imgn.mtg.oracle.value.ValueKind;
 import be.imgn.mtg.oracle.value.WordKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -164,7 +165,7 @@ final class Clauses {
                     .map(cards -> players -> cards.map(discarded -> new Effect.DiscardCards(players, discarded))),
             phrase("discards all cards of that color")
                     .thenReturn(players -> Phrase.of(new Effect.DiscardCards(
-                            players, inHand(players, new ObjectFilter.OfChosen(Characteristic.COLOR))))),
+                            players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))),
             phrase("reveals their hand").thenReturn(players -> scope -> {
                 scope.mention(new Selection.Revealed());
                 return new Effect.Reveal(inHand(players, new ObjectFilter.Any()));
@@ -223,15 +224,17 @@ final class Clauses {
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_COLOR = opening("choose a color")
-            .thenReturn(Phrase.of(new Effect.ChooseValue(new Selection.You(), Characteristic.COLOR)));
+            .thenReturn(Phrase.of(new Effect.ChooseValue(new Selection.You(), ValueKind.COLOR)));
 
     @Rule({"105.3", "608.2d"})
     static final Parser<Function<Selection.OfObjects, List<Effect>>> BECOMES_CHOSEN_COLOR = phrase(
                     "becomes the color of your choice until end of turn")
             .thenReturn(changed -> List.of(
-                    new Effect.ChooseValue(new Selection.You(), Characteristic.COLOR),
+                    new Effect.ChooseValue(new Selection.You(), ValueKind.COLOR),
                     new Effect.Apply(
-                            new Continuous.Modify(changed, List.of(new Modification.SetChosenColor())),
+                            new Continuous.Modify(
+                                    changed,
+                                    List.of(new Modification.SetColors(Set.of(new ColorChoice.ChosenColor())))),
                             Duration.Fixed.UNTIL_END_OF_TURN)));
 
     /** Everything that objects do, or that happens to them, after their description. */

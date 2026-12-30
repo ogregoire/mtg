@@ -13,11 +13,11 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Duration;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -58,7 +58,7 @@ final class DamageClauses {
                             .<ObjectFilter>map(ObjectFilter.OfColor::new)
                             .followedBy(phrase("source of your choice")),
                     phrase("source of your choice of the chosen color")
-                            .thenReturn(new ObjectFilter.OfChosen(Characteristic.COLOR)),
+                            .thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
                     phrase("source of your choice").thenReturn(new ObjectFilter.Any())));
 
     static final Parser<Phrase<List<Effect>>> PREVENT_FROM_SOURCE = opening("the next time")

@@ -11,10 +11,10 @@ import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.ValueKind;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
 import java.util.Set;
@@ -402,16 +402,16 @@ public sealed interface Effect {
     }
 
     /**
-     * A player chooses a value for a characteristic.
+     * A player chooses a value, such as a color.
      *
      * @param player who chooses
-     * @param characteristic what to choose
+     * @param value what to choose
      */
     @Rule("608.2d")
-    record ChooseValue(Selection.OfPlayers player, Characteristic characteristic) implements Effect {
+    record ChooseValue(Selection.OfPlayers player, ValueKind value) implements Effect {
         public ChooseValue {
             requireNonNull(player, "player");
-            requireNonNull(characteristic, "characteristic");
+            requireNonNull(value, "value");
         }
     }
 

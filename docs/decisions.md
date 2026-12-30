@@ -197,3 +197,14 @@ When several objects have "their owners", `Current` is each of them as it moves.
 
 "Your hand" is `Hand[You]` everywhere: where cards are chosen, counted or moved from, and where they go. Before, it was a zone and
 a filter on the owner in one place, and a destination in another. `GRAVEYARD` alone still means the graveyard of any player.
+
+## 2026-12-30: Cards are named after how they became known
+
+`Found` is only what a search found. `Revealed`, `LookedAt` and `ChosenCards` are separate, because a card can use two of them at once:
+Coercion reveals a hand, and discards the card chosen from it.
+
+## 2026-12-30: A chosen value takes the place of a value
+
+"Of the chosen type" is the usual filter with `ChosenCreatureType` as its subtype, as `ChosenColor` and `ChosenName` are a color and
+a name. The filter says what is compared, so that players can also choose values that are not characteristics (rule 607.2d).
+What can be chosen is `ValueKind`; `Characteristic` is only for what objects have in common.

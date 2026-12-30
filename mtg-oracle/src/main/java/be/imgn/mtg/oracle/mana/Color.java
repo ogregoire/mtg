@@ -4,7 +4,7 @@ import be.imgn.mtg.annotations.Rule;
 
 /** The five colors. */
 @Rule("105.1")
-public enum Color {
+public enum Color implements ColorChoice {
     /** White. */
     WHITE,
     /** Blue. */

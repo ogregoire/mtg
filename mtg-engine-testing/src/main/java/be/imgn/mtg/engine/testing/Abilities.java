@@ -4,6 +4,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.type.LandType;
 import java.util.List;
@@ -31,7 +32,8 @@ final class Abilities {
             case KeywordAbility.Enchant _ -> "enchant";
             case KeywordAbility.Landwalk(ObjectFilter.OfSubtype(LandType land)) -> Labels.word(land) + "walk";
             case KeywordAbility.Landwalk _ -> "landwalk";
-            case KeywordAbility.Protection(ObjectFilter.OfColor(var color)) -> "protection from " + Labels.word(color);
+            case KeywordAbility.Protection(ObjectFilter.OfColor(Color color)) ->
+                "protection from " + Labels.word(color);
             case KeywordAbility.Protection(ObjectFilter.OfType(var type)) ->
                 "protection from " + Labels.word(type) + "s";
             case KeywordAbility.Protection _ -> "protection";

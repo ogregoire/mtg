@@ -11,7 +11,7 @@ import be.imgn.mtg.annotations.Rule;
  * @param name the name, in English
  */
 @Rule("201.1")
-public record Named(String name) {
+public record Named(String name) implements NameChoice {
     public Named {
         requireNonNull(name, "name");
         checkArgument(!name.isBlank(), "a name must not be blank");
