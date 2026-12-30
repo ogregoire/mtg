@@ -186,3 +186,9 @@ can be dealt damage: that is rule 120.1a, which the engine applies.
 A plain number already means exactly that many, so `Quantity` has no element that says "exactly": an `Amount` is a `Quantity`.
 Only the elements that let the player choose how many, `UpTo` and `AnyNumber`, are separate. They are not amounts, so an
 effect cannot deal "up to 3" damage.
+
+## 2026-12-30: A destination names its zone and its player
+
+"To its owner's hand" is `Hand[OwnerOf[…]]`, and "to your hand" is `Hand[You]`, so that the model says what the card says.
+Exile has no player, because all players share it. The engine still moves every card to the zone of its owner (rule 400.3).
+When several objects have "their owners", `Current` is each of them as it moves.

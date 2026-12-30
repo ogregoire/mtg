@@ -195,7 +195,9 @@ class ReferencesTest {
                         sorcery(
                                 new Effect.Move(
                                         new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(YOU))),
-                                        Destination.Library.BOTTOM),
+                                        new Destination.Library(
+                                                new Selection.OwnerOf(new Selection.Current()),
+                                                Destination.LibraryPosition.BOTTOM)),
                                 new Effect.Draw(YOU, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY))))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(2);
         assertThat(scenario.size(Zone.LIBRARY, ALICE)).isEqualTo(20);

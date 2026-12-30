@@ -61,9 +61,7 @@ final class Processes {
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(player, EntryStatus.TAPPED));
         return List.of(
-                new Effect.Move(
-                        new Selection.Every(new Objects(Zone.BATTLEFIELD, filter)),
-                        new Destination.OwnersZone(Zone.EXILE)),
+                new Effect.Move(new Selection.Every(new Objects(Zone.BATTLEFIELD, filter)), new Destination.Exile()),
                 new Effect.Repeat(
                         List.of(new Effect.EachInTurn(new Selection.You(), List.of(turn))),
                         new Condition.Compare(new Amount.Count(exiled), Comparison.EQUAL, Amount.of(0))));

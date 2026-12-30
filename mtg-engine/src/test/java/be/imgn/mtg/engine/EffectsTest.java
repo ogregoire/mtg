@@ -98,9 +98,18 @@ class EffectsTest {
         assertThat(scenario.battlefield(ALICE)).hasSize(2);
         assertThat(scenario.battlefield(BOB)).hasSize(2);
 
-        resolve(new Effect.Move(CREATURES, new Destination.OwnersZone(Zone.HAND)));
+        resolve(new Effect.Move(CREATURES, new Destination.Hand(new Selection.OwnerOf(new Selection.Current()))));
         assertThat(scenario.battlefield(BOB)).isEmpty();
         assertThat(scenario.size(Zone.HAND, BOB)).isZero();
+    }
+
+    @Test
+    @Rule("400.3")
+    void aCardGoesToItsOwnersZoneWhicheverPlayerTheEffectNames() {
+        scenario.permanent(BOB, creature(2, 2));
+        resolve(new Effect.Move(CREATURES, new Destination.Hand(new Selection.You())));
+        assertThat(scenario.size(Zone.HAND, ALICE)).isZero();
+        assertThat(scenario.size(Zone.HAND, BOB)).isEqualTo(1);
     }
 
     @Test
@@ -187,7 +196,10 @@ class EffectsTest {
         var first = scenario.permanent(BOB, creature(1, 1));
         var second = scenario.permanent(BOB, creature(2, 2));
         scenario.answer(Question.OBJECT_ORDER, choice -> choice.options().reversed());
-        resolve(new Effect.Move(CREATURES, Destination.Library.TOP));
+        resolve(new Effect.Move(
+                CREATURES,
+                new Destination.Library(
+                        new Selection.OwnerOf(new Selection.Current()), Destination.LibraryPosition.TOP)));
 
         assertThat(List.of(first, second)).noneMatch(scenario::isOnBattlefield);
         var powers = scenario.state().zone(Zone.LIBRARY, BOB).stream()
@@ -267,7 +279,8 @@ class EffectsTest {
         resolve(
                 new Effect.Search(new Selection.You(), new Selection.You(), Amount.of(1), new ObjectFilter.Any()),
                 new Effect.Reveal(new Selection.Found()),
-                new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.HAND)));
+                new Effect.Move(
+                        new Selection.Found(), new Destination.Hand(new Selection.OwnerOf(new Selection.Current()))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(hand + 1);
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)
@@ -322,7 +335,7 @@ class EffectsTest {
     @Rule({"603.2", "603.7a", "603.7c"})
     void aDelayedAbilityRemembersTheEarlierEvent() {
         var died = new Selection.FromEvent(EventRole.OBJECT);
-        var bury = new Effect.Move(new Selection.Earlier(died), new Destination.OwnersZone(Zone.EXILE));
+        var bury = new Effect.Move(new Selection.Earlier(died), new Destination.Exile());
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(

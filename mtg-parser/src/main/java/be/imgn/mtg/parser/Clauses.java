@@ -50,42 +50,44 @@ import java.util.stream.Stream;
 /** What spells and abilities do as they resolve. */
 @Rule("608.2c")
 final class Clauses {
-    static final Parser<Destination> TO = anyOf(
-            phrase("to its owner's hand", "to their owners' hands", "to their owner's hand", "to your hand")
-                    .thenReturn(new Destination.OwnersZone(Zone.HAND)),
-            phrase("to the battlefield tapped").thenReturn(CardClauses.battlefield(EntryStatus.TAPPED)),
-            phrase("to the battlefield").thenReturn(CardClauses.battlefield(EntryStatus.UNTAPPED)));
+    /** Where "return" moves objects, which depends on those objects when the text names their owner. */
+    static final Parser<Function<Selection.OfObjects, Destination>> TO = anyOf(
+            phrase("to its owner's hand").thenReturn(moved -> new Destination.Hand(ownerOf(moved))),
+            phrase("to their owners' hands", "to their owner's hand")
+                    .thenReturn(_ -> new Destination.Hand(CardClauses.EACH_OWNER)),
+            phrase("to your hand").thenReturn(_ -> new Destination.Hand(new Selection.You())),
+            phrase("to the battlefield tapped").thenReturn(_ -> CardClauses.battlefield(EntryStatus.TAPPED)),
+            phrase("to the battlefield").thenReturn(_ -> CardClauses.battlefield(EntryStatus.UNTAPPED)));
 
     static final Parser<Phrase<Effect>> MOVES = Parser.anyOf(
             opening("return")
                     .then(phrase("this card from your graveyard to your hand"))
                     .thenReturn(Phrase.of(new Effect.Move(
                             new Selection.Every(new Objects(Zone.GRAVEYARD, ObjectFilter.self())),
-                            new Destination.OwnersZone(Zone.HAND)))),
+                            new Destination.Hand(new Selection.You())))),
             sequence(
                     opening("return").then(References.OBJECTS),
                     TO,
-                    (objects, destination) -> objects.<Effect>map(moved -> new Effect.Move(moved, destination))),
+                    (objects, destination) ->
+                            objects.<Effect>map(moved -> new Effect.Move(moved, destination.apply(moved)))),
             opening("exile")
                     .then(References.OBJECTS)
-                    .map(objects ->
-                            objects.map(moved -> new Effect.Move(moved, new Destination.OwnersZone(Zone.EXILE)))));
+                    .map(objects -> objects.map(moved -> new Effect.Move(moved, new Destination.Exile()))));
 
     /** Where "put" moves objects. */
     @Rule({"110.5b", "401.4"})
-    static final Parser<Destination> PUT_WHERE = Parser.anyOf(
-            phrase("onto the battlefield tapped").thenReturn(CardClauses.battlefield(EntryStatus.TAPPED)),
-            phrase("onto the battlefield").thenReturn(CardClauses.battlefield(EntryStatus.UNTAPPED)),
-            phrase(
-                            "on top of its owner's library",
-                            "on top of their owners' libraries",
-                            "on top of their owner's library")
-                    .thenReturn(Destination.Library.TOP));
+    static final Parser<Function<Selection.OfObjects, Destination>> PUT_WHERE = Parser.anyOf(
+            phrase("onto the battlefield tapped").thenReturn(_ -> CardClauses.battlefield(EntryStatus.TAPPED)),
+            phrase("onto the battlefield").thenReturn(_ -> CardClauses.battlefield(EntryStatus.UNTAPPED)),
+            phrase("on top of its owner's library")
+                    .thenReturn(moved -> new Destination.Library(ownerOf(moved), Destination.LibraryPosition.TOP)),
+            phrase("on top of their owners' libraries", "on top of their owner's library")
+                    .thenReturn(_ -> new Destination.Library(CardClauses.EACH_OWNER, Destination.LibraryPosition.TOP)));
 
     static final Parser<Phrase<Effect>> PUT = sequence(
             opening("put").then(anyOf(References.CHOSEN, References.TARGET_OBJECT)),
             PUT_WHERE,
-            (objects, destination) -> objects.map(moved -> new Effect.Move(moved, destination)));
+            (objects, destination) -> objects.map(moved -> new Effect.Move(moved, destination.apply(moved))));
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> TAP_OR_UNTAP = onObjects(
@@ -427,6 +429,12 @@ final class Clauses {
             .map(Clauses::concat);
 
     private Clauses() {}
+
+    /** "Its owner". An object that is chosen as it moves has no other name than the object that moves. */
+    @Rule("108.3")
+    private static Selection.OfPlayers ownerOf(Selection.OfObjects moved) {
+        return moved instanceof Selection.Chosen ? CardClauses.EACH_OWNER : new Selection.OwnerOf(moved);
+    }
 
     private static Phrase<List<Effect>> may(
             Phrase<Selection.OfPlayers> subject, Function<Selection.OfPlayers, Phrase<Effect>> action) {

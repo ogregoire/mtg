@@ -266,7 +266,9 @@ class StackTest {
                                 new Selection.This(),
                                 new Amount.StatOf(Stat.POWER, new Selection.This()),
                                 new Selection.Each(PlayerGroup.OPPONENTS)),
-                        new Effect.Move(new Selection.This(), new Destination.OwnersZone(Zone.HAND))),
+                        new Effect.Move(
+                                new Selection.This(),
+                                new Destination.Hand(new Selection.OwnerOf(new Selection.Current())))),
                 List.of());
         var bear = scenario.permanent(ALICE, creature(2, 2, ability));
         scenario.activate(ALICE, bear, ability);
@@ -338,7 +340,9 @@ class StackTest {
                                                 new Amount.StatOf(
                                                         Stat.POWER, new Selection.FromEvent(EventRole.OBJECT))),
                                         new Effect.Move(
-                                                new Selection.This(), new Destination.OwnersZone(Zone.HAND))))));
+                                                new Selection.This(),
+                                                new Destination.Hand(
+                                                        new Selection.OwnerOf(new Selection.Current())))))));
         scenario.resolve(ALICE, scenario.hand(ALICE, MURDER));
 
         assertThat(scenario.life(BOB)).isEqualTo(23);
@@ -352,7 +356,7 @@ class StackTest {
         var flicker = instant(new Instructions.Plain(
                 List.of(CREATURE),
                 List.of(
-                        new Effect.Move(TARGET, new Destination.OwnersZone(Zone.EXILE)),
+                        new Effect.Move(TARGET, new Destination.Exile()),
                         new Effect.Delay(
                                 new Ability.Triggered(
                                         new EventPattern.TurnPartBegins(

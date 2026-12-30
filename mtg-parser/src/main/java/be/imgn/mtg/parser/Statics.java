@@ -100,10 +100,11 @@ final class Statics {
             .followedBy(phrase("Otherwise, that player draws a card"))
             .map(life -> {
                 var drawing = new Selection.FromEvent(EventRole.PLAYER);
+                var card = new Selection.Found();
                 var refusal = new Effect.Pay(
                         new Selection.Except(drawing),
                         new Cost(List.of(new CostComponent.PayLife(life))),
-                        List.of(new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.GRAVEYARD))),
+                        List.of(new Effect.Move(card, new Destination.Graveyard(new Selection.OwnerOf(card)))),
                         List.of(new Effect.Draw(drawing, Amount.of(1))));
                 return new Continuous.Replace(
                         new EventPattern.CardDraw(new Selection.Each(PlayerGroup.ALL)),

@@ -613,14 +613,10 @@ final class EffectHandlers {
                         (player, object) -> resolution.resolver().announcer().canEnter(object, player))
                 : resolution.objects(effect.objects());
         return switch (effect.destination()) {
-            case Destination.OwnersZone zone ->
-                objects.stream()
-                        .map(object -> new Action.Move(
-                                object.id(),
-                                zone.zone(),
-                                Entry.under(object.object().owner())))
-                        .toList();
-            case Destination.Library place -> toLibrary(objects, place, resolution);
+            case Destination.Hand _ -> toOwners(objects, Zone.HAND);
+            case Destination.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
+            case Destination.Exile _ -> toOwners(objects, Zone.EXILE);
+            case Destination.Library library -> toLibrary(objects, library.position(), resolution);
             case Destination.Battlefield battlefield ->
                 objects.stream()
                         .map(object -> {
@@ -632,6 +628,15 @@ final class EffectHandlers {
                         })
                         .toList();
         };
+    }
+
+    /** Whichever player the effect names, each object goes to the zone of its owner. */
+    @Rule("400.3")
+    private static List<Action.Move> toOwners(List<ObjectView> objects, Zone zone) {
+        return objects.stream()
+                .map(object -> new Action.Move(
+                        object.id(), zone, Entry.under(object.object().owner())))
+                .toList();
     }
 
     /** Several objects can each enter under the control of their own owner. */
@@ -653,7 +658,8 @@ final class EffectHandlers {
     /** The owner of several cards arranges them. The first one ends up on top, or above the others at the bottom. */
     @Rule("401.4")
     private static List<Action.Move> toLibrary(
-            List<ObjectView> objects, Destination.Library place, Resolution resolution) {
+            List<ObjectView> objects, Destination.LibraryPosition position, Resolution resolution) {
+        var top = position == Destination.LibraryPosition.TOP;
         var moves = new ArrayList<Action.Move>();
         for (var owner : resolution.state().playersFromActive()) {
             var own = objects.stream()
@@ -661,9 +667,8 @@ final class EffectHandlers {
                     .toList();
             var ordered = resolution.resolver().asker().order(owner, Question.OBJECT_ORDER, own);
             var entry = Entry.under(owner);
-            for (var object : place == Destination.Library.TOP ? ordered.reversed() : ordered) {
-                moves.add(new Action.Move(
-                        object.id(), Zone.LIBRARY, place == Destination.Library.TOP ? entry.onTop() : entry));
+            for (var object : top ? ordered.reversed() : ordered) {
+                moves.add(new Action.Move(object.id(), Zone.LIBRARY, top ? entry.onTop() : entry));
             }
         }
         return moves;

@@ -96,7 +96,7 @@ class ProcessesTest {
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(player, EntryStatus.TAPPED));
         return new Effect[] {
-            new Effect.Move(permanents(), new Destination.OwnersZone(Zone.EXILE)),
+            new Effect.Move(permanents(), new Destination.Exile()),
             new Effect.Repeat(
                     List.of(new Effect.EachInTurn(YOU, List.of(turn))),
                     new Condition.Compare(new Amount.Count(exiled), Comparison.EQUAL, Amount.of(0)))
@@ -141,14 +141,15 @@ class ProcessesTest {
                         .orElseThrow()
                         .withStatus(Status.INITIAL.withAttachedTo(Optional.of(other))));
         var effects = auction();
-        effects[0] = new Effect.Move(permanents(type(CardType.ENCHANTMENT)), new Destination.OwnersZone(Zone.EXILE));
+        effects[0] = new Effect.Move(permanents(type(CardType.ENCHANTMENT)), new Destination.Exile());
         alone.resolve(
                 ALICE,
                 alone.hand(
                         ALICE,
                         instant(
                                 new Effect.Move(
-                                        permanents(type(CardType.CREATURE)), new Destination.OwnersZone(Zone.HAND)),
+                                        permanents(type(CardType.CREATURE)),
+                                        new Destination.Hand(new Selection.OwnerOf(new Selection.Current()))),
                                 effects[0],
                                 effects[1])));
         assertThat(alone.battlefield(ALICE)).isEmpty();
@@ -166,7 +167,9 @@ class ProcessesTest {
                                         new Selection.Except(drawing),
                                         new Cost(List.of(new CostComponent.PayLife(Amount.of(2)))),
                                         List.of(new Effect.Move(
-                                                new Selection.Found(), new Destination.OwnersZone(Zone.GRAVEYARD))),
+                                                new Selection.Found(),
+                                                new Destination.Graveyard(
+                                                        new Selection.OwnerOf(new Selection.Current())))),
                                         List.of(new Effect.Draw(drawing, Amount.of(1)))))),
                         Uses.ALWAYS));
     }

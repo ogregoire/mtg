@@ -74,6 +74,11 @@ class CardParserTest {
         return ((Layout.Normal) layout).face();
     }
 
+    private static List<Effect> moves(String card) {
+        var ability = (Ability.Spell) face(card).abilities().getFirst();
+        return ((Instructions.Plain) ability.instructions()).effects();
+    }
+
     private static ParseResult parse(String typeLine, String text) {
         var face = new FaceData("Test Card", "", typeLine, text, null, null, null, null, List.of());
         return new CardParser().parse(new CardData(new UUID(0, 0), "Test Card", "normal", List.of(face)));
@@ -115,6 +120,24 @@ class CardParserTest {
                         parsed -> assertThat(parsed.ignored()).containsExactly("Heroic"));
         assertThat(parse("Creature", "Heroism — When this creature enters, draw a card."))
                 .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"108.3", "400.3"})
+    void movesToTheZoneThatTheTextNames() {
+        var target = new Selection.Target(0);
+        var top = Destination.LibraryPosition.TOP;
+        assertThat(moves("Boomerang"))
+                .containsExactly(new Effect.Move(target, new Destination.Hand(new Selection.OwnerOf(target))));
+        assertThat(moves("Raise Dead"))
+                .containsExactly(new Effect.Move(target, new Destination.Hand(new Selection.You())));
+        assertThat(moves("Plow Under"))
+                .containsExactly(new Effect.Move(
+                        target, new Destination.Library(new Selection.OwnerOf(new Selection.Current()), top)));
+        assertThat(moves("Evacuation"))
+                .singleElement()
+                .extracting(effect -> ((Effect.Move) effect).destination())
+                .isEqualTo(new Destination.Hand(new Selection.OwnerOf(new Selection.Current())));
     }
 
     @Test
@@ -343,7 +366,7 @@ class CardParserTest {
                                         new ObjectFilter.OfColor(Color.BLUE),
                                         new ObjectFilter.OfType(CardType.INSTANT)))),
                         new Effect.Reveal(new Selection.Found()),
-                        new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.HAND)),
+                        new Effect.Move(new Selection.Found(), new Destination.Hand(new Selection.You())),
                         new Effect.Shuffle(new Selection.You()))));
         assertThat(parse("Sorcery", "Put that card into your hand.")).isInstanceOf(ParseResult.Failed.class);
     }

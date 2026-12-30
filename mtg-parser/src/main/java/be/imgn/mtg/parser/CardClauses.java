@@ -28,6 +28,10 @@ import java.util.function.Function;
 /** What effects do with cards that are not permanents or spells. */
 @Rule("701.23a")
 final class CardClauses {
+    /** The owner of each object that moves. */
+    @Rule("108.3")
+    static final Selection.OfPlayers EACH_OWNER = new Selection.OwnerOf(new Selection.Current());
+
     @Rule("701.23a")
     static final Parser<Phrase<Selection.OfPlayers>> LIBRARIES = Parser.<Phrase<Selection.OfPlayers>>anyOf(
             phrase("your library").thenReturn(Phrase.of(new Selection.You())),
@@ -63,12 +67,13 @@ final class CardClauses {
             sequence(
                     opening("put").then(FOUND),
                     Parser.anyOf(
-                            phrase("into your graveyard").thenReturn(new Destination.OwnersZone(Zone.GRAVEYARD)),
-                            phrase("into your hand").thenReturn(new Destination.OwnersZone(Zone.HAND)),
+                            phrase("into your graveyard").thenReturn(new Destination.Graveyard(new Selection.You())),
+                            phrase("into your hand").thenReturn(new Destination.Hand(new Selection.You())),
                             phrase("onto the battlefield tapped").thenReturn(battlefield(EntryStatus.TAPPED)),
                             phrase("onto the battlefield under your control", "onto the battlefield")
                                     .thenReturn(battlefield(EntryStatus.UNTAPPED)),
-                            phrase("back in any order").thenReturn(Destination.Library.TOP)),
+                            phrase("back in any order")
+                                    .thenReturn(new Destination.Library(EACH_OWNER, Destination.LibraryPosition.TOP))),
                     (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
 
     /** The cards on top of a library. */
@@ -106,8 +111,10 @@ final class CardClauses {
                 return List.of(
                         new Effect.Move(
                                 inLibrary(Nouns.allOf(List.of(filter, revealed))),
-                                new Destination.OwnersZone(Zone.HAND)),
-                        new Effect.Move(inLibrary(revealed), Destination.Library.BOTTOM));
+                                new Destination.Hand(new Selection.You())),
+                        new Effect.Move(
+                                inLibrary(revealed),
+                                new Destination.Library(new Selection.You(), Destination.LibraryPosition.BOTTOM)));
             });
 
     @Rule("608.2c")
@@ -129,10 +136,7 @@ final class CardClauses {
                 var own = Nouns.allOf(List.of(filter, new ObjectFilter.OwnedBy(new Selection.Current())));
                 var chosen =
                         new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(Zone.HAND, own));
-                return List.of(new Effect.Move(
-                        chosen,
-                        new Destination.Battlefield(
-                                new Selection.OwnerOf(new Selection.Current()), EntryStatus.UNTAPPED)));
+                return List.of(new Effect.Move(chosen, new Destination.Battlefield(EACH_OWNER, EntryStatus.UNTAPPED)));
             });
 
     @Rule({"401.4", "608.2c"})
@@ -143,7 +147,7 @@ final class CardClauses {
             .thenReturn(drawing -> List.of(
                     new Effect.Move(
                             new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(drawing))),
-                            Destination.Library.BOTTOM),
+                            new Destination.Library(drawing, Destination.LibraryPosition.BOTTOM)),
                     new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY)))));
 
     /** Nothing happens if there is no card to reveal. */
@@ -167,9 +171,9 @@ final class CardClauses {
                                 new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
                                 List.of(new Effect.If(
                                         new Condition.Matches(card, new ObjectFilter.OfChosen(Characteristic.NAME)),
-                                        List.of(new Effect.Move(card, new Destination.OwnersZone(Zone.HAND))),
+                                        List.of(new Effect.Move(card, new Destination.Hand(player))),
                                         List.of(
-                                                new Effect.Move(card, new Destination.OwnersZone(Zone.GRAVEYARD)),
+                                                new Effect.Move(card, new Destination.Graveyard(player)),
                                                 new Effect.DealDamage(source.in(scope), damage, player)))),
                                 List.of()));
             });

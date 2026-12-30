@@ -4,33 +4,54 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.Selection;
-import be.imgn.mtg.oracle.select.Zone;
 
-/** Where an effect moves an object to. */
-@Rule("400.1")
+/**
+ * Where an effect moves an object to. The players are the ones that the text names: a card that would go to the hand,
+ * the graveyard or the library of another player goes to the one of its owner.
+ */
+@Rule({"400.1", "400.3"})
 public sealed interface Destination {
     /**
-     * The hand, the graveyard or the exile zone, or a similar zone.
+     * A hand.
      *
-     * @param zone the zone
+     * @param player whose hand
      */
-    @Rule("400.3")
-    record OwnersZone(Zone zone) implements Destination {
-        public OwnersZone {
-            requireNonNull(zone, "zone");
+    @Rule("402.1")
+    record Hand(Selection.OfPlayers player) implements Destination {
+        public Hand {
+            requireNonNull(player, "player");
         }
     }
 
-    /** A position in the library of the owner. */
-    @Rule("401.1")
-    enum Library implements Destination {
-        /** On top. */
-        @Rule("401.4")
-        TOP,
-        /** On the bottom. */
-        @Rule("401.4")
-        BOTTOM
+    /**
+     * A graveyard.
+     *
+     * @param player whose graveyard
+     */
+    @Rule("404.1")
+    record Graveyard(Selection.OfPlayers player) implements Destination {
+        public Graveyard {
+            requireNonNull(player, "player");
+        }
     }
+
+    /**
+     * A library.
+     *
+     * @param player whose library
+     * @param position where in the library
+     */
+    @Rule("401.1")
+    record Library(Selection.OfPlayers player, LibraryPosition position) implements Destination {
+        public Library {
+            requireNonNull(player, "player");
+            requireNonNull(position, "position");
+        }
+    }
+
+    /** The exile zone, which all players share. */
+    @Rule("406.1")
+    record Exile() implements Destination {}
 
     /**
      * The battlefield.
@@ -44,5 +65,14 @@ public sealed interface Destination {
             requireNonNull(controller, "controller");
             requireNonNull(status, "status");
         }
+    }
+
+    /** A position in a library. */
+    @Rule("401.4")
+    enum LibraryPosition {
+        /** On top. */
+        TOP,
+        /** On the bottom. */
+        BOTTOM
     }
 }
