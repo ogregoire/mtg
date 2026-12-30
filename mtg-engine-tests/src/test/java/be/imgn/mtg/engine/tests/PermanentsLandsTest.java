@@ -351,12 +351,12 @@ class PermanentsLandsTest {
         game.resolve();
         assertThat(game.permanent("Swamp"))
                 .hasPowerToughness(5, 6)
-                .hasColors("green")
+                .hasExactColors("green")
                 .hasExactTypes("basic", "land", "swamp", "creature", "treefolk")
                 .isControlledBy(BOB);
         assertThat(game.permanent("#other"))
                 .hasExactTypes("basic", "land", "island")
-                .hasColors();
+                .hasExactColors();
 
         game.pass();
         game.activate(BOB, "Swamp");
@@ -368,7 +368,7 @@ class PermanentsLandsTest {
         game.resolve();
         assertThat(game.permanent("Swamp"))
                 .hasExactTypes("basic", "land", "swamp")
-                .hasColors();
+                .hasExactColors();
     }
 
     @CardTest("Living Terrain")

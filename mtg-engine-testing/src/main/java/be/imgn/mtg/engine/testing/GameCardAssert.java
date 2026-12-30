@@ -41,7 +41,7 @@ public final class GameCardAssert extends AbstractAssert<GameCardAssert, GameCar
      * @param colors the colors, as in "green", or none for a colorless object
      * @return this
      */
-    public GameCardAssert hasColors(String... colors) {
+    public GameCardAssert hasExactColors(String... colors) {
         isNotNull();
         Assertions.assertThat(actual.colors()).as("%s of %s", "colors", actual).containsExactlyInAnyOrder(colors);
         return this;

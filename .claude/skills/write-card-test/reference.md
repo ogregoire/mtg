@@ -36,7 +36,7 @@ They are the last arguments of the call during which the player decides. An answ
 
 ## Checking
 
-- `assertThat(game.permanent("..."))` and `assertThat(game.onStack("..."))`: `hasPowerToughness`, `hasColors`,
+- `assertThat(game.permanent("..."))` and `assertThat(game.onStack("..."))`: `hasPowerToughness`, `hasExactColors`,
   `hasExactTypes`, `has("flying")`, `doesNotHave`, `hasAbilities(1)`, `hasNoAbilities`, `isTapped`, `isUntapped`,
   `hasDamage`, `hasCounters`, `isControlledBy`, `isAttachedTo`, `isAttacking`, `isBlocking`, `isNotInCombat`.
 - With the assertions of AssertJ: `game.life(BOB)`, `mana`, `hand`, `library`, `graveyard`, `exile`, `battlefield`,

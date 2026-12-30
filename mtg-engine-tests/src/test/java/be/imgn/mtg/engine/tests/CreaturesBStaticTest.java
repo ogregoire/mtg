@@ -105,7 +105,7 @@ class CreaturesBStaticTest {
         game.resolve();
         assertThat(game.permanent("Maro"))
                 .hasPowerToughness(3, 3)
-                .hasColors("green")
+                .hasExactColors("green")
                 .hasExactTypes("creature", "elemental");
 
         game.play(ALICE, "Forest");
@@ -234,7 +234,7 @@ class CreaturesBStaticTest {
                 .startAt(ALICE, PRECOMBAT_MAIN);
         assertThat(game.permanent("Nightmare"))
                 .hasPowerToughness(3, 3)
-                .hasColors("black")
+                .hasExactColors("black")
                 .hasExactTypes("creature", "nightmare", "horse")
                 .has("flying");
 

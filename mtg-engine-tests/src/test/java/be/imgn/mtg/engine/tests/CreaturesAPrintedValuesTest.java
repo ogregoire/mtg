@@ -114,7 +114,7 @@ class CreaturesAPrintedValuesTest {
         assertThat(game.mana(ALICE)).isEmpty();
         assertThat(game.onStack(card))
                 .hasPowerToughness(power, toughness)
-                .hasColors(words(color))
+                .hasExactColors(words(color))
                 .hasExactTypes(words(types));
     }
 

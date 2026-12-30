@@ -131,14 +131,14 @@ class PermanentsCreaturesTest {
         game.activate(ALICE, card, targeting(target));
         assertThat(game.permanent(card)).isTapped();
         game.resolve(choosing("blue"));
-        assertThat(game.permanent(target)).hasColors("blue");
-        assertThat(game.permanent("Hill Giant")).hasColors("red");
+        assertThat(game.permanent(target)).hasExactColors("blue");
+        assertThat(game.permanent("Hill Giant")).hasExactColors("red");
 
         game.advanceTo(BOB, UPKEEP);
         if ("Grizzly Bears".equals(target)) {
-            assertThat(game.permanent(target)).hasColors("green");
+            assertThat(game.permanent(target)).hasExactColors("green");
         } else {
-            assertThat(game.permanent(target)).hasColors();
+            assertThat(game.permanent(target)).hasExactColors();
         }
     }
 
@@ -156,20 +156,20 @@ class PermanentsCreaturesTest {
         game.cast(ALICE, "Shifting Sky");
         game.resolve(choosing("black"));
         assertThat(game.stack()).isEmpty();
-        assertThat(game.permanent("Shifting Sky")).hasColors("black");
-        assertThat(game.permanent("Grizzly Bears")).hasColors("black");
-        assertThat(game.permanent("Rod of Ruin")).hasColors("black");
-        assertThat(game.permanent("Forest")).hasColors();
+        assertThat(game.permanent("Shifting Sky")).hasExactColors("black");
+        assertThat(game.permanent("Grizzly Bears")).hasExactColors("black");
+        assertThat(game.permanent("Rod of Ruin")).hasExactColors("black");
+        assertThat(game.permanent("Forest")).hasExactColors();
 
         game.cast(ALICE, "Savannah Lions", paying("Plains"));
-        assertThat(game.onStack("Savannah Lions")).hasColors("white");
+        assertThat(game.onStack("Savannah Lions")).hasExactColors("white");
         game.resolve();
-        assertThat(game.permanent("Savannah Lions")).hasColors("black");
+        assertThat(game.permanent("Savannah Lions")).hasExactColors("black");
 
         game.cast(ALICE, "Demystify", paying("Plains"), targeting("Shifting Sky"));
         game.resolve();
-        assertThat(game.permanent("Grizzly Bears")).hasColors("green");
-        assertThat(game.permanent("Rod of Ruin")).hasColors();
+        assertThat(game.permanent("Grizzly Bears")).hasExactColors("green");
+        assertThat(game.permanent("Rod of Ruin")).hasExactColors();
     }
 
     @CardTest("Grave Pact")

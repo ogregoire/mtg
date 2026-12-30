@@ -104,7 +104,7 @@ class CreaturesBCharacteristicsTest {
 
         assertThat(game.permanent(card))
                 .hasPowerToughness(power, toughness)
-                .hasColors("colorless".equals(color) ? new String[0] : new String[] {color})
+                .hasExactColors("colorless".equals(color) ? new String[0] : new String[] {color})
                 .hasExactTypes(types.split(" "))
                 .isControlledBy(ALICE)
                 .isUntapped();

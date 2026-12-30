@@ -286,7 +286,7 @@ class SpellsCreaturesTest {
         assertThat(game.permanent("Island"))
                 .hasPowerToughness(2, 2)
                 .hasExactTypes("basic", "land", "island", "creature")
-                .hasColors();
+                .hasExactColors();
         assertThat(game.permanent("Swamp")).hasExactTypes("basic", "land", "swamp");
         assertThat(game.permanent("Spellbook")).hasExactTypes("artifact", "book");
         assertThat(game.permanent("Hill Giant")).hasPowerToughness(3, 3);

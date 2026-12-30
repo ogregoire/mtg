@@ -373,7 +373,7 @@ class CreaturesBTriggeredTest {
         assertThat(game.battlefield(ALICE)).containsExactly("Bird Token");
         assertThat(game.permanent("Bird Token"))
                 .hasPowerToughness(4, 4)
-                .hasColors("red")
+                .hasExactColors("red")
                 .hasExactTypes("creature", "bird")
                 .has("flying");
 
@@ -512,7 +512,7 @@ class CreaturesBTriggeredTest {
         game.resolve(choosing("goblin"));
         assertThat(game.permanent("Brass Herald"))
                 .hasPowerToughness(2, 2)
-                .hasColors()
+                .hasExactColors()
                 .hasExactTypes("artifact", "creature", "golem");
         assertThat(game.stack()).containsExactly("ability of Brass Herald");
         game.resolve(ordering("Shock", "Grizzly Bears"));

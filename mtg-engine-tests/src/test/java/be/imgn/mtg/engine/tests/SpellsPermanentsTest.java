@@ -404,7 +404,7 @@ class SpellsPermanentsTest {
         game.resolve();
 
         assertThat(game.graveyard(BOB)).containsExactly("Grizzly Bears");
-        assertThat(game.permanent("Western Paladin")).hasColors("black");
+        assertThat(game.permanent("Western Paladin")).hasExactColors("black");
     }
 
     @CardTest("Mind Bend")
@@ -419,7 +419,7 @@ class SpellsPermanentsTest {
         game.resolve(choosing("green"), choosing("blue"));
 
         assertThat(game.permanent("Grizzly Bears"))
-                .hasColors("green")
+                .hasExactColors("green")
                 .hasPowerToughness(2, 2)
                 .hasExactTypes("creature", "bear");
     }
