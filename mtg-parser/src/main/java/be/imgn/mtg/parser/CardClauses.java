@@ -37,7 +37,7 @@ final class CardClauses {
                             phrase("player's").thenReturn(PlayerGroup.ALL)))
                     .followedBy(phrase("library"))
                     .map(group -> scope -> {
-                        var owner = scope.target(new TargetSpec(Quantity.exactly(1), new TargetKind.Players(group)));
+                        var owner = scope.target(new TargetSpec(Amount.of(1), new TargetKind.Players(group)));
                         scope.mention((Selection.OfPlayers) owner);
                         return owner;
                     }));
@@ -46,7 +46,7 @@ final class CardClauses {
             opening("search").then(LIBRARIES).followedBy(phrase("for")),
             Parser.<Quantity>anyOf(
                     phrase("up to").then(Amounts.NUMBER).map(Quantity.UpTo::new),
-                    phrase("a", "an").thenReturn(Quantity.exactly(1))),
+                    phrase("a", "an").thenReturn(Amount.of(1))),
             Nouns.CARD,
             (libraries, quantity, cards) -> scope -> {
                 var searched = libraries.in(scope);

@@ -29,6 +29,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Duration;
@@ -204,7 +205,7 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "Discard")
     static EffectHandler discard() {
         return EffectHandler.of(Effect.Discard.class, (effect, resolution) -> {
-            var quantity = new Quantity.Exactly(effect.amount());
+            var quantity = effect.amount();
             var chosen = new ArrayList<ObjectView>();
             for (var player : resolution.players(effect.players())) {
                 var hand = resolution.state().zone(Zone.HAND, player).stream()
@@ -536,7 +537,7 @@ final class EffectHandlers {
                     .filter(source -> context.queries().matches(effect.sources(), source, context))
                     .toList();
             for (var player : resolution.players(effect.player())) {
-                var chosen = choose(resolution, player, Question.SOURCE, Quantity.exactly(1), sources);
+                var chosen = choose(resolution, player, Question.SOURCE, Amount.of(1), sources);
                 resolution.remember(resolution
                         .memory()
                         .with(

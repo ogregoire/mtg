@@ -43,7 +43,6 @@ import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
 import java.util.Optional;
@@ -94,7 +93,7 @@ class ProcessesTest {
         var exiled = new Objects(Zone.EXILE, new ObjectFilter.Among(new Selection.Moved(Zone.EXILE)));
         var player = new Selection.Current();
         var turn = new Effect.Move(
-                new Selection.Chosen(player, Quantity.exactly(1), exiled),
+                new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(player, EntryStatus.TAPPED));
         return new Effect[] {
             new Effect.Move(permanents(), new Destination.OwnersZone(Zone.EXILE)),

@@ -39,7 +39,6 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -61,7 +60,7 @@ class RandomGamesTest {
     private static List<CardDefinition> deck() {
         var target = new Selection.Target(0);
         var bolt = instant(new Instructions.Plain(
-                List.of(new TargetSpec(Quantity.exactly(1), new TargetKind.AnyTarget())),
+                List.of(new TargetSpec(Amount.of(1), new TargetKind.AnyTarget())),
                 List.of(new Effect.DealDamage(new Selection.This(), Amount.of(3), target))));
         var draw = sorcery(new Effect.Draw(new Selection.You(), Amount.of(2)));
         var pump = aura(

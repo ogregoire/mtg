@@ -15,6 +15,7 @@ import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -49,8 +50,8 @@ final class References {
 
     static final Parser<Quantity> TARGET_QUANTITY = anyOf(
             opening("up to").then(Amounts.NUMBER).followedBy(phrase("target")).map(Quantity.UpTo::new),
-            Amounts.NUMBER.followedBy(phrase("target")).map(Quantity.Exactly::new),
-            opening("target").thenReturn(Quantity.exactly(1)));
+            Amounts.NUMBER.followedBy(phrase("target")),
+            opening("target").thenReturn(Amount.of(1)));
 
     /** One or more target objects. */
     @Rule("115.1")
@@ -64,14 +65,14 @@ final class References {
     static final Parser<Phrase<Selection.OfPlayers>> TARGET_PLAYERS = opening("target")
             .then(TARGET_PLAYER)
             .map(kind -> scope -> {
-                var target = scope.target(new TargetSpec(Quantity.exactly(1), kind));
+                var target = scope.target(new TargetSpec(Amount.of(1), kind));
                 scope.mention((Selection.OfPlayers) target);
                 return target;
             });
 
     @Rule("115.4")
     static final Parser<Phrase<Selection>> ANY_TARGET = phrase("any target")
-            .thenReturn(scope -> scope.target(new TargetSpec(Quantity.exactly(1), new TargetKind.AnyTarget())));
+            .thenReturn(scope -> scope.target(new TargetSpec(Amount.of(1), new TargetKind.AnyTarget())));
 
     static final Parser<Phrase<Selection.OfObjects>> THIS_OBJECT = THIS.thenReturn(scope -> {
         scope.mention(new Selection.This());
@@ -87,7 +88,7 @@ final class References {
     @Rule({"115.10a", "608.2d"})
     static final Parser<Phrase<Selection.OfObjects>> CHOSEN = Parser.<Quantity>anyOf(
                     phrase("up to").then(Amounts.NUMBER).map(Quantity.UpTo::new),
-                    phrase("a", "an").thenReturn(Quantity.exactly(1)))
+                    phrase("a", "an").thenReturn(Amount.of(1)))
             .flatMap(quantity -> Nouns.NOUN.map(
                     noun -> Phrase.of(new Selection.Chosen(new Selection.You(), quantity, noun.objects()))));
 

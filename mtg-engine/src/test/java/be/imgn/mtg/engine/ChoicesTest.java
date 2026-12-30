@@ -53,7 +53,6 @@ import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
@@ -68,7 +67,7 @@ class ChoicesTest {
     private static final Selection.OfPlayers OPPONENTS = new Selection.Each(PlayerGroup.OPPONENTS);
     private static final Selection.OfObjects CREATURES = permanents(type(CardType.CREATURE));
     private static final Selection.OfObjects ONE_CREATURE =
-            new Selection.Chosen(YOU, Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
+            new Selection.Chosen(YOU, Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
     private static final ObjectFilter ANY = new ObjectFilter.Any();
 
     private final Scenario scenario = new Scenario();
@@ -220,7 +219,7 @@ class ChoicesTest {
         resolve(
                 ALICE,
                 new Effect.Reveal(hand),
-                new Effect.ChooseCards(YOU, Quantity.exactly(1), type(CardType.CREATURE), new Selection.Found()),
+                new Effect.ChooseCards(YOU, Amount.of(1), type(CardType.CREATURE), new Selection.Found()),
                 new Effect.DiscardCards(OPPONENTS, new Selection.Found()));
         assertThat(scenario.state().zone(Zone.HAND, BOB)).contains(land).doesNotContain(bear);
         assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(1);
@@ -282,7 +281,7 @@ class ChoicesTest {
                         new Ability.Triggered(
                                 new EventPattern.StateHolds(alone),
                                 new Condition.Always(),
-                                Instructions.of(new Effect.Sacrifice(YOU, Quantity.exactly(1), self())))));
+                                Instructions.of(new Effect.Sacrifice(YOU, Amount.of(1), self())))));
         var small = permanents(new ObjectFilter.WithStat(Stat.POWER, Comparison.EQUAL, Amount.of(2)));
         scenario.cast(ALICE, scenario.hand(ALICE, sorcery(new Effect.Destroy(small))));
         assertThat(scenario.state().zone(Zone.STACK)).hasSize(1);
@@ -298,7 +297,7 @@ class ChoicesTest {
     @Test
     @Rule({"115.1", "601.2c"})
     void becomingATargetTriggers() {
-        var target = new TargetSpec(Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
+        var target = new TargetSpec(Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
         scenario.permanent(
                 BOB,
                 enchantment(new Ability.Triggered(
@@ -317,7 +316,7 @@ class ChoicesTest {
     @Test
     @Rule({"115.4", "702.18a"})
     void aPlayerWithShroudIsNotATarget() {
-        var target = new TargetSpec(Quantity.exactly(1), new TargetKind.Players(PlayerGroup.ALL));
+        var target = new TargetSpec(Amount.of(1), new TargetKind.Players(PlayerGroup.ALL));
         scenario.permanent(
                 ALICE,
                 enchantment(

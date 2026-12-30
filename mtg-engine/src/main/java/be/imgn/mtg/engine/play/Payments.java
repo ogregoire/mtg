@@ -23,7 +23,6 @@ import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -161,9 +160,7 @@ final class Payments {
     }
 
     private static boolean hasX(Selection.OfObjects objects) {
-        return objects instanceof Selection.Chosen chosen
-                && chosen.quantity() instanceof Quantity.Exactly exactly
-                && exactly.amount() instanceof Amount.X;
+        return objects instanceof Selection.Chosen chosen && chosen.quantity() instanceof Amount.X;
     }
 
     /** Mana is always possible, because the player may still activate mana abilities. */

@@ -254,9 +254,7 @@ final class Clauses {
     static final Parser<Phrase<Effect>> SACRIFICE_ALL = opening("sacrifice all")
             .then(Nouns.PERMANENT)
             .map(filter -> Phrase.of(new Effect.Sacrifice(
-                    new Selection.You(),
-                    new Quantity.Exactly(new Amount.Count(new Objects(Zone.BATTLEFIELD, filter))),
-                    filter)));
+                    new Selection.You(), new Amount.Count(new Objects(Zone.BATTLEFIELD, filter)), filter)));
 
     @Rule("500.8")
     static final Parser<Phrase<List<Effect>>> PHASES = opening("after this main phase")
@@ -296,8 +294,8 @@ final class Clauses {
 
     static final Parser<Phrase<Effect>> SACRIFICE_OBJECT = opening("sacrifice")
             .then(anyOf(References.THIS_OBJECT, phrase("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::it)))
-            .map(object -> object.map(sacrificed -> new Effect.Sacrifice(
-                    new Selection.You(), Quantity.exactly(1), new ObjectFilter.Among(sacrificed))));
+            .map(object -> object.map(sacrificed ->
+                    new Effect.Sacrifice(new Selection.You(), Amount.of(1), new ObjectFilter.Among(sacrificed))));
 
     static final Parser<Phrase<List<Effect>>> SIMPLE = anyOf(
             Parser.anyOf(
@@ -470,9 +468,7 @@ final class Clauses {
                         .map(amount -> players -> amount.map(life -> new Effect.LoseLife(players, life))),
                 verb.apply("sacrifice")
                         .then(sequence(
-                                Parser.anyOf(
-                                        phrase("a", "an").thenReturn(Quantity.exactly(1)),
-                                        Amounts.NUMBER.map(Quantity.Exactly::new)),
+                                Parser.anyOf(phrase("a", "an").thenReturn(Amount.of(1)), Amounts.NUMBER),
                                 Nouns.PERMANENT,
                                 Clauses::sacrifice))
                         .optionallyFollowedBy(phrase("of their choice")));

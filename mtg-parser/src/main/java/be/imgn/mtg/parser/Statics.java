@@ -195,7 +195,7 @@ final class Statics {
                     .followedBy(phrase("or more creatures"))
                     .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, minimum)),
             phrase("can block an additional creature each combat")
-                    .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Quantity.exactly(1))),
+                    .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Amount.of(1))),
             phrase("can block any number of creatures")
                     .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, new Quantity.AnyNumber())));
 

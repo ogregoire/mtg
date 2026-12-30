@@ -9,6 +9,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 import java.util.Optional;
@@ -36,7 +37,7 @@ record StackText(Optional<Quantity> choice, List<Instructions.Plain> modes) {
         if (isPermanentSpell(object)) {
             var enchants = characteristics
                     .keywords(KeywordAbility.Enchant.class)
-                    .map(enchant -> new TargetSpec(Quantity.exactly(1), enchant.target()))
+                    .map(enchant -> new TargetSpec(Amount.of(1), enchant.target()))
                     .toList();
             if (enchants.size() > 1) {
                 throw new UnsupportedElementException(enchants);

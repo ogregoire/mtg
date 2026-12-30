@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 import java.util.function.Function;
@@ -122,7 +123,7 @@ final class CostHandlers {
 
     private static Quantity quantity(Selection.OfObjects objects) {
         return switch (objects) {
-            case Selection.This _ -> Quantity.exactly(1);
+            case Selection.This _ -> Amount.of(1);
             case Selection.Chosen chosen -> chosen.quantity();
             default -> throw new UnsupportedElementException(objects);
         };

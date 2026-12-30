@@ -231,7 +231,7 @@ class ReferencesTest {
     void theTargetOfASpellChanges() {
         var deflection = instant(new Instructions.Plain(
                 List.of(new TargetSpec(
-                        Quantity.exactly(1),
+                        Amount.of(1),
                         new Objects(
                                 Zone.STACK,
                                 new ObjectFilter.AllOf(

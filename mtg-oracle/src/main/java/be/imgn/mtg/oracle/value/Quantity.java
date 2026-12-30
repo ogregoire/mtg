@@ -4,31 +4,12 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 
-/** How many things a player chooses. */
-@Rule("107.1c")
-public sealed interface Quantity {
-    /**
-     * Creates a quantity that is a certain number.
-     *
-     * @param value the number
-     * @return the quantity
-     */
-    static Quantity exactly(int value) {
-        return new Exactly(Amount.of(value));
-    }
-
-    /**
-     * A certain number.
-     *
-     * @param amount the number
-     */
-    @Rule("107.1")
-    record Exactly(Amount amount) implements Quantity {
-        public Exactly {
-            requireNonNull(amount, "amount");
-        }
-    }
-
+/**
+ * How many things a player chooses. An {@link Amount} is exactly that many, and the others let the player choose how
+ * many too.
+ */
+@Rule({"107.1", "107.1c"})
+public sealed interface Quantity permits Amount, Quantity.UpTo, Quantity.AnyNumber {
     /**
      * Any number up to a maximum.
      *

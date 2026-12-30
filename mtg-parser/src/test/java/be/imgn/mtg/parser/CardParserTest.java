@@ -48,7 +48,6 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import be.imgn.mtg.oracle.value.WordKind;
@@ -81,7 +80,7 @@ class CardParserTest {
     }
 
     private static TargetSpec target(ObjectFilter filter) {
-        return new TargetSpec(Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, filter));
+        return new TargetSpec(Amount.of(1), new Objects(Zone.BATTLEFIELD, filter));
     }
 
     @Test
@@ -206,7 +205,7 @@ class CardParserTest {
     @Rule({"602.1", "118.12a"})
     void readsActivatedAbilities() {
         var pay = new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))));
-        var spell = new TargetSpec(Quantity.exactly(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL));
+        var spell = new TargetSpec(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL));
         assertThat(face("Spiketail Hatchling").abilities())
                 .last()
                 .isEqualTo(new Ability.Activated(
@@ -260,14 +259,14 @@ class CardParserTest {
                                 .extracting(card ->
                                         ((Layout.Normal) card.layout()).face().abilities())
                                 .isEqualTo(List.of(new Ability.Spell(new Instructions.Modal(
-                                        Quantity.exactly(1),
+                                        Amount.of(1),
                                         List.of(
                                                 new Instructions.Plain(
                                                         List.of(target(new ObjectFilter.OfType(CardType.LAND))),
                                                         List.of(new Effect.Destroy(new Selection.Target(0)))),
                                                 new Instructions.Plain(
                                                         List.of(new TargetSpec(
-                                                                Quantity.exactly(1), new TargetKind.AnyTarget())),
+                                                                Amount.of(1), new TargetKind.AnyTarget())),
                                                         List.of(damage))))))));
     }
 
@@ -339,7 +338,7 @@ class CardParserTest {
                         new Effect.Search(
                                 new Selection.You(),
                                 new Selection.You(),
-                                Quantity.exactly(1),
+                                Amount.of(1),
                                 new ObjectFilter.AllOf(List.of(
                                         new ObjectFilter.OfColor(Color.BLUE),
                                         new ObjectFilter.OfType(CardType.INSTANT)))),

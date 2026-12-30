@@ -22,7 +22,7 @@ import java.util.List;
 @Rule("602.1a")
 final class Costs {
     static final Parser<Quantity> QUANTITY =
-            Parser.anyOf(phrase("a", "an").thenReturn(Quantity.exactly(1)), Amounts.NUMBER.map(Quantity.Exactly::new));
+            Parser.<Quantity>anyOf(phrase("a", "an").thenReturn(Amount.of(1)), Amounts.NUMBER);
 
     static final Parser<Phrase<CostComponent>> SACRIFICE_THIS =
             opening("sacrifice").then(References.THIS_OBJECT).map(object -> object.map(CostComponent.Sacrifice::new));

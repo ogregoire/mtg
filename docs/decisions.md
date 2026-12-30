@@ -180,3 +180,9 @@ objects, as the engine has. If the text names the recipients, each of them is an
 `ANYTHING`, all that a source deals at once is one event (rule 603.2c). `IsDealtDamage` stays apart, because it takes
 together what several sources deal to one permanent. The model does not say that only creatures, planeswalkers and battles
 can be dealt damage: that is rule 120.1a, which the engine applies.
+
+## 2026-12-30: An amount is a quantity
+
+A plain number already means exactly that many, so `Quantity` has no element that says "exactly": an `Amount` is a `Quantity`.
+Only the elements that let the player choose how many, `UpTo` and `AnyNumber`, are separate. They are not amounts, so an
+effect cannot deal "up to 3" damage.

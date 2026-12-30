@@ -17,8 +17,8 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
-import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 
@@ -35,7 +35,7 @@ final class Paragraphs {
             opening("choose").then(number()).followedBy("—").followedBy("\n"),
             string("•").then(Clauses.EFFECTS).atLeastOnceDelimitedBy("\n"),
             (quantity, modes) -> scope -> new Instructions.Modal(
-                    Quantity.exactly(quantity),
+                    Amount.of(quantity),
                     modes.stream().map(mode -> plain(mode, scope.mode())).toList()));
 
     static final Parser<Phrase<Instructions>> INSTRUCTIONS = anyOf(MODAL, PLAIN);

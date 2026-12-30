@@ -32,7 +32,6 @@ import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 import java.util.Map;
@@ -374,7 +373,7 @@ class CombatTest {
     @Test
     @Rule({"509.1a", "509.3a", "509.3b", "510.1d"})
     void aCreatureBlocksTwoAttackers() {
-        var more = rule(new Continuous.AdditionalBlocks(self(), Quantity.exactly(1)));
+        var more = rule(new Continuous.AdditionalBlocks(self(), Amount.of(1)));
         var gain = new Ability.Triggered(
                 new EventPattern.BecomesBlocking(self()),
                 new Condition.Always(),

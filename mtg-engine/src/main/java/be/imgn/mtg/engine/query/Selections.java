@@ -13,6 +13,7 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 import java.util.Optional;
@@ -94,12 +95,11 @@ final class Selections {
                 .filter(object -> context.choices().isPossible(chooser, object))
                 .toList();
         var minimum = switch (selection.quantity()) {
-            case Quantity.Exactly exactly ->
-                Math.min(among.size(), context.queries().count(exactly.amount(), context));
+            case Amount amount -> Math.min(among.size(), context.queries().count(amount, context));
             case Quantity.UpTo _, Quantity.AnyNumber _ -> 0;
         };
         var maximum = switch (selection.quantity()) {
-            case Quantity.Exactly _ -> minimum;
+            case Amount _ -> minimum;
             case Quantity.UpTo upTo -> Math.min(among.size(), context.queries().count(upTo.amount(), context));
             case Quantity.AnyNumber _ -> among.size();
         };

@@ -48,7 +48,6 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Rounding;
 import java.util.List;
 import java.util.Set;
@@ -76,7 +75,7 @@ class EffectsTest {
         scenario.answer(
                 Question.SACRIFICE, _ -> List.of(scenario.find(sacrificed).orElseThrow()));
         resolve(
-                new Effect.Sacrifice(EVERYONE, Quantity.exactly(1), type(CardType.CREATURE)),
+                new Effect.Sacrifice(EVERYONE, Amount.of(1), type(CardType.CREATURE)),
                 new Effect.Discard(EVERYONE, Amount.of(2), DiscardMethod.RANDOM),
                 new Effect.Draw(EVERYONE, Amount.of(3)));
 
@@ -243,10 +242,7 @@ class EffectsTest {
     void aSearchForAKindOfCardMayFail() {
         var bear = scenario.put(Zone.LIBRARY, BOB, creature(2, 2));
         var search = new Effect.Search(
-                new Selection.You(),
-                new Selection.Each(PlayerGroup.OPPONENTS),
-                Quantity.exactly(1),
-                type(CardType.CREATURE));
+                new Selection.You(), new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(1), type(CardType.CREATURE));
         var enter = new Effect.Move(
                 new Selection.Found(), new Destination.Battlefield(new Selection.You(), EntryStatus.UNTAPPED));
         var shuffle = new Effect.Shuffle(new Selection.Each(PlayerGroup.OPPONENTS));
@@ -269,8 +265,7 @@ class EffectsTest {
             return List.of(choice.options().getFirst());
         });
         resolve(
-                new Effect.Search(
-                        new Selection.You(), new Selection.You(), Quantity.exactly(1), new ObjectFilter.Any()),
+                new Effect.Search(new Selection.You(), new Selection.You(), Amount.of(1), new ObjectFilter.Any()),
                 new Effect.Reveal(new Selection.Found()),
                 new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.HAND)));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(hand + 1);

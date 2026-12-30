@@ -16,7 +16,6 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
-import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 
@@ -59,7 +58,7 @@ final class Processes {
         var exiled = new Objects(Zone.EXILE, new ObjectFilter.Among(new Selection.Moved(Zone.EXILE)));
         var player = new Selection.Current();
         var turn = new Effect.Move(
-                new Selection.Chosen(player, Quantity.exactly(1), exiled),
+                new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(player, EntryStatus.TAPPED));
         return List.of(
                 new Effect.Move(

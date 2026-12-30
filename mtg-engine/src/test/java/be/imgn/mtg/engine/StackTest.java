@@ -53,7 +53,6 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
@@ -63,8 +62,8 @@ import org.junit.jupiter.api.Test;
 class StackTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
-    private static final TargetSpec CREATURE = new TargetSpec(
-            Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE)));
+    private static final TargetSpec CREATURE =
+            new TargetSpec(Amount.of(1), new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE)));
     private static final Selection.Target TARGET = new Selection.Target(0);
     private static final Nature MURDER =
             instant(new Instructions.Plain(List.of(CREATURE), List.of(new Effect.Destroy(TARGET))));
@@ -78,7 +77,7 @@ class StackTest {
         var counter = scenario.hand(
                 BOB,
                 instant(new Instructions.Plain(
-                        List.of(new TargetSpec(Quantity.exactly(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL))),
+                        List.of(new TargetSpec(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL))),
                         List.of(new Effect.CounterSpell(TARGET)))));
         scenario.cast(ALICE, gain);
         assertThat(scenario.active()).isEqualTo(ALICE);
@@ -177,7 +176,7 @@ class StackTest {
                         new TypeLine(Set.of(), Set.of(CardType.SORCERY), Set.of()),
                         new Stats.None(),
                         new Ability.Spell(new Instructions.Plain(
-                                List.of(new TargetSpec(Quantity.exactly(1), new TargetKind.AnyTarget())),
+                                List.of(new TargetSpec(Amount.of(1), new TargetKind.AnyTarget())),
                                 List.of(new Effect.DealDamage(new Selection.This(), new Amount.X(), TARGET))))));
         scenario.answer(Question.TARGETS, BOB);
         scenario.setNumber(4);
@@ -191,7 +190,7 @@ class StackTest {
     @Rule({"700.2a", "601.2b"})
     void onlyAPossibleModeCanBeChosen() {
         var charm = instant(new Instructions.Modal(
-                Quantity.exactly(1),
+                Amount.of(1),
                 List.of(
                         new Instructions.Plain(List.of(CREATURE), List.of(new Effect.Destroy(TARGET))),
                         new Instructions.Plain(

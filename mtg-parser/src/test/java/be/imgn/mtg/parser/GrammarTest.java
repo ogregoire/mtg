@@ -23,7 +23,6 @@ import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
-import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
@@ -159,11 +158,11 @@ class GrammarTest {
                         new CostComponent.PayLife(Amount.of(2)),
                         new CostComponent.Discard(new Selection.Chosen(
                                 new Selection.You(),
-                                Quantity.exactly(1),
+                                Amount.of(1),
                                 new Objects(Zone.HAND, new ObjectFilter.OfType(CardType.LAND)))),
                         new CostComponent.Sacrifice(new Selection.Chosen(
                                 new Selection.You(),
-                                Quantity.exactly(2),
+                                Amount.of(2),
                                 new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfSubtype(LandType.FOREST)))));
     }
 

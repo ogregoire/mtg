@@ -11,7 +11,7 @@ import java.util.List;
 
 /** A number that an effect or a cost uses. */
 @Rule("107.1")
-public sealed interface Amount {
+public sealed interface Amount extends Quantity {
     /**
      * Creates an amount that is a number.
      *
