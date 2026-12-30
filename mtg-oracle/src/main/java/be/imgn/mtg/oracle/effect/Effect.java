@@ -15,6 +15,7 @@ import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
 import java.util.Set;
 
@@ -512,6 +513,89 @@ public sealed interface Effect {
     record AddPhases(List<Phase> phases) implements Effect {
         public AddPhases {
             phases = List.copyOf(phases);
+        }
+    }
+
+    /**
+     * A source deals damage that its controller divided among the targets on casting the spell.
+     *
+     * @param source the source
+     * @param total the damage to divide
+     * @param targets the targets
+     */
+    @Rule("601.2d")
+    record DealDividedDamage(Selection.OfObjects source, Amount total, Selection.Target targets) implements Effect {
+        public DealDividedDamage {
+            requireNonNull(source, "source");
+            requireNonNull(total, "total");
+            requireNonNull(targets, "targets");
+        }
+    }
+
+    /**
+     * The controller changes the target of a spell or ability to another legal one.
+     *
+     * @param spells the spell or ability, which has a single target
+     */
+    @Rule("115.7a")
+    record ChangeTarget(Selection.OfObjects spells) implements Effect {
+        public ChangeTarget {
+            requireNonNull(spells, "spells");
+        }
+    }
+
+    /**
+     * Players flip a coin. {@link Selection.WhoFlipped} refers to the results of the last flips.
+     *
+     * @param players the players
+     */
+    @Rule("705.1")
+    record FlipCoins(Selection.OfPlayers players) implements Effect {
+        public FlipCoins {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Effects are repeated until a condition is true after them.
+     *
+     * @param effects the effects
+     * @param until the condition
+     */
+    @Rule("608.2c")
+    record Repeat(List<Effect> effects, Condition until) implements Effect {
+        public Repeat {
+            effects = List.copyOf(effects);
+            requireNonNull(until, "until");
+        }
+    }
+
+    /**
+     * Each player in turn order follows effects, one player after the other. {@link Selection.Current} is that player.
+     *
+     * @param first the player who begins
+     * @param effects what each player does
+     */
+    @Rule({"101.4", "608.2f"})
+    record EachInTurn(Selection.OfPlayers first, List<Effect> effects) implements Effect {
+        public EachInTurn {
+            requireNonNull(first, "first");
+            effects = List.copyOf(effects);
+        }
+    }
+
+    /**
+     * A player chooses a word and another one of the same kind to replace it. {@link Modification.ReplaceChosenWord}
+     * uses them.
+     *
+     * @param player who chooses
+     * @param kinds the words to choose from
+     */
+    @Rule({"608.2d", "612.2"})
+    record ChooseWords(Selection.OfPlayers player, Set<WordKind> kinds) implements Effect {
+        public ChooseWords {
+            requireNonNull(player, "player");
+            kinds = setCopy(kinds);
         }
     }
 }

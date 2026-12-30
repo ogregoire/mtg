@@ -9,14 +9,20 @@ import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Destination;
+import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -42,6 +48,67 @@ final class Statics {
             References.ATTACHED,
             anyOf(opening("all").then(Nouns.PERMANENT), Nouns.PERMANENT)
                     .map(filter -> new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))));
+
+    /**
+     * A change that is different for each object, as in "for each other creature that shares a creature type with it".
+     */
+    @Rule({"608.2f", "613.4c"})
+    static final Parser<Continuous> CHANGE_OF_EACH = sequence(
+            phrase("Each").then(Nouns.PERMANENT).followedBy(phrase("gets")),
+            Changes.SIZE.followedBy(phrase("for each other")),
+            Nouns.PERMANENT.followedBy(phrase("that shares at least one creature type with it")),
+            (changed, size, others) -> {
+                var count = new Amount.Count(new Objects(
+                        Zone.BATTLEFIELD,
+                        Nouns.allOf(List.of(
+                                others,
+                                new ObjectFilter.Not(new ObjectFilter.Among(new Selection.Current())),
+                                new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, new Selection.Current())))));
+                return new Continuous.Modify(
+                        new Selection.Every(new Objects(Zone.BATTLEFIELD, changed)),
+                        List.of(Changes.forEach(size, count)));
+            });
+
+    @Rule({"120.3a", "614.1a"})
+    static final Parser<Continuous> MINIMUM_LIFE = sequence(
+            phrase("damage that would reduce your life total to less than").then(number()),
+            phrase("reduces it to").then(number()).followedBy(phrase("instead")),
+            (minimum, total) -> new Continuous.Replace(
+                    new EventPattern.DamageLowersLife(new Selection.You(), minimum),
+                    new Replacement.LowerLifeTo(total),
+                    Uses.ALWAYS));
+
+    @Rule("701.20a")
+    static final Parser<Continuous> REVEALED_HANDS = anyOf(
+                    phrase("Your opponents").thenReturn(PlayerGroup.OPPONENTS),
+                    phrase("Players").thenReturn(PlayerGroup.ALL))
+            .followedBy(phrase("play with their hands revealed"))
+            .map(group -> new Continuous.HandsRevealed(new Selection.Each(group)));
+
+    /** A draw that others can prevent by paying life. */
+    @Rule({"121.6", "614.1a"})
+    static final Parser<Continuous> DRAW_REPLACEMENT = phrase("If a player would draw a card, they reveal it instead")
+            .then(string("."))
+            .then(phrase("Then any other player may pay"))
+            .then(Amounts.NUMBER)
+            .followedBy(phrase("life"))
+            .followedBy(".")
+            .followedBy(phrase("If a player does, put that card into its owner's graveyard"))
+            .followedBy(".")
+            .followedBy(phrase("Otherwise, that player draws a card"))
+            .map(life -> {
+                var drawing = new Selection.FromEvent(EventRole.SUBJECT);
+                var refusal = new Effect.Pay(
+                        new Selection.Except(drawing),
+                        new Cost(List.of(new CostComponent.PayLife(life))),
+                        List.of(new Effect.Move(new Selection.Found(), new Destination.OwnersZone(Zone.GRAVEYARD))),
+                        List.of(new Effect.Draw(drawing, Amount.of(1))));
+                return new Continuous.Replace(
+                        new EventPattern.CardDraw(new Selection.Each(PlayerGroup.ALL)),
+                        new Replacement.DoInstead(
+                                List.of(new Effect.Reveal(new Selection.TopOf(drawing, Amount.of(1))), refusal)),
+                        Uses.ALWAYS);
+            });
 
     static final Parser<Continuous> CHANGES = sequence(SUBJECT, Changes.CHANGES, Continuous.Modify::new);
 
@@ -259,6 +326,10 @@ final class Statics {
             CHOSEN_COLOR,
             CHOICE,
             SHROUD,
+            MINIMUM_LIFE,
+            DRAW_REPLACEMENT,
+            REVEALED_HANDS,
+            CHANGE_OF_EACH,
             CHANGES,
             UNTAPPING,
             COUNTERING,

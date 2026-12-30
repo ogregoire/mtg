@@ -3,19 +3,27 @@ package be.imgn.mtg.engine.play;
 import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.ChosenMode;
 import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** Lets a player choose the modes and targets of a spell or ability on the stack. */
 @GameScoped
@@ -48,6 +56,12 @@ final class Announcer {
                 source, object.controller(), all, announcement.event(), announcement.x(), announcement.memory());
     }
 
+    @Rule("601.2d")
+    static Frame frame(ObjectView object, ChosenMode mode) {
+        var frame = frame(object, mode.targets());
+        return mode.division().isEmpty() ? frame : frame.with(frame.memory().with(Memory.DIVISION, mode.division()));
+    }
+
     /** Returns the chosen modes with their targets, or empty if there is no legal choice. */
     @Rule({"601.2b", "601.2c", "603.3c", "603.3d", "700.2a"})
     Optional<List<ChosenMode>> choose(ObjectId id) {
@@ -61,8 +75,11 @@ final class Announcer {
                 .map(quantity -> chooseModes(object, quantity, available))
                 .orElse(available.size() == text.modes().size() ? Optional.of(available) : Optional.empty());
         return chosen.map(modes -> modes.stream()
-                .map(index ->
-                        new ChosenMode(index, chooseTargets(object, text.modes().get(index))))
+                .map(index -> {
+                    var mode = text.modes().get(index);
+                    var targets = chooseTargets(object, mode);
+                    return new ChosenMode(index, targets, divide(object, mode, targets));
+                })
                 .toList());
     }
 
@@ -95,7 +112,12 @@ final class Announcer {
             var frame = frame(object, targets);
             var context = queries.context(table.current(), frame);
             var candidates = targeting.candidates(spec.kind(), frame, object.id(), table.current());
-            var maximum = Math.min(candidates.size(), Quantities.maximum(spec.quantity(), context));
+            var maximum = IntStream.of(
+                            candidates.size(),
+                            Quantities.maximum(spec.quantity(), context),
+                            portions(mode, targets.size(), context))
+                    .min()
+                    .orElseThrow();
             targets.add(asker.choose(
                     object.controller(),
                     Question.TARGETS,
@@ -104,6 +126,75 @@ final class Announcer {
                     candidates));
         }
         return targets;
+    }
+
+    /** Returns how many targets can each get something of what is divided among them. */
+    @Rule("601.2d")
+    private static int portions(Instructions.Plain mode, int position, Context context) {
+        return divided(mode)
+                .filter(damage -> damage.targets().index() == position)
+                .map(damage -> Math.max(0, context.queries().count(damage.total(), context)))
+                .orElse(Integer.MAX_VALUE);
+    }
+
+    @Rule("601.2d")
+    private Map<Subject, Integer> divide(ObjectView object, Instructions.Plain mode, List<List<Subject>> targets) {
+        var context = queries.context(table.current(), frame(object, targets));
+        return divided(mode)
+                .map(damage -> asker.divide(
+                        object.controller(),
+                        context.queries().count(damage.total(), context),
+                        targets.get(damage.targets().index())))
+                .orElse(Map.of());
+    }
+
+    private static Optional<Effect.DealDividedDamage> divided(Instructions.Plain mode) {
+        var divided = Timing.all(mode.effects())
+                .flatMap(effect ->
+                        effect instanceof Effect.DealDividedDamage damage ? Stream.of(damage) : Stream.empty())
+                .toList();
+        if (divided.size() > 1) {
+            throw new UnsupportedElementException(divided);
+        }
+        return divided.stream().findFirst();
+    }
+
+    /** Lets a player change the only target of a spell or ability, if there is another legal one. */
+    @Rule({"115.7a", "115.7f"})
+    Optional<Subject> changeTarget(ObjectView object, PlayerId chooser) {
+        var texts = StackText.of(object).modes();
+        var modes = new ArrayList<>(object.object().announcement().modes());
+        for (var i = 0; i < modes.size(); i++) {
+            var mode = modes.get(i);
+            for (var j = 0; j < mode.targets().size(); j++) {
+                if (!mode.targets().get(j).isEmpty()) {
+                    var old = mode.targets().get(j).getFirst();
+                    var kind = texts.get(mode.index()).targets().get(j).kind();
+                    var frame = frame(object, mode.targets().subList(0, j));
+                    var options = targeting.candidates(kind, frame, object.id(), table.current()).stream()
+                            .filter(candidate -> !candidate.equals(old))
+                            .toList();
+                    if (options.isEmpty()) {
+                        return Optional.empty();
+                    }
+                    var target = asker.chooseOne(chooser, Question.TARGETS, options);
+                    modes.set(i, mode.withTarget(j, target));
+                    var changed = object.object().announcement().withModes(modes);
+                    table.state().update(object.object().withAnnouncement(changed));
+                    return Optional.of(target);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Returns whether a player can put an object onto the battlefield. An Aura needs something to enchant. */
+    @Rule({"303.4g", "608.2d"})
+    boolean canEnter(ObjectView object, PlayerId player) {
+        return !object.characteristics().types().subtypes().contains(EnchantmentType.AURA)
+                || !targeting
+                        .enchantable(object.controlledBy(player), table.current())
+                        .isEmpty();
     }
 
     /** Returns the chosen modes with only the targets that are still legal. */
@@ -124,7 +215,8 @@ final class Announcer {
                                                 .filter(legal::contains)
                                                 .toList();
                                     })
-                                    .toList());
+                                    .toList(),
+                            chosen.division());
                 })
                 .toList();
     }

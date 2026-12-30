@@ -12,6 +12,8 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
@@ -37,8 +39,10 @@ import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Stat;
+import be.imgn.mtg.oracle.value.WordKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -214,6 +218,13 @@ final class Clauses {
     static final Parser<Phrase<Effect>> DAMAGE = Parser.anyOf(
             sequence(
                     References.OBJECTS.followedBy(phrase("deals")),
+                    Amounts.NUMBER.followedBy(phrase("damage divided as you choose among any number of targets")),
+                    (source, total) -> scope -> new Effect.DealDividedDamage(
+                            source.in(scope),
+                            total,
+                            scope.target(new TargetSpec(new Quantity.AnyNumber(), new TargetKind.AnyTarget())))),
+            sequence(
+                    References.OBJECTS.followedBy(phrase("deals")),
                     PORTIONS,
                     (source, portions) -> scope -> new Effect.DealDamage(source.in(scope), portions.in(scope))),
             sequence(
@@ -245,6 +256,17 @@ final class Clauses {
                     new Effect.Apply(
                             new Continuous.Modify(changed, List.of(new Modification.SetChosenColor())),
                             Duration.Fixed.UNTIL_END_OF_TURN))));
+
+    @Rule({"611.2a", "612.2"})
+    static final Parser<Phrase<List<Effect>>> CHANGE_TEXT = opening("change the text of")
+            .then(References.TARGET_OBJECT)
+            .followedBy(phrase("by replacing all instances of one color word with another"
+                    + " or one basic land type with another"))
+            .map(objects -> objects.map(changed -> List.of(
+                    new Effect.ChooseWords(new Selection.You(), Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)),
+                    new Effect.Apply(
+                            new Continuous.Modify(changed, List.of(new Modification.ReplaceChosenWord())),
+                            Duration.Fixed.INDEFINITE))));
 
     static final Parser<Phrase<Effect>> SACRIFICE_ALL = opening("sacrifice all")
             .then(Nouns.PERMANENT)
@@ -293,6 +315,7 @@ final class Clauses {
                                     .then(References.CHOSEN)
                                     .map(objects -> objects.<Effect>map(Effect.Untap::new)),
                             COUNTER_SPELL,
+                            onObjects("change the target of", Effect.ChangeTarget::new),
                             REGENERATE,
                             MOVES,
                             TO_LIBRARY,
@@ -320,11 +343,14 @@ final class Clauses {
             DamageClauses.PREVENT_FROM_SOURCE,
             DamageClauses.REDIRECT,
             BECOMES_CHOSEN_COLOR,
+            CardClauses.REPLACE_HAND,
+            CHANGE_TEXT,
             DRAW_DIFFERENCE,
             PLAYER_ACTIONS);
 
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> MAY = anyOf(
+            CardClauses.MAY_PUT_FROM_HAND,
             opening("you may")
                     .then(SIMPLE)
                     .map(effects -> effects.map(all -> List.of(new Effect.May(new Selection.You(), all)))),
@@ -405,7 +431,15 @@ final class Clauses {
 
     /** Everything that a spell or ability does. */
     static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
-                    anyOf(IF_PAID, ANIMATION, ManaClauses.INSTEAD, CardClauses.DEPENDING_ON_TYPE, SENTENCE),
+                    anyOf(
+                            IF_PAID,
+                            ANIMATION,
+                            ManaClauses.INSTEAD,
+                            CardClauses.DEPENDING_ON_TYPE,
+                            CardClauses.NAME_AND_REVEAL,
+                            Processes.COIN_FLIPS,
+                            Processes.AUCTION,
+                            SENTENCE),
                     NO_REGENERATION.optional(),
                     (effects, restriction) ->
                             restriction.isEmpty() ? effects : effects.map(Clauses::withoutRegeneration))

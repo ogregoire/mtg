@@ -175,4 +175,8 @@ public sealed interface Modification {
             requireNonNull(power, "power");
         }
     }
+
+    /** Every instance of the chosen word in the text becomes the other chosen word. */
+    @Rule({"612.1", "613.1c"})
+    record ReplaceChosenWord() implements Modification {}
 }

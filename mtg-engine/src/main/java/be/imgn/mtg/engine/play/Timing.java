@@ -157,6 +157,8 @@ final class Timing {
     static List<Effect> parts(Effect effect) {
         return switch (effect) {
             case Effect.May may -> may.effects();
+            case Effect.Repeat process -> process.effects();
+            case Effect.EachInTurn turn -> turn.effects();
             case Effect.If branch ->
                 Stream.concat(branch.then().stream(), branch.otherwise().stream())
                         .toList();
@@ -186,6 +188,10 @@ final class Timing {
                     Effect.GainLife _,
                     Effect.LoseLife _,
                     Effect.AddMana _,
+                    Effect.DealDividedDamage _,
+                    Effect.FlipCoins _,
+                    Effect.ChooseWords _,
+                    Effect.ChangeTarget _,
                     Effect.AddProducibleMana _,
                     Effect.SkipPhase _,
                     Effect.AddPhases _,

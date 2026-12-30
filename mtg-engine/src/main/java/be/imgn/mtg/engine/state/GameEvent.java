@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.value.CoinSide;
 import java.util.Optional;
 
 /** Something that happened in the game. It shows the objects as they were when it happened. */
@@ -287,9 +288,11 @@ public sealed interface GameEvent {
      *
      * @param player the player
      * @param amount how much
+     * @param fromDamage whether it is the result of damage
+     * @param left the life total that this leaves
      */
-    @Rule("119.3")
-    record LifeLoss(PlayerId player, int amount) implements GameEvent {
+    @Rule({"119.3", "120.3a"})
+    record LifeLoss(PlayerId player, int amount, boolean fromDamage, int left) implements GameEvent {
         public LifeLoss {
             requireNonNull(player, "player");
         }
@@ -403,6 +406,25 @@ public sealed interface GameEvent {
         @Override
         public Subject subject() {
             return object.id();
+        }
+    }
+
+    /**
+     * A player flipped a coin.
+     *
+     * @param player the player
+     * @param side the side that came up
+     */
+    @Rule("705.1")
+    record CoinFlip(PlayerId player, CoinSide side) implements GameEvent {
+        public CoinFlip {
+            requireNonNull(player, "player");
+            requireNonNull(side, "side");
+        }
+
+        @Override
+        public Subject subject() {
+            return player;
         }
     }
 }

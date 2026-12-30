@@ -29,6 +29,7 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.CardDefinition;
+import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -164,6 +165,26 @@ class RandomGamesTest {
         public Map<Subject, Integer> assignDamage(
                 PlayerId player, ObjectView creature, int damage, List<Subject> recipients, Board board) {
             return Map.of(recipients.get(random.nextInt(recipients.size())), damage);
+        }
+
+        @Override
+        public Named name(PlayerId player, Board board) {
+            var names = board.objects().stream()
+                    .filter(object -> object.object().nature() instanceof Nature.Card)
+                    .flatMap(object -> object.characteristics().names().stream())
+                    .distinct()
+                    .toList();
+            return names.get(random.nextInt(names.size()));
+        }
+
+        @Override
+        public Map<Subject, Integer> divide(PlayerId player, int total, List<Subject> among, Board board) {
+            var division = new LinkedHashMap<Subject, Integer>();
+            among.forEach(target -> division.put(target, 1));
+            for (var i = among.size(); i < total; i++) {
+                division.merge(among.get(random.nextInt(among.size())), 1, Integer::sum);
+            }
+            return division;
         }
     }
 }

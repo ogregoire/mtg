@@ -78,7 +78,7 @@ final class Changes {
                 digits().map(Integer::parseInt).map(Amount::of));
     }
 
-    private static Modification.AddPowerToughness forEach(Modification.AddPowerToughness size, Amount count) {
+    static Modification.AddPowerToughness forEach(Modification.AddPowerToughness size, Amount count) {
         return new Modification.AddPowerToughness(multiple(size.power(), count), multiple(size.toughness(), count));
     }
 

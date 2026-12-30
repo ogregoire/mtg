@@ -1,13 +1,17 @@
 package be.imgn.mtg.engine.play;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.select.Zone;
+import java.util.List;
+import java.util.Set;
 
 /** Something that is about to happen, and that replacement effects can still change. */
 @Rule("614.1")
@@ -82,9 +86,20 @@ sealed interface Action {
         }
     }
 
-    /** A player loses life. */
-    @Rule("119.3")
-    record LoseLife(PlayerId player, int amount) implements Action {
+    /**
+     * A player loses life.
+     *
+     * @param player the player
+     * @param amount how much
+     * @param fromDamage whether it is the result of damage
+     * @param earlier the life that the player loses at the same time because of other damage
+     */
+    @Rule({"119.3", "120.3a"})
+    record LoseLife(PlayerId player, int amount, boolean fromDamage, int earlier) implements Action {
+        LoseLife(PlayerId player, int amount) {
+            this(player, amount, false, 0);
+        }
+
         @Override
         public Subject affected() {
             return player;
@@ -152,6 +167,22 @@ sealed interface Action {
         @Override
         public Subject affected() {
             return card;
+        }
+    }
+
+    /**
+     * Effects happen instead of an event.
+     *
+     * @param player the player of the event
+     * @param effects the effects
+     * @param frame what their words refer to
+     * @param applied the replacement effects that can't apply again to what the effects do
+     */
+    @Rule({"614.5", "614.6"})
+    record Instead(PlayerId player, List<Effect> effects, Frame frame, Set<Object> applied) implements Action {
+        @Override
+        public Subject affected() {
+            return player;
         }
     }
 }

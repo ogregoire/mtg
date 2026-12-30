@@ -287,4 +287,16 @@ public sealed interface Continuous {
             requireNonNull(amount, "amount");
         }
     }
+
+    /**
+     * Players play with their hands revealed.
+     *
+     * @param players the players
+     */
+    @Rule({"400.2", "701.20a"})
+    record HandsRevealed(Selection.OfPlayers players) implements Continuous {
+        public HandsRevealed {
+            requireNonNull(players, "players");
+        }
+    }
 }

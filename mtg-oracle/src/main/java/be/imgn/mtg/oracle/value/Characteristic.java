@@ -10,5 +10,8 @@ public enum Characteristic {
     COLOR,
     /** One creature type. */
     @Rule("205.3m")
-    CREATURE_TYPE
+    CREATURE_TYPE,
+    /** The name of a card. */
+    @Rule("201.4")
+    NAME
 }

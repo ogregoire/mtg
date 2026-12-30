@@ -10,6 +10,7 @@ import be.imgn.mtg.engine.state.Announcement;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -175,7 +176,7 @@ final class Casting {
                 onStack,
                 announcement -> announcement
                         .withMoved(paid.moved())
-                        .with(announcement.memory().withSacrificed(paid.sacrificed())));
+                        .with(announcement.memory().with(Memory.SACRIFICED, paid.sacrificed())));
     }
 
     /** Announces what became a target, once for each spell or ability. */

@@ -16,13 +16,28 @@ import java.util.Set;
  *
  * @param anything whether anything happened
  * @param moved the objects that moved to a public zone, with the objects that they became
+ * @param zones the zone that each object, as it was before, moved to
  */
 @Rule("400.7j")
-record Happened(boolean anything, Map<ObjectId, ObjectId> moved) {
+record Happened(boolean anything, Map<ObjectId, ObjectId> moved, Map<ObjectId, Zone> zones) {
     private static final Set<Zone> HIDDEN = Set.of(Zone.HAND, Zone.LIBRARY);
 
     Happened {
         moved = mapCopy(moved);
+        zones = mapCopy(zones);
+    }
+
+    static Happened of(boolean anything, Collection<GameEvent> events) {
+        var zones = new LinkedHashMap<ObjectId, Zone>();
+        for (var event : events) {
+            if (event instanceof GameEvent.ZoneChange change) {
+                change.before()
+                        .ifPresent(before -> change.after()
+                                .ifPresent(after ->
+                                        zones.put(before.id(), after.object().zone())));
+            }
+        }
+        return new Happened(anything, moves(events), zones);
     }
 
     /** Returns the objects that events moved to a public zone. */

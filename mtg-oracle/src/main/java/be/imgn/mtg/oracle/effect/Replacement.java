@@ -7,6 +7,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
+import java.util.List;
 
 /** What happens instead of an event. */
 @Rule("614.1")
@@ -102,6 +103,26 @@ public sealed interface Replacement {
     record RedirectDamage(Selection.OfObjects recipient) implements Replacement {
         public RedirectDamage {
             requireNonNull(recipient, "recipient");
+        }
+    }
+
+    /**
+     * The life total becomes a number instead of a smaller one.
+     *
+     * @param total the number
+     */
+    @Rule("614.1a")
+    record LowerLifeTo(int total) implements Replacement {}
+
+    /**
+     * Effects happen instead of the event.
+     *
+     * @param effects the effects
+     */
+    @Rule({"614.1a", "614.6"})
+    record DoInstead(List<Effect> effects) implements Replacement {
+        public DoInstead {
+            effects = List.copyOf(effects);
         }
     }
 }

@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.query;
 import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.oracle.value.Condition;
 
 /** When each condition is true. */
@@ -65,5 +66,15 @@ final class Conditions {
                 Condition.AllOf.class,
                 (condition, context) -> condition.conditions().stream()
                         .allMatch(part -> context.queries().holds(part, context)));
+    }
+
+    @Provides
+    @Rule("705.2")
+    @IntoMap(value = ConditionHandler.class, key = "AllFlipped")
+    static ConditionHandler allFlipped() {
+        return ConditionHandler.of(
+                Condition.AllFlipped.class,
+                (condition, context) -> context.frame().memory().get(Memory.COINS).values().stream()
+                        .allMatch(condition.side()::equals));
     }
 }

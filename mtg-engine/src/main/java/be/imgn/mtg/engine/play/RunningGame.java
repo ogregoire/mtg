@@ -8,7 +8,10 @@ import be.imgn.mtg.engine.game.Outcome;
 import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.ArrayList;
 import java.util.List;
@@ -142,5 +145,32 @@ final class RunningGame implements Game {
             resolver.resolveTop();
             priority.give(state.turn().activePlayer());
         }
+    }
+
+    @Rule({"400.2", "701.20a"})
+    @Override
+    public boolean canSee(PlayerId viewer, ObjectId object) {
+        var board = table.current();
+        return board.current(object)
+                .filter(found -> isVisible(found, viewer, board))
+                .isPresent();
+    }
+
+    private boolean isVisible(ObjectView object, PlayerId viewer, Board board) {
+        var owner = object.object().owner();
+        return switch (object.object().zone()) {
+            case LIBRARY -> false;
+            case HAND -> viewer.equals(owner) || isHandRevealed(owner, board);
+            case BATTLEFIELD, GRAVEYARD, STACK, EXILE, COMMAND -> true;
+        };
+    }
+
+    @Rule("701.20a")
+    private boolean isHandRevealed(PlayerId player, Board board) {
+        return table.rules().all(board).stream()
+                .anyMatch(rule -> rule.effect() instanceof Continuous.HandsRevealed(var players)
+                        && table.queries()
+                                .players(players, table.queries().context(board, rule.frame()))
+                                .contains(player));
     }
 }

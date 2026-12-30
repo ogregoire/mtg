@@ -2,6 +2,7 @@ package be.imgn.mtg.engine.game;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.PlayerId;
 import java.util.List;
 import java.util.Optional;
@@ -52,4 +53,14 @@ public interface Game {
      */
     @Rule({"117.3b", "117.3c", "117.3d", "734.1"})
     void act(PlayerId player, PlayerAction action);
+
+    /**
+     * Returns whether a player can see the face of a card, or an object in a public zone.
+     *
+     * @param viewer the player
+     * @param object the object
+     * @return whether the player can see it
+     */
+    @Rule({"400.2", "701.20a"})
+    boolean canSee(PlayerId viewer, ObjectId object);
 }

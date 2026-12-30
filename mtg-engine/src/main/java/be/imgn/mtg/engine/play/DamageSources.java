@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.play;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -41,8 +42,8 @@ final class DamageSources {
         sources.add(frame.source());
         frame.targets().stream().flatMap(List::stream).forEach(target -> add(target, sources));
         frame.event().ifPresent(event -> add(event.subject(), sources));
-        frame.memory().earlier().ifPresent(event -> add(event.subject(), sources));
-        sources.addAll(frame.memory().sources());
+        frame.memory().get(Memory.EARLIER).ifPresent(event -> add(event.subject(), sources));
+        sources.addAll(frame.memory().get(Memory.SOURCES));
     }
 
     private static void add(Object subject, Set<ObjectId> sources) {

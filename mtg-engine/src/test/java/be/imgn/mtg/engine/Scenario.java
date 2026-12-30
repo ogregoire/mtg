@@ -19,6 +19,7 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.state.Turn;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.card.CardDefinition;
+import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
@@ -48,6 +49,7 @@ final class Scenario implements Decisions {
     private final Map<ObjectId, Map<Subject, Integer>> damage = new LinkedHashMap<>();
     private final List<Question> asked = new ArrayList<>();
     private int number;
+    private Named name = new Named("Plains");
     private Optional<Game> game = Optional.empty();
 
     Scenario() {
@@ -231,5 +233,23 @@ final class Scenario implements Decisions {
     public Map<Subject, Integer> assignDamage(
             PlayerId player, ObjectView creature, int amount, List<Subject> recipients, Board board) {
         return damage.getOrDefault(creature.id(), Map.of(recipients.getFirst(), amount));
+    }
+
+    void name(Named newName) {
+        name = newName;
+    }
+
+    @Override
+    public Named name(PlayerId player, Board board) {
+        return name;
+    }
+
+    /** Gives everything but 1 to the first one. */
+    @Override
+    public Map<Subject, Integer> divide(PlayerId player, int total, List<Subject> among, Board board) {
+        var division = new LinkedHashMap<Subject, Integer>();
+        among.forEach(target -> division.put(target, 1));
+        division.put(among.getFirst(), total - among.size() + 1);
+        return division;
     }
 }

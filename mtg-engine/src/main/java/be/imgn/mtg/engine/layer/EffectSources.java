@@ -46,7 +46,8 @@ final class EffectSources {
     void start(Application application, Board board) {
         var effect = statics(board).get(application.key());
         if (effect != null) {
-            started.putIfAbsent(application.key(), new Started(effect, application.objects()));
+            started.putIfAbsent(
+                    application.key(), new Started(effect, application.changes().keySet()));
         }
     }
 
@@ -57,8 +58,12 @@ final class EffectSources {
         started.forEach((key, effect) -> statics.put(key, effect.effect()));
         statics.putAll(statics(board));
         statics.forEach((key, effect) -> {
-            var changes = changes(effect, layer, board);
-            if (!changes.isEmpty()) {
+            var frame = effect.frame();
+            if (!changes(effect, layer, board, frame.about(frame.source())).isEmpty()) {
+                var changes = new LinkedHashMap<ObjectId, List<Change>>();
+                for (var object : objects(key, effect, board)) {
+                    changes.put(object, changes(effect, layer, board, frame.about(object)));
+                }
                 applications.put(
                         key,
                         new Application(
@@ -66,24 +71,22 @@ final class EffectSources {
                                 effect.origin().timestamp(),
                                 effect.origin().defining(),
                                 false,
-                                objects(key, effect, board),
                                 changes));
             }
         });
         for (var application : locked(board)) {
-            var changes = application.changes().stream()
-                    .filter(change -> change.layer() == layer)
-                    .toList();
+            var changes = new LinkedHashMap<ObjectId, List<Change>>();
+            application.changes().forEach((object, all) -> {
+                var some =
+                        all.stream().filter(change -> change.layer() == layer).toList();
+                if (!some.isEmpty()) {
+                    changes.put(object, some);
+                }
+            });
             if (!changes.isEmpty()) {
                 applications.put(
                         application.key(),
-                        new Application(
-                                application.key(),
-                                application.timestamp(),
-                                false,
-                                true,
-                                application.objects(),
-                                changes));
+                        new Application(application.key(), application.timestamp(), false, true, changes));
             }
         }
         return applications;
@@ -100,8 +103,8 @@ final class EffectSources {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    private List<Change> changes(StaticEffect effect, Layer layer, Board board) {
-        var context = queries.context(board, effect.frame());
+    private List<Change> changes(StaticEffect effect, Layer layer, Board board, Frame frame) {
+        var context = queries.context(board, frame);
         return effect.modify().modifications().stream()
                 .map(modification -> modifications.of(modification).resolve(modification, context, effect.origin()))
                 .filter(change -> change.layer() == layer)
@@ -192,8 +195,7 @@ final class EffectSources {
                     effect.timestamp(),
                     false,
                     true,
-                    effect.objects(),
-                    effect.changes()));
+                    effect.objects().stream().collect(Collectors.toMap(id -> id, _ -> effect.changes()))));
         }
         for (var object : board.objects()) {
             object.object()
@@ -203,8 +205,7 @@ final class EffectSources {
                             counters.timestamp(),
                             false,
                             true,
-                            Set.of(object.id()),
-                            counterChanges(kind, counters))));
+                            Map.of(object.id(), counterChanges(kind, counters)))));
         }
         return applications;
     }

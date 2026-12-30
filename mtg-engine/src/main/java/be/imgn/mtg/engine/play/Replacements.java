@@ -41,6 +41,7 @@ final class Replacements {
     private final Queries queries;
     private final Asker asker;
     private final Handlers<ReplacementHandler> handlers;
+    private Set<Object> inherited = Set.of();
 
     @Inject
     Replacements(Table table, Zones zones, Asker asker, Map<String, ReplacementHandler> handlers) {
@@ -53,19 +54,36 @@ final class Replacements {
         this.handlers = new Handlers<>(handlers);
     }
 
+    /** Follows effects that replace an event, to which the same replacement effects can't apply again. */
+    @Rule("614.5")
+    void following(Set<Object> applied, Runnable effects) {
+        var before = inherited;
+        inherited = applied;
+        try {
+            effects.run();
+        } finally {
+            inherited = before;
+        }
+    }
+
     /** Returns what really happens. An action that consists of others is followed by these. */
     @Rule({"614.6", "616.1"})
     List<Action> apply(List<Action> actions) {
         var happening = shieldOrder(actions).stream()
-                .flatMap(action -> apply(action, Set.of()).stream())
+                .flatMap(action -> apply(action, inherited).stream())
                 .toList();
-        return Stream.concat(happening.stream(), lifelink(happening).stream()).toList();
+        return Stream.of(happening, lifeLoss(happening), lifelink(happening))
+                .flatMap(List::stream)
+                .toList();
     }
 
     @Rule({"614.5", "616.1f"})
     private List<Action> apply(Action action, Set<Object> applied) {
         if (!happens(action)) {
             return List.of();
+        }
+        if (action instanceof Action.Instead instead) {
+            return List.of(new Action.Instead(instead.player(), instead.effects(), instead.frame(), applied));
         }
         var prospect = prospect(action);
         var applicable = prospect.map(event -> applicable(event, applied)).orElse(List.of()).stream()
@@ -75,7 +93,7 @@ final class Replacements {
             var all = new ArrayList<Action>();
             all.add(action);
             for (var part : consequences(action)) {
-                all.addAll(apply(part, Set.of()));
+                all.addAll(apply(part, inherited));
             }
             return all;
         }
@@ -88,6 +106,25 @@ final class Replacements {
         return result.actions().stream()
                 .flatMap(changed -> apply(changed, newApplied).stream())
                 .toList();
+    }
+
+    /** Returns the life that damage makes players lose. It is lost at once, so each loss counts the ones before it. */
+    @Rule({"120.3a", "120.4c"})
+    private List<Action> lifeLoss(List<Action> actions) {
+        var losses = new ArrayList<Action>();
+        var earlier = new LinkedHashMap<PlayerId, Integer>();
+        for (var action : actions) {
+            if (action instanceof Action.Damage damage && damage.recipient() instanceof PlayerId player) {
+                var loss = new Action.LoseLife(player, damage.amount(), true, earlier.getOrDefault(player, 0));
+                for (var result : apply(loss, inherited)) {
+                    losses.add(result);
+                    if (result instanceof Action.LoseLife lost) {
+                        earlier.merge(lost.player(), lost.amount(), Integer::sum);
+                    }
+                }
+            }
+        }
+        return losses;
     }
 
     /** Returns the life that damage makes players gain, at once for all the damage of one source. */
@@ -104,7 +141,7 @@ final class Replacements {
             }
         }
         return gains.values().stream()
-                .flatMap(gain -> apply(gain, Set.of()).stream())
+                .flatMap(gain -> apply(gain, inherited).stream())
                 .toList();
     }
 
@@ -210,8 +247,6 @@ final class Replacements {
                 yield List.of(new Action.Move(
                         card.id(), Zone.GRAVEYARD, Entry.under(card.object().owner())));
             }
-            case Action.Damage damage
-            when damage.recipient() instanceof PlayerId player -> List.of(new Action.LoseLife(player, damage.amount()));
             default -> List.of();
         };
     }
@@ -239,10 +274,17 @@ final class Replacements {
                 during(board, new GameEvent.Discard(board.known(discard.card()), state.cause()));
             case Action.Damage damage -> during(board, event(damage, board));
             case Action.GainLife gain -> during(board, new GameEvent.LifeGain(gain.player(), gain.amount()));
-            case Action.LoseLife loss -> during(board, new GameEvent.LifeLoss(loss.player(), loss.amount()));
+            case Action.LoseLife loss ->
+                during(
+                        board,
+                        new GameEvent.LifeLoss(
+                                loss.player(),
+                                loss.amount(),
+                                loss.fromDamage(),
+                                state.player(loss.player()).life() - loss.earlier() - loss.amount()));
             case Action.Draw draw -> during(board, new GameEvent.CardDraw(draw.player()));
             case Action.Tap tap -> during(board, new GameEvent.BecameTapped(board.known(tap.permanent())));
-            case Action.Untap _, Action.PutCounters _, Action.Regenerate _ -> Optional.empty();
+            case Action.Untap _, Action.PutCounters _, Action.Regenerate _, Action.Instead _ -> Optional.empty();
         };
     }
 
@@ -320,7 +362,7 @@ final class Replacements {
     private boolean isShielded(List<Action> damage) {
         return damage.stream()
                 .flatMap(action -> prospect(action).stream())
-                .flatMap(prospect -> applicable(prospect, Set.of()).stream())
+                .flatMap(prospect -> applicable(prospect, inherited).stream())
                 .anyMatch(rule -> rule.effect() instanceof Continuous.Replace replace
                         && replace.replacement() instanceof Replacement.PreventNextDamage);
     }

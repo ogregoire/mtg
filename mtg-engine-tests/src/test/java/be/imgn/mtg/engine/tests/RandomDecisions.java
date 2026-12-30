@@ -4,10 +4,12 @@ import be.imgn.mtg.engine.game.Choice;
 import be.imgn.mtg.engine.game.Decisions;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.oracle.card.Named;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -66,5 +68,25 @@ record RandomDecisions(Random random) implements Decisions {
     public Map<Subject, Integer> assignDamage(
             PlayerId player, ObjectView creature, int damage, List<Subject> recipients, Board board) {
         return Map.of(recipients.get(random.nextInt(recipients.size())), damage);
+    }
+
+    @Override
+    public Named name(PlayerId player, Board board) {
+        var names = board.objects().stream()
+                .filter(object -> object.object().nature() instanceof Nature.Card)
+                .flatMap(object -> object.characteristics().names().stream())
+                .distinct()
+                .toList();
+        return names.get(random.nextInt(names.size()));
+    }
+
+    @Override
+    public Map<Subject, Integer> divide(PlayerId player, int total, List<Subject> among, Board board) {
+        var division = new LinkedHashMap<Subject, Integer>();
+        among.forEach(target -> division.put(target, 1));
+        for (var i = among.size(); i < total; i++) {
+            division.merge(among.get(random.nextInt(among.size())), 1, Integer::sum);
+        }
+        return division;
     }
 }

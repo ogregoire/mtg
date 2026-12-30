@@ -313,4 +313,17 @@ public sealed interface EventPattern {
             requireNonNull(players, "players");
         }
     }
+
+    /**
+     * Damage makes a player lose so much life that less than a number remains.
+     *
+     * @param players the players
+     * @param minimum the number
+     */
+    @Rule({"120.3a", "120.4c"})
+    record DamageLowersLife(Selection.OfPlayers players, int minimum) implements EventPattern {
+        public DamageLowersLife {
+            requireNonNull(players, "players");
+        }
+    }
 }

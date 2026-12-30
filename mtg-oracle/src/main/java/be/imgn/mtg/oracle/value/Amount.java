@@ -128,4 +128,16 @@ public sealed interface Amount {
             requireNonNull(rounding, "rounding");
         }
     }
+
+    /**
+     * How many objects there are in a group.
+     *
+     * @param objects the objects
+     */
+    @Rule("608.2h")
+    record SizeOf(Selection.OfObjects objects) implements Amount {
+        public SizeOf {
+            requireNonNull(objects, "objects");
+        }
+    }
 }

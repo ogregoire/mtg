@@ -1,9 +1,12 @@
 package be.imgn.mtg.engine.state;
 
+import static be.imgn.gaia.core.collect.Maps.mapCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.CoinSide;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,83 +16,105 @@ import java.util.Optional;
  * What a spell or ability refers to besides its targets and its event. A permanent remembers what its controller chose
  * as it entered.
  *
- * @param earlier for a delayed triggered ability, the event of the ability that created it, if any
- * @param found the cards that it last found, looked at, revealed or let a player choose
- * @param sacrificed what was sacrificed to pay for it
- * @param sources the chosen source of damage, and the permanent that this spell became
- * @param values the values that a player chose
+ * @param values what is remembered
  */
 @Rule({"603.7c", "607.2d", "608.2c", "609.7a"})
-public record Memory(
-        Optional<GameEvent> earlier,
-        List<ObjectId> found,
-        List<ObjectId> sacrificed,
-        List<ObjectId> sources,
-        Map<Characteristic, Object> values) {
+public record Memory(Map<Key<?>, Object> values) {
     /** Nothing to remember. */
-    public static final Memory NONE = new Memory(Optional.empty(), List.of(), List.of(), List.of(), Map.of());
+    public static final Memory NONE = new Memory(Map.of());
+
+    /** For a delayed triggered ability, the event of the ability that created it, if any. */
+    @Rule("603.7c")
+    public static final Key<Optional<GameEvent>> EARLIER = new Key<>("earlier", Optional.empty());
+
+    /** The cards that were last found, looked at, revealed or chosen. */
+    public static final Key<List<ObjectId>> FOUND = new Key<>("found", List.of());
+
+    /** What was sacrificed to pay for the spell or ability. */
+    public static final Key<List<ObjectId>> SACRIFICED = new Key<>("sacrificed", List.of());
+
+    /** The chosen source of damage, and the permanent that this spell became. */
+    @Rule("609.7a")
+    public static final Key<List<ObjectId>> SOURCES = new Key<>("sources", List.of());
+
+    /** The values that a player chose. */
+    @Rule("607.2d")
+    public static final Key<Map<Characteristic, Object>> CHOSEN = new Key<>("chosen", Map.of());
+
+    /** The one object or player, of several, that the words are applied to. */
+    @Rule("608.2f")
+    public static final Key<Optional<Subject>> CURRENT = new Key<>("current", Optional.empty());
+
+    /** What was put into each zone. */
+    public static final Key<Map<Zone, List<ObjectId>>> MOVED = new Key<>("moved", Map.of());
+
+    /** How something is divided among the targets. */
+    @Rule("601.2d")
+    public static final Key<Map<Subject, Integer>> DIVISION = new Key<>("division", Map.of());
+
+    /** The results of the last coin flips. */
+    @Rule("705.2")
+    public static final Key<Map<PlayerId, CoinSide>> COINS = new Key<>("coins", Map.of());
+
+    /** The word to replace in a text, and the one that replaces it. */
+    @Rule("612.2")
+    public static final Key<List<Object>> WORDS = new Key<>("words", List.of());
 
     public Memory {
-        requireNonNull(earlier, "earlier");
-        found = List.copyOf(found);
-        sacrificed = List.copyOf(sacrificed);
-        sources = List.copyOf(sources);
-        values = Map.copyOf(values);
+        values = mapCopy(values);
     }
 
     /**
-     * Returns the memory with another earlier event.
+     * Returns something that is remembered.
      *
-     * @param newEarlier the event
+     * @param key what to return
+     * @param <T> its type
+     * @return the value, or the initial one
+     */
+    @SuppressWarnings("unchecked")
+    public <T> T get(Key<T> key) {
+        return (T) values.getOrDefault(key, key.initial());
+    }
+
+    /**
+     * Remembers something else.
+     *
+     * @param key what to change
+     * @param value its new value
+     * @param <T> its type
      * @return the changed memory
      */
-    @Rule("603.7c")
-    public Memory withEarlier(Optional<GameEvent> newEarlier) {
-        return new Memory(newEarlier, found, sacrificed, sources, values);
+    public <T> Memory with(Key<T> key, T value) {
+        var all = new LinkedHashMap<Key<?>, Object>(values);
+        all.put(key, value);
+        return new Memory(all);
     }
 
     /**
-     * Returns the memory with other cards.
+     * Remembers a value that a player chose.
      *
-     * @param newFound the cards
-     * @return the changed memory
-     */
-    public Memory withFound(List<ObjectId> newFound) {
-        return new Memory(earlier, newFound, sacrificed, sources, values);
-    }
-
-    /**
-     * Returns the memory with other sacrificed objects.
-     *
-     * @param newSacrificed the objects
-     * @return the changed memory
-     */
-    public Memory withSacrificed(List<ObjectId> newSacrificed) {
-        return new Memory(earlier, found, newSacrificed, sources, values);
-    }
-
-    /**
-     * Returns the memory with another source of damage.
-     *
-     * @param newSources the source, or nothing
-     * @return the changed memory
-     */
-    @Rule("609.7a")
-    public Memory withSources(List<ObjectId> newSources) {
-        return new Memory(earlier, found, sacrificed, newSources, values);
-    }
-
-    /**
-     * Returns the memory with another value.
-     *
-     * @param characteristic the characteristic
+     * @param characteristic what was chosen
      * @param value the value
      * @return the changed memory
      */
     @Rule("607.2d")
-    public Memory with(Characteristic characteristic, Object value) {
-        var all = new LinkedHashMap<>(values);
+    public Memory choosing(Characteristic characteristic, Object value) {
+        var all = new LinkedHashMap<>(get(CHOSEN));
         all.put(characteristic, value);
-        return new Memory(earlier, found, sacrificed, sources, all);
+        return with(CHOSEN, mapCopy(all));
+    }
+
+    /**
+     * Something that can be remembered.
+     *
+     * @param name the name
+     * @param initial the value when nothing is remembered
+     * @param <T> the type of the value
+     */
+    public record Key<T>(String name, T initial) {
+        public Key {
+            requireNonNull(name, "name");
+            requireNonNull(initial, "initial");
+        }
     }
 }

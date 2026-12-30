@@ -65,7 +65,7 @@ public record Frame(
      */
     @Rule("603.7c")
     public Frame during(GameEvent newEvent) {
-        return new Frame(source, you, targets, Optional.of(newEvent), x, memory.withEarlier(event));
+        return new Frame(source, you, targets, Optional.of(newEvent), x, memory.with(Memory.EARLIER, event));
     }
 
     /**
@@ -75,7 +75,8 @@ public record Frame(
      */
     @Rule("603.7c")
     public Frame earlier() {
-        return new Frame(source, you, targets, memory.earlier(), x, memory.withEarlier(Optional.empty()));
+        return new Frame(
+                source, you, targets, memory.get(Memory.EARLIER), x, memory.with(Memory.EARLIER, Optional.empty()));
     }
 
     /**
@@ -97,5 +98,16 @@ public record Frame(
      */
     public Frame with(Memory newMemory) {
         return new Frame(source, you, targets, event, x, newMemory);
+    }
+
+    /**
+     * Returns the same words about one of several objects or players.
+     *
+     * @param subject the object or player
+     * @return the frame
+     */
+    @Rule("608.2f")
+    public Frame about(Subject subject) {
+        return with(memory.with(Memory.CURRENT, Optional.of(subject)));
     }
 }

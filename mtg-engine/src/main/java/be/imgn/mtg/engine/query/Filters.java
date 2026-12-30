@@ -4,9 +4,17 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.CombatRole;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
+import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.value.Characteristic;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** What each filter matches. */
 final class Filters {
@@ -165,11 +173,12 @@ final class Filters {
     @IntoMap(value = FilterHandler.class, key = "OfChosen")
     static FilterHandler ofChosen() {
         return FilterHandler.of(ObjectFilter.OfChosen.class, (filter, object, context) -> {
-            var value = context.frame().memory().values().get(filter.characteristic());
+            var value = context.frame().memory().get(Memory.CHOSEN).get(filter.characteristic());
             return switch (filter.characteristic()) {
                 case COLOR -> value != null && object.characteristics().colors().contains(value);
                 case CREATURE_TYPE ->
                     value != null && object.characteristics().types().subtypes().contains(value);
+                case NAME -> value != null && object.characteristics().names().contains(value);
             };
         });
     }
@@ -198,5 +207,40 @@ final class Filters {
                         .historyOf(filter.period())
                         .anyMatch(event -> event.subject().equals(object.id())
                                 && context.queries().matches(filter.event(), event, context)));
+    }
+
+    @Provides
+    @Rule("109.3")
+    @IntoMap(value = FilterHandler.class, key = "SharesWith")
+    static FilterHandler sharesWith() {
+        return FilterHandler.of(ObjectFilter.SharesWith.class, (filter, object, context) -> {
+            var own = values(filter.characteristic(), object);
+            return context.queries().objects(filter.other(), context).stream()
+                    .anyMatch(other -> !Collections.disjoint(own, values(filter.characteristic(), other)));
+        });
+    }
+
+    private static Set<?> values(Characteristic characteristic, ObjectView object) {
+        return switch (characteristic) {
+            case COLOR -> object.characteristics().colors();
+            case CREATURE_TYPE ->
+                object.characteristics().types().subtypes().stream()
+                        .filter(CreatureType.class::isInstance)
+                        .collect(Collectors.toSet());
+            case NAME -> object.characteristics().names();
+        };
+    }
+
+    @Provides
+    @Rule({"115.1", "115.7"})
+    @IntoMap(value = FilterHandler.class, key = "WithSingleTarget")
+    static FilterHandler withSingleTarget() {
+        return FilterHandler.of(
+                ObjectFilter.WithSingleTarget.class,
+                (filter, object, context) -> object.object().announcement().modes().stream()
+                                .flatMap(mode -> mode.targets().stream())
+                                .mapToInt(List::size)
+                                .sum()
+                        == 1);
     }
 }

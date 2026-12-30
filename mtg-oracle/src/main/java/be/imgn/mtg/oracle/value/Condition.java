@@ -88,4 +88,16 @@ public sealed interface Condition {
             conditions = List.copyOf(conditions);
         }
     }
+
+    /**
+     * Every coin of the last flips came up with the same side.
+     *
+     * @param side the side
+     */
+    @Rule("705.2")
+    record AllFlipped(CoinSide side) implements Condition {
+        public AllFlipped {
+            requireNonNull(side, "side");
+        }
+    }
 }

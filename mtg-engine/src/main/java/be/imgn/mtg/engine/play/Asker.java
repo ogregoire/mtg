@@ -7,8 +7,12 @@ import be.imgn.mtg.engine.game.Decisions;
 import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.oracle.card.Named;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Asks players for decisions and checks the answers. It does not ask when only one answer is possible. */
 @GameScoped
@@ -51,6 +55,30 @@ final class Asker {
             throw new IllegalActionException("%s cannot choose %d for %s".formatted(player, number, question));
         }
         return number;
+    }
+
+    @Rule("201.4")
+    Named name(PlayerId player) {
+        return decisions.name(present(player), table.current());
+    }
+
+    /** Lets a player divide something among targets, which must each get at least 1. */
+    @Rule("601.2d")
+    Map<Subject, Integer> divide(PlayerId player, int total, List<Subject> among) {
+        if (among.isEmpty()) {
+            return Map.of();
+        }
+        if (among.size() == 1) {
+            return Map.of(among.getFirst(), total);
+        }
+        var division = decisions.divide(present(player), total, among, table.current());
+        var sum = division.values().stream().mapToInt(Integer::intValue).sum();
+        if (!division.keySet().equals(Set.copyOf(among))
+                || sum != total
+                || division.values().stream().anyMatch(portion -> portion < 1)) {
+            throw new IllegalActionException("%s cannot divide %d as %s".formatted(player, total, division));
+        }
+        return division;
     }
 
     /** Returns who chooses if a player who should do so has left the game. */

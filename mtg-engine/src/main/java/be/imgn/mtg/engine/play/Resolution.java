@@ -1,5 +1,7 @@
 package be.imgn.mtg.engine.play;
 
+import static be.imgn.gaia.core.collect.Maps.mapCopy;
+
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Choices;
@@ -12,11 +14,14 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 import java.util.stream.Stream;
 
 /** The instructions of a spell or ability while they are followed. */
@@ -47,9 +52,21 @@ public final class Resolution {
     /** Returns what the words of the effect refer to now. */
     @Rule("608.2h")
     Context context() {
-        Choices choices = (chooser, minimum, maximum, among) ->
-                resolver.asker().choose(chooser, Question.OBJECTS, minimum, maximum, among);
-        return new Context(resolver.queries(), resolver.table().current(), frame, choices);
+        return context((_, _) -> true);
+    }
+
+    private Context context(BiPredicate<PlayerId, ObjectView> possible) {
+        return new Context(resolver.queries(), resolver.table().current(), frame, new Choices() {
+            @Override
+            public List<ObjectView> choose(PlayerId chooser, int minimum, int maximum, List<ObjectView> among) {
+                return resolver.asker().choose(chooser, Question.OBJECTS, minimum, maximum, among);
+            }
+
+            @Override
+            public boolean isPossible(PlayerId chooser, ObjectView object) {
+                return possible.test(chooser, object);
+            }
+        });
     }
 
     int count(Amount amount) {
@@ -66,7 +83,13 @@ public final class Resolution {
     /** Returns the selected objects that still exist, or that this spell or ability can find in their new zone. */
     @Rule({"400.7e", "400.7j", "608.2b"})
     List<ObjectView> objects(Selection.OfObjects objects) {
-        return resolver.queries().subjects(objects, context()).stream()
+        return objects(objects, (_, _) -> true);
+    }
+
+    /** Returns the selected objects, of which players choose only those that the effect can do something with. */
+    @Rule("608.2d")
+    List<ObjectView> objects(Selection.OfObjects objects, BiPredicate<PlayerId, ObjectView> possible) {
+        return resolver.queries().subjects(objects, context(possible)).stream()
                 .flatMap(subject -> subject instanceof ObjectId id ? find(id).stream() : Stream.empty())
                 .distinct()
                 .toList();
@@ -98,8 +121,32 @@ public final class Resolution {
                 frame.memory());
     }
 
-    void perform(List<? extends Action> actions) {
-        moved.putAll(resolver.performer().perform(actions).moved());
+    /**
+     * Puts objects into zones, and remembers which ones really arrived there. A card in a hidden zone can't be found
+     * any more, so what is remembered is the object that it was before.
+     */
+    @Rule({"400.7j", "608.2c"})
+    void move(List<Action.Move> moves) {
+        var happened = perform(moves);
+        var zones = new EnumMap<Zone, List<ObjectId>>(Zone.class);
+        zones.putAll(memory().get(Memory.MOVED));
+        for (var move : moves) {
+            if (happened.zones().get(move.object()) == move.to()) {
+                var arrived = happened.moved().getOrDefault(move.object(), move.object());
+                zones.merge(
+                        move.to(),
+                        List.of(arrived),
+                        (before, added) ->
+                                Stream.concat(before.stream(), added.stream()).toList());
+            }
+        }
+        remember(memory().with(Memory.MOVED, mapCopy(zones)));
+    }
+
+    Happened perform(List<? extends Action> actions) {
+        var happened = resolver.performer().perform(actions);
+        moved.putAll(happened.moved());
+        return happened;
     }
 
     void follow(List<Effect> effects) {

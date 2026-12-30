@@ -17,6 +17,8 @@ import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
@@ -122,6 +124,58 @@ final class CardClauses {
                     new Condition.Matches(scope.found(), filter),
                     List.of(then.in(scope)),
                     List.of(otherwise.in(scope)))));
+
+    /** Each player chooses, and then all the chosen cards move at the same time. */
+    @Rule({"101.4", "110.2a", "608.2d"})
+    static final Parser<Phrase<List<Effect>>> MAY_PUT_FROM_HAND = sequence(
+            References.PLAYERS.followedBy(phrase("may put a", "may put an")),
+            Nouns.CARD.followedBy(phrase("from their hand onto the battlefield")),
+            (players, filter) -> players.map(choosers -> {
+                var own = Nouns.allOf(List.of(filter, new ObjectFilter.OwnedBy(new Selection.Current())));
+                var chosen =
+                        new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(Zone.HAND, own));
+                return List.of(new Effect.Move(
+                        chosen, new Destination.Battlefield(new Selection.OwnerOf(chosen), EntryStatus.UNTAPPED)));
+            }));
+
+    @Rule({"401.4", "608.2c"})
+    static final Parser<Phrase<List<Effect>>> REPLACE_HAND = References.PLAYERS
+            .followedBy(phrase("puts the cards in their hand on the bottom of their library in any order"))
+            .followedBy(",")
+            .followedBy(phrase("then draws that many cards"))
+            .map(players -> players.map(drawing -> List.of(
+                    new Effect.Move(
+                            new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(drawing))),
+                            Destination.Library.BOTTOM),
+                    new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY))))));
+
+    /** Nothing happens if there is no card to reveal. */
+    @Rule({"201.4", "608.2c"})
+    static final Parser<Phrase<List<Effect>>> NAME_AND_REVEAL = sequence(
+            References.PLAYERS
+                    .followedBy(phrase("chooses a card name, then reveals the top card of their library"))
+                    .followedBy(".")
+                    .followedBy(phrase("If that card has the chosen name, that player puts it into their hand"))
+                    .followedBy(".")
+                    .followedBy(phrase("Otherwise, they put it into their graveyard and")),
+            References.THIS_OBJECT.followedBy(phrase("deals")),
+            Amounts.NUMBER.followedBy(phrase("damage to them")).followedBy("."),
+            (players, source, damage) -> scope -> {
+                var player = players.in(scope);
+                var card = new Selection.Found();
+                return List.of(
+                        new Effect.ChooseValue(player, Characteristic.NAME),
+                        new Effect.Reveal(new Selection.TopOf(player, Amount.of(1))),
+                        new Effect.If(
+                                new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
+                                List.of(new Effect.If(
+                                        new Condition.Matches(card, new ObjectFilter.OfChosen(Characteristic.NAME)),
+                                        List.of(new Effect.Move(card, new Destination.OwnersZone(Zone.HAND))),
+                                        List.of(
+                                                new Effect.Move(card, new Destination.OwnersZone(Zone.GRAVEYARD)),
+                                                new Effect.DealDamage(source.in(scope), damage, player)))),
+                                List.of()));
+            });
 
     private CardClauses() {}
 

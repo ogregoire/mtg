@@ -4,7 +4,9 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.List;
 
 /** What an effect refers to. */
 @Rule("608.2")
@@ -156,4 +158,59 @@ public sealed interface Selection {
     /** The player that this creature is attacking. */
     @Rule("508.5")
     record DefendingPlayer() implements OfPlayers {}
+
+    /**
+     * The one object or player, of several, that the words are applied to, as in "each creature gets +1/+1 for each
+     * other creature that shares a type with it" and "each player chooses a card from their hand".
+     */
+    @Rule("608.2f")
+    record Current() implements OfObjects, OfPlayers {}
+
+    /**
+     * The objects that this spell or ability has put into a zone.
+     *
+     * @param zone the zone
+     */
+    @Rule("608.2c")
+    record Moved(Zone zone) implements OfObjects {
+        public Moved {
+            requireNonNull(zone, "zone");
+        }
+    }
+
+    /**
+     * Several players together, as in "you and target opponent".
+     *
+     * @param selections the players
+     */
+    @Rule("608.2")
+    record Together(List<OfPlayers> selections) implements OfPlayers {
+        public Together {
+            selections = List.copyOf(selections);
+        }
+    }
+
+    /**
+     * Every player but some.
+     *
+     * @param players the others
+     */
+    @Rule("102.1")
+    record Except(OfPlayers players) implements OfPlayers {
+        public Except {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * The players whose coin came up with a side in the last flips.
+     *
+     * @param side the side
+     */
+    @Rule("705.2")
+    record WhoFlipped(CoinSide side) implements OfPlayers {
+        public WhoFlipped {
+            requireNonNull(side, "side");
+        }
+    }
 }

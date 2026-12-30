@@ -177,7 +177,10 @@ final class Nouns {
 
     static final Parser<Noun> NOUN = anyOf(
             PERMANENT.map(filter -> new Noun(filter, Zone.BATTLEFIELD)),
-            SPELL.map(filter -> new Noun(filter, Zone.STACK)),
+            SPELL.optionallyFollowedBy(
+                            phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
+                            (filter, single) -> allOf(List.of(filter, single)))
+                    .map(filter -> new Noun(filter, Zone.STACK)),
             sequence(CARD, CARD_ZONE, (filter, zone) -> new Noun(allOf(List.of(filter, zone.filter())), zone.zone())));
 
     private Nouns() {}

@@ -6,6 +6,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.oracle.card.Named;
 import java.util.List;
 import java.util.Map;
 
@@ -78,4 +79,26 @@ public interface Decisions {
     @Rule("510.1")
     Map<Subject, Integer> assignDamage(
             PlayerId player, ObjectView creature, int damage, List<Subject> recipients, Board board);
+
+    /**
+     * Chooses the name of a card, which must exist in the Oracle card reference.
+     *
+     * @param player who chooses
+     * @param board what the game looks like
+     * @return the name
+     */
+    @Rule("201.4")
+    Named name(PlayerId player, Board board);
+
+    /**
+     * Divides something, such as damage, among targets. Each of them gets at least 1.
+     *
+     * @param player who divides
+     * @param total how much there is to divide
+     * @param among the targets
+     * @param board what the game looks like
+     * @return how much each target gets
+     */
+    @Rule("601.2d")
+    Map<Subject, Integer> divide(PlayerId player, int total, List<Subject> among, Board board);
 }

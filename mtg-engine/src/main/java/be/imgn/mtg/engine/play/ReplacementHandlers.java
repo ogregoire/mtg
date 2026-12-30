@@ -3,10 +3,12 @@ package be.imgn.mtg.engine.play;
 import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
 import java.util.function.UnaryOperator;
@@ -150,7 +152,7 @@ final class ReplacementHandlers {
                             var value = EffectHandlers.value(characteristic, entry.controller(), proposal.asker());
                             var announcement = entry.announcement();
                             return entry.announced(
-                                    announcement.with(announcement.memory().with(characteristic, value)));
+                                    announcement.with(announcement.memory().choosing(characteristic, value)));
                         }),
                         1));
     }
@@ -175,6 +177,36 @@ final class ReplacementHandlers {
                     .map(recipient -> ReplacementHandler.Result.of(
                             new Action.Damage(damage.source(), recipient.id(), damage.amount(), damage.combat()), 1))
                     .orElseGet(() -> ReplacementHandler.Result.of(damage, 0));
+        });
+    }
+
+    /** A life total that is already lower does not change. */
+    @Provides
+    @Rule("614.1a")
+    @IntoMap(value = ReplacementHandler.class, key = "LowerLifeTo")
+    static ReplacementHandler lowerLifeTo() {
+        return ReplacementHandler.of(Replacement.LowerLifeTo.class, (replacement, proposal) -> {
+            if (!(proposal.action() instanceof Action.LoseLife loss)) {
+                throw new UnsupportedElementException(replacement);
+            }
+            var life = proposal.context().board().state().player(loss.player()).life() - loss.earlier();
+            var amount = Math.max(0, life - replacement.total());
+            return ReplacementHandler.Result.of(
+                    new Action.LoseLife(loss.player(), amount, loss.fromDamage(), loss.earlier()), 1);
+        });
+    }
+
+    @Provides
+    @Rule({"614.1a", "614.6"})
+    @IntoMap(value = ReplacementHandler.class, key = "DoInstead")
+    static ReplacementHandler doInstead() {
+        return ReplacementHandler.of(Replacement.DoInstead.class, (replacement, proposal) -> {
+            if (!(proposal.action() instanceof Action.Draw draw)) {
+                throw new UnsupportedElementException(replacement);
+            }
+            var frame = proposal.context().frame().during(new GameEvent.CardDraw(draw.player()));
+            return ReplacementHandler.Result.of(
+                    new Action.Instead(draw.player(), replacement.effects(), frame, Set.of()), 1);
         });
     }
 }

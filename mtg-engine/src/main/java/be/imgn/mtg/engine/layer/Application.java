@@ -1,12 +1,12 @@
 package be.imgn.mtg.engine.layer;
 
-import static be.imgn.gaia.core.collect.Sets.setCopy;
+import static be.imgn.gaia.core.collect.Maps.mapCopy;
 
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.ObjectId;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * One continuous effect, ready to be applied in one layer.
@@ -15,20 +15,17 @@ import java.util.Set;
  * @param timestamp its timestamp
  * @param defining whether it comes from a characteristic-defining ability
  * @param locked whether nothing can change what it does any more
- * @param objects the objects that it applies to
- * @param changes what it does to each of them in this layer
+ * @param changes what it changes about each object
  */
-record Application(
-        Key key, long timestamp, boolean defining, boolean locked, Set<ObjectId> objects, List<Change> changes) {
+record Application(Key key, long timestamp, boolean defining, boolean locked, Map<ObjectId, List<Change>> changes) {
     Application {
-        objects = setCopy(objects);
-        changes = List.copyOf(changes);
+        changes = mapCopy(changes);
     }
 
     Board applyTo(Board board) {
-        return board.with(objects, view -> {
+        return board.with(changes.keySet(), view -> {
             var changed = view;
-            for (var change : changes) {
+            for (var change : changes.getOrDefault(view.id(), List.of())) {
                 changed = change.apply(changed);
             }
             return changed;
@@ -37,7 +34,7 @@ record Application(
 
     /** Returns whether this effect applies to the same objects as another version of it, and does the same to them. */
     boolean doesTheSameAs(Application other) {
-        return objects.equals(other.objects) && changes.equals(other.changes);
+        return changes.equals(other.changes);
     }
 
     /**

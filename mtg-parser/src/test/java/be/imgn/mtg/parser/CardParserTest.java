@@ -44,10 +44,12 @@ import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Stat;
+import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -357,5 +359,71 @@ class CardParserTest {
                 .isInstanceOfSatisfying(
                         Ability.Activated.class,
                         ability -> assertThat(ability.limits()).hasSize(1));
+    }
+
+    private static List<Effect> spell(String card) {
+        var ability = face(card).abilities().getFirst();
+        assertThat(ability).isInstanceOf(Ability.Spell.class);
+        var instructions = ((Ability.Spell) ability).instructions();
+        assertThat(instructions).isInstanceOf(Instructions.Plain.class);
+        return ((Instructions.Plain) instructions).effects();
+    }
+
+    @Test
+    @Rule("601.2d")
+    void readsDividedDamage() {
+        assertThat(spell("Pyrotechnics"))
+                .containsExactly(
+                        new Effect.DealDividedDamage(new Selection.This(), Amount.of(4), new Selection.Target(0)));
+        assertThat(parse("Sorcery", "~ deals 4 damage divided evenly among any number of targets."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"608.2f", "613.4c"})
+    void readsAChangeOfEachObject() {
+        var one = new Selection.Current();
+        var count = new Amount.Count(new Objects(
+                Zone.BATTLEFIELD,
+                new ObjectFilter.AllOf(List.of(
+                        CREATURE,
+                        new ObjectFilter.Not(new ObjectFilter.Among(one)),
+                        new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, one)))));
+        assertThat(face("Coat of Arms").abilities())
+                .containsExactly(new Ability.Static(
+                        ALWAYS,
+                        new Continuous.Modify(
+                                new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
+                                List.of(new Modification.AddPowerToughness(count, count)))));
+        assertThat(parse("Artifact", "Each creature gets +1/+1 for each other creature that shares a color with it."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"612.2", "705.2"})
+    void readsProcessesAndTextChanges() {
+        assertThat(spell("Mana Clash")).singleElement().isInstanceOf(Effect.Repeat.class);
+        assertThat(spell("Thieves' Auction")).last().isInstanceOf(Effect.Repeat.class);
+        assertThat(spell("Mind Bend"))
+                .first()
+                .isEqualTo(
+                        new Effect.ChooseWords(new Selection.You(), Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)));
+        assertThat(parse("Sorcery", "Exile all permanents. Repeat this process."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule({"115.7a", "603.2"})
+    void readsCausesAndSingleTargets() {
+        assertThat(spell("Deflection")).containsExactly(new Effect.ChangeTarget(new Selection.Target(0)));
+        assertThat(face("Guerrilla Tactics").abilities())
+                .last()
+                .isInstanceOfSatisfying(
+                        Ability.Triggered.class,
+                        ability -> assertThat(ability.event())
+                                .isEqualTo(new EventPattern.Caused(
+                                        new EventPattern.Discard(ObjectFilter.self()),
+                                        new Selection.Each(PlayerGroup.OPPONENTS))));
+        assertThat(parse("Instant", "Change a target of target spell.")).isInstanceOf(ParseResult.Failed.class);
     }
 }

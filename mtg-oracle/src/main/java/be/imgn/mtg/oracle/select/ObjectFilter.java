@@ -246,4 +246,22 @@ public sealed interface ObjectFilter {
             requireNonNull(period, "period");
         }
     }
+
+    /**
+     * Shares at least one value of a characteristic with another object.
+     *
+     * @param characteristic the characteristic
+     * @param other the other object
+     */
+    @Rule("109.3")
+    record SharesWith(Characteristic characteristic, Selection.OfObjects other) implements ObjectFilter {
+        public SharesWith {
+            requireNonNull(characteristic, "characteristic");
+            requireNonNull(other, "other");
+        }
+    }
+
+    /** Is a spell or ability with exactly one target. */
+    @Rule({"115.1", "115.7"})
+    record WithSingleTarget() implements ObjectFilter {}
 }

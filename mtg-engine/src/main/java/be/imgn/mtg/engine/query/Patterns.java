@@ -268,4 +268,16 @@ final class Patterns {
                         && context.queries().players(pattern.players(), context).contains(tapped.player())
                         && context.queries().matches(pattern.permanents(), tapped.permanent(), context));
     }
+
+    @Provides
+    @Rule({"120.3a", "120.4c"})
+    @IntoMap(value = PatternHandler.class, key = "DamageLowersLife")
+    static PatternHandler damageLowersLife() {
+        return PatternHandler.of(
+                EventPattern.DamageLowersLife.class,
+                (pattern, event, context) -> event instanceof GameEvent.LifeLoss loss
+                        && loss.fromDamage()
+                        && loss.left() < pattern.minimum()
+                        && context.queries().players(pattern.players(), context).contains(loss.player()));
+    }
 }

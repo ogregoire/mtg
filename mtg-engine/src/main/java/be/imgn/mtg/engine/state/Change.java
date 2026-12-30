@@ -379,4 +379,34 @@ public sealed interface Change {
             return view.with(characteristics.withPowerToughness(newPower, newToughness));
         }
     }
+
+    /**
+     * Replaces a word in the text.
+     *
+     * @param from the word, which is a color or a basic land type
+     * @param to the word that replaces it
+     */
+    @Rule({"612.1", "612.2", "613.1c"})
+    record ReplaceWord(Object from, Object to) implements Change {
+        public ReplaceWord {
+            requireNonNull(from, "from");
+            requireNonNull(to, "to");
+        }
+
+        @Override
+        public Layer layer() {
+            return Layer.TEXT;
+        }
+
+        @Override
+        public ObjectView apply(ObjectView view) {
+            var characteristics = view.characteristics();
+            var text = new TextChange(from, to);
+            return view.with(characteristics
+                    .withTypes(text.apply(characteristics.types()))
+                    .withAbilities(characteristics.abilities().stream()
+                            .map(held -> new HeldAbility(text.apply(held.ability()), held.since()))
+                            .toList()));
+        }
+    }
 }

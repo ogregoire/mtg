@@ -41,11 +41,12 @@ public record ResolvedRule(long timestamp, Frame frame, Continuous effect, int r
     @Rule("609.7a")
     ResolvedRule continuingOn(ObjectId spell, ObjectId permanent) {
         var memory = frame.memory();
-        if (!memory.sources().contains(spell)) {
+        if (!memory.get(Memory.SOURCES).contains(spell)) {
             return this;
         }
-        var sources = new ArrayList<>(memory.sources());
+        var sources = new ArrayList<>(memory.get(Memory.SOURCES));
         sources.add(permanent);
-        return new ResolvedRule(timestamp, frame.with(memory.withSources(sources)), effect, remaining, lifetime);
+        return new ResolvedRule(
+                timestamp, frame.with(memory.with(Memory.SOURCES, sources)), effect, remaining, lifetime);
     }
 }

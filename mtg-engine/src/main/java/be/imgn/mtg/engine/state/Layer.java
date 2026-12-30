@@ -11,6 +11,9 @@ public enum Layer {
     /** Changes of control. */
     @Rule("613.1b")
     CONTROL,
+    /** Layer 3: changes of text. */
+    @Rule("613.1c")
+    TEXT,
     /** Changes to card types, subtypes and supertypes. */
     @Rule("613.1d")
     TYPE,

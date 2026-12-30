@@ -24,4 +24,15 @@ public interface Choices {
      * @return the chosen objects
      */
     List<ObjectView> choose(PlayerId chooser, int minimum, int maximum, List<ObjectView> among);
+
+    /**
+     * Returns whether a player can choose an object, because the effect can do something with it.
+     *
+     * @param chooser the player
+     * @param object the object
+     * @return whether it is possible
+     */
+    default boolean isPossible(PlayerId chooser, ObjectView object) {
+        return true;
+    }
 }

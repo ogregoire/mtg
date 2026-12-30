@@ -49,6 +49,9 @@ public enum Question {
     /** Which creature type. */
     @Rule("205.3m")
     CREATURE_TYPE,
+    /** Which word an effect replaces in a text, and by which other word. */
+    @Rule("612.2")
+    WORD,
     /** Which source of damage. */
     @Rule("609.7a")
     SOURCE,

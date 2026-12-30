@@ -10,6 +10,7 @@ import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -108,7 +109,7 @@ final class Payments {
             var paid = pay(player, action.ability().cost().components(), frame);
             state.activated(action);
             if (action.ability().instructions() instanceof Instructions.Plain plain) {
-                var memory = frame.memory().withSacrificed(paid.sacrificed());
+                var memory = frame.memory().with(Memory.SACRIFICED, paid.sacrificed());
                 var before = mana();
                 resolver.get().follow(plain.effects(), frame.with(memory), paid.moved());
                 if (taps(action.ability()) && !mana().equals(before)) {

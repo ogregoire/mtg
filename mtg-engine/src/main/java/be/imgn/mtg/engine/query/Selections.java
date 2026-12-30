@@ -5,7 +5,9 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.select.Selection;
@@ -72,22 +74,29 @@ final class Selections {
     @IntoMap(value = SelectionHandler.class, key = "Chosen")
     static SelectionHandler chosen() {
         return SelectionHandler.of(Selection.Chosen.class, (selection, context) -> {
-            var among = context.queries().all(selection.objects(), context);
-            var chooser =
-                    context.queries().players(selection.chooser(), context).getFirst();
-            var minimum = switch (selection.quantity()) {
-                case Quantity.Exactly exactly ->
-                    Math.min(among.size(), context.queries().count(exactly.amount(), context));
-                case Quantity.UpTo _, Quantity.AnyNumber _ -> 0;
-            };
-            var maximum = switch (selection.quantity()) {
-                case Quantity.Exactly _ -> minimum;
-                case Quantity.UpTo upTo ->
-                    Math.min(among.size(), context.queries().count(upTo.amount(), context));
-                case Quantity.AnyNumber _ -> among.size();
-            };
-            return ids(context.choices().choose(chooser, minimum, maximum, among));
+            var choosers = context.queries().players(selection.chooser(), context);
+            return context.board().state().playersFromActive().stream()
+                    .filter(choosers::contains)
+                    .flatMap(chooser -> chosen(selection, chooser, context.about(chooser)).stream())
+                    .toList();
         });
+    }
+
+    private static List<Subject> chosen(Selection.Chosen selection, PlayerId chooser, Context context) {
+        var among = context.queries().all(selection.objects(), context).stream()
+                .filter(object -> context.choices().isPossible(chooser, object))
+                .toList();
+        var minimum = switch (selection.quantity()) {
+            case Quantity.Exactly exactly ->
+                Math.min(among.size(), context.queries().count(exactly.amount(), context));
+            case Quantity.UpTo _, Quantity.AnyNumber _ -> 0;
+        };
+        var maximum = switch (selection.quantity()) {
+            case Quantity.Exactly _ -> minimum;
+            case Quantity.UpTo upTo -> Math.min(among.size(), context.queries().count(upTo.amount(), context));
+            case Quantity.AnyNumber _ -> among.size();
+        };
+        return ids(context.choices().choose(chooser, minimum, maximum, among));
     }
 
     @Provides
@@ -156,7 +165,7 @@ final class Selections {
     static SelectionHandler found() {
         return SelectionHandler.of(
                 Selection.Found.class,
-                (selection, context) -> List.copyOf(context.frame().memory().found()));
+                (selection, context) -> List.copyOf(context.frame().memory().get(Memory.FOUND)));
     }
 
     @Provides
@@ -219,7 +228,7 @@ final class Selections {
     static SelectionHandler sacrificed() {
         return SelectionHandler.of(
                 Selection.Sacrificed.class,
-                (selection, context) -> List.copyOf(context.frame().memory().sacrificed()));
+                (selection, context) -> List.copyOf(context.frame().memory().get(Memory.SACRIFICED)));
     }
 
     @Provides
@@ -228,7 +237,7 @@ final class Selections {
     static SelectionHandler chosenSource() {
         return SelectionHandler.of(
                 Selection.ChosenSource.class,
-                (selection, context) -> List.copyOf(context.frame().memory().sources()));
+                (selection, context) -> List.copyOf(context.frame().memory().get(Memory.SOURCES)));
     }
 
     /** After combat, this is the player that it attacked last. */
@@ -247,6 +256,66 @@ final class Selections {
                             ? Stream.of(attacked)
                             : Stream.empty())
                     .limit(1)
+                    .toList();
+        });
+    }
+
+    @Provides
+    @Rule("608.2f")
+    @IntoMap(value = SelectionHandler.class, key = "Current")
+    static SelectionHandler current() {
+        return SelectionHandler.of(
+                Selection.Current.class,
+                (selection, context) -> List.of(context.frame()
+                        .memory()
+                        .get(Memory.CURRENT)
+                        .orElseThrow(() -> new UnsupportedElementException(selection))));
+    }
+
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = SelectionHandler.class, key = "Moved")
+    static SelectionHandler moved() {
+        return SelectionHandler.of(
+                Selection.Moved.class,
+                (selection, context) -> List.copyOf(
+                        context.frame().memory().get(Memory.MOVED).getOrDefault(selection.zone(), List.of())));
+    }
+
+    @Provides
+    @Rule("608.2")
+    @IntoMap(value = SelectionHandler.class, key = "Together")
+    static SelectionHandler together() {
+        return SelectionHandler.of(
+                Selection.Together.class,
+                (selection, context) -> selection.selections().stream()
+                        .flatMap(players -> context.queries().subjects(players, context).stream())
+                        .distinct()
+                        .toList());
+    }
+
+    @Provides
+    @Rule("102.1")
+    @IntoMap(value = SelectionHandler.class, key = "Except")
+    static SelectionHandler except() {
+        return SelectionHandler.of(Selection.Except.class, (selection, context) -> {
+            var excluded = context.queries().players(selection.players(), context);
+            return context.board().state().players().stream()
+                    .filter(player -> !excluded.contains(player))
+                    .<Subject>map(player -> player)
+                    .toList();
+        });
+    }
+
+    @Provides
+    @Rule("705.2")
+    @IntoMap(value = SelectionHandler.class, key = "WhoFlipped")
+    static SelectionHandler whoFlipped() {
+        return SelectionHandler.of(Selection.WhoFlipped.class, (selection, context) -> {
+            var coins = context.frame().memory().get(Memory.COINS);
+            return coins.keySet().stream()
+                    .filter(player -> coins.get(player) == selection.side())
+                    .<Subject>map(player -> player)
                     .toList();
         });
     }

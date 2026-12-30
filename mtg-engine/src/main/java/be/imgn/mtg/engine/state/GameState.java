@@ -275,6 +275,7 @@ public final class GameState {
      */
     public int random(int bound) {
         randomUses++;
+        changed();
         return new SplittableRandom(seed ^ new SplittableRandom(randomUses).nextLong()).nextInt(bound);
     }
 

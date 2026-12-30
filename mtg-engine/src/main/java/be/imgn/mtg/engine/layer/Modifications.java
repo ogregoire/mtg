@@ -6,6 +6,8 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
+import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.value.Characteristic;
@@ -150,7 +152,7 @@ final class Modifications {
         return ModificationHandler.of(
                 Modification.SetChosenColor.class,
                 (modification, context, origin) ->
-                        context.frame().memory().values().get(Characteristic.COLOR) instanceof Color color
+                        context.frame().memory().get(Memory.CHOSEN).get(Characteristic.COLOR) instanceof Color color
                                 ? new Change.SetColors(Set.of(color))
                                 : new Change.AddColors(Set.of()));
     }
@@ -164,5 +166,18 @@ final class Modifications {
                 (modification, context, origin) -> new Change.SetPower(
                         origin.defining() ? Layer.DEFINED_POWER_TOUGHNESS : Layer.SET_POWER_TOUGHNESS,
                         context.queries().count(modification.power(), context)));
+    }
+
+    @Provides
+    @Rule({"612.1", "613.1c"})
+    @IntoMap(value = ModificationHandler.class, key = "ReplaceChosenWord")
+    static ModificationHandler replaceChosenWord() {
+        return ModificationHandler.of(Modification.ReplaceChosenWord.class, (modification, context, origin) -> {
+            var words = context.frame().memory().get(Memory.WORDS);
+            if (words.isEmpty()) {
+                throw new UnsupportedElementException(modification);
+            }
+            return new Change.ReplaceWord(words.getFirst(), words.getLast());
+        });
     }
 }

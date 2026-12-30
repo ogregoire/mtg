@@ -116,4 +116,14 @@ final class Amounts {
             };
         });
     }
+
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = AmountHandler.class, key = "SizeOf")
+    static AmountHandler sizeOf() {
+        return AmountHandler.of(
+                Amount.SizeOf.class,
+                (amount, context) ->
+                        context.queries().objects(amount.objects(), context).size());
+    }
 }

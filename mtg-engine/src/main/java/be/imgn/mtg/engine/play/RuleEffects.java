@@ -100,6 +100,8 @@ final class RuleEffects {
             case Continuous.CantBeCountered _ -> true;
             // Turn-based actions
             case Continuous.DoesntUntap _, Continuous.NoMaximumHandSize _ -> true;
+            // Hidden information
+            case Continuous.HandsRevealed _ -> true;
         };
     }
 

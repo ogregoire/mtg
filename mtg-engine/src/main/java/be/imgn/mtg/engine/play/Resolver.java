@@ -70,6 +70,10 @@ final class Resolver {
         return asker;
     }
 
+    Announcer announcer() {
+        return announcer;
+    }
+
     Payments payments() {
         return payments;
     }
@@ -104,7 +108,7 @@ final class Resolver {
                 for (var mode : modes) {
                     follow(
                             texts.get(mode.index()).effects(),
-                            Announcer.frame(object, mode.targets()),
+                            Announcer.frame(object, mode),
                             object.object().announcement().moved());
                 }
             }
