@@ -194,9 +194,8 @@ class ReferencesTest {
                                 new Effect.Move(
                                         new Selection.Every(
                                                 new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
-                                        new Destination.Library(
-                                                new Selection.OwnerOf(new Selection.Current()),
-                                                Destination.LibraryPosition.BOTTOM)),
+                                        new Destination.OnBottom(new PlayerZone.Library(
+                                                new Selection.OwnerOf(new Selection.Current())))),
                                 new Effect.Draw(YOU, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY))))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(2);
         assertThat(scenario.size(Zone.LIBRARY, ALICE)).isEqualTo(20);
@@ -206,7 +205,7 @@ class ReferencesTest {
     @Test
     @Rule("201.4")
     void aCardCanHaveTheChosenName() {
-        var top = new Selection.TopOf(YOU, Amount.of(1));
+        var top = new Selection.Top(Amount.of(1), new PlayerZone.Library(YOU));
         var guess = sorcery(
                 new Effect.ChooseValue(YOU, Characteristic.NAME),
                 new Effect.If(

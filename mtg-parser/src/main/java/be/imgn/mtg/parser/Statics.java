@@ -108,8 +108,9 @@ final class Statics {
                         List.of(new Effect.Draw(drawing, Amount.of(1))));
                 return new Continuous.Replace(
                         new EventPattern.CardDraw(new Selection.Each(PlayerGroup.ALL)),
-                        new Replacement.DoInstead(
-                                List.of(new Effect.Reveal(new Selection.TopOf(drawing, Amount.of(1))), refusal)),
+                        new Replacement.DoInstead(List.of(
+                                new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
+                                refusal)),
                         Uses.ALWAYS);
             });
 

@@ -232,11 +232,10 @@ class ChoicesTest {
         var top = scenario.state().zone(Zone.LIBRARY, BOB).subList(0, 2);
         resolve(
                 ALICE,
-                new Effect.Look(YOU, new Selection.TopOf(OPPONENTS, Amount.of(2))),
+                new Effect.Look(YOU, new Selection.Top(Amount.of(2), new PlayerZone.Library(OPPONENTS))),
                 new Effect.Move(
                         new Selection.Found(),
-                        new Destination.Library(
-                                new Selection.OwnerOf(new Selection.Current()), Destination.LibraryPosition.TOP)));
+                        new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)
                 .filteredOn(GameEvent.Look.class::isInstance)

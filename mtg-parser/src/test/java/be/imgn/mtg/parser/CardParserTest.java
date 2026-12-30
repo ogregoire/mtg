@@ -127,14 +127,14 @@ class CardParserTest {
     @Rule({"108.3", "400.3"})
     void movesToTheZoneThatTheTextNames() {
         var target = new Selection.Target(0);
-        var top = Destination.LibraryPosition.TOP;
         assertThat(moves("Boomerang"))
                 .containsExactly(new Effect.Move(target, new PlayerZone.Hand(new Selection.OwnerOf(target))));
         assertThat(moves("Raise Dead"))
                 .containsExactly(new Effect.Move(target, new PlayerZone.Hand(new Selection.You())));
         assertThat(moves("Plow Under"))
                 .containsExactly(new Effect.Move(
-                        target, new Destination.Library(new Selection.OwnerOf(new Selection.Current()), top)));
+                        target,
+                        new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
         assertThat(moves("Evacuation"))
                 .singleElement()
                 .extracting(effect -> ((Effect.Move) effect).destination())

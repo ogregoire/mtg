@@ -12,18 +12,33 @@ import be.imgn.mtg.oracle.select.Selection;
  */
 @Rule({"400.1", "400.3"})
 public sealed interface Destination
-        permits PlayerZone.Hand, PlayerZone.Graveyard, Destination.Library, Destination.Exile, Destination.Battlefield {
+        permits PlayerZone.Hand,
+                PlayerZone.Graveyard,
+                Destination.OnTop,
+                Destination.OnBottom,
+                Destination.Exile,
+                Destination.Battlefield {
     /**
-     * A library.
+     * On top of a library.
      *
-     * @param player whose library
-     * @param position where in the library
+     * @param zone the library
      */
-    @Rule("401.1")
-    record Library(Selection.OfPlayers player, LibraryPosition position) implements Destination {
-        public Library {
-            requireNonNull(player, "player");
-            requireNonNull(position, "position");
+    @Rule({"401.1", "401.4"})
+    record OnTop(PlayerZone.Library zone) implements Destination {
+        public OnTop {
+            requireNonNull(zone, "zone");
+        }
+    }
+
+    /**
+     * On the bottom of a library.
+     *
+     * @param zone the library
+     */
+    @Rule({"401.1", "401.4"})
+    record OnBottom(PlayerZone.Library zone) implements Destination {
+        public OnBottom {
+            requireNonNull(zone, "zone");
         }
     }
 
@@ -43,14 +58,5 @@ public sealed interface Destination
             requireNonNull(controller, "controller");
             requireNonNull(status, "status");
         }
-    }
-
-    /** A position in a library. */
-    @Rule("401.4")
-    enum LibraryPosition {
-        /** On top. */
-        TOP,
-        /** On the bottom. */
-        BOTTOM
     }
 }

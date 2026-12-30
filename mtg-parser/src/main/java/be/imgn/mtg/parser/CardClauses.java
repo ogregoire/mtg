@@ -74,7 +74,7 @@ final class CardClauses {
                             phrase("onto the battlefield under your control", "onto the battlefield")
                                     .thenReturn(battlefield(EntryStatus.UNTAPPED)),
                             phrase("back in any order")
-                                    .thenReturn(new Destination.Library(EACH_OWNER, Destination.LibraryPosition.TOP))),
+                                    .thenReturn(new Destination.OnTop(new PlayerZone.Library(EACH_OWNER)))),
                     (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
 
     /** The cards on top of a library. */
@@ -84,7 +84,8 @@ final class CardClauses {
                     Parser.anyOf(
                             phrase("card of").thenReturn(Amount.of(1)), Amounts.NUMBER.followedBy(phrase("cards of"))),
                     LIBRARIES,
-                    (amount, libraries) -> libraries.map(players -> new Selection.TopOf(players, amount))));
+                    (amount, libraries) ->
+                            libraries.map(players -> new Selection.Top(amount, new PlayerZone.Library(players)))));
 
     @Rule({"701.20a", "701.20e"})
     static final Parser<Phrase<Effect>> SHOW = Parser.<Function<Selection.OfObjects, Effect>>anyOf(
@@ -115,7 +116,7 @@ final class CardClauses {
                                 new PlayerZone.Hand(new Selection.You())),
                         new Effect.Move(
                                 inYourLibrary(revealed),
-                                new Destination.Library(new Selection.You(), Destination.LibraryPosition.BOTTOM)));
+                                new Destination.OnBottom(new PlayerZone.Library(new Selection.You()))));
             });
 
     @Rule("608.2c")
@@ -147,7 +148,7 @@ final class CardClauses {
             .thenReturn(drawing -> List.of(
                     new Effect.Move(
                             new Selection.Every(new Objects(new PlayerZone.Hand(drawing), new ObjectFilter.Any())),
-                            new Destination.Library(drawing, Destination.LibraryPosition.BOTTOM)),
+                            new Destination.OnBottom(new PlayerZone.Library(drawing))),
                     new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY)))));
 
     /** Nothing happens if there is no card to reveal. */
@@ -166,7 +167,7 @@ final class CardClauses {
                 var card = new Selection.Found();
                 return List.of(
                         new Effect.ChooseValue(player, Characteristic.NAME),
-                        new Effect.Reveal(new Selection.TopOf(player, Amount.of(1))),
+                        new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
                         new Effect.If(
                                 new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
                                 List.of(new Effect.If(

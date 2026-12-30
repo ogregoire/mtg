@@ -167,7 +167,9 @@ final class Timing {
     private static boolean usesLibrary(Effect effect) {
         return effect instanceof Effect.Draw
                 || effect instanceof Effect.Mill
-                || (effect instanceof Effect.Move move && move.destination() instanceof Destination.Library);
+                || (effect instanceof Effect.Move move
+                        && (move.destination() instanceof Destination.OnTop
+                                || move.destination() instanceof Destination.OnBottom));
     }
 
     static Stream<Effect> all(List<Effect> effects) {

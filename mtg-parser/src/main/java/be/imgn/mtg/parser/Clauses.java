@@ -82,9 +82,9 @@ final class Clauses {
             phrase("onto the battlefield tapped").thenReturn(_ -> CardClauses.battlefield(EntryStatus.TAPPED)),
             phrase("onto the battlefield").thenReturn(_ -> CardClauses.battlefield(EntryStatus.UNTAPPED)),
             phrase("on top of its owner's library")
-                    .thenReturn(moved -> new Destination.Library(ownerOf(moved), Destination.LibraryPosition.TOP)),
+                    .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(ownerOf(moved)))),
             phrase("on top of their owners' libraries", "on top of their owner's library")
-                    .thenReturn(_ -> new Destination.Library(CardClauses.EACH_OWNER, Destination.LibraryPosition.TOP)));
+                    .thenReturn(_ -> new Destination.OnTop(new PlayerZone.Library(CardClauses.EACH_OWNER))));
 
     static final Parser<Phrase<Effect>> PUT = sequence(
             opening("put").then(anyOf(References.CHOSEN, References.TARGET_OBJECT)),

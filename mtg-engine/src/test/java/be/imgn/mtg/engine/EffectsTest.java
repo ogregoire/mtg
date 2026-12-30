@@ -199,8 +199,7 @@ class EffectsTest {
         scenario.answer(Question.OBJECT_ORDER, choice -> choice.options().reversed());
         resolve(new Effect.Move(
                 CREATURES,
-                new Destination.Library(
-                        new Selection.OwnerOf(new Selection.Current()), Destination.LibraryPosition.TOP)));
+                new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
 
         assertThat(List.of(first, second)).noneMatch(scenario::isOnBattlefield);
         var powers = scenario.state().zone(Zone.LIBRARY, BOB).stream()

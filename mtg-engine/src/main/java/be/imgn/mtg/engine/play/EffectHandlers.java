@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -617,7 +618,9 @@ final class EffectHandlers {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
             case Destination.Exile _ -> toOwners(objects, Zone.EXILE);
-            case Destination.Library library -> toLibrary(objects, library.position(), resolution);
+            case Destination.OnTop _ -> toLibraries(objects, resolution, List::reversed, Entry::onTop);
+            case Destination.OnBottom _ ->
+                toLibraries(objects, resolution, UnaryOperator.identity(), UnaryOperator.identity());
             case Destination.Battlefield battlefield ->
                 objects.stream()
                         .map(object -> {
@@ -658,19 +661,19 @@ final class EffectHandlers {
 
     /** The owner of several cards arranges them. The first one ends up on top, or above the others at the bottom. */
     @Rule("401.4")
-    private static List<Action.Move> toLibrary(
-            List<ObjectView> objects, Destination.LibraryPosition position, Resolution resolution) {
-        var top = position == Destination.LibraryPosition.TOP;
+    private static List<Action.Move> toLibraries(
+            List<ObjectView> objects,
+            Resolution resolution,
+            UnaryOperator<List<ObjectView>> sequence,
+            UnaryOperator<Entry> position) {
         var moves = new ArrayList<Action.Move>();
         for (var owner : resolution.state().playersFromActive()) {
             var own = objects.stream()
                     .filter(object -> object.object().owner().equals(owner))
                     .toList();
             var ordered = resolution.resolver().asker().order(owner, Question.OBJECT_ORDER, own);
-            var entry = Entry.under(owner);
-            for (var object : top ? ordered.reversed() : ordered) {
-                moves.add(new Action.Move(object.id(), Zone.LIBRARY, top ? entry.onTop() : entry));
-            }
+            var entry = position.apply(Entry.under(owner));
+            sequence.apply(ordered).forEach(object -> moves.add(new Action.Move(object.id(), Zone.LIBRARY, entry)));
         }
         return moves;
     }

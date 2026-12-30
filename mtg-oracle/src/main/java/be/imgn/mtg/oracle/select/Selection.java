@@ -134,16 +134,16 @@ public sealed interface Selection {
     }
 
     /**
-     * The cards on top of libraries.
+     * The cards on top of a library, or of the library of each player.
      *
-     * @param players whose libraries
      * @param amount how many cards of each
+     * @param zone the library
      */
     @Rule("401.1")
-    record TopOf(OfPlayers players, Amount amount) implements OfObjects {
-        public TopOf {
-            requireNonNull(players, "players");
+    record Top(Amount amount, PlayerZone.Library zone) implements OfObjects {
+        public Top {
             requireNonNull(amount, "amount");
+            requireNonNull(zone, "zone");
         }
     }
 

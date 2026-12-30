@@ -233,11 +233,11 @@ final class Selections {
 
     @Provides
     @Rule("401.1")
-    @IntoMap(value = SelectionHandler.class, key = "TopOf")
-    static SelectionHandler topOf() {
-        return SelectionHandler.of(Selection.TopOf.class, (selection, context) -> {
+    @IntoMap(value = SelectionHandler.class, key = "Top")
+    static SelectionHandler top() {
+        return SelectionHandler.of(Selection.Top.class, (selection, context) -> {
             var amount = Math.max(0, context.queries().count(selection.amount(), context));
-            return context.queries().players(selection.players(), context).stream()
+            return context.queries().players(selection.zone().player(), context).stream()
                     .flatMap(player -> context.board().state().zone(Zone.LIBRARY, player).stream()
                             .limit(amount))
                     .map(Subject.class::cast)
