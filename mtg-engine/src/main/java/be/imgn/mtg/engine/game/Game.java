@@ -55,12 +55,13 @@ public interface Game {
     void act(PlayerId player, PlayerAction action);
 
     /**
-     * Returns whether a player can see the face of a card, or an object in a public zone.
+     * Returns whether a player can see the face of a card, or an object in a public zone. While an effect is being
+     * followed, this includes the cards that it reveals, or that it lets the player look at.
      *
      * @param viewer the player
      * @param object the object
      * @return whether the player can see it
      */
-    @Rule({"400.2", "701.20a"})
+    @Rule({"400.2", "701.20a", "701.20e"})
     boolean canSee(PlayerId viewer, ObjectId object);
 }

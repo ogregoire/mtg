@@ -10,6 +10,7 @@ import static be.imgn.mtg.engine.Models.type;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Choice;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -262,7 +263,7 @@ class EffectsTest {
         resolve(search, enter, shuffle);
         assertThat(scenario.battlefield(ALICE)).isEmpty();
 
-        scenario.answer(Question.SEARCH, _ -> List.of(scenario.find(bear).orElseThrow()));
+        scenario.answer(Question.SEARCH, Choice::options);
         resolve(search, enter, shuffle);
         assertThat(scenario.battlefield(ALICE)).hasSize(1);
         assertThat(scenario.find(bear)).isEmpty();

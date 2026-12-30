@@ -147,7 +147,7 @@ final class RunningGame implements Game {
         }
     }
 
-    @Rule({"400.2", "701.20a"})
+    @Rule({"400.2", "701.20a", "701.20e"})
     @Override
     public boolean canSee(PlayerId viewer, ObjectId object) {
         var board = table.current();
@@ -159,10 +159,17 @@ final class RunningGame implements Game {
     private boolean isVisible(ObjectView object, PlayerId viewer, Board board) {
         var owner = object.object().owner();
         return switch (object.object().zone()) {
-            case LIBRARY -> false;
-            case HAND -> viewer.equals(owner) || isHandRevealed(owner, board);
+            case LIBRARY -> isShown(object.id(), viewer);
+            case HAND -> viewer.equals(owner) || isShown(object.id(), viewer) || isHandRevealed(owner, board);
             case BATTLEFIELD, GRAVEYARD, STACK, EXILE, COMMAND -> true;
         };
+    }
+
+    @Rule({"701.20a", "701.20e"})
+    private boolean isShown(ObjectId card, PlayerId viewer) {
+        return state.showings().stream()
+                .anyMatch(showing ->
+                        showing.card().equals(card) && showing.viewers().contains(viewer));
     }
 
     @Rule("701.20a")

@@ -208,3 +208,16 @@ Coercion reveals a hand, and discards the card chosen from it.
 "Of the chosen type" is the usual filter with `ChosenCreatureType` as its subtype, as `ChosenColor` and `ChosenName` are a color and
 a name. The filter says what is compared, so that players can also choose values that are not characteristics (rule 607.2d).
 What can be chosen is `ValueKind`; `Characteristic` is only for what objects have in common.
+
+## 2026-12-30: Revealed cards are shown until the effect is complete
+
+`Game.canSee` includes the cards that a spell or ability reveals, or lets a player look at (rules 701.20a and 701.20e). They stay
+visible until all its instructions are followed, or until they become new objects. Rule 701.20a only asks for the parts that
+the card is relevant to, but everybody has seen the card by then, so showing it a little longer tells nobody anything new.
+
+A shuffle makes the cards that a player saw in the library new objects (rule 701.20d), which includes a searched library. The cards that
+the search found stay the same objects, because rule 701.24b leaves them out of the shuffle.
+
+A card whose ability is activated in the hand is revealed until the ability leaves the stack (rule 602.2a). Two parts of rule
+701.20a have no card yet: a cost that reveals a card, and an ability that triggers when a card is revealed. Neither is in the model,
+so such a card does not parse.

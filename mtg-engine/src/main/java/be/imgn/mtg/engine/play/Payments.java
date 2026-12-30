@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -103,8 +104,13 @@ final class Payments {
             throw new UnsupportedElementException(action.ability());
         }
         activating.add(action);
+        var shown = state.showings();
         try {
-            var frame = Frame.of(table.current().known(action.object())).by(player);
+            var source = table.current().known(action.object());
+            if (source.object().zone() == Zone.HAND) {
+                performer.reveal(List.of(source), Optional.empty());
+            }
+            var frame = Frame.of(source).by(player);
             var paid = pay(player, action.ability().cost().components(), frame);
             state.activated(action);
             if (action.ability().instructions() instanceof Instructions.Plain plain) {
@@ -117,6 +123,7 @@ final class Payments {
             }
         } finally {
             activating.remove(action);
+            state.keepShowing(shown);
         }
     }
 

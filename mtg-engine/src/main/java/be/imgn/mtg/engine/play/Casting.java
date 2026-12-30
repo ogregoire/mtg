@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
@@ -152,6 +153,10 @@ final class Casting {
         var onStack = state.create(nature, player, player, Zone.STACK).id();
         var frame = Frame.of(table.current().known(action.object())).by(player);
         update(onStack, _ -> Announcement.of(frame));
+        var source = table.current().known(action.object());
+        if (source.object().zone() == Zone.HAND) {
+            performer.reveal(List.of(source), Optional.of(onStack));
+        }
         propose(onStack, ability.cost().components());
         announceTargets(onStack);
         state.activated(action);

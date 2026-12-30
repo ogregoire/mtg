@@ -232,6 +232,7 @@ class SpellsCardsTest {
         assertThat(game.graveyard(BOB)).containsExactly("Island");
         assertThat(game.events())
                 .contains("Island is revealed", "Hill Giant is revealed", "Shock is revealed", "Island is discarded");
+        assertThat(game.canSee(ALICE, BOB, "Hill Giant")).isFalse();
         assertThat(game.hand(ALICE)).containsExactly("Swamp");
     }
 

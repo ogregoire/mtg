@@ -86,13 +86,15 @@ final class Resolver {
         handlers.of(effect).perform(effect, resolution);
     }
 
-    /** Follows instructions. */
-    @Rule("608.2c")
+    /** Follows instructions. The cards that they show are shown until all of them are followed. */
+    @Rule({"608.2c", "701.20a"})
     void follow(List<Effect> effects, Frame frame, Map<ObjectId, ObjectId> moved) {
         var before = state.cause();
+        var shown = state.showings();
         state.setCause(Optional.of(frame.you()));
         new Resolution(this, frame, moved).follow(effects);
         state.setCause(before);
+        state.keepShowing(shown);
     }
 
     /** Resolves the topmost spell or ability. */

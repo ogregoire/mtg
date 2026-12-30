@@ -40,6 +40,7 @@ public final class GameState {
     private final Set<ObjectId> steady = new LinkedHashSet<>();
     private final Map<Object, Integer> activations = new LinkedHashMap<>();
     private final List<Skip> skips = new ArrayList<>();
+    private final List<Showing> showings = new ArrayList<>();
     private Set<ObjectId> firstStrikers = Set.of();
     private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
@@ -279,6 +280,51 @@ public final class GameState {
         return new SplittableRandom(seed ^ new SplittableRandom(randomUses).nextLong()).nextInt(bound);
     }
 
+    /**
+     * Makes a card in a library a new object in the same place, because the library was reordered.
+     *
+     * @param last the card as it was
+     */
+    @Rule("701.20d")
+    public void renew(ObjectView last) {
+        var library = order(Zone.LIBRARY);
+        var place = library.indexOf(last.id());
+        var object = last.object();
+        remove(last);
+        create(object.nature(), object.owner(), object.owner(), Zone.LIBRARY);
+        library.add(place, library.removeLast());
+    }
+
+    /**
+     * Returns the cards in hidden zones that players see now because of a spell or ability.
+     *
+     * @return the cards, with the players who see them
+     */
+    @Rule({"701.20a", "701.20e"})
+    public List<Showing> showings() {
+        return List.copyOf(showings);
+    }
+
+    /**
+     * Shows a card to players.
+     *
+     * @param showing the card and the players
+     */
+    @Rule({"701.20a", "701.20e"})
+    public void show(Showing showing) {
+        showings.add(showing);
+    }
+
+    /**
+     * Stops showing cards that were shown for an effect that is complete.
+     *
+     * @param kept the cards that are still shown, as far as they are the same objects
+     */
+    @Rule("701.20a")
+    public void keepShowing(List<Showing> kept) {
+        showings.retainAll(kept);
+    }
+
     private List<ObjectId> order(Zone zone) {
         return zones.computeIfAbsent(zone, _ -> new ArrayList<>());
     }
@@ -307,6 +353,8 @@ public final class GameState {
         order(last.object().zone()).remove(last.id());
         controllers.remove(last.id());
         steady.remove(last.id());
+        showings.removeIf(
+                showing -> showing.card().equals(last.id()) || showing.until().equals(Optional.of(last.id())));
         lastKnown.put(last.id(), last);
         changed();
     }
@@ -755,6 +803,7 @@ public final class GameState {
         restores.add(saved(history));
         restores.add(saved(steady));
         restores.add(saved(skips));
+        restores.add(saved(showings));
         var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;

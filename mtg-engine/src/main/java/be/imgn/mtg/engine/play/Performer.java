@@ -10,6 +10,7 @@ import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.Showing;
 import be.imgn.mtg.engine.state.Status;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.select.Zone;
@@ -20,6 +21,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -161,6 +163,26 @@ final class Performer {
     void announce(List<GameEvent> events) {
         var board = table.current();
         triggers.happened(events, board, board);
+    }
+
+    /** Shows cards to all players, until a spell or ability leaves the stack, or an effect is complete. */
+    @Rule({"701.20a", "701.20c"})
+    void reveal(List<ObjectView> cards, Optional<ObjectId> until) {
+        show(cards, state.players(), until);
+        announce(cards.stream().<GameEvent>map(GameEvent.Reveal::new).toList());
+    }
+
+    /** Shows cards to one player until an effect is complete. */
+    @Rule("701.20e")
+    void look(PlayerId player, List<ObjectView> cards) {
+        show(cards, List.of(player), Optional.empty());
+        announce(cards.stream()
+                .<GameEvent>map(card -> new GameEvent.Look(player, card))
+                .toList());
+    }
+
+    private void show(List<ObjectView> cards, List<PlayerId> viewers, Optional<ObjectId> until) {
+        cards.forEach(card -> state.show(new Showing(card.id(), Set.copyOf(viewers), until)));
     }
 
     private List<Function<Board, GameEvent>> execute(Action action, Board before) {

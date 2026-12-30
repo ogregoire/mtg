@@ -13,6 +13,7 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.ResolvedEffect;
 import be.imgn.mtg.engine.state.ResolvedRule;
+import be.imgn.mtg.engine.state.Showing;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
@@ -42,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -424,7 +426,9 @@ final class EffectHandlers {
             var found = new ArrayList<ObjectId>();
             for (var owner : resolution.players(effect.libraries())) {
                 var context = resolution.context();
-                var cards = resolution.state().zone(Zone.LIBRARY, owner).stream()
+                var library = resolution.state().zone(Zone.LIBRARY, owner);
+                library.forEach(card -> resolution.state().show(new Showing(card, Set.of(searcher), Optional.empty())));
+                var cards = library.stream()
                         .map(context.board()::known)
                         .filter(card -> context.queries().matches(effect.cards(), card, context))
                         .toList();
@@ -445,7 +449,7 @@ final class EffectHandlers {
     static EffectHandler shuffle() {
         return EffectHandler.of(Effect.Shuffle.class, (effect, resolution) -> {
             var players = resolution.players(effect.players());
-            players.forEach(resolution.state()::shuffle);
+            players.forEach(player -> shuffle(player, resolution));
             resolution
                     .resolver()
                     .performer()
@@ -455,17 +459,28 @@ final class EffectHandlers {
         });
     }
 
+    /** Shuffles a library. The cards that players saw in it become new objects, except those that a search found. */
+    @Rule({"701.20d", "701.20e", "701.24a", "701.24b"})
+    private static void shuffle(PlayerId player, Resolution resolution) {
+        var state = resolution.state();
+        state.shuffle(player);
+        var board = resolution.context().board();
+        var found = resolution.memory().get(Memory.FOUND);
+        var seen = state.showings().stream().map(Showing::card).collect(Collectors.toSet());
+        state.zone(Zone.LIBRARY, player).stream()
+                .filter(card -> seen.contains(card) && !found.contains(card))
+                .map(board::known)
+                .toList()
+                .forEach(state::renew);
+    }
+
     @Provides
     @Rule("701.20a")
     @IntoMap(value = EffectHandler.class, key = "Reveal")
     static EffectHandler reveal() {
         return EffectHandler.of(Effect.Reveal.class, (effect, resolution) -> {
             var cards = resolution.objects(effect.cards());
-            resolution
-                    .resolver()
-                    .performer()
-                    .announce(
-                            cards.stream().<GameEvent>map(GameEvent.Reveal::new).toList());
+            resolution.resolver().performer().reveal(cards, Optional.empty());
             remember(Memory.REVEALED, cards, resolution);
         });
     }
@@ -477,12 +492,7 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.Look.class, (effect, resolution) -> {
             var cards = resolution.objects(effect.cards());
             for (var player : resolution.players(effect.player())) {
-                resolution
-                        .resolver()
-                        .performer()
-                        .announce(cards.stream()
-                                .<GameEvent>map(card -> new GameEvent.Look(player, card))
-                                .toList());
+                resolution.resolver().performer().look(player, cards);
             }
             remember(Memory.LOOKED_AT, cards, resolution);
         });
