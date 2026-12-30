@@ -24,25 +24,18 @@ final class Costs {
     static final Parser<Quantity> QUANTITY =
             Parser.anyOf(phrase("a", "an").thenReturn(Quantity.exactly(1)), Amounts.NUMBER.map(Quantity.Exactly::new));
 
-    static final Parser<Phrase<CostComponent>> SACRIFICE_THIS = opening("sacrifice")
-            .then(References.THIS_OBJECT)
-            .map(object -> object.map(_ -> new CostComponent.Sacrifice(Quantity.exactly(1), ObjectFilter.self())));
+    static final Parser<Phrase<CostComponent>> SACRIFICE_THIS =
+            opening("sacrifice").then(References.THIS_OBJECT).map(object -> object.map(CostComponent.Sacrifice::new));
 
     static final Parser<CostComponent> SYMBOLS = Parser.<CostComponent>anyOf(
             Symbols.TAP.thenReturn(new CostComponent.Tap(new Selection.This())),
             Symbols.MANA_COST.map(CostComponent.Mana::new));
 
     static final Parser<CostComponent> OTHER_ACTIONS = Parser.<CostComponent>anyOf(
-            opening("sacrifice").then(sequence(QUANTITY, Nouns.PERMANENT, CostComponent.Sacrifice::new)),
-            opening("tap")
-                    .then(sequence(
-                            QUANTITY,
-                            Nouns.PERMANENT,
-                            (quantity, permanents) -> new CostComponent.Tap(new Selection.Chosen(
-                                    new Selection.You(), quantity, new Objects(Zone.BATTLEFIELD, permanents))))),
-            opening("discard this card")
-                    .thenReturn(new CostComponent.Discard(Quantity.exactly(1), ObjectFilter.self())),
-            opening("discard").then(sequence(QUANTITY, Nouns.CARD, CostComponent.Discard::new)),
+            opening("sacrifice").then(chosen(Nouns.PERMANENT, Zone.BATTLEFIELD)).map(CostComponent.Sacrifice::new),
+            opening("tap").then(chosen(Nouns.PERMANENT, Zone.BATTLEFIELD)).map(CostComponent.Tap::new),
+            opening("discard this card").thenReturn(new CostComponent.Discard(new Selection.This())),
+            opening("discard").then(chosen(Nouns.CARD, Zone.HAND)).map(CostComponent.Discard::new),
             opening("pay")
                     .then(phrase("half your life, rounded up"))
                     .thenReturn(new CostComponent.PayLife(
@@ -60,4 +53,11 @@ final class Costs {
     static final Parser<Cost> MANA = Symbols.MANA_COST.map(cost -> new Cost(List.of(new CostComponent.Mana(cost))));
 
     private Costs() {}
+
+    private static Parser<Selection.OfObjects> chosen(Parser<ObjectFilter> description, Zone zone) {
+        return sequence(
+                QUANTITY,
+                description,
+                (quantity, filter) -> new Selection.Chosen(new Selection.You(), quantity, new Objects(zone, filter)));
+    }
 }

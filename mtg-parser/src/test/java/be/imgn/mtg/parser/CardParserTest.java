@@ -207,7 +207,7 @@ class CardParserTest {
         assertThat(face("Spiketail Hatchling").abilities())
                 .last()
                 .isEqualTo(new Ability.Activated(
-                        new Cost(List.of(new CostComponent.Sacrifice(Quantity.exactly(1), ObjectFilter.self()))),
+                        new Cost(List.of(new CostComponent.Sacrifice(new Selection.This()))),
                         new Instructions.Plain(
                                 List.of(spell),
                                 List.of(Effect.Pay.unless(

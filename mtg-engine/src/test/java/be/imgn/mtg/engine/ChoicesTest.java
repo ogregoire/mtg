@@ -61,6 +61,8 @@ class ChoicesTest {
     private static final Selection.OfPlayers YOU = new Selection.You();
     private static final Selection.OfPlayers OPPONENTS = new Selection.Each(PlayerGroup.OPPONENTS);
     private static final Selection.OfObjects CREATURES = permanents(type(CardType.CREATURE));
+    private static final Selection.OfObjects ONE_CREATURE =
+            new Selection.Chosen(YOU, Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
     private static final ObjectFilter ANY = new ObjectFilter.Any();
 
     private final Scenario scenario = new Scenario();
@@ -215,7 +217,7 @@ class ChoicesTest {
     void theSacrificedCreatureIsRemembered() {
         var damage = new Effect.DealDamage(
                 new Selection.This(), new Amount.StatOf(Stat.POWER, new Selection.Sacrificed()), OPPONENTS);
-        var thrower = ability(new CostComponent.Sacrifice(Quantity.exactly(1), type(CardType.CREATURE)), damage);
+        var thrower = ability(new CostComponent.Sacrifice(ONE_CREATURE), damage);
         var source = scenario.permanent(ALICE, artifact(thrower));
         scenario.permanent(ALICE, creature(4, 4));
         scenario.activate(ALICE, source, thrower);
@@ -226,10 +228,7 @@ class ChoicesTest {
     @Test
     @Rule("701.26a")
     void onlyUntappedPermanentsPay() {
-        var gain = ability(
-                new CostComponent.Tap(new Selection.Chosen(
-                        YOU, Quantity.exactly(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)))),
-                new Effect.GainLife(YOU, Amount.of(1)));
+        var gain = ability(new CostComponent.Tap(ONE_CREATURE), new Effect.GainLife(YOU, Amount.of(1)));
         var source = scenario.permanent(ALICE, artifact(gain));
         var bear = scenario.permanent(ALICE, creature(2, 2));
         scenario.activate(ALICE, source, gain);

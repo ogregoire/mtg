@@ -243,7 +243,7 @@ class StackTest {
     @Rule({"113.6j", "602.2"})
     void anAbilityThatDiscardsItsCardFunctionsOnlyInTheHand() {
         var cycling = new Ability.Activated(
-                new Cost(List.of(new CostComponent.Discard(Quantity.exactly(1), self()))),
+                new Cost(List.of(new CostComponent.Discard(new Selection.This()))),
                 Instructions.of(new Effect.Draw(new Selection.You(), Amount.of(1))),
                 List.of());
         var onBattlefield = scenario.permanent(ALICE, creature(2, 2, cycling));
@@ -261,7 +261,7 @@ class StackTest {
     @Rule({"113.7a", "400.7j", "701.21a"})
     void anAbilityExistsWithoutItsSourceAndFindsWhatItsCostMoved() {
         var ability = new Ability.Activated(
-                new Cost(List.of(new CostComponent.Sacrifice(Quantity.exactly(1), self()))),
+                new Cost(List.of(new CostComponent.Sacrifice(new Selection.This()))),
                 Instructions.of(
                         new Effect.DealDamage(
                                 new Selection.This(),

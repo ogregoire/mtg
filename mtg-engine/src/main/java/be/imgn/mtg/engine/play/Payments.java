@@ -154,15 +154,16 @@ final class Payments {
         return components.stream().anyMatch(component -> switch (component) {
             case CostComponent.Mana mana -> mana.cost().symbols().stream().anyMatch(ManaSymbol.Special.X::equals);
             case CostComponent.PayLife life -> life.amount() instanceof Amount.X;
-            case CostComponent.Sacrifice sacrifice -> hasX(sacrifice.quantity());
-            case CostComponent.Discard discard -> hasX(discard.quantity());
-            case CostComponent.Tap(var objects) ->
-                objects instanceof Selection.Chosen chosen && hasX(chosen.quantity());
+            case CostComponent.Sacrifice(var objects) -> hasX(objects);
+            case CostComponent.Discard(var objects) -> hasX(objects);
+            case CostComponent.Tap(var objects) -> hasX(objects);
         });
     }
 
-    private static boolean hasX(Quantity quantity) {
-        return quantity instanceof Quantity.Exactly exactly && exactly.amount() instanceof Amount.X;
+    private static boolean hasX(Selection.OfObjects objects) {
+        return objects instanceof Selection.Chosen chosen
+                && chosen.quantity() instanceof Quantity.Exactly exactly
+                && exactly.amount() instanceof Amount.X;
     }
 
     /** Mana is always possible, because the player may still activate mana abilities. */

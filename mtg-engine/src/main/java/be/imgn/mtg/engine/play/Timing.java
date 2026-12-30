@@ -75,10 +75,7 @@ final class Timing {
      */
     @Rule({"113.6", "113.6j", "113.6m"})
     private static Zone zone(Ability.Activated ability) {
-        var discardsItself = ability.cost().components().stream()
-                .anyMatch(component -> component instanceof CostComponent.Discard discard
-                        && discard.cards().equals(ObjectFilter.self()));
-        if (discardsItself) {
+        if (ability.cost().components().contains(new CostComponent.Discard(new Selection.This()))) {
             return Zone.HAND;
         }
         return ability.instructions() instanceof Instructions.Plain plain

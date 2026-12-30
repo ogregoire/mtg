@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** How to pay each component of a cost. */
@@ -61,50 +62,34 @@ final class CostHandlers {
     @Rule("701.21a")
     @IntoMap(value = CostHandler.class, key = "Sacrifice")
     static CostHandler sacrifice() {
-        return CostHandler.of(CostComponent.Sacrifice.class, (component, payment) -> {
-            payment.give(
-                    Question.SACRIFICE,
-                    component.quantity(),
-                    candidates(component, payment),
-                    EffectHandlers::toGraveyard);
-        });
+        return CostHandler.of(
+                CostComponent.Sacrifice.class,
+                (component, payment) ->
+                        give(Question.SACRIFICE, component.objects(), component, payment, EffectHandlers::toGraveyard));
     }
 
     @Provides
     @Rule("701.9a")
     @IntoMap(value = CostHandler.class, key = "Discard")
     static CostHandler discard() {
-        return CostHandler.of(CostComponent.Discard.class, (component, payment) -> {
-            payment.give(
-                    Question.DISCARD,
-                    component.quantity(),
-                    candidates(component, payment),
-                    object -> new Action.Discard(object.id()));
-        });
+        return CostHandler.of(
+                CostComponent.Discard.class,
+                (component, payment) -> give(
+                        Question.DISCARD,
+                        component.objects(),
+                        component,
+                        payment,
+                        object -> new Action.Discard(object.id())));
     }
 
     @Provides
-    @Rule({"107.5", "118.3", "701.26a"})
+    @Rule({"107.5", "701.26a"})
     @IntoMap(value = CostHandler.class, key = "Tap")
     static CostHandler tap() {
-        return CostHandler.of(CostComponent.Tap.class, (component, payment) -> {
-            switch (component.objects()) {
-                case Selection.This _ -> {
-                    var source = payment.context().frame().source();
-                    if (!isUntapped(payment)) {
-                        throw new IllegalActionException(source + " cannot be tapped to pay a cost");
-                    }
-                    payment.perform(List.of(new Action.Tap(source)));
-                }
-                case Selection.Chosen chosen ->
-                    payment.give(
-                            Question.TAP,
-                            chosen.quantity(),
-                            candidates(component, payment),
-                            object -> new Action.Tap(object.id()));
-                default -> throw new UnsupportedElementException(component);
-            }
-        });
+        return CostHandler.of(
+                CostComponent.Tap.class,
+                (component, payment) -> give(
+                        Question.TAP, component.objects(), component, payment, object -> new Action.Tap(object.id())));
     }
 
     /** Returns whether the player has what a component asks for. Mana can still be produced, so it is possible. */
@@ -116,52 +101,61 @@ final class CostHandlers {
                 canPay(
                         life(life, payment),
                         payment.state().player(payment.player()).life());
-            case CostComponent.Sacrifice sacrifice -> hasEnough(sacrifice.quantity(), component, payment);
-            case CostComponent.Discard discard -> hasEnough(discard.quantity(), component, payment);
-            case CostComponent.Tap(var objects) ->
-                switch (objects) {
-                    case Selection.This _ -> isUntapped(payment);
-                    case Selection.Chosen chosen -> hasEnough(chosen.quantity(), component, payment);
-                    default -> throw new UnsupportedElementException(component);
-                };
+            case CostComponent.Sacrifice(var objects) -> hasEnough(objects, component, payment);
+            case CostComponent.Discard(var objects) -> hasEnough(objects, component, payment);
+            case CostComponent.Tap(var objects) -> hasEnough(objects, component, payment);
         };
     }
 
-    private static boolean hasEnough(Quantity quantity, CostComponent component, Payment payment) {
-        return candidates(component, payment).size() >= Quantities.minimum(quantity, payment.context());
+    private static boolean hasEnough(Selection.OfObjects objects, CostComponent component, Payment payment) {
+        return candidates(component, payment).size() >= Quantities.minimum(quantity(objects), payment.context());
+    }
+
+    private static void give(
+            Question question,
+            Selection.OfObjects objects,
+            CostComponent component,
+            Payment payment,
+            Function<ObjectView, Action> action) {
+        payment.give(question, quantity(objects), candidates(component, payment), action);
+    }
+
+    private static Quantity quantity(Selection.OfObjects objects) {
+        return switch (objects) {
+            case Selection.This _ -> Quantity.exactly(1);
+            case Selection.Chosen chosen -> chosen.quantity();
+            default -> throw new UnsupportedElementException(objects);
+        };
     }
 
     /** Returns the objects that the player can give for a component. */
     private static List<ObjectView> candidates(CostComponent component, Payment payment) {
         var player = payment.player();
         return switch (component) {
-            case CostComponent.Sacrifice sacrifice ->
-                among(Zone.BATTLEFIELD, sacrifice.permanents(), payment)
+            case CostComponent.Sacrifice(var objects) ->
+                among(objects, Zone.BATTLEFIELD, payment)
                         .filter(object -> object.controller().equals(player))
                         .toList();
-            case CostComponent.Discard discard ->
-                among(Zone.HAND, discard.cards(), payment)
+            case CostComponent.Discard(var objects) ->
+                among(objects, Zone.HAND, payment)
                         .filter(object -> object.object().owner().equals(player))
                         .toList();
-            case CostComponent.Tap(Selection.Chosen chosen) ->
-                among(chosen.objects().zone(), chosen.objects().filter(), payment)
+            case CostComponent.Tap(var objects) ->
+                among(objects, Zone.BATTLEFIELD, payment)
                         .filter(object -> object.controller().equals(player)
                                 && !object.object().status().tapped())
                         .toList();
-            default -> throw new IllegalArgumentException(component + " does not ask for objects");
+            case CostComponent.Mana _, CostComponent.PayLife _ ->
+                throw new IllegalArgumentException(component + " does not ask for objects");
         };
     }
 
-    private static Stream<ObjectView> among(Zone zone, ObjectFilter filter, Payment payment) {
+    private static Stream<ObjectView> among(Selection.OfObjects objects, Zone zone, Payment payment) {
         var context = payment.context();
-        return context.queries().all(new Objects(zone, filter), context).stream();
-    }
-
-    private static boolean isUntapped(Payment payment) {
-        return payment.state()
-                .object(payment.context().frame().source())
-                .filter(object -> object.isPermanent() && !object.status().tapped())
-                .isPresent();
+        var described = objects instanceof Selection.Chosen chosen
+                ? chosen.objects()
+                : new Objects(zone, new ObjectFilter.Among(objects));
+        return context.queries().all(described, context).stream();
     }
 
     private static int life(CostComponent.PayLife component, Payment payment) {

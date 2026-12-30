@@ -4,10 +4,8 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.mana.ManaCost;
-import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Quantity;
 
 /** One thing to do to pay a cost. */
 @Rule("118.1")
@@ -39,28 +37,24 @@ public sealed interface CostComponent {
     /**
      * Permanents to sacrifice.
      *
-     * @param quantity how many
-     * @param permanents which permanents
+     * @param objects the permanents: this one, or others that the player chooses
      */
     @Rule("701.21a")
-    record Sacrifice(Quantity quantity, ObjectFilter permanents) implements CostComponent {
+    record Sacrifice(Selection.OfObjects objects) implements CostComponent {
         public Sacrifice {
-            requireNonNull(quantity, "quantity");
-            requireNonNull(permanents, "permanents");
+            requireNonNull(objects, "objects");
         }
     }
 
     /**
      * Cards to discard.
      *
-     * @param quantity how many
-     * @param cards which cards
+     * @param objects the cards: this one, or others that the player chooses
      */
     @Rule("701.9a")
-    record Discard(Quantity quantity, ObjectFilter cards) implements CostComponent {
+    record Discard(Selection.OfObjects objects) implements CostComponent {
         public Discard {
-            requireNonNull(quantity, "quantity");
-            requireNonNull(cards, "cards");
+            requireNonNull(objects, "objects");
         }
     }
 

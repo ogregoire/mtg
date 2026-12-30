@@ -13,6 +13,7 @@ import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -155,8 +156,14 @@ class GrammarTest {
                 .containsExactly(
                         new CostComponent.Tap(new Selection.This()),
                         new CostComponent.PayLife(Amount.of(2)),
-                        new CostComponent.Discard(Quantity.exactly(1), new ObjectFilter.OfType(CardType.LAND)),
-                        new CostComponent.Sacrifice(Quantity.exactly(2), new ObjectFilter.OfSubtype(LandType.FOREST)));
+                        new CostComponent.Discard(new Selection.Chosen(
+                                new Selection.You(),
+                                Quantity.exactly(1),
+                                new Objects(Zone.HAND, new ObjectFilter.OfType(CardType.LAND)))),
+                        new CostComponent.Sacrifice(new Selection.Chosen(
+                                new Selection.You(),
+                                Quantity.exactly(2),
+                                new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfSubtype(LandType.FOREST)))));
     }
 
     @Test
