@@ -32,6 +32,7 @@ final class Asker {
                     "%s cannot choose %d for %s among %s".formatted(player, minimum, question, options));
         }
         if (minimum == options.size()) {
+            decisions.noChoice(new Choice<>(present(player), question, minimum, maximum, options, table.current()));
             return options;
         }
         return maximum == 0 ? List.of() : answer(player, question, minimum, maximum, options);

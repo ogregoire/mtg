@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -74,10 +75,10 @@ record CardList(Optional<String> name, Map<Option, String> options) {
     }
 
     private CardList checked() {
-        if (name.isPresent() && !options.isEmpty()) {
+        if (name.isPresent() && !Set.of(Option.RESULTS).containsAll(options.keySet())) {
             throw CommandException.usage("A card name cannot be combined with options");
         }
-        if (!options.isEmpty() && !has(Option.SET) && !has(Option.FORMAT)) {
+        if (name.isEmpty() && !options.isEmpty() && !has(Option.SET) && !has(Option.FORMAT)) {
             throw CommandException.usage("Filters and sort options need a set (-s) or a format (-f)");
         }
         if (has(Option.BY_NAME) && has(Option.BY_SIZE)) {
@@ -154,7 +155,8 @@ record CardList(Optional<String> name, Map<Option, String> options) {
         BY_NAME(false, "--by-name"),
         BY_SIZE(false, "--by-size"),
         RAW(false, "--raw"),
-        SHORT_NAMES(false, "--short-names");
+        SHORT_NAMES(false, "--short-names"),
+        RESULTS(false, "--results");
 
         private final boolean hasValue;
         private final String name;

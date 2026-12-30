@@ -29,6 +29,7 @@
     <module>mtg-db</module>
     <module>mtg-parser</module>
     <module>mtg-engine</module>
+    <module>mtg-engine-testing</module>
     <module>mtg-engine-tests</module>
     <module>mtg-cli</module>
   </modules>
@@ -86,6 +87,11 @@
       <dependency>
         <groupId>be.imgn.mtg</groupId>
         <artifactId>mtg-engine</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-engine-testing</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

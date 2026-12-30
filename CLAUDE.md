@@ -8,7 +8,7 @@ sets in order.
 
 ## Starting a session
 
-Run `./mtg` to see what the project can do today, and read "Order of work" in the requirements to see what comes next.
+Run `./mtg status` to see how far the sets are, and read "Order of work" in the requirements to see what comes next.
 Then use the skill for the task.
 
 ## Commands
@@ -23,6 +23,8 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg db fixtures <card name>`, `-s <set>` | To create or refresh the card data that tests use |
 | `./mtg oracle <card>` | To read oracle text as the parser receives it; `-s <set>` or `-f <format>` for many cards, with filters |
 | `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, and `--unparsed` |
+| `./mtg test <card>` | To run the tests of a card in the engine; the same options, such as `-s <set>`. It lists the cards without a test |
+| `./mtg status` | To see how many cards of each set parse and work |
 | `./mtg rules show <number>` | To read a rule, with everything under it: `704.5a`, `704.5`, `704` |
 | `./mtg rules search "<text>"` | To find rules and glossary entries |
 | `./mtg rules sync` | To download a newer version of the rules; at most one check a day |
@@ -42,7 +44,8 @@ the tests that failed.
 | `mtg-card-data` | The plain data of a card, as stored and parsed | nothing |
 | `mtg-fixtures` | The card data that tests use | `mtg-card-data` |
 | `mtg-parser` | Turns card data into the model. Start with `CardParser` | `mtg-oracle`, `mtg-card-data`, `mtg-annotations` |
-| `mtg-engine-tests` | Plays real cards in the engine; it has only tests | `mtg-engine`, `mtg-parser`, `mtg-fixtures` |
+| `mtg-engine-testing` | The framework of the card tests. Start with `Scenario`, `TestGame` and `Answers` | `mtg-engine`, `mtg-parser`, `mtg-fixtures` |
+| `mtg-engine-tests` | Plays real cards in the engine; it has only tests | `mtg-engine-testing` and what it uses |
 | `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |
 | `mtg-cli` | The commands of `./mtg` | every module |
 
@@ -73,6 +76,9 @@ the tests that failed.
 |---|---|
 | `rules-expert` | Before working on a mechanic whose rules are hard to find or to interpret |
 | `rules-updater` | When a new version of the rules arrives |
+| `card-test-writer` | To write the tests of cards, before they are implemented |
+| `card-implementer` | To implement a phrase or a mechanic until those tests pass |
+| `card-reviewer` | To review the result before it is accepted |
 
 Subagents do not see the conversation: give them the context they need. The main session integrates and commits.
 
@@ -80,6 +86,9 @@ Subagents do not see the conversation: give them the context they need. The main
 
 | Skill | When |
 |---|---|
+| `work-on-set` | To start or continue a set |
+| `write-card-test` | To test a card in the engine |
+| `change-model` | A phrase cannot be expressed yet, or an element is too specific |
 | `new-card-data` | `./mtg db sync` reported new or changed cards, or a new set |
 | `new-rules` | A new version of the rules was downloaded, or `./mtg rules check` reports something |
 

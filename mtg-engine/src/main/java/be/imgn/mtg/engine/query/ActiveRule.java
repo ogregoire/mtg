@@ -1,4 +1,4 @@
-package be.imgn.mtg.engine.play;
+package be.imgn.mtg.engine.query;
 
 import static java.util.Objects.requireNonNull;
 

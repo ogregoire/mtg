@@ -90,3 +90,15 @@ The few cards that say "can't be regenerated this turn" need an effect with a du
 
 `RealGamesTest` builds two-colour decks from all fixtures that parse, and plays complete games with random decisions. A
 card that parses into something the engine cannot play makes it fail.
+
+## 2026-12-30: The decisions of a card test belong to one call
+
+The answers are arguments of the call during which players decide, as in `game.cast(ALICE, "Shock", targeting(BOB))`. An
+answer that is missing fails right there, and so does one that nobody needed. The engine also reports a choice with only one
+possible answer, with `Decisions.noChoice`, so that a test may name the only legal target. Passing, not attacking, not
+blocking and activating no mana ability need no answer: a player who is not mentioned does nothing.
+
+## 2026-12-30: The card tests record their own results
+
+`@CardTest` appends a line for each card to a file that the launcher chooses. `./mtg status` counts the verified cards from it,
+so that no list has to be maintained by hand.

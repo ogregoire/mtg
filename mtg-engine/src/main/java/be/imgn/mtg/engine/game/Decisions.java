@@ -25,6 +25,14 @@ public interface Decisions {
     <T> List<T> choose(Choice<T> choice);
 
     /**
+     * Tells what is chosen when a player has to choose all of the options, so that there is nothing to decide.
+     *
+     * @param <T> the type of the options
+     * @param choice the choice, of which every option is chosen
+     */
+    default <T> void noChoice(Choice<T> choice) {}
+
+    /**
      * Decides whether to do something.
      *
      * @param player who decides

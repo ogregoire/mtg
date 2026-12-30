@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.play;
 import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.ActiveRule;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.GameEvent;

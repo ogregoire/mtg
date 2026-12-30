@@ -11,8 +11,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -20,11 +22,15 @@ import java.util.regex.Pattern;
  * project does not compile.
  *
  * <p>{@code build} only runs Maven. Every other command first compiles the project, then runs in {@code mtg-cli}.
+ * {@code test} is both: {@code mtg-cli} selects the cards, Maven runs their tests, and {@code mtg-cli} shows the results.
  */
 final class Launcher {
     private static final int LOGS_KEPT = 10;
     private static final int PROBLEMS_SHOWN = 120;
     private static final int TEST_MESSAGE_LINES = 25;
+    /** Where the card tests record their results. */
+    private static final String LAST_RUN = ".mtg/results/last-run.tsv";
+
     private static final Pattern FAILED_TEST = Pattern.compile(" -- Time elapsed: .*<<< (?:FAILURE|ERROR)!$");
     private static final Pattern TEST_TOTAL =
             Pattern.compile("\\[(?:INFO|WARNING|WARN|ERROR)\\] Tests run: (\\d+), Failures: \\d+, Errors: \\d+, Skipped: \\d+$");
@@ -64,7 +70,58 @@ final class Launcher {
             compilation.reportFailure("The project does not compile.");
             return compilation.exitCode();
         }
+        if (!arguments.isEmpty() && arguments.getFirst().equals("test") && !arguments.contains("--results")) {
+            return test(arguments);
+        }
         return cli(arguments);
+    }
+
+    /** Runs the tests of the cards that the arguments select. */
+    private int test(List<String> arguments) throws IOException, InterruptedException {
+        var selection = root.resolve(".mtg/tmp/selected-cards.txt");
+        Files.deleteIfExists(selection);
+        var selected = cli(arguments);
+        if (selected != 0 || !Files.exists(selection)) {
+            return selected;
+        }
+        var tests = maven(
+                "test",
+                List.of(
+                        "test",
+                        "--projects",
+                        "mtg-engine-tests",
+                        "--also-make",
+                        "-Dcheckstyle.skip",
+                        "-Dgroups=card",
+                        "-Dmtg.cards=" + selection));
+        replaceResults(new HashSet<>(Files.readAllLines(selection)));
+        if (tests.exitCode() != 0) {
+            tests.reportFailure("Some tests failed.");
+        }
+        var results = new ArrayList<>(arguments);
+        results.add("--results");
+        return Math.max(tests.exitCode(), cli(results));
+    }
+
+    /** Replaces the recorded results of some cards, or of all, by those of the last run. */
+    private void replaceResults(Set<String> cards) throws IOException {
+        var run = root.resolve(LAST_RUN);
+        var all = root.resolve(".mtg/results/card-tests.tsv");
+        if (!Files.exists(run) && cards.isEmpty()) {
+            // This run did not get to the card tests.
+            return;
+        }
+        var results = new ArrayList<String>();
+        if (!cards.isEmpty() && Files.exists(all)) {
+            Files.readAllLines(all).stream()
+                    .filter(line -> !cards.contains(line.split("\t")[0]))
+                    .forEach(results::add);
+        }
+        if (Files.exists(run)) {
+            results.addAll(Files.readAllLines(run));
+        }
+        Files.createDirectories(all.getParent());
+        Files.write(all, results);
     }
 
     private int build(List<String> arguments) throws IOException, InterruptedException {
@@ -81,6 +138,7 @@ final class Launcher {
             goals.addAll(List.of("--projects", module, "--also-make"));
         }
         var build = maven("build", goals);
+        replaceResults(Set.of());
         if (build.exitCode() != 0) {
             build.reportFailure("The build failed.");
         } else {
@@ -134,7 +192,9 @@ final class Launcher {
                     root.resolve(windows ? "mvnw.cmd" : "mvnw").toString(),
                     "--batch-mode",
                     "--no-transfer-progress",
-                    "-Dstyle.color=never"));
+                    "-Dstyle.color=never",
+                    "-Dmtg.results=" + root.resolve(LAST_RUN)));
+            Files.deleteIfExists(root.resolve(LAST_RUN));
             command.addAll(arguments);
             var start = Instant.now();
             var exitCode = new ProcessBuilder(command)

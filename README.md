@@ -17,6 +17,8 @@ On Windows, use `mtg` instead of `./mtg`.
 |---|---|
 | `./mtg` | Lists every command |
 | `./mtg build` | Builds the project and runs all tests |
+| `./mtg status` | Shows how many cards of each set parse and work |
+| `./mtg test "Giant Growth"` | Runs the tests of a card in the engine |
 | `./mtg db sync` | Downloads the card data, at most once a week |
 | `./mtg rules show 704.5` | Shows a rule of the Comprehensive Rules |
 
