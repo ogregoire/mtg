@@ -36,7 +36,9 @@ import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
@@ -127,11 +129,11 @@ class EventsTest {
     @Test
     @Rule({"110.2a", "603.2", "603.10a"})
     void aLandDestroyedByAnOpponentComesBack() {
-        var yours = new ObjectFilter.AllOf(List.of(type(CardType.LAND), new ObjectFilter.OwnedBy(YOU)));
+        var lost = new EventPattern.ZoneChange(type(CardType.LAND), Zone.BATTLEFIELD, new PlayerZone.Graveyard(YOU));
         scenario.permanent(
                 ALICE,
                 enchantment(when(
-                        new EventPattern.Caused(EventPattern.dies(yours), OPPONENTS),
+                        new EventPattern.Caused(lost, OPPONENTS),
                         new Effect.Move(
                                 new Selection.FromEvent(EventRole.OBJECT),
                                 new Destination.Battlefield(YOU, EntryStatus.UNTAPPED)))));

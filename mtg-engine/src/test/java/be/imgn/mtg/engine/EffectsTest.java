@@ -38,6 +38,7 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -98,7 +99,7 @@ class EffectsTest {
         assertThat(scenario.battlefield(ALICE)).hasSize(2);
         assertThat(scenario.battlefield(BOB)).hasSize(2);
 
-        resolve(new Effect.Move(CREATURES, new Destination.Hand(new Selection.OwnerOf(new Selection.Current()))));
+        resolve(new Effect.Move(CREATURES, new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))));
         assertThat(scenario.battlefield(BOB)).isEmpty();
         assertThat(scenario.size(Zone.HAND, BOB)).isZero();
     }
@@ -107,7 +108,7 @@ class EffectsTest {
     @Rule("400.3")
     void aCardGoesToItsOwnersZoneWhicheverPlayerTheEffectNames() {
         scenario.permanent(BOB, creature(2, 2));
-        resolve(new Effect.Move(CREATURES, new Destination.Hand(new Selection.You())));
+        resolve(new Effect.Move(CREATURES, new PlayerZone.Hand(new Selection.You())));
         assertThat(scenario.size(Zone.HAND, ALICE)).isZero();
         assertThat(scenario.size(Zone.HAND, BOB)).isEqualTo(1);
     }
@@ -280,7 +281,7 @@ class EffectsTest {
                 new Effect.Search(new Selection.You(), new Selection.You(), Amount.of(1), new ObjectFilter.Any()),
                 new Effect.Reveal(new Selection.Found()),
                 new Effect.Move(
-                        new Selection.Found(), new Destination.Hand(new Selection.OwnerOf(new Selection.Current()))));
+                        new Selection.Found(), new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(hand + 1);
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)

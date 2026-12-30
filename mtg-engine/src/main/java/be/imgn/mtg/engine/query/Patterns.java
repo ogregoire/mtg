@@ -65,7 +65,7 @@ final class Patterns {
         return switch (recipients) {
             case Objects(var zone, var filter) ->
                 event instanceof GameEvent.DamageToPermanent damage
-                        && damage.permanent().object().zone() == zone
+                        && context.queries().isIn(zone, damage.permanent(), context)
                         && context.queries().matches(filter, damage.permanent(), context);
             case DamageRecipients.Players(var players) ->
                 event instanceof GameEvent.DamageToPlayer damage && isOneOf(damage.player(), players, context);
@@ -238,13 +238,13 @@ final class Patterns {
         var before = change.before();
         var after = change.after();
         var object = context.queries().looksBack(pattern, change) ? before.or(() -> after) : after.or(() -> before);
-        return includes(pattern.from(), before)
-                && includes(pattern.to(), after)
+        return isIn(pattern.from(), before, context)
+                && isIn(pattern.to(), after, context)
                 && context.queries().matches(pattern.objects(), object.orElseThrow(), context);
     }
 
-    private static boolean includes(Place place, Optional<ObjectView> object) {
-        return object.map(existing -> place.includes(existing.object().zone()))
+    private static boolean isIn(Place place, Optional<ObjectView> object, Context context) {
+        return object.map(existing -> context.queries().isIn(place, existing, context))
                 .orElse(place == Place.Anywhere.ANYWHERE);
     }
 

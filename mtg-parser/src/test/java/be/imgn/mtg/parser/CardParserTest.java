@@ -38,6 +38,7 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -128,16 +129,16 @@ class CardParserTest {
         var target = new Selection.Target(0);
         var top = Destination.LibraryPosition.TOP;
         assertThat(moves("Boomerang"))
-                .containsExactly(new Effect.Move(target, new Destination.Hand(new Selection.OwnerOf(target))));
+                .containsExactly(new Effect.Move(target, new PlayerZone.Hand(new Selection.OwnerOf(target))));
         assertThat(moves("Raise Dead"))
-                .containsExactly(new Effect.Move(target, new Destination.Hand(new Selection.You())));
+                .containsExactly(new Effect.Move(target, new PlayerZone.Hand(new Selection.You())));
         assertThat(moves("Plow Under"))
                 .containsExactly(new Effect.Move(
                         target, new Destination.Library(new Selection.OwnerOf(new Selection.Current()), top)));
         assertThat(moves("Evacuation"))
                 .singleElement()
                 .extracting(effect -> ((Effect.Move) effect).destination())
-                .isEqualTo(new Destination.Hand(new Selection.OwnerOf(new Selection.Current())));
+                .isEqualTo(new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current())));
     }
 
     @Test
@@ -366,7 +367,7 @@ class CardParserTest {
                                         new ObjectFilter.OfColor(Color.BLUE),
                                         new ObjectFilter.OfType(CardType.INSTANT)))),
                         new Effect.Reveal(new Selection.Found()),
-                        new Effect.Move(new Selection.Found(), new Destination.Hand(new Selection.You())),
+                        new Effect.Move(new Selection.Found(), new PlayerZone.Hand(new Selection.You())),
                         new Effect.Shuffle(new Selection.You()))));
         assertThat(parse("Sorcery", "Put that card into your hand.")).isInstanceOf(ParseResult.Failed.class);
     }

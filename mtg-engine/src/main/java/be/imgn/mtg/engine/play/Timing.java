@@ -83,7 +83,7 @@ final class Timing {
                         .flatMap(effect -> effect instanceof Effect.Move move
                                         && move.objects() instanceof Selection.Every(var objects)
                                         && objects.filter().equals(ObjectFilter.self())
-                                ? Stream.of(objects.zone())
+                                ? Stream.of(objects.zone().zone())
                                 : Stream.empty())
                         .findFirst()
                         .orElse(Zone.BATTLEFIELD)

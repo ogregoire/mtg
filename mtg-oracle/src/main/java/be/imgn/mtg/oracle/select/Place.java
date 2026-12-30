@@ -2,9 +2,9 @@ package be.imgn.mtg.oracle.select;
 
 import be.imgn.mtg.annotations.Rule;
 
-/** Where an object comes from or goes to: a zone, or anywhere. */
+/** Where an object comes from or goes to: a zone, the zone of a player, or anywhere. */
 @Rule({"400.1", "603.6c"})
-public sealed interface Place permits Zone, Place.Anywhere {
+public sealed interface Place permits Location, Place.Anywhere {
     /**
      * Returns whether a zone is meant.
      *

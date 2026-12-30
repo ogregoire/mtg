@@ -192,3 +192,8 @@ effect cannot deal "up to 3" damage.
 "To its owner's hand" is `Hand[OwnerOf[…]]`, and "to your hand" is `Hand[You]`, so that the model says what the card says.
 Exile has no player, because all players share it. The engine still moves every card to the zone of its owner (rule 400.3).
 When several objects have "their owners", `Current` is each of them as it moves.
+
+## 2026-12-30: The hand, graveyard and library of a player are one element
+
+"Your hand" is `Hand[You]` everywhere: where cards are chosen, counted or moved from, and where they go. Before, it was a zone and
+a filter on the owner in one place, and a destination in another. `GRAVEYARD` alone still means the graveyard of any player.

@@ -45,6 +45,7 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -268,7 +269,7 @@ class StackTest {
                                 new Selection.Each(PlayerGroup.OPPONENTS)),
                         new Effect.Move(
                                 new Selection.This(),
-                                new Destination.Hand(new Selection.OwnerOf(new Selection.Current())))),
+                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current())))),
                 List.of());
         var bear = scenario.permanent(ALICE, creature(2, 2, ability));
         scenario.activate(ALICE, bear, ability);
@@ -341,7 +342,7 @@ class StackTest {
                                                         Stat.POWER, new Selection.FromEvent(EventRole.OBJECT))),
                                         new Effect.Move(
                                                 new Selection.This(),
-                                                new Destination.Hand(
+                                                new PlayerZone.Hand(
                                                         new Selection.OwnerOf(new Selection.Current())))))));
         scenario.resolve(ALICE, scenario.hand(ALICE, MURDER));
 

@@ -9,11 +9,11 @@ import be.imgn.mtg.oracle.event.DamageRecipients;
 /**
  * The objects in a zone that match a filter.
  *
- * @param zone the zone
+ * @param zone the zone, or the zone of a player
  * @param filter what they must match
  */
 @Rule({"109.2", "115.2", "120.1"})
-public record Objects(Zone zone, ObjectFilter filter) implements TargetKind, DamageRecipients {
+public record Objects(Location zone, ObjectFilter filter) implements TargetKind, DamageRecipients {
     public Objects {
         requireNonNull(zone, "zone");
         requireNonNull(filter, "filter");

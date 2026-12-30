@@ -37,6 +37,7 @@ import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -166,10 +167,7 @@ class ReferencesTest {
         var chosen = new Selection.Chosen(
                 new Selection.Except(new Selection.You()),
                 new Quantity.UpTo(Amount.of(1)),
-                new Objects(
-                        Zone.HAND,
-                        new ObjectFilter.AllOf(
-                                List.of(type(CardType.CREATURE), new ObjectFilter.OwnedBy(new Selection.Current())))));
+                new Objects(new PlayerZone.Hand(new Selection.Current()), type(CardType.CREATURE)));
         three.resolve(
                 ALICE,
                 three.hand(
@@ -194,7 +192,8 @@ class ReferencesTest {
                         ALICE,
                         sorcery(
                                 new Effect.Move(
-                                        new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(YOU))),
+                                        new Selection.Every(
+                                                new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
                                         new Destination.Library(
                                                 new Selection.OwnerOf(new Selection.Current()),
                                                 Destination.LibraryPosition.BOTTOM)),

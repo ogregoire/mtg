@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import com.google.common.labs.parse.Parser;
@@ -96,8 +97,8 @@ final class Events {
                     phrase("to be put into your graveyard from the battlefield"),
                     (permanents, _) -> about(
                             permanents,
-                            EventPattern.dies(
-                                    Nouns.allOf(List.of(permanents, new ObjectFilter.OwnedBy(new Selection.You())))))))
+                            new EventPattern.ZoneChange(
+                                    permanents, Zone.BATTLEFIELD, new PlayerZone.Graveyard(new Selection.You())))))
             .map(event -> event.map(Events::byOpponent));
 
     /** An event that this card can wait for while it is in a hand. */

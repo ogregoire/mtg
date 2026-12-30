@@ -30,6 +30,7 @@ import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -52,10 +53,10 @@ import java.util.stream.Stream;
 final class Clauses {
     /** Where "return" moves objects, which depends on those objects when the text names their owner. */
     static final Parser<Function<Selection.OfObjects, Destination>> TO = anyOf(
-            phrase("to its owner's hand").thenReturn(moved -> new Destination.Hand(ownerOf(moved))),
+            phrase("to its owner's hand").thenReturn(moved -> new PlayerZone.Hand(ownerOf(moved))),
             phrase("to their owners' hands", "to their owner's hand")
-                    .thenReturn(_ -> new Destination.Hand(CardClauses.EACH_OWNER)),
-            phrase("to your hand").thenReturn(_ -> new Destination.Hand(new Selection.You())),
+                    .thenReturn(_ -> new PlayerZone.Hand(CardClauses.EACH_OWNER)),
+            phrase("to your hand").thenReturn(_ -> new PlayerZone.Hand(new Selection.You())),
             phrase("to the battlefield tapped").thenReturn(_ -> CardClauses.battlefield(EntryStatus.TAPPED)),
             phrase("to the battlefield").thenReturn(_ -> CardClauses.battlefield(EntryStatus.UNTAPPED)));
 
@@ -63,8 +64,9 @@ final class Clauses {
             opening("return")
                     .then(phrase("this card from your graveyard to your hand"))
                     .thenReturn(Phrase.of(new Effect.Move(
-                            new Selection.Every(new Objects(Zone.GRAVEYARD, ObjectFilter.self())),
-                            new Destination.Hand(new Selection.You())))),
+                            new Selection.Every(
+                                    new Objects(new PlayerZone.Graveyard(new Selection.You()), ObjectFilter.self())),
+                            new PlayerZone.Hand(new Selection.You())))),
             sequence(
                     opening("return").then(References.OBJECTS),
                     TO,
@@ -487,12 +489,11 @@ final class Clauses {
     }
 
     private static Amount cardsInHand(Selection.OfPlayers player) {
-        return new Amount.Count(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(player)));
+        return new Amount.Count(new Objects(new PlayerZone.Hand(player), new ObjectFilter.Any()));
     }
 
     private static Selection.OfObjects inHand(Selection.OfPlayers players, ObjectFilter cards) {
-        return new Selection.Every(
-                new Objects(Zone.HAND, Nouns.allOf(List.of(new ObjectFilter.OwnedBy(players), cards))));
+        return new Selection.Every(new Objects(new PlayerZone.Hand(players), cards));
     }
 
     static Parser<Selection.OfObjects> sentenceNoun() {

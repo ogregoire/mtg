@@ -6,6 +6,7 @@ import static com.google.common.labs.parse.Parser.anyOf;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Stat;
@@ -28,8 +29,8 @@ final class Amounts {
     static final Parser<Phrase<Amount>> NUMBER_OF_A_PLAYER = phrase("the number of")
             .then(anyOf(
                     phrase("cards in that player's hand")
-                            .thenReturn(
-                                    scope -> count(new Noun(new ObjectFilter.OwnedBy(scope.thatPlayer()), Zone.HAND))),
+                            .thenReturn(scope ->
+                                    count(new Noun(new ObjectFilter.Any(), new PlayerZone.Hand(scope.thatPlayer())))),
                     Nouns.PERMANENT
                             .followedBy(phrase("they control"))
                             .map(filter -> scope -> count(new Noun(

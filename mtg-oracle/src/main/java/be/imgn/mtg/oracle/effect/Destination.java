@@ -3,6 +3,7 @@ package be.imgn.mtg.oracle.effect;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 
 /**
@@ -10,31 +11,8 @@ import be.imgn.mtg.oracle.select.Selection;
  * the graveyard or the library of another player goes to the one of its owner.
  */
 @Rule({"400.1", "400.3"})
-public sealed interface Destination {
-    /**
-     * A hand.
-     *
-     * @param player whose hand
-     */
-    @Rule("402.1")
-    record Hand(Selection.OfPlayers player) implements Destination {
-        public Hand {
-            requireNonNull(player, "player");
-        }
-    }
-
-    /**
-     * A graveyard.
-     *
-     * @param player whose graveyard
-     */
-    @Rule("404.1")
-    record Graveyard(Selection.OfPlayers player) implements Destination {
-        public Graveyard {
-            requireNonNull(player, "player");
-        }
-    }
-
+public sealed interface Destination
+        permits PlayerZone.Hand, PlayerZone.Graveyard, Destination.Library, Destination.Exile, Destination.Battlefield {
     /**
      * A library.
      *

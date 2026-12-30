@@ -12,7 +12,6 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -24,6 +23,7 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -104,7 +104,7 @@ final class Statics {
                 var refusal = new Effect.Pay(
                         new Selection.Except(drawing),
                         new Cost(List.of(new CostComponent.PayLife(life))),
-                        List.of(new Effect.Move(card, new Destination.Graveyard(new Selection.OwnerOf(card)))),
+                        List.of(new Effect.Move(card, new PlayerZone.Graveyard(new Selection.OwnerOf(card)))),
                         List.of(new Effect.Draw(drawing, Amount.of(1))));
                 return new Continuous.Replace(
                         new EventPattern.CardDraw(new Selection.Each(PlayerGroup.ALL)),

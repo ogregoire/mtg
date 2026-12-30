@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
@@ -613,8 +614,8 @@ final class EffectHandlers {
                         (player, object) -> resolution.resolver().announcer().canEnter(object, player))
                 : resolution.objects(effect.objects());
         return switch (effect.destination()) {
-            case Destination.Hand _ -> toOwners(objects, Zone.HAND);
-            case Destination.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
+            case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
+            case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
             case Destination.Exile _ -> toOwners(objects, Zone.EXILE);
             case Destination.Library library -> toLibrary(objects, library.position(), resolution);
             case Destination.Battlefield battlefield ->

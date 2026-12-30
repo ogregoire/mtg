@@ -42,6 +42,7 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -215,7 +216,7 @@ class ChoicesTest {
     void aPlayerDiscardsTheChosenCard() {
         var land = scenario.hand(BOB, basicLand(LandType.ISLAND));
         var bear = scenario.hand(BOB, creature(2, 2));
-        var hand = new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(OPPONENTS)));
+        var hand = new Selection.Every(new Objects(new PlayerZone.Hand(OPPONENTS), new ObjectFilter.Any()));
         resolve(
                 ALICE,
                 new Effect.Reveal(hand),
@@ -308,7 +309,7 @@ class ChoicesTest {
                         new Condition.Always(),
                         Instructions.of(new Effect.Move(
                                 new Selection.FromEvent(EventRole.OBJECT),
-                                new Destination.Hand(new Selection.OwnerOf(new Selection.Current())))))));
+                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current())))))));
         scenario.permanent(ALICE, creature(2, 2));
         var spell = new Instructions.Plain(List.of(target), List.of(new Effect.GainLife(YOU, Amount.of(1))));
         scenario.resolve(ALICE, scenario.hand(ALICE, instant(spell)));
@@ -335,7 +336,7 @@ class ChoicesTest {
     @Test
     @Rule({"208.2a", "604.3", "613.4a"})
     void aDefinedPowerLeavesThePrintedToughness() {
-        var cards = new Amount.Count(new Objects(Zone.LIBRARY, new ObjectFilter.OwnedBy(YOU)));
+        var cards = new Amount.Count(new Objects(new PlayerZone.Library(YOU), new ObjectFilter.Any()));
         var defining = always(new Selection.This(), new Modification.SetPowerAndToughness(new Size.Power(cards)));
         var rat = scenario.permanent(ALICE, creature(0, 3, defining));
         assertThat(view(rat).characteristics().power()).hasValue(20);

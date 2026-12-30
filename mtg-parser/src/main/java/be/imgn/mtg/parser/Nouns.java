@@ -11,9 +11,11 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -116,7 +118,8 @@ final class Nouns {
                     .thenReturn(new ObjectFilter.WithStat(
                             Stat.POWER,
                             Comparison.GREATER,
-                            new Amount.Count(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(new Selection.You()))))),
+                            new Amount.Count(
+                                    new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())))),
             sequence(stat(), digits(), comparison(), Nouns::withStat),
             sequence(stat(), digits(), (stat, value) -> withStat(stat, value, Comparison.EQUAL)));
 
@@ -145,11 +148,11 @@ final class Nouns {
 
     /** Where cards are, when they are not permanents or spells. */
     @Rule("109.2a")
-    static final Parser<Noun> CARD_ZONE = anyOf(
-            phrase("from your graveyard", "in your graveyard").thenReturn(yours(Zone.GRAVEYARD)),
-            phrase("from your hand", "in your hand").thenReturn(yours(Zone.HAND)),
-            phrase("from a graveyard", "in all graveyards")
-                    .thenReturn(new Noun(new ObjectFilter.Any(), Zone.GRAVEYARD)));
+    static final Parser<Location> CARD_ZONE = anyOf(
+            phrase("from your graveyard", "in your graveyard")
+                    .thenReturn(new PlayerZone.Graveyard(new Selection.You())),
+            phrase("from your hand", "in your hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
+            phrase("from a graveyard", "in all graveyards").thenReturn(Zone.GRAVEYARD));
 
     /** What comes before "card", "spell" or the qualities of permanents, so that it is read once for all of them. */
     private static final Parser<Description> DESCRIPTION = Parser.anyOf(
@@ -185,8 +188,7 @@ final class Nouns {
             sequence(
                     CARD_WORD.then(CHOSEN_VALUE.zeroOrMore()),
                     CARD_ZONE,
-                    (chosen, zone) ->
-                            filter -> new Noun(allOf(List.of(filter, allOf(chosen), zone.filter())), zone.zone())));
+                    (chosen, zone) -> filter -> new Noun(allOf(List.of(filter, allOf(chosen))), zone)));
 
     static final Parser<Noun> NOUN = anyOf(
             sequence(
@@ -260,10 +262,6 @@ final class Nouns {
     private static ObjectFilter ofTypes(CardType... types) {
         return new ObjectFilter.AnyOf(
                 Stream.of(types).<ObjectFilter>map(ObjectFilter.OfType::new).toList());
-    }
-
-    private static Noun yours(Zone zone) {
-        return new Noun(new ObjectFilter.OwnedBy(new Selection.You()), zone);
     }
 
     private static Parser<Stat> stat() {

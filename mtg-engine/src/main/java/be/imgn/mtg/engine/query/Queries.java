@@ -14,8 +14,11 @@ import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.Place;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -108,14 +111,30 @@ public final class Queries {
         var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
         return pattern instanceof EventPattern.ZoneChange change
                 && event instanceof GameEvent.ZoneChange moved
-                && (change.from() == Zone.BATTLEFIELD
-                        || change.from() == Zone.GRAVEYARD
-                        || (moved.after()
+                && change.from() instanceof Location from
+                && (from.zone() == Zone.BATTLEFIELD
+                        || from.zone() == Zone.GRAVEYARD
+                        || (!hidden.contains(from.zone())
+                                && moved.after()
                                         .filter(after ->
                                                 hidden.contains(after.object().zone()))
-                                        .isPresent()
-                                && change.from() instanceof Zone from
-                                && !hidden.contains(from)));
+                                        .isPresent()));
+    }
+
+    /**
+     * Returns whether an object is in a place. The zone of a player holds only what that player owns.
+     *
+     * @param place the place
+     * @param object the object
+     * @param context what the place refers to
+     * @return true if it is there
+     */
+    @Rule({"400.1", "400.3"})
+    public boolean isIn(Place place, ObjectView object, Context context) {
+        return place.includes(object.object().zone())
+                && (!(place instanceof PlayerZone own)
+                        || players(own.player(), context)
+                                .contains(object.object().owner()));
     }
 
     /**
@@ -128,7 +147,7 @@ public final class Queries {
     @Rule("109.2")
     public List<ObjectView> all(Objects objects, Context context) {
         return context.board().objects().stream()
-                .filter(object -> object.object().zone() == objects.zone())
+                .filter(object -> isIn(objects.zone(), object, context))
                 .filter(object -> matches(objects.filter(), object, context))
                 .toList();
     }

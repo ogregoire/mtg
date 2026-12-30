@@ -8,8 +8,10 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -35,7 +37,9 @@ final class Costs {
             opening("sacrifice").then(chosen(Nouns.PERMANENT, Zone.BATTLEFIELD)).map(CostComponent.Sacrifice::new),
             opening("tap").then(chosen(Nouns.PERMANENT, Zone.BATTLEFIELD)).map(CostComponent.Tap::new),
             opening("discard this card").thenReturn(new CostComponent.Discard(new Selection.This())),
-            opening("discard").then(chosen(Nouns.CARD, Zone.HAND)).map(CostComponent.Discard::new),
+            opening("discard")
+                    .then(chosen(Nouns.CARD, new PlayerZone.Hand(new Selection.You())))
+                    .map(CostComponent.Discard::new),
             opening("pay")
                     .then(phrase("half your life, rounded up"))
                     .thenReturn(new CostComponent.PayLife(
@@ -54,7 +58,7 @@ final class Costs {
 
     private Costs() {}
 
-    private static Parser<Selection.OfObjects> chosen(Parser<ObjectFilter> description, Zone zone) {
+    private static Parser<Selection.OfObjects> chosen(Parser<ObjectFilter> description, Location zone) {
         return sequence(
                 QUANTITY,
                 description,

@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -126,7 +127,7 @@ class GrammarTest {
     @Rule({"109.2a", "109.2b"})
     void cardsAndSpells() {
         assertThat(parse(Nouns.NOUN, "creature card from your graveyard"))
-                .isEqualTo(new Noun(all(CREATURE, new ObjectFilter.OwnedBy(new Selection.You())), Zone.GRAVEYARD));
+                .isEqualTo(new Noun(CREATURE, new PlayerZone.Graveyard(new Selection.You())));
         assertThat(parse(Nouns.NOUN, "blue spell"))
                 .isEqualTo(new Noun(all(ObjectFilter.State.SPELL, new ObjectFilter.OfColor(Color.BLUE)), Zone.STACK));
         assertThat(parse(Nouns.CARD, "noncreature, nonland card"))
@@ -159,7 +160,9 @@ class GrammarTest {
                         new CostComponent.Discard(new Selection.Chosen(
                                 new Selection.You(),
                                 Amount.of(1),
-                                new Objects(Zone.HAND, new ObjectFilter.OfType(CardType.LAND)))),
+                                new Objects(
+                                        new PlayerZone.Hand(new Selection.You()),
+                                        new ObjectFilter.OfType(CardType.LAND)))),
                         new CostComponent.Sacrifice(new Selection.Chosen(
                                 new Selection.You(),
                                 Amount.of(2),

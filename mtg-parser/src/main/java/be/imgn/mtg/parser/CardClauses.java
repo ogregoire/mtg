@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -67,8 +68,8 @@ final class CardClauses {
             sequence(
                     opening("put").then(FOUND),
                     Parser.anyOf(
-                            phrase("into your graveyard").thenReturn(new Destination.Graveyard(new Selection.You())),
-                            phrase("into your hand").thenReturn(new Destination.Hand(new Selection.You())),
+                            phrase("into your graveyard").thenReturn(new PlayerZone.Graveyard(new Selection.You())),
+                            phrase("into your hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
                             phrase("onto the battlefield tapped").thenReturn(battlefield(EntryStatus.TAPPED)),
                             phrase("onto the battlefield under your control", "onto the battlefield")
                                     .thenReturn(battlefield(EntryStatus.UNTAPPED)),
@@ -110,10 +111,10 @@ final class CardClauses {
                 var revealed = new ObjectFilter.Among(scope.found());
                 return List.of(
                         new Effect.Move(
-                                inLibrary(Nouns.allOf(List.of(filter, revealed))),
-                                new Destination.Hand(new Selection.You())),
+                                inYourLibrary(Nouns.allOf(List.of(filter, revealed))),
+                                new PlayerZone.Hand(new Selection.You())),
                         new Effect.Move(
-                                inLibrary(revealed),
+                                inYourLibrary(revealed),
                                 new Destination.Library(new Selection.You(), Destination.LibraryPosition.BOTTOM)));
             });
 
@@ -133,9 +134,8 @@ final class CardClauses {
             .then(Nouns.CARD)
             .followedBy(phrase("from their hand onto the battlefield"))
             .map(filter -> choosers -> {
-                var own = Nouns.allOf(List.of(filter, new ObjectFilter.OwnedBy(new Selection.Current())));
-                var chosen =
-                        new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(Zone.HAND, own));
+                var hand = new PlayerZone.Hand(new Selection.Current());
+                var chosen = new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(hand, filter));
                 return List.of(new Effect.Move(chosen, new Destination.Battlefield(EACH_OWNER, EntryStatus.UNTAPPED)));
             });
 
@@ -146,7 +146,7 @@ final class CardClauses {
             .followedBy(phrase("then draws that many cards"))
             .thenReturn(drawing -> List.of(
                     new Effect.Move(
-                            new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(drawing))),
+                            new Selection.Every(new Objects(new PlayerZone.Hand(drawing), new ObjectFilter.Any())),
                             new Destination.Library(drawing, Destination.LibraryPosition.BOTTOM)),
                     new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY)))));
 
@@ -171,9 +171,9 @@ final class CardClauses {
                                 new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
                                 List.of(new Effect.If(
                                         new Condition.Matches(card, new ObjectFilter.OfChosen(Characteristic.NAME)),
-                                        List.of(new Effect.Move(card, new Destination.Hand(player))),
+                                        List.of(new Effect.Move(card, new PlayerZone.Hand(player))),
                                         List.of(
-                                                new Effect.Move(card, new Destination.Graveyard(player)),
+                                                new Effect.Move(card, new PlayerZone.Graveyard(player)),
                                                 new Effect.DealDamage(source.in(scope), damage, player)))),
                                 List.of()));
             });
@@ -184,7 +184,7 @@ final class CardClauses {
         return new Destination.Battlefield(new Selection.You(), status);
     }
 
-    private static Selection.OfObjects inLibrary(ObjectFilter cards) {
-        return new Selection.Every(new Objects(Zone.LIBRARY, cards));
+    private static Selection.OfObjects inYourLibrary(ObjectFilter cards) {
+        return new Selection.Every(new Objects(new PlayerZone.Library(new Selection.You()), cards));
     }
 }

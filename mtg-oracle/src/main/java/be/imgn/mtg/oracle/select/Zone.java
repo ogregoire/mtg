@@ -4,7 +4,7 @@ import be.imgn.mtg.annotations.Rule;
 
 /** The zones. */
 @Rule("400.1")
-public enum Zone implements Place {
+public enum Zone implements Location {
     /** The libraries. */
     LIBRARY,
     /** The hands. */
@@ -21,7 +21,7 @@ public enum Zone implements Place {
     COMMAND;
 
     @Override
-    public boolean includes(Zone zone) {
-        return this == zone;
+    public Zone zone() {
+        return this;
     }
 }

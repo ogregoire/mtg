@@ -34,6 +34,7 @@ import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -149,7 +150,7 @@ class ProcessesTest {
                         instant(
                                 new Effect.Move(
                                         permanents(type(CardType.CREATURE)),
-                                        new Destination.Hand(new Selection.OwnerOf(new Selection.Current()))),
+                                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))),
                                 effects[0],
                                 effects[1])));
         assertThat(alone.battlefield(ALICE)).isEmpty();
@@ -168,7 +169,7 @@ class ProcessesTest {
                                         new Cost(List.of(new CostComponent.PayLife(Amount.of(2)))),
                                         List.of(new Effect.Move(
                                                 new Selection.Found(),
-                                                new Destination.Graveyard(
+                                                new PlayerZone.Graveyard(
                                                         new Selection.OwnerOf(new Selection.Current())))),
                                         List.of(new Effect.Draw(drawing, Amount.of(1)))))),
                         Uses.ALWAYS));
