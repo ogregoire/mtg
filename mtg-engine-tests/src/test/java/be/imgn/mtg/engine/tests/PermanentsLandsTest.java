@@ -4,6 +4,7 @@ import static be.imgn.mtg.engine.testing.Answers.accepting;
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.declining;
 import static be.imgn.mtg.engine.testing.Answers.discarding;
+import static be.imgn.mtg.engine.testing.Answers.keeping;
 import static be.imgn.mtg.engine.testing.Answers.paying;
 import static be.imgn.mtg.engine.testing.Answers.producing;
 import static be.imgn.mtg.engine.testing.Answers.sacrificing;
@@ -185,9 +186,9 @@ class PermanentsLandsTest {
                 .player(BOB, p -> p.battlefield("City of Brass"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        assertThat(game.permanent("Urza's Tower")).hasTypes("land", "mountain");
-        assertThat(game.permanent("City of Brass")).hasTypes("land", "mountain");
-        assertThat(game.permanent("Forest")).hasTypes("basic", "land", "forest");
+        assertThat(game.permanent("Urza's Tower")).hasExactTypes("land", "mountain");
+        assertThat(game.permanent("City of Brass")).hasExactTypes("land", "mountain");
+        assertThat(game.permanent("Forest")).hasExactTypes("basic", "land", "forest");
 
         game.activate(ALICE, "Urza's Tower");
         assertThat(game.mana(ALICE)).isEqualTo("{R}");
@@ -198,15 +199,102 @@ class PermanentsLandsTest {
         assertThat(game.stack()).isEmpty();
     }
 
+    /** Ruling: a nonbasic land loses an ability that makes it enter tapped before it can apply. */
     @CardTest("Blood Moon")
-    @Rule("614.12")
+    @Rule({"614.12", "305.7"})
     void bloodMoonStopsLandsFromEnteringTapped(Scenario scenario) {
         var game = scenario.player(ALICE, p -> p.hand("Coastal Tower").battlefield("Blood Moon"))
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
         game.play(ALICE, "Coastal Tower");
-        assertThat(game.permanent("Coastal Tower")).isUntapped().hasTypes("land", "mountain");
+        assertThat(game.permanent("Coastal Tower")).isUntapped().hasExactTypes("land", "mountain");
+    }
+
+    /** Ruling: a nonbasic land loses an ability that triggers "when" it enters before it can trigger. */
+    @CardTest("Blood Moon")
+    @Rule({"603.6a", "305.7"})
+    void bloodMoonStopsLandsFromTriggeringAsTheyEnter(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.hand("Adventurer's Inn", "Demystify")
+                                .battlefield("Blood Moon")
+                                .mana("{W}"))
+                .player(BOB, p -> p.hand("Adventurer's Inn"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.play(ALICE, "Adventurer's Inn");
+        assertThat(game.stack()).isEmpty();
+        assertThat(game.life(ALICE)).isEqualTo(20);
+        assertThat(game.permanent("Adventurer's Inn"))
+                .hasExactTypes("land", "mountain")
+                .hasAbilities(1);
+
+        // It has the ability again without Blood Moon, but it has already entered.
+        game.cast(ALICE, "Demystify", targeting("Blood Moon"));
+        game.resolveStack();
+        assertThat(game.permanent("Adventurer's Inn"))
+                .hasExactTypes("land", "town")
+                .hasAbilities(2);
+        assertThat(game.life(ALICE)).isEqualTo(20);
+
+        // The same land triggers when Blood Moon is not there.
+        game.advanceTo(BOB, PRECOMBAT_MAIN);
+        game.play(BOB, "Adventurer's Inn");
+        game.resolveStack();
+        assertThat(game.life(BOB)).isEqualTo(22);
+    }
+
+    /**
+     * Ruling: nonbasic lands lose their other land types and abilities, and gain the type and the mana of a Mountain.
+     */
+    @CardTest("Blood Moon")
+    @Rule({"305.7", "305.6"})
+    void bloodMoonTakesOtherLandTypesAndAbilities(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE, p -> p.battlefield("Blood Moon", "Sunlit Marsh", "Shizo, Death's Storehouse", "Plains"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        assertThat(game.permanent("Sunlit Marsh"))
+                .hasExactTypes("land", "mountain")
+                .hasAbilities(1);
+        assertThat(game.permanent("Shizo, Death's Storehouse")).hasAbilities(1);
+        assertThat(game.permanent("Plains"))
+                .hasExactTypes("basic", "land", "plains")
+                .hasAbilities(1);
+
+        game.activate(ALICE, "Sunlit Marsh");
+        assertThat(game.mana(ALICE)).isEqualTo("{R}");
+        game.activate(ALICE, "Shizo, Death's Storehouse");
+        assertThat(game.mana(ALICE)).isEqualTo("{R}{R}");
+    }
+
+    /** Ruling: the lands do not become basic, stay legendary, and are not named Mountain. */
+    @CardTest("Blood Moon")
+    @Rule({"305.7", "704.5j"})
+    void bloodMoonLeavesNamesAndSupertypes(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.hand("Shizo, Death's Storehouse#new")
+                                .battlefield(
+                                        "Blood Moon",
+                                        "Shizo, Death's Storehouse#old",
+                                        "Okina, Temple to the Grandfathers",
+                                        "Mountain"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        // Different names, so that the legend rule keeps both.
+        assertThat(game.permanent("#old")).hasExactTypes("legendary", "land", "mountain");
+        assertThat(game.permanent("Okina, Temple to the Grandfathers")).hasExactTypes("legendary", "land", "mountain");
+
+        // The same name, and still legendary.
+        game.play(ALICE, "#new", keeping("#new"));
+        assertThat(game.graveyard(ALICE)).containsExactly("Shizo, Death's Storehouse#old");
+        assertThat(game.permanent("#new")).hasExactTypes("legendary", "land", "mountain");
+        assertThat(game.permanent("Okina, Temple to the Grandfathers")).isUntapped();
+        assertThat(game.permanent("Mountain")).hasExactTypes("basic", "land", "mountain");
     }
 
     @CardTest("Blood Moon")
@@ -222,12 +310,12 @@ class PermanentsLandsTest {
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
         assertThat(game.permanent("Coastal Tower"))
-                .hasTypes("land", "mountain", "creature", "treefolk")
+                .hasExactTypes("land", "mountain", "creature", "treefolk")
                 .hasPowerToughness(5, 6);
 
         game.cast(ALICE, "Demystify", targeting("Blood Moon"));
         game.resolve();
-        assertThat(game.permanent("Coastal Tower")).hasTypes("land", "creature", "treefolk");
+        assertThat(game.permanent("Coastal Tower")).hasExactTypes("land", "creature", "treefolk");
         game.activate(ALICE, "Coastal Tower", producing("blue"));
         assertThat(game.mana(ALICE)).isEqualTo("{U}");
     }
@@ -264,9 +352,11 @@ class PermanentsLandsTest {
         assertThat(game.permanent("Swamp"))
                 .hasPowerToughness(5, 6)
                 .hasColors("green")
-                .hasTypes("basic", "land", "swamp", "creature", "treefolk")
+                .hasExactTypes("basic", "land", "swamp", "creature", "treefolk")
                 .isControlledBy(BOB);
-        assertThat(game.permanent("#other")).hasTypes("basic", "land", "island").hasColors();
+        assertThat(game.permanent("#other"))
+                .hasExactTypes("basic", "land", "island")
+                .hasColors();
 
         game.pass();
         game.activate(BOB, "Swamp");
@@ -276,7 +366,9 @@ class PermanentsLandsTest {
         game.advanceTo(POSTCOMBAT_MAIN);
         game.cast(ALICE, "Demystify", paying("Plains"), targeting("Living Terrain"));
         game.resolve();
-        assertThat(game.permanent("Swamp")).hasTypes("basic", "land", "swamp").hasColors();
+        assertThat(game.permanent("Swamp"))
+                .hasExactTypes("basic", "land", "swamp")
+                .hasColors();
     }
 
     @CardTest("Living Terrain")

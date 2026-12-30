@@ -1,0 +1,14 @@
+{
+  "oracleId": "3ad69bfb-2e51-4fe9-8d2f-7d071a4f1c69",
+  "name": "Okina, Temple to the Grandfathers",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Okina, Temple to the Grandfathers",
+      "manaCost": "",
+      "typeLine": "Legendary Land",
+      "oracleText": "{T}: Add {G}.\n{G}, {T}: Target legendary creature gets +1/+1 until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

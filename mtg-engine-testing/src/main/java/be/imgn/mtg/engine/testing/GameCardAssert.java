@@ -53,7 +53,7 @@ public final class GameCardAssert extends AbstractAssert<GameCardAssert, GameCar
      * @param types the types, as in "creature" and "bear"
      * @return this
      */
-    public GameCardAssert hasTypes(String... types) {
+    public GameCardAssert hasExactTypes(String... types) {
         isNotNull();
         Assertions.assertThat(actual.types()).as("%s of %s", "types", actual).containsExactlyInAnyOrder(types);
         return this;
@@ -84,6 +84,20 @@ public final class GameCardAssert extends AbstractAssert<GameCardAssert, GameCar
         Assertions.assertThat(actual.keywords())
                 .as("%s of %s", "keywords", actual)
                 .doesNotContain(keywords);
+        return this;
+    }
+
+    /**
+     * Checks how many abilities it has, with the mana ability of each basic land type.
+     *
+     * @param count how many
+     * @return this
+     */
+    public GameCardAssert hasAbilities(int count) {
+        isNotNull();
+        Assertions.assertThat(actual.abilities())
+                .as("%s of %s", "abilities", actual)
+                .isEqualTo(count);
         return this;
     }
 

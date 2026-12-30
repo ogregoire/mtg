@@ -280,19 +280,21 @@ class SpellsCreaturesTest {
         game.resolve();
         game.play(ALICE, "Swamp");
 
-        assertThat(game.permanent("Forest")).hasPowerToughness(2, 2).hasTypes("basic", "land", "forest", "creature");
+        assertThat(game.permanent("Forest"))
+                .hasPowerToughness(2, 2)
+                .hasExactTypes("basic", "land", "forest", "creature");
         assertThat(game.permanent("Island"))
                 .hasPowerToughness(2, 2)
-                .hasTypes("basic", "land", "island", "creature")
+                .hasExactTypes("basic", "land", "island", "creature")
                 .hasColors();
-        assertThat(game.permanent("Swamp")).hasTypes("basic", "land", "swamp");
-        assertThat(game.permanent("Spellbook")).hasTypes("artifact", "book");
+        assertThat(game.permanent("Swamp")).hasExactTypes("basic", "land", "swamp");
+        assertThat(game.permanent("Spellbook")).hasExactTypes("artifact", "book");
         assertThat(game.permanent("Hill Giant")).hasPowerToughness(3, 3);
 
         game.advanceTo(DECLARE_ATTACKERS, attacking("Forest"));
         game.advanceTo(BOB, UPKEEP);
         assertThat(game.life(BOB)).isEqualTo(18);
-        assertThat(game.permanent("Forest")).hasTypes("basic", "land", "forest");
+        assertThat(game.permanent("Forest")).hasExactTypes("basic", "land", "forest");
     }
 
     @CardTest("Natural Affinity")

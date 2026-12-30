@@ -1,0 +1,14 @@
+{
+  "oracleId": "232bd88c-ecdb-43dd-b34a-d381cb3bedf2",
+  "name": "Adventurer's Inn",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Adventurer's Inn",
+      "manaCost": "",
+      "typeLine": "Land — Town",
+      "oracleText": "When this land enters, you gain 2 life.\n{T}: Add {C}.",
+      "colorIndicator": []
+    }
+  ]
+}

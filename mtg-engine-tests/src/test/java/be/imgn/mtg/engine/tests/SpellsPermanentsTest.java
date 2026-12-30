@@ -381,7 +381,7 @@ class SpellsPermanentsTest {
         game.cast(ALICE, "Mind Bend", targeting("Forest"));
         game.resolve(choosing("forest"), choosing("island"));
 
-        assertThat(game.permanent("Forest")).hasTypes("basic", "land", "island");
+        assertThat(game.permanent("Forest")).hasExactTypes("basic", "land", "island");
         game.cast(ALICE, "Unsummon", paying("Forest"), targeting("Hill Giant"));
         game.resolve();
         assertThat(game.hand(BOB)).containsExactly("Hill Giant");
@@ -421,7 +421,7 @@ class SpellsPermanentsTest {
         assertThat(game.permanent("Grizzly Bears"))
                 .hasColors("green")
                 .hasPowerToughness(2, 2)
-                .hasTypes("creature", "bear");
+                .hasExactTypes("creature", "bear");
     }
 
     @CardTest("Plow Under")

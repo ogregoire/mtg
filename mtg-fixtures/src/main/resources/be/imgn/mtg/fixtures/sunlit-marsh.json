@@ -1,0 +1,14 @@
+{
+  "oracleId": "a5e5a259-5fa7-4b01-93cb-a2b4aaf80927",
+  "name": "Sunlit Marsh",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sunlit Marsh",
+      "manaCost": "",
+      "typeLine": "Land — Plains Swamp",
+      "oracleText": "({T}: Add {W} or {B}.)\nThis land enters tapped.",
+      "colorIndicator": []
+    }
+  ]
+}

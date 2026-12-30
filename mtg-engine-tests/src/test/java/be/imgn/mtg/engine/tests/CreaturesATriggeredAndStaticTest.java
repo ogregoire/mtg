@@ -434,7 +434,7 @@ class CreaturesATriggeredAndStaticTest {
         game.resolve();
         game.cast(ALICE, "Natural Affinity");
         game.resolve();
-        assertThat(game.permanent("Forest")).hasTypes("basic", "land", "forest", "creature");
+        assertThat(game.permanent("Forest")).hasExactTypes("basic", "land", "forest", "creature");
         game.resolve();
 
         assertThat(game.battlefield(ALICE)).containsExactly("Forest");

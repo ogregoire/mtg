@@ -6,6 +6,7 @@ import static be.imgn.mtg.engine.Models.basicLand;
 import static be.imgn.mtg.engine.Models.creature;
 import static be.imgn.mtg.engine.Models.enchantment;
 import static be.imgn.mtg.engine.Models.instant;
+import static be.imgn.mtg.engine.Models.land;
 import static be.imgn.mtg.engine.Models.permanents;
 import static be.imgn.mtg.engine.Models.self;
 import static be.imgn.mtg.engine.Models.sorcery;
@@ -35,6 +36,7 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -45,6 +47,7 @@ import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
@@ -54,6 +57,7 @@ import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** What players choose and look at, and what the game remembers about it. */
@@ -106,6 +110,25 @@ class ChoicesTest {
                         artifact(
                                 choosing(Characteristic.COLOR), always(CREATURES, new Modification.SetChosenColor()))));
         assertThat(view(bear).characteristics().colors()).containsExactly(Color.BLUE);
+    }
+
+    /** As in the ruling of Blood Moon about the first ability of Cavern of Souls. */
+    @Test
+    @Rule({"614.12", "305.7"})
+    void aLandThatWillLoseItsAbilitiesChoosesNothingAsItEnters() {
+        scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
+        var cavern = land(Set.of(), Set.of(), choosing(Characteristic.CREATURE_TYPE));
+        scenario.play(ALICE, scenario.hand(ALICE, cavern));
+        assertThat(scenario.asked()).containsOnlyOnce(Question.CREATURE_TYPE);
+        var nonbasic = new ObjectFilter.AllOf(
+                List.of(type(CardType.LAND), new ObjectFilter.Not(new ObjectFilter.OfSupertype(Supertype.BASIC))));
+        scenario.permanent(
+                BOB,
+                enchantment(
+                        always(permanents(nonbasic), new Modification.SetBasicLandTypes(Set.of(LandType.MOUNTAIN)))));
+        scenario.passUntil(TurnPart.PRECOMBAT_MAIN);
+        scenario.play(BOB, scenario.hand(BOB, cavern));
+        assertThat(scenario.asked()).containsOnlyOnce(Question.CREATURE_TYPE);
     }
 
     @Test

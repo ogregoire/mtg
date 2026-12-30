@@ -115,7 +115,7 @@ class CreaturesAPrintedValuesTest {
         assertThat(game.onStack(card))
                 .hasPowerToughness(power, toughness)
                 .hasColors(words(color))
-                .hasTypes(words(types));
+                .hasExactTypes(words(types));
     }
 
     @CardTest(table = """
