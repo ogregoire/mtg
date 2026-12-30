@@ -6,7 +6,6 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.List;
 
 /** What happens instead of an event. */
@@ -83,18 +82,6 @@ public sealed interface Replacement {
     record MultiplyDamage(int factor) implements Replacement {}
 
     /**
-     * The controller of a permanent chooses a value as the permanent enters.
-     *
-     * @param value what to choose
-     */
-    @Rule({"607.2d", "614.12"})
-    record ChooseAsItEnters(ValueKind value) implements Replacement {
-        public ChooseAsItEnters {
-            requireNonNull(value, "value");
-        }
-    }
-
-    /**
      * The damage is dealt to another object.
      *
      * @param recipient the object
@@ -122,6 +109,19 @@ public sealed interface Replacement {
     @Rule({"614.1a", "614.6"})
     record DoInstead(List<Effect> effects) implements Replacement {
         public DoInstead {
+            effects = List.copyOf(effects);
+        }
+    }
+
+    /**
+     * The event happens, and effects happen as a part of it, such as a choice "as" a permanent enters. For a permanent
+     * that enters, "you" is the player under whose control it enters, and the effects happen before it enters.
+     *
+     * @param effects the effects
+     */
+    @Rule({"614.1", "614.1c", "614.12a"})
+    record DoAlso(List<Effect> effects) implements Replacement {
+        public DoAlso {
             effects = List.copyOf(effects);
         }
     }

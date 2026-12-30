@@ -155,7 +155,9 @@ final class Statics {
                     phrase("color").thenReturn(ValueKind.COLOR),
                     phrase("creature type").thenReturn(ValueKind.CREATURE_TYPE)))
             .map(chosen -> new Continuous.Replace(
-                    EventPattern.enters(ObjectFilter.self()), new Replacement.ChooseAsItEnters(chosen), Uses.ALWAYS));
+                    EventPattern.enters(ObjectFilter.self()),
+                    new Replacement.DoAlso(List.of(new Effect.ChooseValue(new Selection.You(), chosen))),
+                    Uses.ALWAYS));
 
     @Rule("702.18a")
     static final Parser<Continuous> SHROUD =

@@ -84,7 +84,9 @@ class ChoicesTest {
     }
 
     private static Ability.Static choosing(ValueKind characteristic) {
-        return replace(EventPattern.enters(self()), new Replacement.ChooseAsItEnters(characteristic));
+        return replace(
+                EventPattern.enters(self()),
+                new Replacement.DoAlso(List.of(new Effect.ChooseValue(new Selection.You(), characteristic))));
     }
 
     private static Ability.Activated ability(CostComponent cost, Effect effect) {

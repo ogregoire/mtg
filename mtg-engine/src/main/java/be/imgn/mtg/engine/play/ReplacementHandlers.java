@@ -5,7 +5,9 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.Set;
@@ -140,20 +142,28 @@ final class ReplacementHandlers {
                 1);
     }
 
+    /** Only a choice of a value by the player under whose control the permanent enters is implemented. */
     @Provides
-    @Rule({"607.2d", "614.12"})
-    @IntoMap(value = ReplacementHandler.class, key = "ChooseAsItEnters")
-    static ReplacementHandler chooseAsItEnters() {
-        return ReplacementHandler.of(
-                Replacement.ChooseAsItEnters.class,
-                (replacement, proposal) -> ReplacementHandler.Result.of(
-                        entering(proposal.action()).apply(entry -> {
-                            var value = EffectHandlers.value(replacement.value(), entry.controller(), proposal.asker());
-                            var announcement = entry.announcement();
-                            return entry.announced(
-                                    announcement.with(announcement.memory().choosing(replacement.value(), value)));
-                        }),
-                        1));
+    @Rule({"607.2d", "614.1c", "614.12a"})
+    @IntoMap(value = ReplacementHandler.class, key = "DoAlso")
+    static ReplacementHandler doAlso() {
+        return ReplacementHandler.of(Replacement.DoAlso.class, (replacement, proposal) -> {
+            UnaryOperator<Entry> change = UnaryOperator.identity();
+            for (var effect : replacement.effects()) {
+                if (!(effect instanceof Effect.ChooseValue(Selection.You _, var kind))) {
+                    throw new UnsupportedElementException(replacement);
+                }
+                var before = change;
+                change = entry -> {
+                    var chosen = before.apply(entry);
+                    var value = EffectHandlers.value(kind, chosen.controller(), proposal.asker());
+                    var announcement = chosen.announcement();
+                    return chosen.announced(
+                            announcement.with(announcement.memory().choosing(kind, value)));
+                };
+            }
+            return ReplacementHandler.Result.of(entering(proposal.action()).apply(change), 1);
+        });
     }
 
     /** Damage that can't be dealt to the new recipient is dealt as usual, and does not use up the effect. */

@@ -221,3 +221,9 @@ the search found stay the same objects, because rule 701.24b leaves them out of 
 A card whose ability is activated in the hand is revealed until the ability leaves the stack (rule 602.2a). Two parts of rule
 701.20a have no card yet: a cost that reveals a card, and an ability that triggers when a card is revealed. Neither is in the model,
 so such a card does not parse.
+
+## 2026-12-30: "As this enters" adds effects to the event
+
+A replacement effect replaces an event completely or partially (rule 614.1). `DoInstead` is the complete case. `DoAlso` is the
+partial one: the event still happens, with effects as a part of it, so "As this enters, choose a creature type" is the usual
+`ChooseValue` in a `DoAlso`. The engine only does a choice of a value there, and fails explicitly for other effects.
