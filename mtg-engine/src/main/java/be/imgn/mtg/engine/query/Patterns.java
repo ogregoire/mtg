@@ -1,0 +1,193 @@
+package be.imgn.mtg.engine.query;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import java.util.EnumSet;
+import java.util.Set;
+
+/** Which events each pattern matches. */
+final class Patterns {
+    private Patterns() {}
+
+    @Provides
+    @Rule({"603.6", "603.10", "603.10a"})
+    @IntoMap(value = PatternHandler.class, key = "ZoneChange")
+    static PatternHandler zoneChange() {
+        return PatternHandler.of(
+                EventPattern.ZoneChange.class,
+                (pattern, event, context) ->
+                        event instanceof GameEvent.ZoneChange change && matches(pattern, change, context));
+    }
+
+    @Provides
+    @Rule("701.8a")
+    @IntoMap(value = PatternHandler.class, key = "Destruction")
+    static PatternHandler destruction() {
+        return PatternHandler.of(
+                EventPattern.Destruction.class,
+                (pattern, event, context) -> event instanceof GameEvent.Destruction destruction
+                        && context.queries().matches(pattern.objects(), destruction.permanent(), context));
+    }
+
+    @Provides
+    @Rule("120.1")
+    @IntoMap(value = PatternHandler.class, key = "DamageToObject")
+    static PatternHandler damageToObject() {
+        return PatternHandler.of(
+                EventPattern.DamageToObject.class,
+                (pattern, event, context) -> event instanceof GameEvent.DamageToPermanent damage
+                        && isOfKind(pattern.kind(), damage.combat())
+                        && context.queries().matches(pattern.sources(), damage.source(), context)
+                        && context.queries().matches(pattern.recipients(), damage.permanent(), context));
+    }
+
+    @Provides
+    @Rule("120.1")
+    @IntoMap(value = PatternHandler.class, key = "DamageToPlayer")
+    static PatternHandler damageToPlayer() {
+        return PatternHandler.of(
+                EventPattern.DamageToPlayer.class,
+                (pattern, event, context) -> event instanceof GameEvent.DamageToPlayer damage
+                        && isOfKind(pattern.kind(), damage.combat())
+                        && context.queries().matches(pattern.sources(), damage.source(), context)
+                        && isOneOf(damage.player(), pattern.recipients(), context));
+    }
+
+    @Provides
+    @Rule("603.2b")
+    @IntoMap(value = PatternHandler.class, key = "TurnPartBegins")
+    static PatternHandler turnPartBegins() {
+        return PatternHandler.of(
+                EventPattern.TurnPartBegins.class,
+                (pattern, event, context) -> event instanceof GameEvent.TurnPartBegan part
+                        && part.part() == pattern.part()
+                        && isOneOf(part.player(), pattern.player(), context));
+    }
+
+    @Provides
+    @Rule("601.2i")
+    @IntoMap(value = PatternHandler.class, key = "SpellCast")
+    static PatternHandler spellCast() {
+        return PatternHandler.of(
+                EventPattern.SpellCast.class,
+                (pattern, event, context) -> event instanceof GameEvent.SpellCast cast
+                        && isOneOf(cast.spell().controller(), pattern.player(), context)
+                        && context.queries().matches(pattern.spells(), cast.spell(), context));
+    }
+
+    @Provides
+    @Rule("508.3a")
+    @IntoMap(value = PatternHandler.class, key = "Attack")
+    static PatternHandler attack() {
+        return PatternHandler.of(
+                EventPattern.Attack.class,
+                (pattern, event, context) -> event instanceof GameEvent.Attack attack
+                        && context.queries().matches(pattern.attackers(), attack.attacker(), context));
+    }
+
+    @Provides
+    @Rule("509.3a")
+    @IntoMap(value = PatternHandler.class, key = "Block")
+    static PatternHandler block() {
+        return PatternHandler.of(
+                EventPattern.Block.class,
+                (pattern, event, context) -> event instanceof GameEvent.Block block
+                        && context.queries().matches(pattern.blockers(), block.blocker(), context)
+                        && context.queries().matches(pattern.attackers(), block.attacker(), context));
+    }
+
+    @Provides
+    @Rule("509.3c")
+    @IntoMap(value = PatternHandler.class, key = "BecomesBlocked")
+    static PatternHandler becomesBlocked() {
+        return PatternHandler.of(
+                EventPattern.BecomesBlocked.class,
+                (pattern, event, context) -> event instanceof GameEvent.BecameBlocked blocked
+                        && context.queries().matches(pattern.attackers(), blocked.attacker(), context));
+    }
+
+    @Provides
+    @Rule("119.9")
+    @IntoMap(value = PatternHandler.class, key = "LifeGain")
+    static PatternHandler lifeGain() {
+        return PatternHandler.of(
+                EventPattern.LifeGain.class,
+                (pattern, event, context) ->
+                        event instanceof GameEvent.LifeGain gain && isOneOf(gain.player(), pattern.player(), context));
+    }
+
+    @Provides
+    @Rule("119.3")
+    @IntoMap(value = PatternHandler.class, key = "LifeLoss")
+    static PatternHandler lifeLoss() {
+        return PatternHandler.of(
+                EventPattern.LifeLoss.class,
+                (pattern, event, context) ->
+                        event instanceof GameEvent.LifeLoss loss && isOneOf(loss.player(), pattern.player(), context));
+    }
+
+    @Provides
+    @Rule("121.1")
+    @IntoMap(value = PatternHandler.class, key = "CardDraw")
+    static PatternHandler cardDraw() {
+        return PatternHandler.of(
+                EventPattern.CardDraw.class,
+                (pattern, event, context) ->
+                        event instanceof GameEvent.CardDraw draw && isOneOf(draw.player(), pattern.player(), context));
+    }
+
+    @Provides
+    @Rule("603.2e")
+    @IntoMap(value = PatternHandler.class, key = "BecomesTapped")
+    static PatternHandler becomesTapped() {
+        return PatternHandler.of(
+                EventPattern.BecomesTapped.class,
+                (pattern, event, context) -> event instanceof GameEvent.BecameTapped tapped
+                        && context.queries().matches(pattern.objects(), tapped.permanent(), context));
+    }
+
+    private static boolean isOneOf(PlayerId player, Selection.OfPlayers players, Context context) {
+        return context.queries().players(players, context).contains(player);
+    }
+
+    private static boolean isOfKind(DamageKind kind, boolean combat) {
+        return switch (kind) {
+            case ANY -> true;
+            case COMBAT -> combat;
+            case NONCOMBAT -> !combat;
+        };
+    }
+
+    /** Matches a new token, which comes from no zone, only if the origin does not matter. */
+    private static boolean matches(EventPattern.ZoneChange pattern, GameEvent.ZoneChange change, Context context) {
+        var to = change.after().object().zone();
+        var from = change.before().map(before -> before.object().zone());
+        var comesFrom = from.map(pattern.from()::contains)
+                .orElseGet(() -> pattern.from().containsAll(EnumSet.complementOf(EnumSet.of(to))));
+        return comesFrom
+                && pattern.to().contains(to)
+                && context.queries()
+                        .matches(pattern.objects(), looksBack(pattern, to) ? before(change) : change.after(), context);
+    }
+
+    private static ObjectView before(GameEvent.ZoneChange change) {
+        return change.before().orElse(change.after());
+    }
+
+    /** Returns whether the pattern is about the object as it was before it changed zones. */
+    @Rule("603.10a")
+    private static boolean looksBack(EventPattern.ZoneChange pattern, Zone to) {
+        var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
+        return pattern.from().equals(Set.of(Zone.BATTLEFIELD))
+                || pattern.from().equals(Set.of(Zone.GRAVEYARD))
+                || (hidden.contains(to) && pattern.from().stream().noneMatch(hidden::contains));
+    }
+}

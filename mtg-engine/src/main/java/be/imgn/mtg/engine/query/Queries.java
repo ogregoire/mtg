@@ -1,0 +1,212 @@
+package be.imgn.mtg.engine.query;
+
+import be.imgn.inject.Inject;
+import be.imgn.inject.Singleton;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.engine.support.Handlers;
+import be.imgn.mtg.oracle.card.PrintedCost;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Stat;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.stream.Stream;
+
+/** Answers questions about the game that are asked with elements of the model. */
+@Singleton
+public final class Queries {
+    private final Handlers<FilterHandler> filters;
+    private final Handlers<SelectionHandler> selections;
+    private final Handlers<AmountHandler> amounts;
+    private final Handlers<ConditionHandler> conditions;
+    private final Handlers<PatternHandler> patterns;
+
+    @Inject
+    Queries(
+            Map<String, FilterHandler> filters,
+            Map<String, SelectionHandler> selections,
+            Map<String, AmountHandler> amounts,
+            Map<String, ConditionHandler> conditions,
+            Map<String, PatternHandler> patterns) {
+        this.filters = new Handlers<>(filters);
+        this.selections = new Handlers<>(selections);
+        this.amounts = new Handlers<>(amounts);
+        this.conditions = new Handlers<>(conditions);
+        this.patterns = new Handlers<>(patterns);
+    }
+
+    /**
+     * Creates the context for a phrase that asks for no choices.
+     *
+     * @param board the objects
+     * @param frame what the words of the spell or ability refer to
+     * @return the context
+     */
+    public Context context(Board board, Frame frame) {
+        return new Context(this, board, frame, Choices.NONE);
+    }
+
+    /**
+     * Returns whether an object matches a filter.
+     *
+     * @param filter the filter
+     * @param object the object
+     * @param context what the filter refers to
+     * @return whether it matches
+     */
+    public boolean matches(ObjectFilter filter, ObjectView object, Context context) {
+        return filters.of(filter).matches(filter, object, context);
+    }
+
+    /**
+     * Returns whether an event matches a pattern.
+     *
+     * @param pattern the pattern
+     * @param event the event
+     * @param context what the pattern refers to
+     * @return whether it matches
+     */
+    @Rule("603.2")
+    public boolean matches(EventPattern pattern, GameEvent event, Context context) {
+        return patterns.of(pattern).matches(pattern, event, context);
+    }
+
+    /**
+     * Returns the objects of a kind, in their zone.
+     *
+     * @param objects the zone and the filter
+     * @param context what the filter refers to
+     * @return the objects
+     */
+    @Rule("109.2")
+    public List<ObjectView> all(Objects objects, Context context) {
+        return context.board().objects().stream()
+                .filter(object -> object.object().zone() == objects.zone())
+                .filter(object -> matches(objects.filter(), object, context))
+                .toList();
+    }
+
+    /**
+     * Returns the objects and players that a selection refers to.
+     *
+     * @param selection the selection
+     * @param context what the selection refers to
+     * @return the objects and players
+     */
+    public List<Subject> subjects(Selection selection, Context context) {
+        return selections.of(selection).select(selection, context);
+    }
+
+    /**
+     * Returns the objects that a selection refers to, as they are or as they last existed.
+     *
+     * @param selection the selection
+     * @param context what the selection refers to
+     * @return the objects
+     */
+    @Rule("608.2h")
+    public List<ObjectView> objects(Selection.OfObjects selection, Context context) {
+        return subjects(selection, context).stream()
+                .flatMap(subject -> subject instanceof ObjectId id ? Stream.of(id) : Stream.empty())
+                .map(context.board()::known)
+                .toList();
+    }
+
+    /**
+     * Returns the players that a selection refers to.
+     *
+     * @param selection the selection
+     * @param context what the selection refers to
+     * @return the players
+     */
+    public List<PlayerId> players(Selection.OfPlayers selection, Context context) {
+        return subjects(selection, context).stream()
+                .flatMap(subject -> subject instanceof PlayerId id ? Stream.of(id) : Stream.empty())
+                .toList();
+    }
+
+    /**
+     * Returns the value of an amount.
+     *
+     * @param amount the amount
+     * @param context what the amount refers to
+     * @return the value, which can be negative
+     */
+    @Rule("107.1b")
+    public int count(Amount amount, Context context) {
+        return amounts.of(amount).count(amount, context);
+    }
+
+    /**
+     * Returns whether a condition is true.
+     *
+     * @param condition the condition
+     * @param context what the condition refers to
+     * @return whether it is true
+     */
+    public boolean holds(Condition condition, Context context) {
+        return conditions.of(condition).holds(condition, context);
+    }
+
+    /**
+     * Compares two numbers.
+     *
+     * @param left the first number
+     * @param comparison how to compare them
+     * @param right the second number
+     * @return whether the comparison is true
+     */
+    static boolean compare(int left, Comparison comparison, int right) {
+        return switch (comparison) {
+            case LESS -> left < right;
+            case AT_MOST -> left <= right;
+            case EQUAL -> left == right;
+            case AT_LEAST -> left >= right;
+            case GREATER -> left > right;
+        };
+    }
+
+    /**
+     * Returns a numeric characteristic of an object.
+     *
+     * @param stat the characteristic
+     * @param object the object
+     * @return the value, or empty if the object does not have that characteristic
+     */
+    static OptionalInt stat(Stat stat, ObjectView object) {
+        return switch (stat) {
+            case POWER -> object.characteristics().power();
+            case TOUGHNESS -> object.characteristics().toughness();
+            case MANA_VALUE -> OptionalInt.of(manaValue(object));
+        };
+    }
+
+    @Rule({"202.3", "202.3a", "202.3e", "202.3f", "202.3g"})
+    private static int manaValue(ObjectView object) {
+        if (!(object.characteristics().cost() instanceof PrintedCost.Mana mana)) {
+            return 0;
+        }
+        var x = object.object().zone() == Zone.STACK ? object.object().x() : 0;
+        return mana.cost().symbols().stream()
+                .mapToInt(symbol -> switch (symbol) {
+                    case ManaSymbol.Generic generic -> generic.amount();
+                    case ManaSymbol.Variable _ -> x;
+                    case ManaSymbol.GenericHybrid hybrid -> Math.max(1, hybrid.amount());
+                    case ManaSymbol.Typed _, ManaSymbol.Hybrid _, ManaSymbol.Phyrexian _, ManaSymbol.Snow _ -> 1;
+                })
+                .sum();
+    }
+}

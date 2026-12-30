@@ -1,0 +1,141 @@
+package be.imgn.mtg.engine.layer;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.Change;
+import be.imgn.mtg.engine.state.HeldAbility;
+import be.imgn.mtg.engine.state.Layer;
+import be.imgn.mtg.oracle.effect.Modification;
+
+/** What each modification does, and in which layer. */
+final class Modifications {
+    private Modifications() {}
+
+    @Provides
+    @Rule("707.2")
+    @IntoMap(value = ModificationHandler.class, key = "BecomeCopy")
+    static ModificationHandler becomeCopy() {
+        return ModificationHandler.of(
+                Modification.BecomeCopy.class,
+                (modification, context, origin) -> new Change.Copy(context.queries()
+                        .objects(modification.original(), context)
+                        .getFirst()
+                        .copiable()));
+    }
+
+    @Provides
+    @Rule("613.1b")
+    @IntoMap(value = ModificationHandler.class, key = "ChangeController")
+    static ModificationHandler changeController() {
+        return ModificationHandler.of(
+                Modification.ChangeController.class,
+                (modification, context, origin) -> new Change.SetController(context.queries()
+                        .players(modification.player(), context)
+                        .getFirst()));
+    }
+
+    @Provides
+    @Rule({"613.1d", "205.1b"})
+    @IntoMap(value = ModificationHandler.class, key = "AddTypes")
+    static ModificationHandler addTypes() {
+        return ModificationHandler.of(
+                Modification.AddTypes.class,
+                (modification, context, origin) -> new Change.AddTypes(modification.types()));
+    }
+
+    @Provides
+    @Rule({"613.1d", "205.1a"})
+    @IntoMap(value = ModificationHandler.class, key = "SetTypes")
+    static ModificationHandler setTypes() {
+        return ModificationHandler.of(
+                Modification.SetTypes.class,
+                (modification, context, origin) -> new Change.SetTypes(modification.types()));
+    }
+
+    @Provides
+    @Rule("305.7")
+    @IntoMap(value = ModificationHandler.class, key = "SetBasicLandTypes")
+    static ModificationHandler setBasicLandTypes() {
+        return ModificationHandler.of(
+                Modification.SetBasicLandTypes.class,
+                (modification, context, origin) -> new Change.SetBasicLandTypes(modification.types()));
+    }
+
+    @Provides
+    @Rule({"613.1e", "105.3"})
+    @IntoMap(value = ModificationHandler.class, key = "AddColors")
+    static ModificationHandler addColors() {
+        return ModificationHandler.of(
+                Modification.AddColors.class,
+                (modification, context, origin) -> new Change.AddColors(modification.colors()));
+    }
+
+    @Provides
+    @Rule({"613.1e", "105.3"})
+    @IntoMap(value = ModificationHandler.class, key = "SetColors")
+    static ModificationHandler setColors() {
+        return ModificationHandler.of(
+                Modification.SetColors.class,
+                (modification, context, origin) -> new Change.SetColors(modification.colors()));
+    }
+
+    @Provides
+    @Rule({"613.1f", "613.7a"})
+    @IntoMap(value = ModificationHandler.class, key = "GainAbility")
+    static ModificationHandler gainAbility() {
+        return ModificationHandler.of(
+                Modification.GainAbility.class,
+                (modification, context, origin) ->
+                        new Change.GainAbility(new HeldAbility(modification.ability(), origin.timestamp())));
+    }
+
+    @Provides
+    @Rule({"613.1f", "113.10b"})
+    @IntoMap(value = ModificationHandler.class, key = "LoseKeyword")
+    static ModificationHandler loseKeyword() {
+        return ModificationHandler.of(
+                Modification.LoseKeyword.class,
+                (modification, context, origin) -> new Change.LoseAbility(modification.keyword()));
+    }
+
+    @Provides
+    @Rule({"613.1f", "113.10"})
+    @IntoMap(value = ModificationHandler.class, key = "LoseAllAbilities")
+    static ModificationHandler loseAllAbilities() {
+        return ModificationHandler.of(
+                Modification.LoseAllAbilities.class, (modification, context, origin) -> new Change.LoseAllAbilities());
+    }
+
+    @Provides
+    @Rule({"613.4a", "613.4b"})
+    @IntoMap(value = ModificationHandler.class, key = "SetPowerToughness")
+    static ModificationHandler setPowerToughness() {
+        return ModificationHandler.of(
+                Modification.SetPowerToughness.class,
+                (modification, context, origin) -> new Change.SetPowerToughness(
+                        origin.defining() ? Layer.DEFINED_POWER_TOUGHNESS : Layer.SET_POWER_TOUGHNESS,
+                        context.queries().count(modification.power(), context),
+                        context.queries().count(modification.toughness(), context)));
+    }
+
+    @Provides
+    @Rule("613.4c")
+    @IntoMap(value = ModificationHandler.class, key = "AddPowerToughness")
+    static ModificationHandler addPowerToughness() {
+        return ModificationHandler.of(
+                Modification.AddPowerToughness.class,
+                (modification, context, origin) -> new Change.AddPowerToughness(
+                        context.queries().count(modification.power(), context),
+                        context.queries().count(modification.toughness(), context)));
+    }
+
+    @Provides
+    @Rule("613.4d")
+    @IntoMap(value = ModificationHandler.class, key = "SwitchPowerToughness")
+    static ModificationHandler switchPowerToughness() {
+        return ModificationHandler.of(
+                Modification.SwitchPowerToughness.class,
+                (modification, context, origin) -> new Change.SwitchPowerToughness());
+    }
+}

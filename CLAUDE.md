@@ -36,6 +36,7 @@ the tests that failed.
 | `mtg-annotations` | `@Rule`, which cites the rules | nothing |
 | `mtg-rules` | Reads, downloads and compares the rules, and finds the citations | nothing |
 | `mtg-oracle` | The model of a card: records, enums and sealed interfaces | `mtg-annotations` |
+| `mtg-engine` | Plays the game: state, queries and continuous effects | `mtg-oracle`, `mtg-annotations` |
 | `mtg-card-data` | The plain data of a card, as stored and parsed | nothing |
 | `mtg-fixtures` | The card data that tests use | `mtg-card-data` |
 | `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |

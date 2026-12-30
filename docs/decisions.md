@@ -34,3 +34,14 @@ same cards. The names of the JSON members are those of the record, not of Scryfa
 Static abilities and resolving spells and abilities generate the same kinds of continuous effects (rules 611.2 and
 611.3), so the model has one hierarchy, `Continuous`, for both. The duration belongs to the effect that starts it.
 In the same way, triggered abilities, replacement effects and questions about the past share `EventPattern`.
+
+## 2026-12-30: Continuous effects are recalculated from scratch
+
+`Layers` computes a new `Board` from the state instead of updating objects, so nothing has to be undone when an effect
+ends. It finds dependencies (rule 613.8) by trying what each effect would change about the others, not from a list of
+known cases.
+
+## 2026-12-30: Handlers of the engine are methods that return typed lambdas
+
+One class per family of the model lists its handlers, contributed with `@IntoMap` under the simple name of the element.
+Each one cites its rules, and `HandlersTest` fails if an element has no handler.

@@ -1,0 +1,99 @@
+package be.imgn.mtg.engine.query;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.value.Amount;
+
+/** The value of each amount. */
+final class Amounts {
+    private Amounts() {}
+
+    @Provides
+    @Rule("107.1")
+    @IntoMap(value = AmountHandler.class, key = "Fixed")
+    static AmountHandler fixed() {
+        return AmountHandler.of(Amount.Fixed.class, (amount, context) -> amount.value());
+    }
+
+    @Provides
+    @Rule("107.3a")
+    @IntoMap(value = AmountHandler.class, key = "X")
+    static AmountHandler x() {
+        return AmountHandler.of(
+                Amount.X.class, (amount, context) -> context.frame().x());
+    }
+
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = AmountHandler.class, key = "Count")
+    static AmountHandler count() {
+        return AmountHandler.of(
+                Amount.Count.class,
+                (amount, context) ->
+                        context.queries().all(amount.objects(), context).size());
+    }
+
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = AmountHandler.class, key = "StatOf")
+    static AmountHandler statOf() {
+        return AmountHandler.of(
+                Amount.StatOf.class,
+                (amount, context) -> context.queries().objects(amount.objects(), context).stream()
+                        .mapToInt(object -> Queries.stat(amount.stat(), object).orElse(0))
+                        .sum());
+    }
+
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = AmountHandler.class, key = "FromEvent")
+    static AmountHandler fromEvent() {
+        return AmountHandler.of(Amount.FromEvent.class, (amount, context) -> switch (context.event()) {
+            case GameEvent.DamageToPermanent damage -> damage.amount();
+            case GameEvent.DamageToPlayer damage -> damage.amount();
+            case GameEvent.LifeGain gain -> gain.amount();
+            case GameEvent.LifeLoss loss -> loss.amount();
+            default -> throw new UnsupportedElementException(context.event());
+        });
+    }
+
+    @Provides
+    @Rule({"608.2h", "608.2i"})
+    @IntoMap(value = AmountHandler.class, key = "Occurrences")
+    static AmountHandler occurrences() {
+        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> {
+            var turn = context.board().state().turn().number();
+            return (int) context.board().state().history().stream()
+                    .filter(past -> switch (amount.period()) {
+                        case THIS_TURN -> past.turn() == turn;
+                        case LAST_TURN -> past.turn() == turn - 1;
+                        case THIS_GAME -> true;
+                    })
+                    .filter(past -> context.queries().matches(amount.event(), past.event(), context))
+                    .count();
+        });
+    }
+
+    @Provides
+    @Rule("107.1")
+    @IntoMap(value = AmountHandler.class, key = "Sum")
+    static AmountHandler sum() {
+        return AmountHandler.of(
+                Amount.Sum.class,
+                (amount, context) -> amount.amounts().stream()
+                        .mapToInt(part -> context.queries().count(part, context))
+                        .sum());
+    }
+
+    @Provides
+    @Rule("107.1")
+    @IntoMap(value = AmountHandler.class, key = "Times")
+    static AmountHandler times() {
+        return AmountHandler.of(
+                Amount.Times.class,
+                (amount, context) -> amount.factor() * context.queries().count(amount.amount(), context));
+    }
+}

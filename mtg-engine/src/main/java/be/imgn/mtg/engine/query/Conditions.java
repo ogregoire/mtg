@@ -1,0 +1,69 @@
+package be.imgn.mtg.engine.query;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.value.Condition;
+
+/** When each condition is true. */
+final class Conditions {
+    private Conditions() {}
+
+    @Provides
+    @Rule("604.1")
+    @IntoMap(value = ConditionHandler.class, key = "Always")
+    static ConditionHandler always() {
+        return ConditionHandler.of(Condition.Always.class, (condition, context) -> true);
+    }
+
+    @Provides
+    @Rule("107.1")
+    @IntoMap(value = ConditionHandler.class, key = "Compare")
+    static ConditionHandler compare() {
+        return ConditionHandler.of(
+                Condition.Compare.class,
+                (condition, context) -> Queries.compare(
+                        context.queries().count(condition.left(), context),
+                        condition.comparison(),
+                        context.queries().count(condition.right(), context)));
+    }
+
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = ConditionHandler.class, key = "Matches")
+    static ConditionHandler matches() {
+        return ConditionHandler.of(
+                Condition.Matches.class,
+                (condition, context) -> context.queries().objects(condition.object(), context).stream()
+                        .anyMatch(object -> context.queries().matches(condition.filter(), object, context)));
+    }
+
+    @Provides
+    @Rule("500.1")
+    @IntoMap(value = ConditionHandler.class, key = "During")
+    static ConditionHandler during() {
+        return ConditionHandler.of(Condition.During.class, (condition, context) -> {
+            var turn = context.board().state().turn();
+            return condition.parts().contains(turn.part())
+                    && context.queries().players(condition.player(), context).contains(turn.activePlayer());
+        });
+    }
+
+    @Provides
+    @Rule("604.1")
+    @IntoMap(value = ConditionHandler.class, key = "Not")
+    static ConditionHandler opposite() {
+        return ConditionHandler.of(
+                Condition.Not.class, (condition, context) -> !context.queries().holds(condition.condition(), context));
+    }
+
+    @Provides
+    @Rule("604.1")
+    @IntoMap(value = ConditionHandler.class, key = "AllOf")
+    static ConditionHandler allOf() {
+        return ConditionHandler.of(
+                Condition.AllOf.class,
+                (condition, context) -> condition.conditions().stream()
+                        .allMatch(part -> context.queries().holds(part, context)));
+    }
+}

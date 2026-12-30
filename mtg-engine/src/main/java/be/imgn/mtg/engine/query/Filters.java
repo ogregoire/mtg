@@ -1,0 +1,161 @@
+package be.imgn.mtg.engine.query;
+
+import be.imgn.inject.IntoMap;
+import be.imgn.inject.Provides;
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.CombatRole;
+import be.imgn.mtg.engine.state.Nature;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Zone;
+
+/** What each filter matches. */
+final class Filters {
+    private Filters() {}
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Any")
+    static FilterHandler any() {
+        return FilterHandler.of(ObjectFilter.Any.class, (filter, object, context) -> true);
+    }
+
+    @Provides
+    @Rule("205.2a")
+    @IntoMap(value = FilterHandler.class, key = "OfType")
+    static FilterHandler ofType() {
+        return FilterHandler.of(
+                ObjectFilter.OfType.class,
+                (filter, object, context) -> object.characteristics().is(filter.type()));
+    }
+
+    @Provides
+    @Rule("205.4a")
+    @IntoMap(value = FilterHandler.class, key = "OfSupertype")
+    static FilterHandler ofSupertype() {
+        return FilterHandler.of(
+                ObjectFilter.OfSupertype.class,
+                (filter, object, context) ->
+                        object.characteristics().types().supertypes().contains(filter.supertype()));
+    }
+
+    @Provides
+    @Rule("205.3")
+    @IntoMap(value = FilterHandler.class, key = "OfSubtype")
+    static FilterHandler ofSubtype() {
+        return FilterHandler.of(
+                ObjectFilter.OfSubtype.class,
+                (filter, object, context) ->
+                        object.characteristics().types().subtypes().contains(filter.subtype()));
+    }
+
+    @Provides
+    @Rule("105.2")
+    @IntoMap(value = FilterHandler.class, key = "OfColor")
+    static FilterHandler ofColor() {
+        return FilterHandler.of(
+                ObjectFilter.OfColor.class,
+                (filter, object, context) -> object.characteristics().colors().contains(filter.color()));
+    }
+
+    @Provides
+    @Rule("702.1d")
+    @IntoMap(value = FilterHandler.class, key = "WithKeyword")
+    static FilterHandler withKeyword() {
+        return FilterHandler.of(
+                ObjectFilter.WithKeyword.class,
+                (filter, object, context) -> object.characteristics().has(filter.keyword()));
+    }
+
+    @Provides
+    @Rule("201.2a")
+    @IntoMap(value = FilterHandler.class, key = "WithName")
+    static FilterHandler withName() {
+        return FilterHandler.of(
+                ObjectFilter.WithName.class,
+                (filter, object, context) -> object.characteristics().names().contains(filter.name()));
+    }
+
+    @Provides
+    @Rule({"208.1", "202.3"})
+    @IntoMap(value = FilterHandler.class, key = "WithStat")
+    static FilterHandler withStat() {
+        return FilterHandler.of(ObjectFilter.WithStat.class, (filter, object, context) -> {
+            var value = Queries.stat(filter.stat(), object);
+            var other = context.queries().count(filter.amount(), context);
+            return value.isPresent() && Queries.compare(value.getAsInt(), filter.comparison(), other);
+        });
+    }
+
+    @Provides
+    @Rule({"109.4", "108.4a"})
+    @IntoMap(value = FilterHandler.class, key = "ControlledBy")
+    static FilterHandler controlledBy() {
+        return FilterHandler.of(
+                ObjectFilter.ControlledBy.class,
+                (filter, object, context) ->
+                        context.queries().players(filter.players(), context).contains(object.controller()));
+    }
+
+    @Provides
+    @Rule("108.3")
+    @IntoMap(value = FilterHandler.class, key = "OwnedBy")
+    static FilterHandler ownedBy() {
+        return FilterHandler.of(
+                ObjectFilter.OwnedBy.class,
+                (filter, object, context) -> context.queries()
+                        .players(filter.players(), context)
+                        .contains(object.object().owner()));
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Among")
+    static FilterHandler among() {
+        return FilterHandler.of(
+                ObjectFilter.Among.class,
+                (filter, object, context) ->
+                        context.queries().subjects(filter.objects(), context).contains(object.id()));
+    }
+
+    @Provides
+    @Rule({"110.5", "508.1k", "509.1g", "111.1", "112.1"})
+    @IntoMap(value = FilterHandler.class, key = "State")
+    static FilterHandler state() {
+        return FilterHandler.of(ObjectFilter.State.class, (filter, object, context) -> switch (filter) {
+            case TAPPED -> object.object().status().tapped();
+            case ATTACKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Attacking;
+            case BLOCKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Blocking;
+            case TOKEN -> object.object().nature() instanceof Nature.Token;
+            case SPELL -> object.object().zone() == Zone.STACK;
+        });
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Not")
+    static FilterHandler opposite() {
+        return FilterHandler.of(
+                ObjectFilter.Not.class,
+                (filter, object, context) -> !context.queries().matches(filter.filter(), object, context));
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "AllOf")
+    static FilterHandler allOf() {
+        return FilterHandler.of(
+                ObjectFilter.AllOf.class,
+                (filter, object, context) -> filter.filters().stream()
+                        .allMatch(part -> context.queries().matches(part, object, context)));
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "AnyOf")
+    static FilterHandler anyOf() {
+        return FilterHandler.of(
+                ObjectFilter.AnyOf.class,
+                (filter, object, context) -> filter.filters().stream()
+                        .anyMatch(part -> context.queries().matches(part, object, context)));
+    }
+}

@@ -27,6 +27,7 @@
     <module>mtg-card-data</module>
     <module>mtg-fixtures</module>
     <module>mtg-db</module>
+    <module>mtg-engine</module>
     <module>mtg-cli</module>
   </modules>
 
@@ -76,6 +77,11 @@
       <dependency>
         <groupId>be.imgn.mtg</groupId>
         <artifactId>mtg-db</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-engine</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
