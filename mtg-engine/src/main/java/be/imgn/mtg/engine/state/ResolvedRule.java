@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Continuous;
+import java.util.ArrayList;
 
 /**
  * A continuous effect that changes the rules of the game or replaces events, and that a spell or ability created when
@@ -34,5 +35,17 @@ public record ResolvedRule(long timestamp, Frame frame, Continuous effect, int r
      */
     public ResolvedRule without(int used) {
         return remaining == UNLIMITED ? this : new ResolvedRule(timestamp, frame, effect, remaining - used, lifetime);
+    }
+
+    /** Returns this effect, which also applies to damage from the permanent that a chosen spell becomes. */
+    @Rule("609.7a")
+    ResolvedRule continuingOn(ObjectId spell, ObjectId permanent) {
+        var memory = frame.memory();
+        if (!memory.sources().contains(spell)) {
+            return this;
+        }
+        var sources = new ArrayList<>(memory.sources());
+        sources.add(permanent);
+        return new ResolvedRule(timestamp, frame.with(memory.withSources(sources)), effect, remaining, lifetime);
     }
 }

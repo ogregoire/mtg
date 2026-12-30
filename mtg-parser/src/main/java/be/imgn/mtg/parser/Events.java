@@ -54,6 +54,8 @@ final class Events {
             phrase("is dealt damage")
                     .thenReturn(about(
                             subject, new EventPattern.DamageToObject(new ObjectFilter.Any(), subject, DamageKind.ANY))),
+            phrase("becomes the target of a spell or ability")
+                    .thenReturn(about(subject, new EventPattern.BecomesTarget(subject))),
             phrase("becomes tapped").thenReturn(about(subject, new EventPattern.BecomesTapped(subject))),
             sequence(DEALS_DAMAGE.followedBy(phrase("to")), PLAYER, (kind, player) -> damage(subject, player, kind))));
 
@@ -87,6 +89,7 @@ final class Events {
 
     static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
             phrase("Whenever", "When").then(anyOf(OF_PLAYERS, OF_OBJECTS)),
+            phrase("When").then(Conditions.CONDITION).map(state -> Phrase.of(new EventPattern.StateHolds(state))),
             phrase("At").then(BEGINNING));
 
     private Events() {}

@@ -43,6 +43,18 @@ public enum Question {
     /** Whether to do what an effect allows. */
     @Rule("608.2d")
     MAY,
+    /** Which color. */
+    @Rule("105.4")
+    COLOR,
+    /** Which creature type. */
+    @Rule("205.3m")
+    CREATURE_TYPE,
+    /** Which source of damage. */
+    @Rule("609.7a")
+    SOURCE,
+    /** What to tap to pay a cost. */
+    @Rule("701.26a")
+    TAP,
     /** Which of the possible effects happens. */
     @Rule("608.2d")
     OPTION,

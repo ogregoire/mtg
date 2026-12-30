@@ -3,6 +3,7 @@ package be.imgn.mtg.oracle.select;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 
 /** What an effect refers to. */
@@ -114,8 +115,8 @@ public sealed interface Selection {
     @Rule("102.1")
     record ActivePlayer() implements OfPlayers {}
 
-    /** What the last search of this spell or ability found. */
-    @Rule("701.23a")
+    /** The cards that this spell or ability last found, looked at, revealed or let a player choose. */
+    @Rule({"608.2c", "701.20a", "701.23a"})
     record Found() implements OfObjects {}
 
     /**
@@ -129,4 +130,26 @@ public sealed interface Selection {
             requireNonNull(selection, "selection");
         }
     }
+
+    /**
+     * The cards on top of libraries.
+     *
+     * @param players whose libraries
+     * @param amount how many cards of each
+     */
+    @Rule("401.1")
+    record TopOf(OfPlayers players, Amount amount) implements OfObjects {
+        public TopOf {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /** What was sacrificed to pay for this spell or ability. */
+    @Rule("608.2k")
+    record Sacrificed() implements OfObjects {}
+
+    /** The source of damage that a player chose. */
+    @Rule("609.7a")
+    record ChosenSource() implements OfObjects {}
 }

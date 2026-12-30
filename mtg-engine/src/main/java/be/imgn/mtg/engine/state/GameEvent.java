@@ -289,4 +289,40 @@ public sealed interface GameEvent {
             return card.id();
         }
     }
+
+    /**
+     * A player looks at a card.
+     *
+     * @param player the player
+     * @param card the card
+     */
+    @Rule("701.20e")
+    record Look(PlayerId player, ObjectView card) implements GameEvent {
+        public Look {
+            requireNonNull(player, "player");
+            requireNonNull(card, "card");
+        }
+
+        @Override
+        public Subject subject() {
+            return card.id();
+        }
+    }
+
+    /**
+     * An object becomes the target of a spell or ability.
+     *
+     * @param object the object
+     */
+    @Rule("115.1")
+    record BecameTarget(ObjectView object) implements GameEvent {
+        public BecameTarget {
+            requireNonNull(object, "object");
+        }
+
+        @Override
+        public Subject subject() {
+            return object.id();
+        }
+    }
 }

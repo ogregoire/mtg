@@ -31,6 +31,7 @@ final class Costs {
 
     static final Parser<CostComponent> OTHER_ACTIONS = Parser.<CostComponent>anyOf(
             opening("sacrifice").then(sequence(QUANTITY, Nouns.PERMANENT, CostComponent.Sacrifice::new)),
+            opening("tap").then(sequence(QUANTITY, Nouns.PERMANENT, CostComponent.Tap::new)),
             opening("discard this card")
                     .thenReturn(new CostComponent.Discard(Quantity.exactly(1), ObjectFilter.self())),
             opening("discard").then(sequence(QUANTITY, Nouns.CARD, CostComponent.Discard::new)),

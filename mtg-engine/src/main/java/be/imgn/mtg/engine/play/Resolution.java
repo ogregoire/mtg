@@ -6,6 +6,7 @@ import be.imgn.mtg.engine.query.Choices;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -109,9 +110,13 @@ public final class Resolution {
         moved.putAll(objects);
     }
 
-    /** Remembers what a search found. */
-    @Rule("701.23a")
-    void searched(List<ObjectId> objects) {
-        frame = frame.withFound(objects);
+    Memory memory() {
+        return frame.memory();
+    }
+
+    /** Changes what later words of this spell or ability refer to. */
+    @Rule("608.2c")
+    void remember(Memory memory) {
+        frame = frame.with(memory);
     }
 }

@@ -2,6 +2,7 @@ package be.imgn.mtg.parser;
 
 import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static com.google.common.labs.parse.Parser.digits;
+import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
@@ -31,6 +32,7 @@ public final class CardParser {
     private static final Set<CardType> SPELLS = Set.of(CardType.INSTANT, CardType.SORCERY);
 
     private static final Parser<PrintedNumber> NUMBER = Parser.anyOf(
+            sequence(digits(), string("+*"), (number, _) -> new PrintedNumber.StarPlus(Integer.parseInt(number))),
             digits().map(Integer::parseInt).map(PrintedNumber.Fixed::new),
             string("*").thenReturn(new PrintedNumber.Star()),
             string("X").thenReturn(new PrintedNumber.Variable()));

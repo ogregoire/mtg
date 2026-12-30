@@ -177,6 +177,7 @@ final class EffectSources {
                 && modify.objects() instanceof Selection.This
                 && modify.modifications().stream()
                         .allMatch(modification -> modification instanceof Modification.SetPowerToughness
+                                || modification instanceof Modification.SetPower
                                 || modification instanceof Modification.SetColors
                                 || modification instanceof Modification.AddColors);
     }

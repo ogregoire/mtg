@@ -146,6 +146,7 @@ final class PrintedCharacteristics {
         return switch (number) {
             case PrintedNumber.Fixed fixed -> fixed.value();
             case PrintedNumber.Star _ -> 0;
+            case PrintedNumber.StarPlus star -> star.value();
             case PrintedNumber.Variable _ -> throw new UnsupportedElementException(number);
         };
     }

@@ -323,6 +323,25 @@ public sealed interface Change {
     }
 
     /**
+     * It gets a base power.
+     *
+     * @param layer the sublayer, which is another one for characteristic-defining abilities
+     * @param power the power
+     */
+    @Rule({"613.4a", "613.4b"})
+    record SetPower(Layer layer, int power) implements Change {
+        public SetPower {
+            requireNonNull(layer, "layer");
+        }
+
+        @Override
+        public ObjectView apply(ObjectView view) {
+            var characteristics = view.characteristics();
+            return view.with(characteristics.withPowerToughness(OptionalInt.of(power), characteristics.toughness()));
+        }
+    }
+
+    /**
      * It gets more or less power and toughness.
      *
      * @param power what is added to its power

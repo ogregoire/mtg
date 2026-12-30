@@ -330,4 +330,32 @@ class CardParserTest {
                 .first()
                 .isEqualTo(new Ability.Static(ALWAYS, new Continuous.CantBeCountered(ObjectFilter.self())));
     }
+
+    @Test
+    @Rule({"609.7a", "615.9"})
+    void readsAChosenSource() {
+        assertThat(face("Circle of Protection: Red").abilities())
+                .singleElement()
+                .isInstanceOfSatisfying(
+                        Ability.Activated.class,
+                        ability -> assertThat(ability.instructions())
+                                .isInstanceOfSatisfying(
+                                        Instructions.Plain.class,
+                                        plain -> assertThat(plain.effects())
+                                                .first()
+                                                .isEqualTo(new Effect.ChooseSource(
+                                                        new Selection.You(), new ObjectFilter.OfColor(Color.RED)))));
+        assertThat(parse("Instant", "A source of your choice deals 1 damage to any target."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule("113.3a")
+    void aSorceryCanHaveAnActivatedAbility() {
+        assertThat(face("Hammer of Bogardan").abilities())
+                .last()
+                .isInstanceOfSatisfying(
+                        Ability.Activated.class,
+                        ability -> assertThat(ability.limits()).hasSize(1));
+    }
 }

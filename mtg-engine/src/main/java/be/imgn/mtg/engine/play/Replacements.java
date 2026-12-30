@@ -105,7 +105,7 @@ final class Replacements {
         var remaining = rule.resolved().map(ResolvedRule::remaining).orElse(ResolvedRule.UNLIMITED);
         var context = queries.context(board, rule.frame());
         return handlers.of(replace.replacement())
-                .replace(replace.replacement(), new ReplacementHandler.Proposal(action, context, remaining));
+                .replace(replace.replacement(), new ReplacementHandler.Proposal(action, context, remaining, asker));
     }
 
     /** Returns whether an action happens at all. */

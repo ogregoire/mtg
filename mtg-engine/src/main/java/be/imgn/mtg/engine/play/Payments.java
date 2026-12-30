@@ -9,7 +9,6 @@ import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameState;
-import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
@@ -62,7 +61,7 @@ final class Payments {
      * @return the objects that this moved to a public zone, with the objects that they became
      */
     @Rule({"601.2g", "601.2h"})
-    Map<ObjectId, ObjectId> pay(PlayerId player, List<CostComponent> components, Frame frame) {
+    Paid pay(PlayerId player, List<CostComponent> components, Frame frame) {
         var ordered = components;
         if (components.size() > 1) {
             ordered = asker.order(player, Question.COST_ORDER, components);
@@ -74,7 +73,7 @@ final class Payments {
         for (var component : ordered) {
             handlers.of(component).pay(component, payment);
         }
-        return payment.moved();
+        return payment.paid();
     }
 
     @Rule({"605.3a", "605.3c"})
@@ -99,11 +98,12 @@ final class Payments {
         }
         activating.add(action);
         try {
-            var frame = new Frame(action.object(), player, List.of(), Optional.empty(), 0);
-            var moved = pay(player, action.ability().cost().components(), frame);
+            var frame = Frame.of(table.current().known(action.object())).by(player);
+            var paid = pay(player, action.ability().cost().components(), frame);
             state.activated(action);
             if (action.ability().instructions() instanceof Instructions.Plain plain) {
-                resolver.get().follow(plain.effects(), frame, moved);
+                var memory = frame.memory().withSacrificed(paid.sacrificed());
+                resolver.get().follow(plain.effects(), frame.with(memory), paid.moved());
             }
         } finally {
             activating.remove(action);
@@ -119,6 +119,7 @@ final class Payments {
             case CostComponent.PayLife life -> life.amount() instanceof Amount.X;
             case CostComponent.Sacrifice sacrifice -> hasX(sacrifice.quantity());
             case CostComponent.Discard discard -> hasX(discard.quantity());
+            case CostComponent.Tap tap -> hasX(tap.quantity());
             case CostComponent.TapThis _ -> false;
         });
     }
@@ -129,7 +130,7 @@ final class Payments {
 
     /** Lets a player decide whether to pay a cost while something resolves. */
     @Rule({"118.3", "118.12a", "800.4f"})
-    Optional<Map<ObjectId, ObjectId>> offer(PlayerId player, Cost cost, Frame frame) {
+    Optional<Paid> offer(PlayerId player, Cost cost, Frame frame) {
         if (!state.players().contains(player) || !asker.confirm(player, Question.PAY)) {
             return Optional.empty();
         }

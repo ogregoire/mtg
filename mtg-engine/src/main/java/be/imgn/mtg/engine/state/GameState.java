@@ -417,6 +417,16 @@ public final class GameState {
     }
 
     /**
+     * Returns the abilities that triggered and are not on the stack yet.
+     *
+     * @return the abilities
+     */
+    @Rule("603.3")
+    public List<PendingTrigger> pending() {
+        return List.copyOf(pending);
+    }
+
+    /**
      * Returns the abilities that triggered and are not on the stack yet, and forgets them.
      *
      * @return the abilities
@@ -599,7 +609,7 @@ public final class GameState {
      * @param spell the spell
      * @param permanent the permanent
      */
-    @Rule("400.7a")
+    @Rule({"400.7a", "609.7a"})
     public void continueOn(ObjectId spell, ObjectId permanent) {
         effects.replaceAll(effect -> effect.objects().contains(spell)
                 ? new ResolvedEffect(
@@ -610,6 +620,7 @@ public final class GameState {
                         effect.changes(),
                         effect.lifetime())
                 : effect);
+        rules.replaceAll(rule -> rule.continuingOn(spell, permanent));
         changed();
     }
 

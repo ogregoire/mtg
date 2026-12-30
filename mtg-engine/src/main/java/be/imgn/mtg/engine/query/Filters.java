@@ -159,4 +159,31 @@ final class Filters {
                 (filter, object, context) -> filter.filters().stream()
                         .anyMatch(part -> context.queries().matches(part, object, context)));
     }
+
+    @Provides
+    @Rule("607.2d")
+    @IntoMap(value = FilterHandler.class, key = "OfChosen")
+    static FilterHandler ofChosen() {
+        return FilterHandler.of(ObjectFilter.OfChosen.class, (filter, object, context) -> {
+            var value = context.frame().memory().values().get(filter.characteristic());
+            return switch (filter.characteristic()) {
+                case COLOR -> value != null && object.characteristics().colors().contains(value);
+                case CREATURE_TYPE ->
+                    value != null && object.characteristics().types().subtypes().contains(value);
+            };
+        });
+    }
+
+    @Provides
+    @Rule("508.1b")
+    @IntoMap(value = FilterHandler.class, key = "AttackingPlayers")
+    static FilterHandler attackingPlayers() {
+        return FilterHandler.of(
+                ObjectFilter.AttackingPlayers.class,
+                (filter, object, context) ->
+                        object.object().status().combat().orElse(null) instanceof CombatRole.Attacking role
+                                && role.attacked()
+                                        .filter(context.queries().players(filter.players(), context)::contains)
+                                        .isPresent());
+    }
 }

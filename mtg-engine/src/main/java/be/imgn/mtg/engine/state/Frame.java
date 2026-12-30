@@ -41,14 +41,20 @@ public record Frame(
     }
 
     /**
-     * Returns the frame of a static ability.
+     * Returns the frame of a static or activated ability.
      *
      * @param source the object that has the ability
      * @return the frame
      */
     @Rule("109.5")
     public static Frame of(ObjectView source) {
-        return new Frame(source.id(), source.controller(), List.of(), Optional.empty(), 0);
+        return new Frame(
+                source.id(),
+                source.controller(),
+                List.of(),
+                Optional.empty(),
+                0,
+                source.object().announcement().memory());
     }
 
     /**
@@ -59,7 +65,7 @@ public record Frame(
      */
     @Rule("603.7c")
     public Frame during(GameEvent newEvent) {
-        return new Frame(source, you, targets, Optional.of(newEvent), x, new Memory(event, memory.found()));
+        return new Frame(source, you, targets, Optional.of(newEvent), x, memory.withEarlier(event));
     }
 
     /**
@@ -69,17 +75,27 @@ public record Frame(
      */
     @Rule("603.7c")
     public Frame earlier() {
-        return new Frame(source, you, targets, memory.earlier(), x);
+        return new Frame(source, you, targets, memory.earlier(), x, memory.withEarlier(Optional.empty()));
     }
 
     /**
-     * Returns this frame after a search.
+     * Returns this frame for another player.
      *
-     * @param objects what was found
+     * @param newYou the player
      * @return the changed frame
      */
-    @Rule("701.23a")
-    public Frame withFound(List<ObjectId> objects) {
-        return new Frame(source, you, targets, event, x, new Memory(memory.earlier(), objects));
+    @Rule("109.5")
+    public Frame by(PlayerId newYou) {
+        return new Frame(source, newYou, targets, event, x, memory);
+    }
+
+    /**
+     * Returns this frame with something else to remember.
+     *
+     * @param newMemory what to remember
+     * @return the changed frame
+     */
+    public Frame with(Memory newMemory) {
+        return new Frame(source, you, targets, event, x, newMemory);
     }
 }

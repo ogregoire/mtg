@@ -50,11 +50,13 @@ public interface ReplacementHandler {
         private final Action action;
         private final Context context;
         private final int remaining;
+        private final Asker asker;
 
-        Proposal(Action action, Context context, int remaining) {
+        Proposal(Action action, Context context, int remaining, Asker asker) {
             this.action = action;
             this.context = context;
             this.remaining = remaining;
+            this.asker = asker;
         }
 
         Action action() {
@@ -67,6 +69,10 @@ public interface ReplacementHandler {
 
         int remaining() {
             return remaining;
+        }
+
+        Asker asker() {
+            return asker;
         }
     }
 

@@ -159,4 +159,20 @@ public sealed interface Modification {
     /** Its power and toughness are switched. */
     @Rule("613.4d")
     record SwitchPowerToughness() implements Modification {}
+
+    /** Is only the color that a player chose. */
+    @Rule({"105.3", "607.2d", "613.1e"})
+    record SetChosenColor() implements Modification {}
+
+    /**
+     * Has a certain base power.
+     *
+     * @param power the power
+     */
+    @Rule("613.4b")
+    record SetPower(Amount power) implements Modification {
+        public SetPower {
+            requireNonNull(power, "power");
+        }
+    }
 }

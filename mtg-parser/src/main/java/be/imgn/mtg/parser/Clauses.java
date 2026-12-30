@@ -12,8 +12,6 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.Instructions;
-import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
@@ -21,9 +19,9 @@ import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
-import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ManaType;
@@ -33,9 +31,12 @@ import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
@@ -47,15 +48,18 @@ import java.util.stream.Stream;
 /** What spells and abilities do as they resolve. */
 @Rule("608.2c")
 final class Clauses {
-    static final Parser<String> THIS_TURN = phrase("this turn");
-
     static final Parser<Destination> TO = anyOf(
             phrase("to its owner's hand", "to their owners' hands", "to their owner's hand", "to your hand")
                     .thenReturn(new Destination.OwnersZone(Zone.HAND)),
-            phrase("to the battlefield tapped").thenReturn(battlefield(EntryStatus.TAPPED)),
-            phrase("to the battlefield").thenReturn(battlefield(EntryStatus.UNTAPPED)));
+            phrase("to the battlefield tapped").thenReturn(CardClauses.battlefield(EntryStatus.TAPPED)),
+            phrase("to the battlefield").thenReturn(CardClauses.battlefield(EntryStatus.UNTAPPED)));
 
     static final Parser<Phrase<Effect>> MOVES = Parser.anyOf(
+            opening("return")
+                    .then(phrase("this card from your graveyard to your hand"))
+                    .thenReturn(Phrase.of(new Effect.Move(
+                            new Selection.Every(new Objects(Zone.GRAVEYARD, ObjectFilter.self())),
+                            new Destination.OwnersZone(Zone.HAND)))),
             sequence(
                     opening("return").then(References.OBJECTS),
                     TO,
@@ -64,7 +68,9 @@ final class Clauses {
                     opening("put").then(anyOf(References.CHOSEN, References.TARGET_OBJECT)),
                     phrase("onto the battlefield tapped", "onto the battlefield"),
                     (objects, words) -> objects.<Effect>map(moved -> new Effect.Move(
-                            moved, battlefield(words.endsWith("tapped") ? EntryStatus.TAPPED : EntryStatus.UNTAPPED)))),
+                            moved,
+                            CardClauses.battlefield(
+                                    words.endsWith("tapped") ? EntryStatus.TAPPED : EntryStatus.UNTAPPED)))),
             opening("exile")
                     .then(References.OBJECTS)
                     .map(objects ->
@@ -79,72 +85,12 @@ final class Clauses {
                     "on top of their owner's library"))
             .map(objects -> objects.map(moved -> new Effect.Move(moved, Destination.Library.TOP)));
 
-    @Rule("701.23a")
-    static final Parser<Phrase<Selection.OfPlayers>> LIBRARIES = Parser.<Phrase<Selection.OfPlayers>>anyOf(
-            phrase("your library").thenReturn(Phrase.of(new Selection.You())),
-            opening("target")
-                    .then(Parser.anyOf(
-                            phrase("opponent's").thenReturn(PlayerGroup.OPPONENTS),
-                            phrase("player's").thenReturn(PlayerGroup.ALL)))
-                    .followedBy(phrase("library"))
-                    .map(group -> scope -> {
-                        var owner = scope.target(new TargetSpec(Quantity.exactly(1), new TargetKind.OnePlayer(group)));
-                        scope.mention((Selection.OfPlayers) owner);
-                        return owner;
-                    }));
-
-    static final Parser<Phrase<Effect>> SEARCH = sequence(
-            opening("search").then(LIBRARIES).followedBy(phrase("for")),
-            Parser.<Quantity>anyOf(
-                    phrase("up to").then(Amounts.NUMBER).map(Quantity.UpTo::new),
-                    phrase("a", "an").thenReturn(Quantity.exactly(1))),
-            Nouns.CARD,
-            (libraries, quantity, cards) -> scope -> {
-                var searched = libraries.in(scope);
-                scope.mention(new Selection.Found());
-                return new Effect.Search(new Selection.You(), searched, quantity, cards);
-            });
-
-    static final Parser<Phrase<Selection.OfObjects>> FOUND =
-            phrase("that card", "those cards", "it", "them").thenReturn(Scope::found);
-
-    /** What happens to the cards that a search found. */
-    static final Parser<Phrase<Effect>> FOUND_CARDS = anyOf(
-            opening("reveal").then(FOUND).map(cards -> cards.map(Effect.Reveal::new)),
-            sequence(
-                    opening("put").then(FOUND),
-                    Parser.anyOf(
-                            phrase("into your hand").thenReturn(new Destination.OwnersZone(Zone.HAND)),
-                            phrase("onto the battlefield tapped").thenReturn(battlefield(EntryStatus.TAPPED)),
-                            phrase("onto the battlefield under your control", "onto the battlefield")
-                                    .thenReturn(battlefield(EntryStatus.UNTAPPED))),
-                    (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
-
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> TAP_OR_UNTAP = onObjects(
             "tap or untap",
             objects -> new Effect.ChooseOne(
                     new Selection.You(),
                     List.of(List.of(new Effect.Tap(objects)), List.of(new Effect.Untap(objects)))));
-
-    @Rule("615.1a")
-    static final Parser<Phrase<Effect>> PREVENTION = opening("prevent")
-            .then(anyOf(
-                    sequence(
-                            phrase("the next").then(Amounts.NUMBER).followedBy(phrase("damage that would be dealt to")),
-                            References.ANY_TARGET.followedBy(THIS_TURN),
-                            (amount, target) -> target.map(protectedTarget -> preventing(
-                                    dealtTo((Selection.Target) protectedTarget),
-                                    new Replacement.PreventNextDamage(amount)))),
-                    phrase("all combat damage that would be dealt this turn")
-                            .thenReturn(Phrase.of(
-                                    preventing(dealtToAnything(DamageKind.COMBAT), new Replacement.PreventDamage()))),
-                    phrase("all damage that would be dealt this turn to")
-                            .then(References.OBJECTS)
-                            .map(objects -> objects.map(recipients -> preventing(
-                                    new EventPattern.DamageToObject(
-                                            new ObjectFilter.Any(), new ObjectFilter.Among(recipients), DamageKind.ANY),
-                                    new Replacement.PreventDamage())))));
 
     @Rule({"111.3", "111.4", "701.7a"})
     static final Parser<Phrase<Effect>> CREATE_TOKENS = sequence(
@@ -190,7 +136,7 @@ final class Clauses {
 
     static final Parser<Phrase<Effect>> CANT_BLOCK = References.OBJECTS
             .followedBy(phrase("can't block"))
-            .followedBy(THIS_TURN)
+            .followedBy(Words.THIS_TURN)
             .map(objects -> objects.map(blockers -> new Effect.Apply(
                     new Continuous.CantBlock(new ObjectFilter.Among(blockers), new ObjectFilter.Any()),
                     Duration.Fixed.UNTIL_END_OF_TURN)));
@@ -242,6 +188,16 @@ final class Clauses {
             phrase("mills", "mill", "Mill")
                     .then(Amounts.CARDS)
                     .map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))),
+            phrase("discards")
+                    .then(CardClauses.FOUND)
+                    .map(cards -> players -> cards.map(discarded -> new Effect.DiscardCards(players, discarded))),
+            phrase("discards all cards of that color")
+                    .thenReturn(players -> Phrase.of(new Effect.DiscardCards(
+                            players, inHand(players, new ObjectFilter.OfChosen(Characteristic.COLOR))))),
+            phrase("reveals their hand").thenReturn(players -> scope -> {
+                scope.mention(new Selection.Found());
+                return new Effect.Reveal(inHand(players, new ObjectFilter.Any()));
+            }),
             phrase("shuffles", "shuffle", "Shuffle").thenReturn(players -> Phrase.of(new Effect.Shuffle(players))),
             phrase("gains", "gain", "Gain")
                     .then(Amounts.LIFE)
@@ -286,6 +242,13 @@ final class Clauses {
                     PORTIONS,
                     (source, portions) -> scope -> new Effect.DealDamage(source.in(scope), portions.in(scope))),
             sequence(
+                    References.OBJECTS.followedBy(phrase("deals damage")),
+                    phrase("equal to the sacrificed creature's power to")
+                            .thenReturn(new Amount.StatOf(Stat.POWER, new Selection.Sacrificed())),
+                    References.RECIPIENT,
+                    (source, amount, recipient) ->
+                            scope -> new Effect.DealDamage(source.in(scope), amount, recipient.in(scope))),
+            sequence(
                     References.OBJECTS.followedBy(phrase("deals damage to")),
                     References.RECIPIENT,
                     Amounts.EQUAL_TO,
@@ -294,6 +257,39 @@ final class Clauses {
                         var dealtTo = recipient.in(scope);
                         return new Effect.DealDamage(dealer, amount.in(scope), dealtTo);
                     }));
+
+    @Rule("608.2d")
+    static final Parser<Phrase<Effect>> CHOOSE_COLOR = opening("choose a color")
+            .thenReturn(Phrase.of(new Effect.ChooseValue(new Selection.You(), Characteristic.COLOR)));
+
+    @Rule({"105.3", "608.2d"})
+    static final Parser<Phrase<List<Effect>>> BECOMES_CHOSEN_COLOR = References.OBJECTS
+            .followedBy(phrase("becomes the color of your choice until end of turn"))
+            .map(objects -> objects.map(changed -> List.of(
+                    new Effect.ChooseValue(new Selection.You(), Characteristic.COLOR),
+                    new Effect.Apply(
+                            new Continuous.Modify(changed, List.of(new Modification.SetChosenColor())),
+                            Duration.Fixed.UNTIL_END_OF_TURN))));
+
+    static final Parser<Phrase<Effect>> SACRIFICE_ALL = opening("sacrifice all")
+            .then(Nouns.PERMANENT)
+            .map(filter -> Phrase.of(new Effect.Sacrifice(
+                    new Selection.You(),
+                    new Quantity.Exactly(new Amount.Count(new Objects(Zone.BATTLEFIELD, filter))),
+                    filter)));
+
+    static final Parser<Phrase<List<Effect>>> DRAW_DIFFERENCE = opening("if")
+            .then(References.TARGET_PLAYERS)
+            .followedBy(phrase("has more cards in hand than you, draw cards equal to the difference"))
+            .map(player -> player.map(target -> {
+                var theirs = cardsInHand(target);
+                var yours = cardsInHand(new Selection.You());
+                var difference = new Amount.Sum(List.of(theirs, new Amount.Times(-1, yours)));
+                return List.of(new Effect.If(
+                        new Condition.Compare(theirs, Comparison.GREATER, yours),
+                        List.of(new Effect.Draw(new Selection.You(), difference)),
+                        List.of()));
+            }));
 
     static final Parser<Phrase<List<Effect>>> PLAYER_ACTIONS = anyOf(
             sequence(
@@ -321,10 +317,15 @@ final class Clauses {
                             TO_LIBRARY,
                             COUNTERS,
                             SACRIFICE_OBJECT,
-                            SEARCH,
-                            FOUND_CARDS,
+                            CardClauses.SEARCH,
+                            CardClauses.FOUND_CARDS,
+                            CardClauses.SHOW,
+                            CardClauses.PUT_BACK,
+                            CardClauses.CHOOSE_CARD,
                             TAP_OR_UNTAP,
-                            PREVENTION,
+                            DamageClauses.PREVENTION,
+                            CHOOSE_COLOR,
+                            SACRIFICE_ALL,
                             CREATE_TOKENS,
                             DAMAGE,
                             CHANGE,
@@ -332,6 +333,11 @@ final class Clauses {
                             GROUP_CHANGE)
                     .map(effect -> effect.map(List::of)),
             ADD_MANA.map(Phrase::of),
+            CardClauses.SORT_CARDS,
+            DamageClauses.PREVENT_FROM_SOURCE,
+            DamageClauses.REDIRECT,
+            BECOMES_CHOSEN_COLOR,
+            DRAW_DIFFERENCE,
             PLAYER_ACTIONS);
 
     @Rule("608.2d")
@@ -398,6 +404,15 @@ final class Clauses {
                 return List.of(new Effect.Pay(new Selection.You(), price, effects.in(scope), List.of()));
             });
 
+    /** Permanents become creatures, and keep their other types. */
+    @Rule({"205.1b", "613.1d", "613.4b"})
+    static final Parser<Phrase<List<Effect>>> ANIMATION = sequence(
+            References.EVERY.followedBy(phrase("become")),
+            Changes.CREATURE.followedBy(phrase("until end of turn")).followedBy("."),
+            phrase("They're still").then(Nouns.TYPE).followedBy("."),
+            (objects, changes, _) -> objects.map(changed -> List.of(
+                    new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN))));
+
     /** A sentence that changes the meaning of the destruction before it. */
     @Rule({"608.2c", "701.19c"})
     static final Parser<String> NO_REGENERATION = phrase(
@@ -407,7 +422,7 @@ final class Clauses {
 
     /** Everything that a spell or ability does. */
     static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
-                    anyOf(IF_PAID, SENTENCE),
+                    anyOf(IF_PAID, ANIMATION, CardClauses.DEPENDING_ON_TYPE, SENTENCE),
                     NO_REGENERATION.optional(),
                     (effects, restriction) ->
                             restriction.isEmpty() ? effects : effects.map(Clauses::withoutRegeneration))
@@ -420,24 +435,13 @@ final class Clauses {
         return opening(verb).then(References.OBJECTS).map(objects -> objects.map(effect));
     }
 
-    @Rule("120.1")
-    static EventPattern dealtToAnything(DamageKind kind) {
-        return new EventPattern.AnyOf(List.of(
-                new EventPattern.DamageToObject(new ObjectFilter.Any(), new ObjectFilter.Any(), kind),
-                new EventPattern.DamageToPlayer(new ObjectFilter.Any(), new Selection.Each(PlayerGroup.ALL), kind)));
+    private static Amount cardsInHand(Selection.OfPlayers player) {
+        return new Amount.Count(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(player)));
     }
 
-    /** Damage to a target that can be an object or a player. */
-    @Rule("115.4")
-    private static EventPattern dealtTo(Selection.Target target) {
-        return new EventPattern.AnyOf(List.of(
-                new EventPattern.DamageToObject(new ObjectFilter.Any(), new ObjectFilter.Among(target), DamageKind.ANY),
-                new EventPattern.DamageToPlayer(new ObjectFilter.Any(), target, DamageKind.ANY)));
-    }
-
-    private static Effect preventing(EventPattern damage, Replacement prevention) {
-        return new Effect.Apply(
-                new Continuous.Replace(damage, prevention, Uses.ALWAYS), Duration.Fixed.UNTIL_END_OF_TURN);
+    private static Selection.OfObjects inHand(Selection.OfPlayers players, ObjectFilter cards) {
+        return new Selection.Every(
+                new Objects(Zone.HAND, Nouns.allOf(List.of(new ObjectFilter.OwnedBy(players), cards))));
     }
 
     static Parser<Selection.OfObjects> sentenceNoun() {
@@ -458,10 +462,6 @@ final class Clauses {
                             .toList())
                     .in(scope);
         };
-    }
-
-    private static Destination battlefield(EntryStatus status) {
-        return new Destination.Battlefield(new Selection.You(), status);
     }
 
     private static int signed(char sign, String digits) {

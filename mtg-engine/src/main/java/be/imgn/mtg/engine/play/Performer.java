@@ -102,6 +102,7 @@ final class Performer {
     /** Keeps up with a change that is not an event. */
     void settle() {
         exile(consistency.restore());
+        triggers.checkStates(table.current());
     }
 
     /** Removes objects together with the players who own them. */

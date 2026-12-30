@@ -20,4 +20,12 @@ public sealed interface PrintedNumber {
     /** The letter X. */
     @Rule("107.3")
     record Variable() implements PrintedNumber {}
+
+    /**
+     * A star plus a number, such as 1+*.
+     *
+     * @param value the number
+     */
+    @Rule("208.2")
+    record StarPlus(int value) implements PrintedNumber {}
 }

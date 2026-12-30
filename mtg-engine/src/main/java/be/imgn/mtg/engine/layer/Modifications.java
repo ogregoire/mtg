@@ -7,6 +7,9 @@ import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
 import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.value.Characteristic;
+import java.util.Set;
 
 /** What each modification does, and in which layer. */
 final class Modifications {
@@ -137,5 +140,29 @@ final class Modifications {
         return ModificationHandler.of(
                 Modification.SwitchPowerToughness.class,
                 (modification, context, origin) -> new Change.SwitchPowerToughness());
+    }
+
+    /** A color that nobody chose changes nothing. */
+    @Provides
+    @Rule({"105.3", "607.2d", "613.1e"})
+    @IntoMap(value = ModificationHandler.class, key = "SetChosenColor")
+    static ModificationHandler setChosenColor() {
+        return ModificationHandler.of(
+                Modification.SetChosenColor.class,
+                (modification, context, origin) ->
+                        context.frame().memory().values().get(Characteristic.COLOR) instanceof Color color
+                                ? new Change.SetColors(Set.of(color))
+                                : new Change.AddColors(Set.of()));
+    }
+
+    @Provides
+    @Rule({"613.4a", "613.4b"})
+    @IntoMap(value = ModificationHandler.class, key = "SetPower")
+    static ModificationHandler setPower() {
+        return ModificationHandler.of(
+                Modification.SetPower.class,
+                (modification, context, origin) -> new Change.SetPower(
+                        origin.defining() ? Layer.DEFINED_POWER_TOUGHNESS : Layer.SET_POWER_TOUGHNESS,
+                        context.queries().count(modification.power(), context)));
     }
 }

@@ -9,6 +9,8 @@ import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Nature;
+import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.oracle.ability.Ability;
@@ -45,6 +47,38 @@ final class Triggers {
         for (var delayed : state.delayed()) {
             triggerDelayed(delayed, events, before, after);
         }
+        checkStates(after);
+    }
+
+    /**
+     * Triggers the abilities that wait for a state. Each of them waits until it has left the stack before it triggers
+     * again.
+     */
+    @Rule("603.8")
+    void checkStates(Board board) {
+        for (var object : board.objects()) {
+            if (object.object().isPermanent()) {
+                for (var held : object.characteristics().abilities()) {
+                    if (held.ability() instanceof Ability.Triggered ability
+                            && ability.event() instanceof EventPattern.StateHolds state
+                            && !isWaiting(object.id(), ability)
+                            && queries.holds(state.condition(), queries.context(board, Frame.of(object)))) {
+                        this.state.trigger(new PendingTrigger(Frame.of(object), ability));
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isWaiting(ObjectId object, Ability.Triggered ability) {
+        return state.pending().stream()
+                        .anyMatch(trigger -> trigger.frame().source().equals(object)
+                                && trigger.ability().equals(ability))
+                || state.zone(Zone.STACK).stream()
+                        .flatMap(id -> state.object(id).stream())
+                        .anyMatch(onStack -> onStack.nature() instanceof Nature.StackAbility waiting
+                                && waiting.source().equals(object)
+                                && waiting.instructions().equals(ability.instructions()));
     }
 
     private void trigger(GameEvent event, Board board, boolean lookingBack) {
@@ -54,7 +88,12 @@ final class Triggers {
                         && queries.looksBack(ability.event(), event) == lookingBack
                         && functions(object, ability.event())) {
                     var frame = new Frame(
-                            object.id(), object.controller(), List.of(), Optional.of(event), x(object, event));
+                            object.id(),
+                            object.controller(),
+                            List.of(),
+                            Optional.of(event),
+                            x(object, event),
+                            object.object().announcement().memory());
                     triggerIfTrue(ability, event, frame, board);
                 }
             }

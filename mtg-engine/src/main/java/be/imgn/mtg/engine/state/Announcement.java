@@ -72,4 +72,14 @@ public record Announcement(
     public Announcement withMoved(Map<ObjectId, ObjectId> newMoved) {
         return new Announcement(modes, x, event, newMoved, memory);
     }
+
+    /**
+     * Returns the announcement with something else to remember.
+     *
+     * @param newMemory what to remember
+     * @return the changed announcement
+     */
+    public Announcement with(Memory newMemory) {
+        return new Announcement(modes, x, event, moved, newMemory);
+    }
 }

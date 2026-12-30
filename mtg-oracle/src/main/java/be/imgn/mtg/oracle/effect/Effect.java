@@ -10,6 +10,7 @@ import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
@@ -373,7 +374,7 @@ public sealed interface Effect {
     }
 
     /**
-     * Cards are shown to all players.
+     * Cards are shown to all players. {@link Selection.Found} then refers to them.
      *
      * @param cards the cards
      */
@@ -395,6 +396,81 @@ public sealed interface Effect {
         public ChooseOne {
             requireNonNull(player, "player");
             options = options.stream().map(List::copyOf).toList();
+        }
+    }
+
+    /**
+     * A player chooses a value for a characteristic.
+     *
+     * @param player who chooses
+     * @param characteristic what to choose
+     */
+    @Rule("608.2d")
+    record ChooseValue(Selection.OfPlayers player, Characteristic characteristic) implements Effect {
+        public ChooseValue {
+            requireNonNull(player, "player");
+            requireNonNull(characteristic, "characteristic");
+        }
+    }
+
+    /**
+     * A player chooses a source of damage. {@link Selection.ChosenSource} refers to it.
+     *
+     * @param player who chooses
+     * @param sources which sources are possible
+     */
+    @Rule("609.7a")
+    record ChooseSource(Selection.OfPlayers player, ObjectFilter sources) implements Effect {
+        public ChooseSource {
+            requireNonNull(player, "player");
+            requireNonNull(sources, "sources");
+        }
+    }
+
+    /**
+     * A player chooses cards. {@link Selection.Found} then refers to these only.
+     *
+     * @param player who chooses
+     * @param quantity how many
+     * @param cards which cards
+     * @param among the cards to choose from
+     */
+    @Rule("608.2d")
+    record ChooseCards(Selection.OfPlayers player, Quantity quantity, ObjectFilter cards, Selection.OfObjects among)
+            implements Effect {
+        public ChooseCards {
+            requireNonNull(player, "player");
+            requireNonNull(quantity, "quantity");
+            requireNonNull(cards, "cards");
+            requireNonNull(among, "among");
+        }
+    }
+
+    /**
+     * Players discard certain cards.
+     *
+     * @param players the players
+     * @param cards the cards
+     */
+    @Rule("701.9a")
+    record DiscardCards(Selection.OfPlayers players, Selection.OfObjects cards) implements Effect {
+        public DiscardCards {
+            requireNonNull(players, "players");
+            requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * A player looks at cards. {@link Selection.Found} then refers to them.
+     *
+     * @param player who looks
+     * @param cards the cards
+     */
+    @Rule("701.20e")
+    record Look(Selection.OfPlayers player, Selection.OfObjects cards) implements Effect {
+        public Look {
+            requireNonNull(player, "player");
+            requireNonNull(cards, "cards");
         }
     }
 }

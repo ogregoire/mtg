@@ -8,6 +8,7 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 
@@ -194,5 +195,37 @@ final class Selections {
             case GameEvent.Block block -> block.attacker().id();
             default -> throw new UnsupportedElementException(event);
         };
+    }
+
+    @Provides
+    @Rule("401.1")
+    @IntoMap(value = SelectionHandler.class, key = "TopOf")
+    static SelectionHandler topOf() {
+        return SelectionHandler.of(Selection.TopOf.class, (selection, context) -> {
+            var amount = Math.max(0, context.queries().count(selection.amount(), context));
+            return context.queries().players(selection.players(), context).stream()
+                    .flatMap(player -> context.board().state().zone(Zone.LIBRARY, player).stream()
+                            .limit(amount))
+                    .map(Subject.class::cast)
+                    .toList();
+        });
+    }
+
+    @Provides
+    @Rule("608.2k")
+    @IntoMap(value = SelectionHandler.class, key = "Sacrificed")
+    static SelectionHandler sacrificed() {
+        return SelectionHandler.of(
+                Selection.Sacrificed.class,
+                (selection, context) -> List.copyOf(context.frame().memory().sacrificed()));
+    }
+
+    @Provides
+    @Rule("609.7a")
+    @IntoMap(value = SelectionHandler.class, key = "ChosenSource")
+    static SelectionHandler chosenSource() {
+        return SelectionHandler.of(
+                Selection.ChosenSource.class,
+                (selection, context) -> List.copyOf(context.frame().memory().sources()));
     }
 }

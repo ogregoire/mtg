@@ -66,4 +66,18 @@ public sealed interface CostComponent {
             requireNonNull(cards, "cards");
         }
     }
+
+    /**
+     * Tap untapped permanents.
+     *
+     * @param quantity how many
+     * @param permanents which ones
+     */
+    @Rule("701.26a")
+    record Tap(Quantity quantity, ObjectFilter permanents) implements CostComponent {
+        public Tap {
+            requireNonNull(quantity, "quantity");
+            requireNonNull(permanents, "permanents");
+        }
+    }
 }

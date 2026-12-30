@@ -16,6 +16,8 @@ import java.util.stream.Stream;
 
 /** The smallest parts of the grammar. */
 final class Words {
+    static final Parser<String> THIS_TURN = phrase("this turn");
+
     private static final Map<String, Integer> NUMBERS = Map.of(
             "one", 1, "two", 2, "three", 3, "four", 4, "five", 5, "six", 6, "seven", 7, "eight", 8, "nine", 9, "ten",
             10);

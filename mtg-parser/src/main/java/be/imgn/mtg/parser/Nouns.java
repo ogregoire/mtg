@@ -10,12 +10,14 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
@@ -106,11 +108,23 @@ final class Nouns {
     static final Parser<ObjectFilter> HEAD = listOf(TYPES, phrase("or", "and")).map(Nouns::oneOf);
 
     static final Parser<ObjectFilter> SIZE = anyOf(
+            phrase("power greater than the number of cards in your hand")
+                    .thenReturn(new ObjectFilter.WithStat(
+                            Stat.POWER,
+                            Comparison.GREATER,
+                            new Amount.Count(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(new Selection.You()))))),
             sequence(stat(), digits(), comparison(), Nouns::withStat),
             sequence(stat(), digits(), (stat, value) -> withStat(stat, value, Comparison.EQUAL)));
 
+    @Rule("607.2d")
+    static final Parser<ObjectFilter> CHOSEN_VALUE = anyOf(
+            phrase("of the chosen color").thenReturn(new ObjectFilter.OfChosen(Characteristic.COLOR)),
+            phrase("of the chosen type").thenReturn(new ObjectFilter.OfChosen(Characteristic.CREATURE_TYPE)));
+
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
+            phrase("attacking you").thenReturn(new ObjectFilter.AttackingPlayers(new Selection.You())),
+            CHOSEN_VALUE,
             phrase("with").then(anyOf(SIZE, Keywords.SIMPLE.map(ObjectFilter.WithKeyword::new))),
             phrase("without")
                     .then(Keywords.SIMPLE)
@@ -140,8 +154,9 @@ final class Nouns {
 
     /** Cards, without the zone that they are in. */
     static final Parser<ObjectFilter> CARD = anyOf(
-            anyOf(DESCRIBED, ADJECTIVE.atLeastOnce().map(Nouns::allOf)).followedBy(CARD_WORD),
-            CARD_WORD.thenReturn(new ObjectFilter.Any()));
+                    anyOf(DESCRIBED, ADJECTIVE.atLeastOnce().map(Nouns::allOf)).followedBy(CARD_WORD),
+                    CARD_WORD.thenReturn(new ObjectFilter.Any()))
+            .optionallyFollowedBy(CHOSEN_VALUE, (filter, chosen) -> allOf(List.of(filter, chosen)));
 
     @Rule("109.2b")
     static final Parser<ObjectFilter> SPELL = anyOf(

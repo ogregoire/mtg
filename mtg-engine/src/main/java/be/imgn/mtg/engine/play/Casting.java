@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Announcement;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.Nature;
@@ -130,6 +131,7 @@ final class Casting {
             throw new IllegalActionException(action + " has a cost that cannot be paid");
         }
         propose(spell, List.of(new CostComponent.Mana(mana.cost())));
+        announceTargets(spell);
         performer.announce(List.of(new GameEvent.SpellCast(table.current().known(spell))));
     }
 
@@ -144,7 +146,10 @@ final class Casting {
         var nature =
                 new Nature.StackAbility(action.object(), new Condition.Always(), ability.instructions(), List.of());
         var onStack = state.create(nature, player, player, Zone.STACK).id();
+        var frame = Frame.of(table.current().known(action.object())).by(player);
+        update(onStack, _ -> Announcement.of(frame));
         propose(onStack, ability.cost().components());
+        announceTargets(onStack);
         state.activated(action);
     }
 
@@ -161,8 +166,25 @@ final class Casting {
                 .orElseThrow(() -> new IllegalActionException("there are no legal targets for " + onStack));
         update(onStack, announcement -> announcement.withModes(modes));
         var frame = Announcer.frame(table.current().known(onStack), List.of());
-        var moved = payments.pay(player, costs, frame);
-        update(onStack, announcement -> announcement.withMoved(moved));
+        var paid = payments.pay(player, costs, frame);
+        update(
+                onStack,
+                announcement -> announcement
+                        .withMoved(paid.moved())
+                        .with(announcement.memory().withSacrificed(paid.sacrificed())));
+    }
+
+    /** Announces what became a target, once for each spell or ability. */
+    @Rule("115.1")
+    private void announceTargets(ObjectId onStack) {
+        var board = table.current();
+        performer.announce(state.object(onStack).orElseThrow().announcement().modes().stream()
+                .flatMap(mode -> mode.targets().stream())
+                .flatMap(List::stream)
+                .distinct()
+                .flatMap(target -> target instanceof ObjectId object ? Stream.of(object) : Stream.empty())
+                .<GameEvent>map(object -> new GameEvent.BecameTarget(board.known(object)))
+                .toList());
     }
 
     private void update(ObjectId onStack, UnaryOperator<Announcement> change) {
@@ -204,6 +226,7 @@ final class Casting {
         var modes = announcer.choose(onStack).filter(chosen -> !chosen.isEmpty());
         if (modes.isPresent()) {
             update(onStack, announcement -> announcement.withModes(modes.get()));
+            announceTargets(onStack);
         } else {
             state.remove(table.current().known(onStack));
         }

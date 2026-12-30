@@ -155,4 +155,18 @@ public sealed interface Continuous {
             requireNonNull(spells, "spells");
         }
     }
+
+    /**
+     * Players can't be the targets of spells and abilities.
+     *
+     * @param players the players
+     * @param sources the spells, and the sources of the abilities
+     */
+    @Rule("702.18a")
+    record PlayersCantBeTargeted(Selection.OfPlayers players, ObjectFilter sources) implements Continuous {
+        public PlayersCantBeTargeted {
+            requireNonNull(players, "players");
+            requireNonNull(sources, "sources");
+        }
+    }
 }

@@ -10,6 +10,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ public final class Payment {
     private final Performer performer;
     private final Asker asker;
     private final Map<ObjectId, ObjectId> moved = new LinkedHashMap<>();
+    private final List<ObjectId> sacrificed = new ArrayList<>();
 
     Payment(PlayerId player, Frame frame, Table table, Queries queries, Performer performer, Asker asker) {
         this.player = player;
@@ -59,12 +61,14 @@ public final class Payment {
     void give(Question question, Quantity quantity, List<ObjectView> among, Function<ObjectView, Action> action) {
         var context = context();
         var maximum = Math.min(among.size(), Quantities.maximum(quantity, context));
-        perform(asker.choose(player, question, Quantities.minimum(quantity, context), maximum, among).stream()
-                .map(action)
-                .toList());
+        var given = asker.choose(player, question, Quantities.minimum(quantity, context), maximum, among);
+        if (question == Question.SACRIFICE) {
+            given.stream().map(ObjectView::id).forEach(sacrificed::add);
+        }
+        perform(given.stream().map(action).toList());
     }
 
-    Map<ObjectId, ObjectId> moved() {
-        return moved;
+    Paid paid() {
+        return new Paid(moved, sacrificed);
     }
 }

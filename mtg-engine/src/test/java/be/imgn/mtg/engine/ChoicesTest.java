@@ -1,0 +1,312 @@
+package be.imgn.mtg.engine;
+
+import static be.imgn.mtg.engine.Models.always;
+import static be.imgn.mtg.engine.Models.artifact;
+import static be.imgn.mtg.engine.Models.basicLand;
+import static be.imgn.mtg.engine.Models.creature;
+import static be.imgn.mtg.engine.Models.enchantment;
+import static be.imgn.mtg.engine.Models.instant;
+import static be.imgn.mtg.engine.Models.permanents;
+import static be.imgn.mtg.engine.Models.self;
+import static be.imgn.mtg.engine.Models.sorcery;
+import static be.imgn.mtg.engine.Models.type;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.ObjectId;
+import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PastEvent;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.ability.TargetSpec;
+import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Destination;
+import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.select.EventRole;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Stat;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** What players choose and look at, and what the game remembers about it. */
+class ChoicesTest {
+    private static final PlayerId ALICE = Scenario.ALICE;
+    private static final PlayerId BOB = Scenario.BOB;
+    private static final Selection.OfPlayers YOU = new Selection.You();
+    private static final Selection.OfPlayers OPPONENTS = new Selection.Each(PlayerGroup.OPPONENTS);
+    private static final Selection.OfObjects CREATURES = permanents(type(CardType.CREATURE));
+    private static final ObjectFilter ANY = new ObjectFilter.Any();
+
+    private final Scenario scenario = new Scenario();
+
+    private void resolve(PlayerId player, Effect... effects) {
+        scenario.resolve(player, scenario.hand(player, sorcery(effects)));
+    }
+
+    private static Ability.Static replace(EventPattern event, Replacement replacement) {
+        return new Ability.Static(new Condition.Always(), new Continuous.Replace(event, replacement, Uses.ALWAYS));
+    }
+
+    private static Ability.Static choosing(Characteristic characteristic) {
+        return replace(EventPattern.enters(self()), new Replacement.ChooseAsItEnters(characteristic));
+    }
+
+    private static Ability.Activated ability(CostComponent cost, Effect effect) {
+        return new Ability.Activated(new Cost(List.of(cost)), Instructions.of(effect), List.of());
+    }
+
+    private static Effect chosenDamage(EventPattern event, Replacement replacement) {
+        return new Effect.Apply(
+                new Continuous.Replace(event, replacement, Uses.ONCE), Duration.Fixed.UNTIL_END_OF_TURN);
+    }
+
+    private ObjectView view(ObjectId id) {
+        return scenario.find(id).orElseThrow();
+    }
+
+    @Test
+    @Rule({"105.3", "607.2d", "614.12"})
+    void aPermanentRemembersTheColorChosenAsItEntered() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        scenario.answer(Question.COLOR, Color.BLUE);
+        scenario.resolve(
+                ALICE,
+                scenario.hand(
+                        ALICE,
+                        artifact(
+                                choosing(Characteristic.COLOR), always(CREATURES, new Modification.SetChosenColor()))));
+        assertThat(view(bear).characteristics().colors()).containsExactly(Color.BLUE);
+    }
+
+    @Test
+    @Rule({"205.3m", "607.2d"})
+    void aPermanentRemembersTheChosenCreatureType() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        var bonus = always(
+                permanents(new ObjectFilter.OfChosen(Characteristic.CREATURE_TYPE)),
+                new Modification.AddPowerToughness(Amount.of(1), Amount.of(1)));
+        scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
+        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(Characteristic.CREATURE_TYPE), bonus)));
+        assertThat(view(bear).characteristics().power()).hasValue(2);
+        scenario.answer(Question.CREATURE_TYPE, CreatureType.BEAR);
+        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(Characteristic.CREATURE_TYPE), bonus)));
+        assertThat(view(bear).characteristics().power()).hasValue(3);
+    }
+
+    @Test
+    @Rule({"609.7a", "615.9"})
+    void onlyDamageFromTheChosenSourceIsPrevented() {
+        var chosen = scenario.permanent(BOB, artifact());
+        var other = scenario.permanent(BOB, artifact());
+        scenario.answer(Question.SOURCE, choice -> {
+            assertThat(choice.options())
+                    .extracting(source -> ((ObjectView) source).id())
+                    .contains(chosen, other);
+            return List.of(view(chosen));
+        });
+        resolve(
+                ALICE,
+                new Effect.ChooseSource(YOU, ANY),
+                chosenDamage(
+                        new EventPattern.DamageToPlayer(
+                                new ObjectFilter.Among(new Selection.ChosenSource()), YOU, DamageKind.ANY),
+                        new Replacement.PreventDamage()));
+        resolve(ALICE, new Effect.DealDamage(new Selection.This(), Amount.of(3), YOU));
+        assertThat(scenario.life(ALICE)).isEqualTo(17);
+    }
+
+    @Test
+    @Rule("609.7a")
+    void aChosenSpellIsStillTheSourceOnceItIsAPermanent() {
+        var pinger = scenario.hand(
+                ALICE,
+                artifact(new Ability.Triggered(
+                        EventPattern.enters(self()),
+                        new Condition.Always(),
+                        Instructions.of(new Effect.DealDamage(new Selection.This(), Amount.of(3), YOU)))));
+        var shield = scenario.hand(
+                ALICE,
+                instant(
+                        new Effect.ChooseSource(YOU, type(CardType.ARTIFACT)),
+                        chosenDamage(
+                                new EventPattern.DamageToPlayer(
+                                        new ObjectFilter.Among(new Selection.ChosenSource()), YOU, DamageKind.ANY),
+                                new Replacement.PreventDamage())));
+        scenario.cast(ALICE, pinger);
+        scenario.resolve(ALICE, shield);
+        assertThat(scenario.battlefield(ALICE)).hasSize(1);
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+    }
+
+    @Test
+    @Rule("614.9")
+    void damageIsRedirectedOnlyToACreatureOnTheBattlefield() {
+        var bear = scenario.permanent(ALICE, creature(2, 5));
+        var other = scenario.permanent(BOB, creature(2, 5));
+        var redirect = replace(
+                new EventPattern.DamageToObject(ANY, new ObjectFilter.ControlledBy(OPPONENTS), DamageKind.ANY),
+                new Replacement.RedirectDamage(new Selection.This()));
+        var guard = scenario.permanent(ALICE, creature(1, 7, redirect));
+        resolve(ALICE, new Effect.DealDamage(new Selection.This(), Amount.of(2), CREATURES));
+        assertThat(view(bear).object().status().damage()).isEqualTo(2);
+        assertThat(view(other).object().status().damage()).isZero();
+        assertThat(view(guard).object().status().damage()).isEqualTo(4);
+    }
+
+    @Test
+    @Rule({"608.2d", "701.9a", "701.20a"})
+    void aPlayerDiscardsTheChosenCard() {
+        var land = scenario.hand(BOB, basicLand(LandType.ISLAND));
+        var bear = scenario.hand(BOB, creature(2, 2));
+        var hand = new Selection.Every(new Objects(Zone.HAND, new ObjectFilter.OwnedBy(OPPONENTS)));
+        resolve(
+                ALICE,
+                new Effect.Reveal(hand),
+                new Effect.ChooseCards(YOU, Quantity.exactly(1), type(CardType.CREATURE), new Selection.Found()),
+                new Effect.DiscardCards(OPPONENTS, new Selection.Found()));
+        assertThat(scenario.state().zone(Zone.HAND, BOB)).contains(land).doesNotContain(bear);
+        assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(1);
+    }
+
+    @Test
+    @Rule({"401.4", "701.20e"})
+    void aPlayerLooksAtTheTopCardsAndArrangesThem() {
+        var top = scenario.state().zone(Zone.LIBRARY, BOB).subList(0, 2);
+        resolve(
+                ALICE,
+                new Effect.Look(YOU, new Selection.TopOf(OPPONENTS, Amount.of(2))),
+                new Effect.Move(new Selection.Found(), Destination.Library.TOP));
+        assertThat(scenario.state().history())
+                .extracting(PastEvent::event)
+                .filteredOn(GameEvent.Look.class::isInstance)
+                .extracting(GameEvent::subject)
+                .containsExactlyElementsOf(List.copyOf(top));
+        assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(20);
+    }
+
+    @Test
+    @Rule({"608.2h", "608.2k", "701.21a"})
+    void theSacrificedCreatureIsRemembered() {
+        var damage = new Effect.DealDamage(
+                new Selection.This(), new Amount.StatOf(Stat.POWER, new Selection.Sacrificed()), OPPONENTS);
+        var thrower = ability(new CostComponent.Sacrifice(Quantity.exactly(1), type(CardType.CREATURE)), damage);
+        var source = scenario.permanent(ALICE, artifact(thrower));
+        scenario.permanent(ALICE, creature(4, 4));
+        scenario.activate(ALICE, source, thrower);
+        scenario.resolveStack();
+        assertThat(scenario.life(BOB)).isEqualTo(16);
+    }
+
+    @Test
+    @Rule("701.26a")
+    void onlyUntappedPermanentsPay() {
+        var gain = ability(
+                new CostComponent.Tap(Quantity.exactly(1), type(CardType.CREATURE)),
+                new Effect.GainLife(YOU, Amount.of(1)));
+        var source = scenario.permanent(ALICE, artifact(gain));
+        var bear = scenario.permanent(ALICE, creature(2, 2));
+        scenario.activate(ALICE, source, gain);
+        assertThat(view(bear).object().status().tapped()).isTrue();
+        assertThatThrownBy(() -> scenario.activate(ALICE, source, gain)).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    @Rule("603.8")
+    void aStateTriggersOnceUntilTheAbilityLeavesTheStack() {
+        var others = new ObjectFilter.AllOf(
+                List.of(type(CardType.CREATURE), new ObjectFilter.ControlledBy(YOU), new ObjectFilter.Not(self())));
+        var alone = new Condition.Compare(
+                new Amount.Count(new Objects(Zone.BATTLEFIELD, others)), Comparison.EQUAL, Amount.of(0));
+        var other = scenario.permanent(ALICE, creature(2, 2));
+        var lonely = scenario.permanent(
+                ALICE,
+                creature(
+                        5,
+                        5,
+                        new Ability.Triggered(
+                                new EventPattern.StateHolds(alone),
+                                new Condition.Always(),
+                                Instructions.of(new Effect.Sacrifice(YOU, Quantity.exactly(1), self())))));
+        var small = permanents(new ObjectFilter.WithStat(Stat.POWER, Comparison.EQUAL, Amount.of(2)));
+        scenario.cast(ALICE, scenario.hand(ALICE, sorcery(new Effect.Destroy(small))));
+        assertThat(scenario.state().zone(Zone.STACK)).hasSize(1);
+        scenario.passAll();
+        assertThat(scenario.isOnBattlefield(other)).isFalse();
+        assertThat(scenario.state().zone(Zone.STACK)).hasSize(1);
+        scenario.cast(ALICE, scenario.hand(ALICE, instant(new Effect.GainLife(YOU, Amount.of(1)))));
+        assertThat(scenario.state().zone(Zone.STACK)).hasSize(2);
+        scenario.resolveStack();
+        assertThat(scenario.isOnBattlefield(lonely)).isFalse();
+    }
+
+    @Test
+    @Rule({"115.1", "601.2c"})
+    void becomingATargetTriggers() {
+        var target = new TargetSpec(
+                Quantity.exactly(1), new TargetKind.OneObject(new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE))));
+        scenario.permanent(
+                BOB,
+                enchantment(new Ability.Triggered(
+                        new EventPattern.BecomesTarget(type(CardType.CREATURE)),
+                        new Condition.Always(),
+                        Instructions.of(new Effect.Move(
+                                new Selection.FromEvent(EventRole.SUBJECT), new Destination.OwnersZone(Zone.HAND))))));
+        scenario.permanent(ALICE, creature(2, 2));
+        var spell = new Instructions.Plain(List.of(target), List.of(new Effect.GainLife(YOU, Amount.of(1))));
+        scenario.resolve(ALICE, scenario.hand(ALICE, instant(spell)));
+        assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(1);
+        // The creature is gone, so the spell did not resolve.
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+    }
+
+    @Test
+    @Rule({"115.4", "702.18a"})
+    void aPlayerWithShroudIsNotATarget() {
+        var target = new TargetSpec(Quantity.exactly(1), new TargetKind.OnePlayer(PlayerGroup.ALL));
+        scenario.permanent(
+                ALICE,
+                enchantment(
+                        new Ability.Static(new Condition.Always(), new Continuous.PlayersCantBeTargeted(YOU, ANY))));
+        var damage = new Effect.DealDamage(new Selection.This(), Amount.of(3), new Selection.Target(0));
+        scenario.resolve(
+                ALICE, scenario.hand(ALICE, instant(new Instructions.Plain(List.of(target), List.of(damage)))));
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+        assertThat(scenario.life(BOB)).isEqualTo(17);
+    }
+
+    @Test
+    @Rule({"208.2a", "604.3", "613.4a"})
+    void aDefinedPowerLeavesThePrintedToughness() {
+        var cards = new Amount.Count(new Objects(Zone.LIBRARY, new ObjectFilter.OwnedBy(YOU)));
+        var defining = always(new Selection.This(), new Modification.SetPower(cards));
+        var rat = scenario.permanent(ALICE, creature(0, 3, defining));
+        assertThat(view(rat).characteristics().power()).hasValue(20);
+        assertThat(view(rat).characteristics().toughness()).hasValue(3);
+    }
+}

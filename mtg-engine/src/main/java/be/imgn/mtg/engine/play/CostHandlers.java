@@ -101,4 +101,22 @@ final class CostHandlers {
                     object -> new Action.Discard(object.id()));
         });
     }
+
+    @Provides
+    @Rule("701.26a")
+    @IntoMap(value = CostHandler.class, key = "Tap")
+    static CostHandler tap() {
+        return CostHandler.of(CostComponent.Tap.class, (component, payment) -> {
+            var context = payment.context();
+            var permanents = context.queries().all(new Objects(Zone.BATTLEFIELD, component.permanents()), context);
+            payment.give(
+                    Question.TAP,
+                    component.quantity(),
+                    permanents.stream()
+                            .filter(object -> object.controller().equals(payment.player())
+                                    && !object.object().status().tapped())
+                            .toList(),
+                    object -> new Action.Tap(object.id()));
+        });
+    }
 }

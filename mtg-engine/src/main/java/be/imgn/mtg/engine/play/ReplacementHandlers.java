@@ -5,6 +5,7 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
@@ -135,5 +136,45 @@ final class ReplacementHandlers {
                 new Action.Damage(
                         damage.source(), damage.recipient(), change.applyAsInt(damage.amount()), damage.combat()),
                 1);
+    }
+
+    @Provides
+    @Rule({"607.2d", "614.12"})
+    @IntoMap(value = ReplacementHandler.class, key = "ChooseAsItEnters")
+    static ReplacementHandler chooseAsItEnters() {
+        return ReplacementHandler.of(
+                Replacement.ChooseAsItEnters.class,
+                (replacement, proposal) -> ReplacementHandler.Result.of(
+                        entering(proposal.action()).apply(entry -> {
+                            var characteristic = replacement.characteristic();
+                            var value = EffectHandlers.value(characteristic, entry.controller(), proposal.asker());
+                            var announcement = entry.announcement();
+                            return entry.announced(
+                                    announcement.with(announcement.memory().with(characteristic, value)));
+                        }),
+                        1));
+    }
+
+    /** Damage that can't be dealt to the new recipient is dealt as usual, and does not use up the effect. */
+    @Provides
+    @Rule("614.9")
+    @IntoMap(value = ReplacementHandler.class, key = "RedirectDamage")
+    static ReplacementHandler redirectDamage() {
+        return ReplacementHandler.of(Replacement.RedirectDamage.class, (replacement, proposal) -> {
+            if (!(proposal.action() instanceof Action.Damage damage)) {
+                throw new UnsupportedElementException(replacement);
+            }
+            var context = proposal.context();
+            return context.queries().objects(replacement.recipient(), context).stream()
+                    .filter(object -> context.board()
+                            .current(object.id())
+                            .filter(current -> current.object().isPermanent()
+                                    && current.characteristics().is(CardType.CREATURE))
+                            .isPresent())
+                    .findFirst()
+                    .map(recipient -> ReplacementHandler.Result.of(
+                            new Action.Damage(damage.source(), recipient.id(), damage.amount(), damage.combat()), 1))
+                    .orElseGet(() -> ReplacementHandler.Result.of(damage, 0));
+        });
     }
 }

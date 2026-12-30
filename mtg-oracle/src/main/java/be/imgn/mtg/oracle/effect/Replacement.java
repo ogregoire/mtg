@@ -3,8 +3,10 @@ package be.imgn.mtg.oracle.effect;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 
 /** What happens instead of an event. */
 @Rule("614.1")
@@ -78,4 +80,28 @@ public sealed interface Replacement {
      */
     @Rule("701.10g")
     record MultiplyDamage(int factor) implements Replacement {}
+
+    /**
+     * The controller of a permanent chooses a value for a characteristic as the permanent enters.
+     *
+     * @param characteristic what to choose
+     */
+    @Rule({"607.2d", "614.12"})
+    record ChooseAsItEnters(Characteristic characteristic) implements Replacement {
+        public ChooseAsItEnters {
+            requireNonNull(characteristic, "characteristic");
+        }
+    }
+
+    /**
+     * The damage is dealt to another object.
+     *
+     * @param recipient the object
+     */
+    @Rule("614.9")
+    record RedirectDamage(Selection.OfObjects recipient) implements Replacement {
+        public RedirectDamage {
+            requireNonNull(recipient, "recipient");
+        }
+    }
 }

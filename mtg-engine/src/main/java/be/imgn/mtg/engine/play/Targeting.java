@@ -9,6 +9,7 @@ import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
@@ -40,16 +41,22 @@ final class Targeting {
         var all = rules.all(board);
         return possible(kind, queries.context(board, frame))
                 .filter(subject -> !subject.equals(onStack))
-                .filter(subject -> !(subject instanceof ObjectId object)
-                        || all.stream().noneMatch(rule -> forbids(rule, board.known(object), source, board)))
+                .filter(subject -> all.stream().noneMatch(rule -> forbids(rule, subject, source, board)))
                 .toList();
     }
 
-    private boolean forbids(ActiveRule rule, ObjectView target, ObjectView source, Board board) {
+    private boolean forbids(ActiveRule rule, Subject target, ObjectView source, Board board) {
         var context = queries.context(board, rule.frame());
-        return rule.effect() instanceof Continuous.CantBeTargeted cant
-                && queries.matches(cant.objects(), target, context)
-                && queries.matches(cant.sources(), source, context);
+        return switch (target) {
+            case ObjectId object ->
+                rule.effect() instanceof Continuous.CantBeTargeted cant
+                        && queries.matches(cant.objects(), board.known(object), context)
+                        && queries.matches(cant.sources(), source, context);
+            case PlayerId player ->
+                rule.effect() instanceof Continuous.PlayersCantBeTargeted cant
+                        && queries.players(cant.players(), context).contains(player)
+                        && queries.matches(cant.sources(), source, context);
+        };
     }
 
     @Rule({"115.2", "115.4"})

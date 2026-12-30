@@ -18,6 +18,7 @@ import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import java.util.List;
@@ -69,13 +70,28 @@ final class Timing {
                 .toList();
     }
 
-    /** An ability that costs discarding its own card functions in the hand, because that is where it can be paid. */
-    @Rule({"113.6", "113.6j"})
+    /**
+     * Returns where an ability functions. One that costs discarding its own card functions in the hand, because that is
+     * where it can be paid, and one that moves its own card functions where it moves it from.
+     */
+    @Rule({"113.6", "113.6j", "113.6m"})
     private static Zone zone(Ability.Activated ability) {
         var discardsItself = ability.cost().components().stream()
                 .anyMatch(component -> component instanceof CostComponent.Discard discard
                         && discard.cards().equals(ObjectFilter.self()));
-        return discardsItself ? Zone.HAND : Zone.BATTLEFIELD;
+        if (discardsItself) {
+            return Zone.HAND;
+        }
+        return ability.instructions() instanceof Instructions.Plain plain
+                ? all(plain.effects())
+                        .flatMap(effect -> effect instanceof Effect.Move move
+                                        && move.objects() instanceof Selection.Every(var objects)
+                                        && objects.filter().equals(ObjectFilter.self())
+                                ? Stream.of(objects.zone())
+                                : Stream.empty())
+                        .findFirst()
+                        .orElse(Zone.BATTLEFIELD)
+                : Zone.BATTLEFIELD;
     }
 
     @Rule({"302.6", "602.5a"})
@@ -147,6 +163,11 @@ final class Timing {
                     Effect.Search _,
                     Effect.Shuffle _,
                     Effect.Reveal _,
+                    Effect.Look _,
+                    Effect.ChooseCards _,
+                    Effect.ChooseValue _,
+                    Effect.ChooseSource _,
+                    Effect.DiscardCards _,
                     Effect.Discard _,
                     Effect.GainLife _,
                     Effect.LoseLife _,

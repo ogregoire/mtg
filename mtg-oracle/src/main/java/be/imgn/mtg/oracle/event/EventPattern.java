@@ -7,6 +7,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Condition;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -232,6 +233,30 @@ public sealed interface EventPattern {
     record AnyOf(List<EventPattern> patterns) implements EventPattern {
         public AnyOf {
             patterns = List.copyOf(patterns);
+        }
+    }
+
+    /**
+     * An object becomes the target of a spell or ability.
+     *
+     * @param objects which objects
+     */
+    @Rule("115.1")
+    record BecomesTarget(ObjectFilter objects) implements EventPattern {
+        public BecomesTarget {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Something is true, as in "when you control no other creatures".
+     *
+     * @param condition what is true
+     */
+    @Rule("603.8")
+    record StateHolds(Condition condition) implements EventPattern {
+        public StateHolds {
+            requireNonNull(condition, "condition");
         }
     }
 }

@@ -69,6 +69,7 @@ final class Paragraphs {
     @Rule("113.3a")
     static final Parser<List<Ability>> OF_SPELL = Parser.<Ability>anyOf(
                     Statics.THIS_CANT_BE_COUNTERED,
+                    ACTIVATED,
                     INSTRUCTIONS.map(instructions -> ability(instructions.map(Ability.Spell::new))))
             .map(List::of);
 

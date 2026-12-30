@@ -10,6 +10,7 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
@@ -203,6 +204,30 @@ public sealed interface ObjectFilter {
     record AnyOf(List<ObjectFilter> filters) implements ObjectFilter {
         public AnyOf {
             filters = List.copyOf(filters);
+        }
+    }
+
+    /**
+     * Has the value that a player chose for a characteristic.
+     *
+     * @param characteristic the characteristic
+     */
+    @Rule("607.2d")
+    record OfChosen(Characteristic characteristic) implements ObjectFilter {
+        public OfChosen {
+            requireNonNull(characteristic, "characteristic");
+        }
+    }
+
+    /**
+     * Is attacking one of the players.
+     *
+     * @param players the players
+     */
+    @Rule("508.1b")
+    record AttackingPlayers(Selection.OfPlayers players) implements ObjectFilter {
+        public AttackingPlayers {
+            requireNonNull(players, "players");
         }
     }
 }

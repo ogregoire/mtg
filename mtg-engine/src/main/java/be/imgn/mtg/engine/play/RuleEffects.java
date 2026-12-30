@@ -86,7 +86,7 @@ final class RuleEffects {
             // Combat
             case Continuous.CantAttack _, Continuous.MustAttack _, Continuous.CantBlock _ -> true;
             // Targeting
-            case Continuous.CantBeTargeted _ -> true;
+            case Continuous.CantBeTargeted _, Continuous.PlayersCantBeTargeted _ -> true;
             // Casting
             case Continuous.AdditionalLandPlays _ -> true;
             // Countering

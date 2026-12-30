@@ -20,6 +20,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -42,10 +43,42 @@ final class Statics {
     @Rule({"208.2a", "604.3"})
     static final Parser<Continuous> DEFINED_SIZE = References.THIS
             .then(string("'s"))
-            .then(phrase("power and toughness are each equal to"))
-            .then(Amounts.THE_NUMBER_OF)
-            .map(number -> new Continuous.Modify(
-                    new Selection.This(), List.of(new Modification.SetPowerToughness(number, number))));
+            .then(Parser.<Modification>anyOf(
+                    phrase("power and toughness are each equal to")
+                            .then(Amounts.THE_NUMBER_OF)
+                            .map(number -> new Modification.SetPowerToughness(number, number)),
+                    phrase("power is equal to")
+                            .then(Amounts.THE_NUMBER_OF)
+                            .followedBy(phrase("and its toughness is equal to that number plus 1"))
+                            .map(number -> new Modification.SetPowerToughness(
+                                    number, new Amount.Sum(List.of(number, Amount.of(1))))),
+                    phrase("power is equal to").then(Amounts.THE_NUMBER_OF).map(Modification.SetPower::new)))
+            .map(size -> new Continuous.Modify(new Selection.This(), List.of(size)));
+
+    /** What a permanent is besides its other types, as in "is a 5/6 green Treefolk creature that's still a land". */
+    @Rule({"205.1b", "613.1d"})
+    static final Parser<Continuous> ANIMATION = sequence(
+            SUBJECT.followedBy(phrase("is a", "is an")),
+            Changes.CREATURE.followedBy(phrase("that's still a")).followedBy(Nouns.TYPE),
+            Continuous.Modify::new);
+
+    @Rule({"105.3", "607.2d"})
+    static final Parser<Continuous> CHOSEN_COLOR = SUBJECT.followedBy(phrase("are the chosen color"))
+            .map(objects -> new Continuous.Modify(objects, List.of(new Modification.SetChosenColor())));
+
+    @Rule({"607.2d", "614.12"})
+    static final Parser<Continuous> CHOICE = phrase("As")
+            .then(References.THIS)
+            .then(phrase("enters, choose a"))
+            .then(anyOf(
+                    phrase("color").thenReturn(Characteristic.COLOR),
+                    phrase("creature type").thenReturn(Characteristic.CREATURE_TYPE)))
+            .map(chosen -> new Continuous.Replace(
+                    EventPattern.enters(ObjectFilter.self()), new Replacement.ChooseAsItEnters(chosen), Uses.ALWAYS));
+
+    @Rule("702.18a")
+    static final Parser<Continuous> SHROUD =
+            phrase("You have shroud").thenReturn(new Continuous.PlayersCantBeTargeted(new Selection.You(), ANY));
 
     @Rule({"508.1c", "508.1d", "509.1b"})
     static final Parser<Continuous> COMBAT = sequence(
@@ -131,7 +164,7 @@ final class Statics {
                                     Uses.ALWAYS)),
                     phrase("a permanent or player, it deals double that damage to that permanent or player instead")
                             .thenReturn(new Continuous.Replace(
-                                    Clauses.dealtToAnything(DamageKind.ANY),
+                                    DamageClauses.dealtToAnything(DamageKind.ANY),
                                     new Replacement.MultiplyDamage(2),
                                     Uses.ALWAYS))));
 
@@ -154,6 +187,10 @@ final class Statics {
             ENTERS_TAPPED,
             ENTERS_WITH_COUNTERS,
             DEFINED_SIZE,
+            ANIMATION,
+            CHOSEN_COLOR,
+            CHOICE,
+            SHROUD,
             CHANGES,
             UNTAPPING,
             COUNTERING,

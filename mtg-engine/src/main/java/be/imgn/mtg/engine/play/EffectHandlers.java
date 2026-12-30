@@ -19,10 +19,13 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
@@ -297,7 +300,9 @@ final class EffectHandlers {
             for (var player : resolution.players(effect.player())) {
                 var paid = resolution.resolver().payments().offer(player, effect.cost(), resolution.frame());
                 if (paid.isPresent()) {
-                    resolution.found(paid.get());
+                    resolution.found(paid.get().moved());
+                    resolution.remember(
+                            resolution.memory().withSacrificed(paid.get().sacrificed()));
                     resolution.follow(effect.ifPaid());
                     return;
                 }
@@ -340,7 +345,7 @@ final class EffectHandlers {
                         .map(ObjectView::id)
                         .forEach(found::add);
             }
-            resolution.searched(found);
+            resolution.remember(resolution.memory().withFound(found));
         });
     }
 
@@ -357,14 +362,105 @@ final class EffectHandlers {
     @Rule("701.20a")
     @IntoMap(value = EffectHandler.class, key = "Reveal")
     static EffectHandler reveal() {
-        return EffectHandler.of(
-                Effect.Reveal.class,
-                (effect, resolution) -> resolution
+        return EffectHandler.of(Effect.Reveal.class, (effect, resolution) -> {
+            var cards = resolution.objects(effect.cards());
+            resolution
+                    .resolver()
+                    .performer()
+                    .announce(
+                            cards.stream().<GameEvent>map(GameEvent.Reveal::new).toList());
+            find(cards, resolution);
+        });
+    }
+
+    @Provides
+    @Rule("701.20e")
+    @IntoMap(value = EffectHandler.class, key = "Look")
+    static EffectHandler look() {
+        return EffectHandler.of(Effect.Look.class, (effect, resolution) -> {
+            var cards = resolution.objects(effect.cards());
+            for (var player : resolution.players(effect.player())) {
+                resolution
                         .resolver()
                         .performer()
-                        .announce(resolution.objects(effect.cards()).stream()
-                                .<GameEvent>map(GameEvent.Reveal::new)
-                                .toList()));
+                        .announce(cards.stream()
+                                .<GameEvent>map(card -> new GameEvent.Look(player, card))
+                                .toList());
+            }
+            find(cards, resolution);
+        });
+    }
+
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = EffectHandler.class, key = "ChooseCards")
+    static EffectHandler chooseCards() {
+        return EffectHandler.of(Effect.ChooseCards.class, (effect, resolution) -> {
+            var context = resolution.context();
+            var cards = resolution.objects(effect.among()).stream()
+                    .filter(card -> context.queries().matches(effect.cards(), card, context))
+                    .toList();
+            for (var player : resolution.players(effect.player())) {
+                find(choose(resolution, player, Question.OBJECTS, effect.quantity(), cards), resolution);
+            }
+        });
+    }
+
+    @Provides
+    @Rule({"701.9a", "701.9b"})
+    @IntoMap(value = EffectHandler.class, key = "DiscardCards")
+    static EffectHandler discardCards() {
+        return EffectHandler.of(Effect.DiscardCards.class, (effect, resolution) -> {
+            var players = resolution.players(effect.players());
+            resolution.perform(resolution.objects(effect.cards()).stream()
+                    .filter(card -> players.contains(card.object().owner()))
+                    .map(card -> new Action.Discard(card.id()))
+                    .toList());
+        });
+    }
+
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = EffectHandler.class, key = "ChooseValue")
+    static EffectHandler chooseValue() {
+        return EffectHandler.of(Effect.ChooseValue.class, (effect, resolution) -> {
+            for (var player : resolution.players(effect.player())) {
+                var value = value(
+                        effect.characteristic(), player, resolution.resolver().asker());
+                resolution.remember(resolution.memory().with(effect.characteristic(), value));
+            }
+        });
+    }
+
+    @Provides
+    @Rule("609.7a")
+    @IntoMap(value = EffectHandler.class, key = "ChooseSource")
+    static EffectHandler chooseSource() {
+        return EffectHandler.of(Effect.ChooseSource.class, (effect, resolution) -> {
+            var context = resolution.context();
+            var sources = DamageSources.of(context.board()).stream()
+                    .filter(source -> context.queries().matches(effect.sources(), source, context))
+                    .toList();
+            for (var player : resolution.players(effect.player())) {
+                var chosen = choose(resolution, player, Question.SOURCE, Quantity.exactly(1), sources);
+                resolution.remember(resolution
+                        .memory()
+                        .withSources(chosen.stream().map(ObjectView::id).toList()));
+            }
+        });
+    }
+
+    @Rule({"105.4", "205.3m"})
+    static Object value(Characteristic characteristic, PlayerId player, Asker asker) {
+        return switch (characteristic) {
+            case COLOR -> asker.chooseOne(player, Question.COLOR, List.of(Color.values()));
+            case CREATURE_TYPE -> asker.chooseOne(player, Question.CREATURE_TYPE, List.of(CreatureType.values()));
+        };
+    }
+
+    private static void find(List<ObjectView> cards, Resolution resolution) {
+        resolution.remember(
+                resolution.memory().withFound(cards.stream().map(ObjectView::id).toList()));
     }
 
     @Provides

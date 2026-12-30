@@ -175,6 +175,24 @@ final class Patterns {
                         .anyMatch(part -> context.queries().matches(part, event, context)));
     }
 
+    @Provides
+    @Rule("115.1")
+    @IntoMap(value = PatternHandler.class, key = "BecomesTarget")
+    static PatternHandler becomesTarget() {
+        return PatternHandler.of(
+                EventPattern.BecomesTarget.class,
+                (pattern, event, context) -> event instanceof GameEvent.BecameTarget became
+                        && context.queries().matches(pattern.objects(), became.object(), context));
+    }
+
+    /** A state is not an event: abilities look for it whenever anything changes. */
+    @Provides
+    @Rule("603.8")
+    @IntoMap(value = PatternHandler.class, key = "StateHolds")
+    static PatternHandler stateHolds() {
+        return PatternHandler.of(EventPattern.StateHolds.class, (pattern, event, context) -> false);
+    }
+
     private static boolean isOneOf(PlayerId player, Selection.OfPlayers players, Context context) {
         return context.queries().players(players, context).contains(player);
     }
