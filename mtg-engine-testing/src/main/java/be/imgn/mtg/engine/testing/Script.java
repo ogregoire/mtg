@@ -84,7 +84,8 @@ final class Script implements Decisions {
     /** Checks the answer to a question that turned out to have only one. */
     @Override
     public <T> void noChoice(Choice<T> choice) {
-        if (choice.options().isEmpty()) {
+        // A single replacement effect just applies, sometimes to an object that does not exist yet.
+        if (choice.options().isEmpty() || choice.question() == Question.REPLACEMENT) {
             return;
         }
         var reply = take(answer -> answer.answers(choice.player(), choice.question()));

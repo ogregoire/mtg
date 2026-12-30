@@ -16,7 +16,7 @@ Read the Javadoc of these classes in `mtg-engine-testing` for the details.
 
 ## Playing: `TestGame`
 
-- `cast`, `play` (a land), `activate`, `pass`, `resolve` (the top of the stack), `resolveStack`, `concede`.
+- `cast`, `play` (a land), `activate` (a permanent, or a card in the graveyard), `pass`, `resolve` (the top of the stack), `resolveStack`, `concede`.
 - `advanceTo(step)` or `advanceTo(player, step)` lets everybody pass until that step begins.
 - `assertIllegal("reason", () -> game.cast(...))` checks that the rules forbid it, for that reason.
 - A player can only act with priority: after a spell of Alice, `game.pass()` gives it to Bob.
@@ -30,13 +30,15 @@ They are the last arguments of the call during which the player decides. An answ
 - Effects: `accepting()`, `declining()`, `choosing`, `finding`, `naming`, `enchanting`, `keeping`, `ordering`.
 - Combat: `attacking("Grizzly Bears")`, `attacking(BOB, ...)`, `blocking("Wall", "Grizzly Bears")`,
   `assigning("Craw Wurm", to("Grizzly Bears", 2), to("Bob", 4))`.
+- An option without a name has a number, from 1: `ordering("2", "1")`. Of two triggers of the same source,
+  `Deathgazer: 1` is the first one.
 - `by(BOB, ...)` when several players decide the same kind of thing.
 
 ## Checking
 
 - `assertThat(game.permanent("..."))` and `assertThat(game.onStack("..."))`: `hasPowerToughness`, `hasColors`, `hasTypes`,
   `has("flying")`, `doesNotHave`, `hasNoAbilities`, `isTapped`, `isUntapped`, `hasDamage`, `hasCounters`,
-  `isControlledBy`, `isAttachedTo`, `isAttacking`, `isBlocking`.
+  `isControlledBy`, `isAttachedTo`, `isAttacking`, `isBlocking`, `isNotInCombat`.
 - With the assertions of AssertJ: `game.life(BOB)`, `mana`, `hand`, `library`, `graveyard`, `exile`, `battlefield`,
   `stack()` (from the top), `events()`, `canSee`, `activePlayer()`, `winner()`.
 

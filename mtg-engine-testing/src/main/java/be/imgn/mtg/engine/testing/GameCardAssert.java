@@ -206,4 +206,17 @@ public final class GameCardAssert extends AbstractAssert<GameCardAssert, GameCar
                 .isTrue();
         return this;
     }
+
+    /**
+     * Checks that it is neither attacking nor blocking.
+     *
+     * @return this
+     */
+    public GameCardAssert isNotInCombat() {
+        isNotNull();
+        Assertions.assertThat(actual.isAttacking() || actual.isBlocking())
+                .as("%s of %s", "combat", actual)
+                .isFalse();
+        return this;
+    }
 }

@@ -63,7 +63,8 @@ final class Labels {
                 .flatMap(option -> object(option, board).stream())
                 .toList();
         names.checkAlike(reference, objects, board);
-        if (matching.size() > 1 && objects.stream().distinct().count() == 1) {
+        if (matching.stream().distinct().count() > 1
+                && objects.stream().distinct().count() == 1) {
             throw new AssertionError("%s can mean several of %s. Give a number, as in \"%s: 1\""
                     .formatted(reference, describe(choice), reference));
         }
@@ -91,13 +92,24 @@ final class Labels {
     private <T> boolean matches(T option, Reference reference, Choice<T> choice) {
         var board = choice.board();
         var object = object(option, board);
-        if (object.isEmpty()) {
-            return describeOption(option, choice).equalsIgnoreCase(reference.name());
+        if (reference.name().equals(Integer.toString(choice.options().indexOf(option) + 1))) {
+            return choice.question() != Question.MODES || option.equals(Integer.parseInt(reference.name()) - 1);
         }
-        var isAbility = reference.ability() == 0
-                || (option instanceof PlayerAction.Activate activate
-                        && Abilities.activated(object.get()).indexOf(activate.ability()) + 1 == reference.ability());
-        return isAbility && names.matches(reference, object.get(), board);
+        return object.map(found -> names.matches(reference, found, board)
+                        && (reference.ability() == 0 || isNumber(reference.ability(), option, found, choice)))
+                .orElseGet(() -> describeOption(option, choice).equalsIgnoreCase(reference.name()));
+    }
+
+    /** Returns whether an option is the ability of an object with a number, or the option about it with a number. */
+    private static <T> boolean isNumber(int number, T option, ObjectView object, Choice<T> choice) {
+        if (option instanceof PlayerAction.Activate activate) {
+            return Abilities.activated(object).indexOf(activate.ability()) + 1 == number;
+        }
+        var same = choice.options().stream()
+                .filter(other -> object(other, choice.board()).equals(Optional.of(object)))
+                .toList();
+        // Nothing tells some options apart, such as the triggers of two equal events, so any of them will do.
+        return number <= same.size() && same.get(number - 1).equals(option);
     }
 
     /** Returns the object that an option is about, if it is about one. */

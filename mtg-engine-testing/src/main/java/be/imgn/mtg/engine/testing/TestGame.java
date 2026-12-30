@@ -90,14 +90,21 @@ public final class TestGame {
      * Activates an ability.
      *
      * @param player who activates it
-     * @param permanent the permanent, or "Adarkar Wastes: 2" for its second activated ability if it has several
+     * @param source the permanent or the card in the player's graveyard, or "Adarkar Wastes: 2" for its second
+     *     activated ability if it has several
      * @param answers what players decide while it is activated
      * @throws AssertionError if it is not clear which ability to activate
      */
     @Rule("602.2")
-    public void activate(Player player, String permanent, Answer... answers) {
-        var reference = Reference.parse(permanent);
-        var object = onBattlefield(reference);
+    public void activate(Player player, String source, Answer... answers) {
+        var reference = Reference.parse(source);
+        var buried = in(Zone.GRAVEYARD, player).stream()
+                .filter(card -> names.matches(reference, card, board()))
+                .toList();
+        var isOnBattlefield = permanents().stream().anyMatch(permanent -> names.matches(reference, permanent, board()));
+        var object = buried.isEmpty() || isOnBattlefield
+                ? onBattlefield(reference)
+                : names.find(reference, buried, "in the graveyard of " + player, board());
         var abilities = Abilities.activated(object);
         if ((reference.ability() == 0 && abilities.size() != 1) || reference.ability() > abilities.size()) {
             throw new AssertionError("%s has %d activated abilities, which are numbered as in \"%s: 1\""

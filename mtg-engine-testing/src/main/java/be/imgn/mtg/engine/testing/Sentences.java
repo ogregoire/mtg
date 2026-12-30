@@ -59,16 +59,24 @@ final class Sentences {
     private static String verb(GameEvent event) {
         return switch (event) {
             case GameEvent.TurnPartBegan began -> "begins " + Labels.word(began.part());
+            case GameEvent.DamageTaken damage -> "is dealt %d damage in all".formatted(damage.amount());
             case GameEvent.CardDraw _ -> "draws a card";
+            case GameEvent.Shuffle _ -> "shuffles their library";
             case GameEvent.SpellCast _ -> "is cast";
             case GameEvent.Destruction _ -> "is destroyed";
             case GameEvent.Discard _ -> "is discarded";
             case GameEvent.Reveal _ -> "is revealed";
             case GameEvent.TappedForMana _ -> "is tapped for mana";
-            case GameEvent.BecameTapped _ -> "becomes tapped";
-            case GameEvent.BecameBlocking _ -> "becomes a blocker";
-            case GameEvent.BecameBlocked _ -> "becomes blocked";
-            case GameEvent.BecameTarget _ -> "becomes a target";
+            default -> "becomes " + newState(event);
+        };
+    }
+
+    private static String newState(GameEvent event) {
+        return switch (event) {
+            case GameEvent.BecameTapped _ -> "tapped";
+            case GameEvent.BecameBlocking _ -> "a blocker";
+            case GameEvent.BecameBlocked _ -> "blocked";
+            case GameEvent.BecameTarget _ -> "a target";
             default -> throw new IllegalStateException("described elsewhere: " + event);
         };
     }
