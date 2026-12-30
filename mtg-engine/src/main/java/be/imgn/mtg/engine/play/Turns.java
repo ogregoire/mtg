@@ -9,6 +9,7 @@ import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Turn;
+import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.Zone;
@@ -142,7 +143,15 @@ final class Turns {
 
     @Rule("502.3")
     private void untap() {
+        var board = table.current();
         performer.perform(permanents(state.turn().activePlayer())
+                .filter(object -> !table.rules()
+                        .apply(
+                                board,
+                                object,
+                                rule -> rule instanceof Continuous.DoesntUntap(var filter)
+                                        ? Optional.of(filter)
+                                        : Optional.empty()))
                 .map(object -> new Action.Untap(object.id()))
                 .toList());
     }
@@ -155,12 +164,22 @@ final class Turns {
         }
     }
 
+    @Rule("402.2")
+    private boolean hasMaximumHandSize(PlayerId player) {
+        var board = table.current();
+        return table.rules().all(board).stream()
+                .noneMatch(rule -> rule.effect() instanceof Continuous.NoMaximumHandSize(var players)
+                        && table.queries()
+                                .players(players, table.queries().context(board, rule.frame()))
+                                .contains(player));
+    }
+
     @Rule({"514.1", "514.2"})
     private void cleanUp() {
         var active = state.turn().activePlayer();
         var hand = state.zone(Zone.HAND, active);
         var excess = hand.size() - MAXIMUM_HAND;
-        if (excess > 0) {
+        if (excess > 0 && hasMaximumHandSize(active)) {
             performer.perform(asker.choose(active, Question.DISCARD, excess, excess, hand).stream()
                     .map(card -> new Action.Move(card, Zone.GRAVEYARD, Entry.under(active)))
                     .toList());

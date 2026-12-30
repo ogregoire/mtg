@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -38,13 +39,17 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "DealDamage")
     static EffectHandler dealDamage() {
         return EffectHandler.of(Effect.DealDamage.class, (effect, resolution) -> {
-            var amount = resolution.count(effect.amount());
             var context = resolution.context();
-            var recipients = context.queries().subjects(effect.recipients(), context);
-            resolution.perform(context.queries().objects(effect.source(), context).stream()
-                    .flatMap(source ->
-                            recipients.stream().map(recipient -> new Action.Damage(source, recipient, amount, false)))
-                    .toList());
+            var damage = new ArrayList<Action>();
+            for (var source : context.queries().objects(effect.source(), context)) {
+                for (var portion : effect.portions()) {
+                    var amount = resolution.count(portion.amount());
+                    for (var recipient : context.queries().subjects(portion.recipients(), context)) {
+                        damage.add(new Action.Damage(source, recipient, amount, false));
+                    }
+                }
+            }
+            resolution.perform(damage);
         });
     }
 
@@ -107,13 +112,14 @@ final class EffectHandlers {
     }
 
     @Provides
-    @Rule("701.6a")
+    @Rule({"101.2", "701.6a"})
     @IntoMap(value = EffectHandler.class, key = "CounterSpell")
     static EffectHandler counterSpell() {
         return EffectHandler.of(
                 Effect.CounterSpell.class,
                 (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
                         .filter(object -> object.object().zone() == Zone.STACK)
+                        .filter(object -> canBeCountered(object, resolution))
                         .map(EffectHandlers::toGraveyard)
                         .toList()));
     }
@@ -278,19 +284,46 @@ final class EffectHandlers {
     }
 
     @Provides
-    @Rule("118.12a")
-    @IntoMap(value = EffectHandler.class, key = "Unless")
-    static EffectHandler unless() {
-        return EffectHandler.of(Effect.Unless.class, (effect, resolution) -> {
+    @Rule({"118.12", "118.12a"})
+    @IntoMap(value = EffectHandler.class, key = "Pay")
+    static EffectHandler pay() {
+        return EffectHandler.of(Effect.Pay.class, (effect, resolution) -> {
             for (var player : resolution.players(effect.player())) {
                 var paid = resolution.resolver().payments().offer(player, effect.cost(), resolution.frame());
                 if (paid.isPresent()) {
                     resolution.found(paid.get());
+                    resolution.follow(effect.ifPaid());
                     return;
                 }
             }
-            resolution.follow(effect.effects());
+            resolution.follow(effect.otherwise());
         });
+    }
+
+    @Provides
+    @Rule({"701.17a", "701.17b"})
+    @IntoMap(value = EffectHandler.class, key = "Mill")
+    static EffectHandler mill() {
+        return EffectHandler.of(Effect.Mill.class, (effect, resolution) -> {
+            var amount = resolution.count(effect.amount());
+            resolution.perform(resolution.players(effect.players()).stream()
+                    .flatMap(player -> resolution.state().zone(Zone.LIBRARY, player).stream()
+                            .limit(amount)
+                            .map(card -> new Action.Move(card, Zone.GRAVEYARD, Entry.under(player))))
+                    .toList());
+        });
+    }
+
+    @Rule("101.2")
+    private static boolean canBeCountered(ObjectView spell, Resolution resolution) {
+        var table = resolution.resolver().table();
+        return !table.rules()
+                .apply(
+                        table.current(),
+                        spell,
+                        rule -> rule instanceof Continuous.CantBeCountered(var spells)
+                                ? Optional.of(spells)
+                                : Optional.empty());
     }
 
     @Rule({"110.2a", "110.5b", "400.3"})

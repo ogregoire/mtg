@@ -105,7 +105,7 @@ final class Timing {
         };
     }
 
-    /** Returns whether an activated ability is a mana ability. No effect moves cards from a library but drawing. */
+    /** Returns whether an activated ability is a mana ability. Drawing and milling move cards from a library. */
     @Rule("605.1a")
     static boolean isManaAbility(Ability.Activated ability) {
         return ability.instructions() instanceof Instructions.Plain plain
@@ -116,6 +116,7 @@ final class Timing {
 
     private static boolean usesLibrary(Effect effect) {
         return effect instanceof Effect.Draw
+                || effect instanceof Effect.Mill
                 || (effect instanceof Effect.Move move && move.destination() instanceof Destination.Library);
     }
 
@@ -129,7 +130,8 @@ final class Timing {
             case Effect.If branch ->
                 Stream.concat(branch.then().stream(), branch.otherwise().stream())
                         .toList();
-            case Effect.Unless unless -> unless.effects();
+            case Effect.Pay pay ->
+                Stream.concat(pay.ifPaid().stream(), pay.otherwise().stream()).toList();
             case Effect.DealDamage _,
                     Effect.Destroy _,
                     Effect.Move _,
@@ -139,6 +141,7 @@ final class Timing {
                     Effect.CounterSpell _,
                     Effect.PutCounters _,
                     Effect.Draw _,
+                    Effect.Mill _,
                     Effect.Discard _,
                     Effect.GainLife _,
                     Effect.LoseLife _,

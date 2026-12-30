@@ -29,6 +29,7 @@ import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.card.Stats;
+import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
@@ -379,7 +380,7 @@ class StackTest {
     @Rule({"118.12a", "605.3a"})
     void aPlayerCanPayToAvoidAnEffect() {
         scenario.permanent(BOB, basicLand(LandType.ISLAND));
-        var tax = instant(new Effect.Unless(
+        var tax = instant(Effect.Pay.unless(
                 new Selection.Each(PlayerGroup.OPPONENTS),
                 new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))),
                 List.of(new Effect.LoseLife(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(3)))));
@@ -391,5 +392,42 @@ class StackTest {
 
         scenario.resolve(ALICE, scenario.hand(ALICE, tax));
         assertThat(scenario.life(BOB)).isEqualTo(17);
+    }
+
+    @Test
+    @Rule("118.12")
+    void somethingHappensIfAPlayerPays() {
+        scenario.permanent(ALICE, basicLand(LandType.ISLAND));
+        var offer = instant(new Effect.Pay(
+                new Selection.You(),
+                new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))),
+                List.of(new Effect.GainLife(new Selection.You(), Amount.of(3))),
+                List.of()));
+        scenario.agree(Question.PAY);
+        scenario.resolve(ALICE, scenario.hand(ALICE, offer));
+        assertThat(scenario.life(ALICE)).isEqualTo(23);
+
+        scenario.resolve(ALICE, scenario.hand(ALICE, offer));
+        assertThat(scenario.life(ALICE)).isEqualTo(23);
+    }
+
+    @Test
+    @Rule({"101.2", "113.6g", "701.6a"})
+    void aSpellThatCannotBeCounteredResolves() {
+        for (var i = 0; i < 4; i++) {
+            scenario.permanent(ALICE, basicLand(LandType.FOREST));
+        }
+        var spells = new Selection.Every(new Objects(Zone.STACK, type(CardType.CREATURE)));
+        var counter = instant(new Effect.CounterSpell(spells));
+        var protectedSpell = creature(
+                2, 2, new Ability.Static(new Condition.Always(), new Continuous.CantBeCountered(ObjectFilter.self())));
+        scenario.cast(ALICE, scenario.hand(ALICE, protectedSpell));
+        scenario.resolve(ALICE, scenario.hand(ALICE, counter));
+        assertThat(scenario.battlefield(ALICE)).hasSize(5);
+
+        scenario.cast(ALICE, scenario.hand(ALICE, creature(2, 2)));
+        scenario.resolve(ALICE, scenario.hand(ALICE, counter));
+        assertThat(scenario.state().zone(Zone.STACK)).isEmpty();
+        assertThat(scenario.battlefield(ALICE)).hasSize(5);
     }
 }

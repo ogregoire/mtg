@@ -117,6 +117,7 @@ final class References {
             TARGET_PLAYERS,
             opening("that player").thenReturn(Scope::thatPlayer),
             opening("each player").thenReturn(Phrase.of(new Selection.Each(PlayerGroup.ALL))),
+            opening("each other player").thenReturn(Phrase.of(new Selection.Each(PlayerGroup.OTHERS))),
             opening("each opponent").thenReturn(Phrase.of(new Selection.Each(PlayerGroup.OPPONENTS))),
             CONTROLLER);
 

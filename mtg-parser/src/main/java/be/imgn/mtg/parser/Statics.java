@@ -17,10 +17,12 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /** The effects of static abilities. */
@@ -92,15 +94,70 @@ final class Statics {
     static final Parser<Continuous> LAND_PLAYS = phrase("You may play an additional land on each of your turns")
             .thenReturn(new Continuous.AdditionalLandPlays(new Selection.You(), Amount.of(1)));
 
-    static final Parser<Continuous> EFFECT =
-            anyOf(LAND_PLAYS, CONTROL, ENTERS_TAPPED, ENTERS_WITH_COUNTERS, DEFINED_SIZE, CHANGES, COMBAT);
+    @Rule("402.2")
+    static final Parser<Continuous> HAND_SIZE =
+            phrase("You have no maximum hand size").thenReturn(new Continuous.NoMaximumHandSize(new Selection.You()));
+
+    @Rule("502.3")
+    static final Parser<Continuous> UNTAPPING = SUBJECT.map(Statics::filter)
+            .followedBy(phrase(
+                    "don't untap during their controllers' untap steps",
+                    "doesn't untap during its controller's untap step",
+                    "doesn't untap during your untap step"))
+            .map(Continuous.DoesntUntap::new);
+
+    @Rule({"101.2", "109.2b"})
+    static final Parser<Continuous> COUNTERING = anyOf(References.THIS.thenReturn(ObjectFilter.self()), Nouns.SPELL)
+            .followedBy(phrase("can't be countered"))
+            .map(Continuous.CantBeCountered::new);
+
+    @Rule("305.7")
+    static final Parser<Continuous> LAND_TYPES = sequence(
+            SUBJECT.followedBy(phrase("are")),
+            anyOf(
+                    phrase("Plains").thenReturn(LandType.PLAINS),
+                    phrase("Islands").thenReturn(LandType.ISLAND),
+                    phrase("Swamps").thenReturn(LandType.SWAMP),
+                    phrase("Mountains").thenReturn(LandType.MOUNTAIN),
+                    phrase("Forests").thenReturn(LandType.FOREST)),
+            (lands, type) -> new Continuous.Modify(lands, List.of(new Modification.SetBasicLandTypes(Set.of(type)))));
+
+    static final Parser<Continuous> EFFECT = anyOf(
+            LAND_PLAYS,
+            HAND_SIZE,
+            CONTROL,
+            ENTERS_TAPPED,
+            ENTERS_WITH_COUNTERS,
+            DEFINED_SIZE,
+            CHANGES,
+            UNTAPPING,
+            COUNTERING,
+            LAND_TYPES,
+            COMBAT);
+
+    /** One sentence that forbids both attacking and blocking, or both blocking and being blocked. */
+    @Rule({"508.1c", "509.1b"})
+    static final Parser<List<Continuous>> TWO_RESTRICTIONS = sequence(
+            SUBJECT.map(Statics::filter),
+            Parser.<Function<ObjectFilter, List<Continuous>>>anyOf(
+                    phrase("can't attack or block")
+                            .thenReturn(creatures -> List.of(
+                                    new Continuous.CantAttack(creatures), new Continuous.CantBlock(creatures, ANY))),
+                    phrase("can't block or be blocked by")
+                            .then(Nouns.PERMANENT)
+                            .map(others -> creatures -> List.of(
+                                    new Continuous.CantBlock(creatures, others),
+                                    new Continuous.CantBlock(others, creatures)))),
+            (creatures, restrictions) -> restrictions.apply(creatures));
+
+    static final Parser<List<Continuous>> EFFECTS = anyOf(TWO_RESTRICTIONS, EFFECT.map(List::of));
 
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
                     sequence(
                             phrase("As long as").then(Conditions.CONDITION).followedBy(","),
-                            EFFECT,
+                            EFFECTS,
                             Ability.Static::new),
-                    EFFECT.map(effect -> new Ability.Static(new Condition.Always(), effect)))
+                    EFFECTS.map(effects -> new Ability.Static(new Condition.Always(), effects)))
             .followedBy(".");
 
     private Statics() {}

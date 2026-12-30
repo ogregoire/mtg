@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -199,5 +200,31 @@ class EffectsTest {
                 new Selection.Each(PlayerGroup.OPPONENTS),
                 new Amount.Occurrences(new EventPattern.LifeGain(new Selection.You()), Period.THIS_TURN)));
         assertThat(scenario.life(BOB)).isEqualTo(18);
+    }
+
+    @Test
+    @Rule({"701.17a", "701.17b"})
+    void playersMillAsManyCardsAsTheyHave() {
+        var library = scenario.size(Zone.LIBRARY, BOB);
+        resolve(new Effect.Mill(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(2)));
+        assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(2);
+        assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(library - 2);
+
+        resolve(new Effect.Mill(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(100)));
+        assertThat(scenario.size(Zone.LIBRARY, BOB)).isZero();
+        assertThat(scenario.game().outcome()).isEmpty();
+    }
+
+    @Test
+    @Rule("120.1")
+    void damageToSeveralGroupsIsDealtAtOnce() {
+        var bear = scenario.permanent(BOB, creature(2, 2));
+        resolve(new Effect.DealDamage(
+                new Selection.This(),
+                List.of(
+                        new DamagePortion(Amount.of(2), permanents(type(CardType.CREATURE))),
+                        new DamagePortion(Amount.of(3), new Selection.You()))));
+        assertThat(scenario.isOnBattlefield(bear)).isFalse();
+        assertThat(scenario.life(ALICE)).isEqualTo(17);
     }
 }

@@ -119,4 +119,40 @@ public sealed interface Continuous {
             requireNonNull(amount, "amount");
         }
     }
+
+    /**
+     * Permanents don't untap during the untap step of their controller.
+     *
+     * @param permanents the permanents
+     */
+    @Rule("502.3")
+    record DoesntUntap(ObjectFilter permanents) implements Continuous {
+        public DoesntUntap {
+            requireNonNull(permanents, "permanents");
+        }
+    }
+
+    /**
+     * Players have no maximum hand size.
+     *
+     * @param players the players
+     */
+    @Rule("402.2")
+    record NoMaximumHandSize(Selection.OfPlayers players) implements Continuous {
+        public NoMaximumHandSize {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Spells can't be countered.
+     *
+     * @param spells the spells
+     */
+    @Rule({"101.2", "701.6a"})
+    record CantBeCountered(ObjectFilter spells) implements Continuous {
+        public CantBeCountered {
+            requireNonNull(spells, "spells");
+        }
+    }
 }

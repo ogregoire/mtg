@@ -104,7 +104,8 @@ final class Selections {
                 (selection, context) -> context.board().state().players().stream()
                         .filter(player -> switch (selection.group()) {
                             case ALL -> true;
-                            case OPPONENTS -> !player.equals(context.frame().you());
+                            case OPPONENTS, OTHERS ->
+                                !player.equals(context.frame().you());
                         })
                         .map(Subject.class::cast)
                         .toList());

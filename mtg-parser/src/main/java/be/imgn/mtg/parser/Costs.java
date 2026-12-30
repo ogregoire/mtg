@@ -23,16 +23,20 @@ final class Costs {
             .then(References.THIS_OBJECT)
             .map(object -> object.map(_ -> new CostComponent.Sacrifice(Quantity.exactly(1), ObjectFilter.self())));
 
-    static final Parser<CostComponent> OTHERS = Parser.<CostComponent>anyOf(
-            Symbols.TAP.thenReturn(new CostComponent.TapThis()),
-            Symbols.MANA_COST.map(CostComponent.Mana::new),
+    static final Parser<CostComponent> SYMBOLS = Parser.<CostComponent>anyOf(
+            Symbols.TAP.thenReturn(new CostComponent.TapThis()), Symbols.MANA_COST.map(CostComponent.Mana::new));
+
+    static final Parser<CostComponent> OTHER_ACTIONS = Parser.<CostComponent>anyOf(
             opening("sacrifice").then(sequence(QUANTITY, Nouns.PERMANENT, CostComponent.Sacrifice::new)),
             opening("discard this card")
                     .thenReturn(new CostComponent.Discard(Quantity.exactly(1), ObjectFilter.self())),
             opening("discard").then(sequence(QUANTITY, Nouns.CARD, CostComponent.Discard::new)),
             opening("pay").then(Amounts.NUMBER).followedBy(phrase("life")).map(CostComponent.PayLife::new));
 
-    static final Parser<Phrase<CostComponent>> COMPONENT = anyOf(SACRIFICE_THIS, OTHERS.map(Phrase::of));
+    /** What a player does to pay, described with a verb. */
+    static final Parser<Phrase<CostComponent>> ACTION = anyOf(SACRIFICE_THIS, OTHER_ACTIONS.map(Phrase::of));
+
+    static final Parser<Phrase<CostComponent>> COMPONENT = anyOf(ACTION, SYMBOLS.map(Phrase::of));
 
     static final Parser<Phrase<Cost>> COST =
             COMPONENT.atLeastOnceDelimitedBy(",").map(parts -> Phrase.all(parts).map(Cost::new));

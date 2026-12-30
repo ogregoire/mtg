@@ -60,13 +60,23 @@ public sealed interface Ability
      * A statement that is simply true.
      *
      * @param condition when it is true
-     * @param effect the continuous effect
+     * @param effects the continuous effects
      */
     @Rule("113.3d")
-    record Static(Condition condition, Continuous effect) implements Ability {
+    record Static(Condition condition, List<Continuous> effects) implements Ability {
         public Static {
             requireNonNull(condition, "condition");
-            requireNonNull(effect, "effect");
+            effects = List.copyOf(effects);
+        }
+
+        /**
+         * Creates an ability with one effect.
+         *
+         * @param condition when it applies
+         * @param effect what it does
+         */
+        public Static(Condition condition, Continuous effect) {
+            this(condition, List.of(effect));
         }
     }
 }

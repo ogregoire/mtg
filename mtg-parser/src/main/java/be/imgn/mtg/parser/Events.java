@@ -41,6 +41,9 @@ final class Events {
             phrase("attacks").thenReturn(about(subject, new EventPattern.Attack(subject))),
             phrase("blocks").thenReturn(blocks(subject)),
             phrase("becomes blocked").thenReturn(about(subject, new EventPattern.BecomesBlocked(subject))),
+            phrase("is dealt damage")
+                    .thenReturn(about(
+                            subject, new EventPattern.DamageToObject(new ObjectFilter.Any(), subject, DamageKind.ANY))),
             phrase("becomes tapped").thenReturn(about(subject, new EventPattern.BecomesTapped(subject))),
             sequence(DEALS_DAMAGE.followedBy(phrase("to")), PLAYER, (kind, player) -> damage(subject, player, kind))));
 

@@ -221,4 +221,38 @@ class TurnsTest {
         scenario.passAll();
         assertThat(scenario.state().turn()).isEqualTo(new Turn(4, BOB, TurnPart.UPKEEP));
     }
+
+    @Test
+    @Rule("502.3")
+    void somePermanentsDoNotUntap() {
+        var kept = scenario.permanent(BOB, basicLand(LandType.ISLAND));
+        var other = scenario.permanent(BOB, basicLand(LandType.FOREST));
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Static(
+                        new Condition.Always(),
+                        new Continuous.DoesntUntap(new ObjectFilter.OfSubtype(LandType.ISLAND)))));
+        for (var land : List.of(kept, other)) {
+            var object = scenario.state().object(land).orElseThrow();
+            scenario.state().update(object.withStatus(object.status().withTapped(true)));
+        }
+        scenario.passUntil(TurnPart.UPKEEP);
+        assertThat(scenario.find(kept).orElseThrow().object().status().tapped()).isTrue();
+        assertThat(scenario.find(other).orElseThrow().object().status().tapped())
+                .isFalse();
+    }
+
+    @Test
+    @Rule({"402.2", "514.1"})
+    void aPlayerWithoutMaximumHandSizeKeepsEverything() {
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Static(
+                        new Condition.Always(), new Continuous.NoMaximumHandSize(new Selection.You()))));
+        for (var i = 0; i < 9; i++) {
+            scenario.hand(ALICE, basicLand(LandType.ISLAND));
+        }
+        scenario.passUntil(TurnPart.UPKEEP);
+        assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(9);
+    }
 }

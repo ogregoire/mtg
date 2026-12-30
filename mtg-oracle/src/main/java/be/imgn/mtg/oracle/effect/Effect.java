@@ -20,18 +20,27 @@ import java.util.Set;
 @Rule("608.2c")
 public sealed interface Effect {
     /**
-     * An object deals damage.
+     * An object deals damage to one or more groups at the same time.
      *
      * @param source what deals the damage
-     * @param amount how much
-     * @param recipients to what, or to whom
+     * @param portions how much damage it deals, and to what
      */
     @Rule("120.1")
-    record DealDamage(Selection.OfObjects source, Amount amount, Selection recipients) implements Effect {
+    record DealDamage(Selection.OfObjects source, List<DamagePortion> portions) implements Effect {
         public DealDamage {
             requireNonNull(source, "source");
-            requireNonNull(amount, "amount");
-            requireNonNull(recipients, "recipients");
+            portions = List.copyOf(portions);
+        }
+
+        /**
+         * Deals the same damage to everything that is selected.
+         *
+         * @param source what deals the damage
+         * @param amount how much
+         * @param recipients the objects and players
+         */
+        public DealDamage(Selection.OfObjects source, Amount amount, Selection recipients) {
+            this(source, List.of(new DamagePortion(amount, recipients)));
         }
     }
 
@@ -289,18 +298,46 @@ public sealed interface Effect {
     }
 
     /**
-     * Something happens unless a player pays a cost.
+     * A player may pay a cost, and what happens depends on it.
      *
-     * @param player the player
-     * @param cost the cost
-     * @param effects what happens if the player does not pay
+     * @param player who may pay
+     * @param cost what to pay
+     * @param ifPaid what happens if the player pays
+     * @param otherwise what happens if the player does not pay
      */
-    @Rule("118.12a")
-    record Unless(Selection.OfPlayers player, Cost cost, List<Effect> effects) implements Effect {
-        public Unless {
+    @Rule({"118.12", "118.12a"})
+    record Pay(Selection.OfPlayers player, Cost cost, List<Effect> ifPaid, List<Effect> otherwise) implements Effect {
+        public Pay {
             requireNonNull(player, "player");
             requireNonNull(cost, "cost");
-            effects = List.copyOf(effects);
+            ifPaid = List.copyOf(ifPaid);
+            otherwise = List.copyOf(otherwise);
+        }
+
+        /**
+         * Something happens unless a player pays.
+         *
+         * @param player who may pay
+         * @param cost what to pay
+         * @param effects what happens if the player does not pay
+         * @return the effect
+         */
+        public static Pay unless(Selection.OfPlayers player, Cost cost, List<Effect> effects) {
+            return new Pay(player, cost, List.of(), effects);
+        }
+    }
+
+    /**
+     * Players put cards from the top of their library into their graveyard.
+     *
+     * @param players the players
+     * @param amount how many cards
+     */
+    @Rule("701.17a")
+    record Mill(Selection.OfPlayers players, Amount amount) implements Effect {
+        public Mill {
+            requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
         }
     }
 }

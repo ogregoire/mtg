@@ -8,5 +8,7 @@ public enum PlayerGroup {
     /** Every player. */
     ALL,
     /** The opponents of the controller. */
-    OPPONENTS
+    OPPONENTS,
+    /** Every player but the controller. */
+    OTHERS
 }

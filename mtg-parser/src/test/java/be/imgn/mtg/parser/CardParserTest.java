@@ -20,11 +20,13 @@ import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
@@ -153,7 +155,7 @@ class CardParserTest {
                         new Cost(List.of(new CostComponent.Sacrifice(Quantity.exactly(1), ObjectFilter.self()))),
                         new Instructions.Plain(
                                 List.of(spell),
-                                List.of(new Effect.Unless(
+                                List.of(Effect.Pay.unless(
                                         new Selection.ControllerOf(new Selection.Target(0)),
                                         pay,
                                         List.of(new Effect.CounterSpell(new Selection.Target(0)))))),
@@ -224,11 +226,43 @@ class CardParserTest {
 
     @Test
     void showsTheTextThatFailed() {
-        assertThat(new CardParser().parse(Fixtures.card("Millstone")))
+        assertThat(parse("Creature", "Flying\nWhen this creature enters, draw a card. Do a little dance."))
                 .isInstanceOfSatisfying(ParseResult.Failed.class, failure -> {
-                    assertThat(failure.face()).isEqualTo("Millstone");
-                    assertThat(failure.text()).isEqualTo("mills two cards.");
+                    assertThat(failure.face()).isEqualTo("Test Card");
+                    assertThat(failure.text()).isEqualTo("Do a little dance.");
                 });
+    }
+
+    @Test
+    @Rule({"118.12", "118.12a"})
+    void readsPaymentsDuringResolution() {
+        assertThat(face("Iron Star").abilities())
+                .containsExactly(new Ability.Triggered(
+                        new EventPattern.SpellCast(
+                                new ObjectFilter.AllOf(
+                                        List.of(ObjectFilter.State.SPELL, new ObjectFilter.OfColor(Color.RED))),
+                                new Selection.Each(PlayerGroup.ALL)),
+                        ALWAYS,
+                        Instructions.of(new Effect.Pay(
+                                new Selection.You(),
+                                new Cost(List.of(
+                                        new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))),
+                                List.of(new Effect.GainLife(new Selection.You(), Amount.of(1))),
+                                List.of()))));
+        assertThat(parse("Creature", "When this creature enters, you may {1}. If you do, draw a card."))
+                .isInstanceOf(ParseResult.Failed.class);
+    }
+
+    @Test
+    @Rule("120.1")
+    void readsDamageToSeveralGroupsAtOnce() {
+        assertThat(face("Inferno").abilities())
+                .containsExactly(new Ability.Spell(Instructions.of(new Effect.DealDamage(
+                        new Selection.This(),
+                        List.of(
+                                new DamagePortion(
+                                        Amount.of(6), new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE))),
+                                new DamagePortion(Amount.of(6), new Selection.Each(PlayerGroup.ALL)))))));
     }
 
     @Test

@@ -114,25 +114,35 @@ final class EffectSources {
         var effects = new LinkedHashMap<Application.Key, StaticEffect>();
         for (var object : board.objects()) {
             for (var held : object.characteristics().abilities()) {
-                if (held.ability() instanceof Ability.Static ability
-                        && ability.effect() instanceof Continuous.Modify modify) {
-                    var defining = isCharacteristicDefining(held, ability, modify);
-                    var key = key(object, held.ability(), effects.keySet());
-                    var frame = Frame.of(object);
-                    var functions = defining || functions(object);
-                    if (functions
-                            && (started.containsKey(key)
-                                    || queries.holds(ability.condition(), queries.context(board, frame)))) {
-                        rejectCopying(modify);
-                        var timestamp = Math.max(object.object().timestamp(), held.since());
-                        effects.put(
-                                key,
-                                new StaticEffect(frame, modify, new ModificationHandler.Origin(timestamp, defining)));
+                if (held.ability() instanceof Ability.Static ability) {
+                    for (var effect : ability.effects()) {
+                        if (effect instanceof Continuous.Modify modify) {
+                            add(object, held, ability, modify, board, effects);
+                        }
                     }
                 }
             }
         }
         return effects;
+    }
+
+    private void add(
+            ObjectView object,
+            HeldAbility held,
+            Ability.Static ability,
+            Continuous.Modify modify,
+            Board board,
+            Map<Application.Key, StaticEffect> effects) {
+        var defining = isCharacteristicDefining(held, ability, modify);
+        var key = key(object, ability, effects.keySet());
+        var frame = Frame.of(object);
+        var functions = defining || functions(object);
+        if (functions
+                && (started.containsKey(key) || queries.holds(ability.condition(), queries.context(board, frame)))) {
+            rejectCopying(modify);
+            var timestamp = Math.max(object.object().timestamp(), held.since());
+            effects.put(key, new StaticEffect(frame, modify, new ModificationHandler.Origin(timestamp, defining)));
+        }
     }
 
     private static Application.Key key(ObjectView object, Ability ability, Set<Application.Key> taken) {

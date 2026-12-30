@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Finds the continuous effects that change the rules of the game or replace events. */
 @Singleton
@@ -65,7 +66,8 @@ final class RuleEffects {
     private List<Continuous> effects(Ability ability, Context context) {
         return switch (ability) {
             case Ability.Static fixed
-            when changesRules(fixed.effect()) && queries.holds(fixed.condition(), context) -> List.of(fixed.effect());
+            when queries.holds(fixed.condition(), context) ->
+                fixed.effects().stream().filter(RuleEffects::changesRules).toList();
             case KeywordAbility keyword -> Keywords.effects(keyword);
             case Ability.Static _, Ability.Spell _, Ability.Activated _, Ability.Triggered _ -> List.of();
         };
@@ -87,13 +89,20 @@ final class RuleEffects {
             case Continuous.CantBeTargeted _ -> true;
             // Casting
             case Continuous.AdditionalLandPlays _ -> true;
+            // Countering
+            case Continuous.CantBeCountered _ -> true;
+            // Turn-based actions
+            case Continuous.DoesntUntap _, Continuous.NoMaximumHandSize _ -> true;
         };
     }
 
     /** An ability about the object itself moving from a zone functions in that zone. */
-    @Rule({"113.6", "113.6m"})
+    @Rule({"113.6", "113.6g", "113.6m"})
     private static boolean functions(ObjectView object, Continuous effect) {
         var zone = object.object().zone();
+        if (effect instanceof Continuous.CantBeCountered cant && cant.spells().equals(ObjectFilter.self())) {
+            return zone == Zone.STACK;
+        }
         if (effect instanceof Continuous.Replace replace
                 && replace.event() instanceof EventPattern.ZoneChange change
                 && change.objects().equals(ObjectFilter.self())
@@ -102,6 +111,14 @@ final class RuleEffects {
         }
         var spellOnly = object.characteristics().types().cardTypes().stream().anyMatch(SPELLS_ONLY::contains);
         return zone == (spellOnly ? Zone.STACK : Zone.BATTLEFIELD);
+    }
+
+    /** Returns whether something is forbidden to an object, or otherwise true for it. */
+    boolean apply(Board board, ObjectView object, Function<Continuous, Optional<ObjectFilter>> affected) {
+        return all(board).stream()
+                .anyMatch(rule -> affected.apply(rule.effect())
+                        .filter(filter -> queries.matches(filter, object, queries.context(board, rule.frame())))
+                        .isPresent());
     }
 
     private record Key(ObjectId object, int ability, Continuous effect) {}

@@ -9,8 +9,10 @@ import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -30,6 +32,7 @@ import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -37,24 +40,6 @@ import java.util.stream.Stream;
 @Rule("608.2c")
 final class Clauses {
     static final Parser<String> THIS_TURN = phrase("this turn");
-
-    @Rule("120.1")
-    static final Parser<Phrase<Effect>> DAMAGE = Parser.anyOf(
-            sequence(
-                    References.OBJECTS.followedBy(phrase("deals")),
-                    Amounts.NUMBER.followedBy(phrase("damage to")),
-                    References.RECIPIENT,
-                    (source, amount, recipient) ->
-                            scope -> new Effect.DealDamage(source.in(scope), amount, recipient.in(scope))),
-            sequence(
-                    References.OBJECTS.followedBy(phrase("deals damage to")),
-                    References.RECIPIENT,
-                    Amounts.EQUAL_TO,
-                    (source, recipient, amount) -> scope -> {
-                        var dealer = source.in(scope);
-                        var dealtTo = recipient.in(scope);
-                        return new Effect.DealDamage(dealer, amount.in(scope), dealtTo);
-                    }));
 
     static final Parser<Destination> TO = anyOf(
             phrase("to its owner's hand", "to their owners' hands", "to their owner's hand", "to your hand")
@@ -76,6 +61,15 @@ final class Clauses {
                     .then(References.OBJECTS)
                     .map(objects ->
                             objects.map(moved -> new Effect.Move(moved, new Destination.OwnersZone(Zone.EXILE)))));
+
+    @Rule("401.4")
+    static final Parser<Phrase<Effect>> TO_LIBRARY = opening("put")
+            .then(References.TARGET_OBJECT)
+            .followedBy(phrase(
+                    "on top of its owner's library",
+                    "on top of their owners' libraries",
+                    "on top of their owner's library"))
+            .map(objects -> objects.map(moved -> new Effect.Move(moved, Destination.Library.TOP)));
 
     @Rule({"701.19a", "701.19b"})
     static final Parser<Phrase<Effect>> REGENERATE = onObjects(
@@ -127,7 +121,7 @@ final class Clauses {
             (objects, cost) -> objects.map(spell -> {
                 var counter = new Effect.CounterSpell(spell);
                 return cost.<Effect>map(
-                                price -> new Effect.Unless(new Selection.ControllerOf(spell), price, List.of(counter)))
+                                price -> Effect.Pay.unless(new Selection.ControllerOf(spell), price, List.of(counter)))
                         .orElse(counter);
             }));
 
@@ -164,6 +158,9 @@ final class Clauses {
             phrase("discards", "discard", "Discard")
                     .then(Amounts.CARDS)
                     .map(amount -> players -> Phrase.of(new Effect.Discard(players, amount, DiscardMethod.CHOICE))),
+            phrase("mills", "mill", "Mill")
+                    .then(Amounts.CARDS)
+                    .map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))),
             phrase("gains", "gain", "Gain")
                     .then(Amounts.LIFE)
                     .map(amount -> players -> amount.map(life -> new Effect.GainLife(players, life))),
@@ -178,6 +175,43 @@ final class Clauses {
                             Nouns.PERMANENT,
                             Clauses::sacrifice))
                     .optionallyFollowedBy(phrase("of their choice")));
+
+    @Rule("120.1")
+    static final Parser<Phrase<DamagePortion>> PORTION = sequence(
+            Amounts.NUMBER.followedBy(phrase("damage to")),
+            References.RECIPIENT,
+            (amount, recipient) -> recipient.map(dealtTo -> new DamagePortion(amount, dealtTo)));
+
+    /** More groups that are dealt the same damage. What comes after "and" can also begin another clause. */
+    static final Parser<Phrase<Selection>> OTHER_RECIPIENT = Parser.<Phrase<Selection>>anyOf(
+                    References.EVERY.map(objects -> objects.map(all -> all)),
+                    References.PLAYERS.map(players -> players.map(all -> all)))
+            .notFollowedBy(anyOf(PLAYER_ACTION, Changes.CHANGES), "the rest of another clause");
+
+    static final Parser<Phrase<List<DamagePortion>>> PORTIONS = PORTION.<Phrase<List<DamagePortion>>>map(
+                    portion -> portion.map(List::of))
+            .optionallyFollowedBy(
+                    phrase("and")
+                            .then(Parser.<UnaryOperator<Phrase<List<DamagePortion>>>>anyOf(
+                                    PORTION.map(other -> first -> concat(List.of(first, other.map(List::of)))),
+                                    OTHER_RECIPIENT.map(other -> first -> alsoTo(first, other)))),
+                    (first, more) -> more.apply(first));
+
+    @Rule("120.1")
+    static final Parser<Phrase<Effect>> DAMAGE = Parser.anyOf(
+            sequence(
+                    References.OBJECTS.followedBy(phrase("deals")),
+                    PORTIONS,
+                    (source, portions) -> scope -> new Effect.DealDamage(source.in(scope), portions.in(scope))),
+            sequence(
+                    References.OBJECTS.followedBy(phrase("deals damage to")),
+                    References.RECIPIENT,
+                    Amounts.EQUAL_TO,
+                    (source, recipient, amount) -> scope -> {
+                        var dealer = source.in(scope);
+                        var dealtTo = recipient.in(scope);
+                        return new Effect.DealDamage(dealer, amount.in(scope), dealtTo);
+                    }));
 
     static final Parser<Phrase<List<Effect>>> PLAYER_ACTIONS = anyOf(
             sequence(
@@ -202,6 +236,7 @@ final class Clauses {
                             COUNTER_SPELL,
                             REGENERATE,
                             MOVES,
+                            TO_LIBRARY,
                             COUNTERS,
                             SACRIFICE_THIS,
                             DAMAGE,
@@ -223,7 +258,19 @@ final class Clauses {
                         new Effect.May(player, List.of(action.apply(player).in(scope))));
             }));
 
-    static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(MAY, SIMPLE);
+    /** A cost, with the verb that an effect uses for it. */
+    static final Parser<Phrase<Cost>> PAYMENT = anyOf(
+            phrase("pay").then(Costs.MANA).map(Phrase::of),
+            Costs.ACTION.map(component -> component.map(part -> new Cost(List.of(part)))));
+
+    @Rule("118.12a")
+    static final Parser<Phrase<List<Effect>>> UNLESS_YOU =
+            sequence(SIMPLE.followedBy(phrase("unless you")), PAYMENT, (effects, cost) -> scope -> {
+                var otherwise = effects.in(scope);
+                return List.of(Effect.Pay.unless(new Selection.You(), cost.in(scope), otherwise));
+            });
+
+    static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(MAY, UNLESS_YOU, SIMPLE);
 
     static final Parser<Phrase<List<Effect>>> SENTENCE = sequence(
                     CLAUSE,
@@ -232,6 +279,19 @@ final class Clauses {
                             .zeroOrMore(),
                     (first, others) -> concat(prepend(first, others)))
             .followedBy(".");
+
+    @Rule("118.12")
+    static final Parser<Phrase<List<Effect>>> IF_PAID = sequence(
+            opening("you may")
+                    .then(PAYMENT)
+                    .followedBy(".")
+                    .followedBy(phrase("If you do"))
+                    .followedBy(","),
+            SENTENCE,
+            (cost, effects) -> scope -> {
+                var price = cost.in(scope);
+                return List.of(new Effect.Pay(new Selection.You(), price, effects.in(scope), List.of()));
+            });
 
     /** A sentence that changes the meaning of the destruction before it. */
     @Rule({"608.2c", "701.19c"})
@@ -242,7 +302,7 @@ final class Clauses {
 
     /** Everything that a spell or ability does. */
     static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
-                    SENTENCE,
+                    anyOf(IF_PAID, SENTENCE),
                     NO_REGENERATION.optional(),
                     (effects, restriction) ->
                             restriction.isEmpty() ? effects : effects.map(Clauses::withoutRegeneration))
@@ -311,8 +371,15 @@ final class Clauses {
                 });
     }
 
-    private static Phrase<List<Effect>> concat(List<Phrase<List<Effect>>> parts) {
-        return Phrase.all(parts)
-                .map(effects -> effects.stream().flatMap(List::stream).toList());
+    private static Phrase<List<DamagePortion>> alsoTo(Phrase<List<DamagePortion>> first, Phrase<Selection> recipient) {
+        return scope -> {
+            var portions = first.in(scope);
+            var other = new DamagePortion(portions.getFirst().amount(), recipient.in(scope));
+            return Stream.concat(portions.stream(), Stream.of(other)).toList();
+        };
+    }
+
+    private static <T> Phrase<List<T>> concat(List<Phrase<List<T>>> parts) {
+        return Phrase.all(parts).map(all -> all.stream().flatMap(List::stream).toList());
     }
 }
