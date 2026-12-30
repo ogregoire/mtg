@@ -15,6 +15,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** Changes to power, toughness and abilities. */
@@ -37,8 +38,12 @@ final class Changes {
     /** How changes begin, which is enough to recognise them without reading them. */
     static final Parser<String> VERB = anyOf(GET, GAIN);
 
-    static final Parser<Modification> GETS = GET.then(SIZE.optionallyFollowedBy(Amounts.FOR_EACH, Changes::forEach))
-            .map(change -> change);
+    static final Parser<Modification> GETS = GET.then(sequence(
+            SIZE,
+            Amounts.FOR_EACH
+                    .<Function<Modification.AddPowerToughness, Modification>>map(count -> size -> forEach(size, count))
+                    .orElse(size -> size),
+            (size, change) -> change.apply(size)));
 
     @Rule("613.1f")
     static final Parser<List<Modification>> GAINS = GAIN.then(andList(Keywords.KEYWORD))
@@ -83,7 +88,7 @@ final class Changes {
                 digits().map(Integer::parseInt).map(Amount::of));
     }
 
-    static Modification.AddPowerToughness forEach(Modification.AddPowerToughness size, Amount count) {
-        return new Modification.AddPowerToughness(size.power(), size.toughness(), count);
+    static Modification forEach(Modification.AddPowerToughness size, Amount count) {
+        return new Modification.ForEach(count, size);
     }
 }

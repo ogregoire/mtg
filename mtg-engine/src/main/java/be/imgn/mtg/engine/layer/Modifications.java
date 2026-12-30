@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.layer;
 import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
@@ -128,13 +129,24 @@ final class Modifications {
     @Rule("613.4c")
     @IntoMap(value = ModificationHandler.class, key = "AddPowerToughness")
     static ModificationHandler addPowerToughness() {
-        return ModificationHandler.of(Modification.AddPowerToughness.class, (modification, context, origin) -> {
-            var queries = context.queries();
-            var times = queries.count(modification.times(), context);
-            return new Change.AddPowerToughness(
-                    times * queries.count(modification.power(), context),
-                    times * queries.count(modification.toughness(), context));
-        });
+        return ModificationHandler.of(
+                Modification.AddPowerToughness.class, (modification, context, origin) -> add(modification, 1, context));
+    }
+
+    @Provides
+    @Rule("613.4c")
+    @IntoMap(value = ModificationHandler.class, key = "ForEach")
+    static ModificationHandler forEach() {
+        return ModificationHandler.of(
+                Modification.ForEach.class,
+                (modification, context, origin) ->
+                        add(modification.change(), context.queries().count(modification.count(), context), context));
+    }
+
+    private static Change add(Modification.AddPowerToughness change, int times, Context context) {
+        var queries = context.queries();
+        return new Change.AddPowerToughness(
+                times * queries.count(change.power(), context), times * queries.count(change.toughness(), context));
     }
 
     @Provides
