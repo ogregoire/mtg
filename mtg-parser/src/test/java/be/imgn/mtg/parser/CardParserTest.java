@@ -500,9 +500,9 @@ class CardParserTest {
                 .isInstanceOfSatisfying(
                         Ability.Triggered.class,
                         ability -> assertThat(ability.event())
-                                .isEqualTo(new EventPattern.Caused(
-                                        new EventPattern.Discard(ObjectFilter.self()),
-                                        new Selection.Each(PlayerGroup.OPPONENTS))));
+                                .isEqualTo(new EventPattern.CausedBy(
+                                        new EventPattern.Discard(new Selection.You(), ObjectFilter.self()),
+                                        new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS)))));
         assertThat(parse("Instant", "Change a target of target spell.")).isInstanceOf(ParseResult.Failed.class);
     }
 

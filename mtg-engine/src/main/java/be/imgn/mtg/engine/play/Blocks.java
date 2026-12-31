@@ -175,7 +175,7 @@ final class Blocks {
                     var blockers = blocks.values().stream()
                             .filter(attackers -> attackers.contains(attacker))
                             .count();
-                    return blockers >= need.minimum()
+                    return blockers >= queries.count(need.minimum(), context)
                             || !queries.matches(need.attackers(), declared.known(attacker), context);
                 });
             default -> true;

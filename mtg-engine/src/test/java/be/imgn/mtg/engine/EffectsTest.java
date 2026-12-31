@@ -316,7 +316,7 @@ class EffectsTest {
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(
-                        new EventPattern.Discard(new ObjectFilter.OwnedBy(new Selection.Each(PlayerGroup.OPPONENTS))),
+                        new EventPattern.Discard(new Selection.Each(PlayerGroup.OPPONENTS), new ObjectFilter.Any()),
                         new Condition.Always(),
                         Instructions.of(new Effect.DealDamage(
                                 new Selection.This(),

@@ -32,7 +32,6 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
-import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
@@ -91,7 +90,7 @@ class ProcessesTest {
     }
 
     private static Effect[] auction() {
-        var exiled = new Objects(Zone.EXILE, new ObjectFilter.Among(new Selection.Moved(Zone.EXILE)));
+        var exiled = new Selection.MovedTo(Zone.EXILE);
         var player = new Selection.Current();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),

@@ -6,9 +6,11 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
@@ -185,6 +187,9 @@ final class Patterns {
         return PatternHandler.of(
                 EventPattern.Discard.class,
                 (pattern, event, context) -> event instanceof GameEvent.Discard discard
+                        && context.queries()
+                                .players(pattern.player(), context)
+                                .contains(discard.card().object().owner())
                         && context.queries().matches(pattern.cards(), discard.card(), context));
     }
 
@@ -260,14 +265,17 @@ final class Patterns {
 
     @Provides
     @Rule("603.2")
-    @IntoMap(value = PatternHandler.class, key = "Caused")
-    static PatternHandler caused() {
-        return PatternHandler.of(
-                EventPattern.Caused.class,
-                (pattern, event, context) -> event.cause()
-                                .filter(context.queries().players(pattern.controllers(), context)::contains)
-                                .isPresent()
-                        && context.queries().matches(pattern.event(), event, context));
+    @IntoMap(value = PatternHandler.class, key = "CausedBy")
+    static PatternHandler causedBy() {
+        return PatternHandler.of(EventPattern.CausedBy.class, (pattern, event, context) -> {
+            if (!(pattern.cause() instanceof ObjectFilter.ControlledBy(var controllers))) {
+                throw new UnsupportedElementException(pattern);
+            }
+            return event.cause()
+                            .filter(context.queries().players(controllers, context)::contains)
+                            .isPresent()
+                    && context.queries().matches(pattern.event(), event, context);
+        });
     }
 
     @Provides
@@ -289,7 +297,7 @@ final class Patterns {
                 EventPattern.DamageLowersLife.class,
                 (pattern, event, context) -> event instanceof GameEvent.LifeLoss loss
                         && loss.fromDamage()
-                        && loss.left() < pattern.minimum()
+                        && loss.left() < context.queries().count(pattern.below(), context)
                         && context.queries().players(pattern.players(), context).contains(loss.player()));
     }
 }

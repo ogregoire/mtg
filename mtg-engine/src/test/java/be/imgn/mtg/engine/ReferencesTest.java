@@ -107,8 +107,8 @@ class ReferencesTest {
                 enchantment(new Ability.Static(
                         new Condition.Always(),
                         new Continuous.Replace(
-                                new EventPattern.DamageLowersLife(YOU, 1),
-                                new Replacement.LowerLifeTo(1),
+                                new EventPattern.DamageLowersLife(YOU, Amount.of(1)),
+                                new Replacement.LowerLifeTo(Amount.of(1)),
                                 Uses.ALWAYS))));
         var first = scenario.permanent(ALICE, creature(12, 1));
         var second = scenario.permanent(ALICE, creature(12, 1, KeywordAbility.Simple.LIFELINK));
@@ -197,7 +197,7 @@ class ReferencesTest {
                                                 new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
                                         new Destination.OnBottom(new PlayerZone.Library(
                                                 new Selection.OwnerOf(new Selection.Current())))),
-                                new Effect.Draw(YOU, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY))))));
+                                new Effect.Draw(YOU, new Amount.Count(new Selection.MovedTo(Zone.LIBRARY))))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(2);
         assertThat(scenario.size(Zone.LIBRARY, ALICE)).isEqualTo(20);
         assertThat(scenario.find(first)).isEmpty();

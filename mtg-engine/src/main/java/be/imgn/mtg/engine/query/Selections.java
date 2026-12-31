@@ -92,7 +92,7 @@ final class Selections {
     }
 
     private static List<Subject> chosen(Selection.Chosen selection, PlayerId chooser, Context context) {
-        var among = context.queries().all(selection.objects(), context).stream()
+        var among = context.queries().members(selection.objects(), context).stream()
                 .filter(object -> context.choices().isPossible(chooser, object))
                 .toList();
         var minimum = switch (selection.quantity()) {
@@ -238,10 +238,19 @@ final class Selections {
         throw new UnsupportedElementException(event);
     }
 
-    @Rule({"603.2", "601.2a"})
+    @Rule({"603.2", "601.2a", "701.9a", "400.3"})
     private static Subject player(GameEvent event) {
         if (event instanceof GameEvent.SpellCast cast) {
             return cast.spell().controller();
+        }
+        if (event instanceof GameEvent.Discard discard) {
+            return discard.card().object().owner();
+        }
+        if (event instanceof GameEvent.ZoneChange change
+                && change.after()
+                        .filter(card -> card.object().zone() == Zone.HAND)
+                        .isPresent()) {
+            return change.after().orElseThrow().object().owner();
         }
         if (event.subject() instanceof PlayerId player) {
             return player;
@@ -330,12 +339,25 @@ final class Selections {
 
     @Provides
     @Rule("608.2c")
-    @IntoMap(value = SelectionHandler.class, key = "Moved")
+    @IntoMap(value = SelectionHandler.class, key = "MovedTo")
     static SelectionHandler moved() {
         return SelectionHandler.of(
-                Selection.Moved.class,
-                (selection, context) -> List.copyOf(
-                        context.frame().memory().get(Memory.MOVED).getOrDefault(selection.zone(), List.of())));
+                Selection.MovedTo.class,
+                (selection, context) ->
+                        context.frame().memory().get(Memory.MOVED).getOrDefault(selection.zone(), List.of()).stream()
+                                .filter(moved -> isStillIn(selection.zone(), moved, context))
+                                .<Subject>map(moved -> moved)
+                                .toList());
+    }
+
+    /** A card in a hidden zone is remembered as the object that it was before, which can't be found any more. */
+    @Rule({"400.2", "400.7j"})
+    private static boolean isStillIn(Zone zone, ObjectId moved, Context context) {
+        return context.board()
+                .state()
+                .object(moved)
+                .map(object -> object.zone() == zone)
+                .orElse(zone == Zone.HAND || zone == Zone.LIBRARY);
     }
 
     @Provides

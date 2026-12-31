@@ -33,7 +33,7 @@ final class Amounts {
         return AmountHandler.of(
                 Amount.Count.class,
                 (amount, context) ->
-                        context.queries().all(amount.objects(), context).size());
+                        context.queries().members(amount.objects(), context).size());
     }
 
     @Provides
@@ -116,15 +116,5 @@ final class Amounts {
                 case DOWN -> Math.floorDiv(whole, 2);
             };
         });
-    }
-
-    @Provides
-    @Rule("608.2h")
-    @IntoMap(value = AmountHandler.class, key = "SizeOf")
-    static AmountHandler sizeOf() {
-        return AmountHandler.of(
-                Amount.SizeOf.class,
-                (amount, context) ->
-                        context.queries().objects(amount.objects(), context).size());
     }
 }

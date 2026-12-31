@@ -79,7 +79,11 @@ public sealed interface Replacement {
      * @param factor how many times
      */
     @Rule("701.10g")
-    record MultiplyDamage(int factor) implements Replacement {}
+    record MultiplyDamage(Amount factor) implements Replacement {
+        public MultiplyDamage {
+            requireNonNull(factor, "factor");
+        }
+    }
 
     /**
      * The damage is dealt to another object.
@@ -99,7 +103,11 @@ public sealed interface Replacement {
      * @param total the number
      */
     @Rule("614.1a")
-    record LowerLifeTo(int total) implements Replacement {}
+    record LowerLifeTo(Amount total) implements Replacement {
+        public LowerLifeTo {
+            requireNonNull(total, "total");
+        }
+    }
 
     /**
      * Effects happen instead of the event.

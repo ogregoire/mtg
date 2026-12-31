@@ -113,7 +113,10 @@ class EventsTest {
     @Test
     @Rule({"113.6k", "603.2", "608.1"})
     void onlyADiscardThatAnOpponentCausesTriggers() {
-        var card = when(new EventPattern.Caused(new EventPattern.Discard(self()), OPPONENTS), gain(4));
+        var card = when(
+                new EventPattern.CausedBy(
+                        new EventPattern.Discard(YOU, self()), new ObjectFilter.ControlledBy(OPPONENTS)),
+                gain(4));
         scenario.hand(ALICE, creature(1, 1, card));
         resolve(ALICE, new Effect.Discard(YOU, new Discarded.CardsOfChoice(Amount.of(1))));
         scenario.resolveStack();
@@ -133,7 +136,7 @@ class EventsTest {
         scenario.permanent(
                 ALICE,
                 enchantment(when(
-                        new EventPattern.Caused(lost, OPPONENTS),
+                        new EventPattern.CausedBy(lost, new ObjectFilter.ControlledBy(OPPONENTS)),
                         new Effect.Move(
                                 new Selection.FromEvent(EventRole.OBJECT),
                                 new Destination.Battlefield(YOU, EntryStatus.UNTAPPED)))));

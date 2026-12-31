@@ -65,6 +65,10 @@ When the card says one thing, the model has one element for it, not a compositio
 - A reference has the name of the words that it stands for: `Found[]`, `Revealed[]`, `LookedAt[]`, `ChosenCards[]`.
 - Two different things never share a name: `EventAmount[]` is a number, `FromEvent[role=…]` is an object or a player.
 
+- A number is always an `Amount`: `NeedBlockers[attackers=…, minimum=Fixed[value=3]]`, never a bare `3`.
+- "That player" is the player of the event, `FromEvent[role=PLAYER]`, so the event names its player:
+  `Discard[player=Each[group=OPPONENTS], cards=Any[]]`.
+
 ## 7. A choice is an effect, and its result a reference
 
 The player chooses with a `Choose…` effect, and later text refers to the result with a `Chosen…` element.

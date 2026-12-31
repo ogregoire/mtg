@@ -128,7 +128,8 @@ final class ReplacementHandlers {
     static ReplacementHandler multiplyDamage() {
         return ReplacementHandler.of(
                 Replacement.MultiplyDamage.class,
-                (replacement, proposal) -> dealing(replacement, proposal, amount -> amount * replacement.factor()));
+                (replacement, proposal) ->
+                        dealing(replacement, proposal, amount -> amount * count(replacement.factor(), proposal)));
     }
 
     private static ReplacementHandler.Result dealing(
@@ -198,7 +199,7 @@ final class ReplacementHandlers {
                 throw new UnsupportedElementException(replacement);
             }
             var life = proposal.context().board().state().player(loss.player()).life() - loss.earlier();
-            var amount = Math.max(0, life - replacement.total());
+            var amount = Math.max(0, life - count(replacement.total(), proposal));
             return ReplacementHandler.Result.of(
                     new Action.LoseLife(loss.player(), amount, loss.fromDamage(), loss.earlier()), 1);
         });

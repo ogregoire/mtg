@@ -224,7 +224,7 @@ class ReplacementsTest {
         resolve(one);
         assertThat(scenario.life(BOB)).isEqualTo(20);
 
-        scenario.permanent(BOB, enchantment(replace(toBob, new Replacement.MultiplyDamage(2))));
+        scenario.permanent(BOB, enchantment(replace(toBob, new Replacement.MultiplyDamage(Amount.of(2)))));
         scenario.answer(Question.REPLACEMENT, choice -> List.of(choice.options().getLast()));
         resolve(one);
         assertThat(scenario.life(BOB)).isEqualTo(19);

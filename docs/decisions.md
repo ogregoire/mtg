@@ -260,3 +260,11 @@ duration, with the first card that needs it.
 - A source "of your choice" says its colour once, in `ChooseSource`. The engine remembers what the choice required and
   checks it again when the source would deal damage (rule 609.7b).
 - "Put them back in any order" after "look at the top cards of your library" names `Library[player=You[]]`.
+- `Count` counts any `ObjectSet`: the objects of a kind in a zone, or a selection. `SizeOf` is gone. `Chosen` chooses among an
+  `ObjectSet` too. `MovedTo[zone]` says the direction, and only refers to the objects that are still there, which is what
+  "the exiled cards" means.
+- Every number of a card is an `Amount`, also in `NeedBlockers`, `MultiplyDamage`, `LowerLifeTo` and `DamageLowersLife`, whose
+  threshold is `below`.
+- The event `Discard` names the player who discards, so that "that player" is `FromEvent[role=PLAYER]`; the same for a
+  permanent returned to a player's hand. `CausedBy[event, cause]` says which spells and abilities cause the event; the
+  engine only knows the controller of a cause, and fails explicitly for any other filter.

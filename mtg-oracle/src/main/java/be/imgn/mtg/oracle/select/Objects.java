@@ -13,7 +13,7 @@ import be.imgn.mtg.oracle.event.DamageRecipients;
  * @param filter what they must match
  */
 @Rule({"109.2", "115.2", "120.1"})
-public record Objects(Location zone, ObjectFilter filter) implements TargetKind, DamageRecipients {
+public record Objects(Location zone, ObjectFilter filter) implements TargetKind, DamageRecipients, ObjectSet {
     public Objects {
         requireNonNull(zone, "zone");
         requireNonNull(filter, "filter");

@@ -12,7 +12,7 @@ import java.util.List;
 @Rule("608.2")
 public sealed interface Selection {
     /** A selection of objects. */
-    sealed interface OfObjects extends Selection, Discarded, Sacrificable {}
+    sealed interface OfObjects extends Selection, Discarded, Sacrificable, ObjectSet {}
 
     /** A selection of players. */
     sealed interface OfPlayers extends Selection {}
@@ -65,7 +65,7 @@ public sealed interface Selection {
      * @param objects among which objects
      */
     @Rule("608.2d")
-    record Chosen(OfPlayers chooser, Quantity quantity, Objects objects) implements OfObjects {
+    record Chosen(OfPlayers chooser, Quantity quantity, ObjectSet objects) implements OfObjects {
         public Chosen {
             requireNonNull(chooser, "chooser");
             requireNonNull(quantity, "quantity");
@@ -179,13 +179,13 @@ public sealed interface Selection {
     record Current() implements OfObjects, OfPlayers {}
 
     /**
-     * The objects that this spell or ability has put into a zone.
+     * The objects that this spell or ability has put into a zone and that are still there, as in "the exiled cards".
      *
      * @param zone the zone
      */
     @Rule("608.2c")
-    record Moved(Zone zone) implements OfObjects {
-        public Moved {
+    record MovedTo(Zone zone) implements OfObjects {
+        public MovedTo {
             requireNonNull(zone, "zone");
         }
     }

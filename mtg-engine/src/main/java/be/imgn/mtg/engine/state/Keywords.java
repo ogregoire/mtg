@@ -18,6 +18,7 @@ import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.Arrays;
 import java.util.List;
@@ -65,7 +66,7 @@ final class Keywords {
     @Rule({"702.9b", "702.11b", "702.12b", "702.18a", "702.36b", "702.111b"})
     private static List<Continuous> effects(KeywordAbility.Simple keyword) {
         return switch (keyword) {
-            case MENACE -> List.of(new Continuous.NeedBlockers(SELF, 2));
+            case MENACE -> List.of(new Continuous.NeedBlockers(SELF, Amount.of(2)));
             case FLYING ->
                 List.of(onlyBlockedBy(
                         new ObjectFilter.WithKeyword(KeywordAbility.Simple.FLYING),

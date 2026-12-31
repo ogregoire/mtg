@@ -5,7 +5,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
-import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.ObjectSet;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.List;
 
@@ -35,12 +35,12 @@ public sealed interface Amount extends Quantity {
     record X() implements Amount {}
 
     /**
-     * The number of objects of a kind.
+     * The number of objects of a kind, or of the objects that words point at.
      *
      * @param objects the objects to count
      */
     @Rule("608.2h")
-    record Count(Objects objects) implements Amount {
+    record Count(ObjectSet objects) implements Amount {
         public Count {
             requireNonNull(objects, "objects");
         }
@@ -126,18 +126,6 @@ public sealed interface Amount extends Quantity {
         public Half {
             requireNonNull(amount, "amount");
             requireNonNull(rounding, "rounding");
-        }
-    }
-
-    /**
-     * How many objects there are in a group.
-     *
-     * @param objects the objects
-     */
-    @Rule("608.2h")
-    record SizeOf(Selection.OfObjects objects) implements Amount {
-        public SizeOf {
-            requireNonNull(objects, "objects");
         }
     }
 }

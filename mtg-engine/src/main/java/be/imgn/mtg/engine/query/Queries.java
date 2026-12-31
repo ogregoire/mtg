@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.ObjectSet;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.PlayerZone;
@@ -102,7 +103,7 @@ public final class Queries {
         if (pattern instanceof EventPattern.AnyOf any) {
             return any.patterns().stream().anyMatch(part -> looksBack(part, event));
         }
-        if (pattern instanceof EventPattern.Caused caused) {
+        if (pattern instanceof EventPattern.CausedBy caused) {
             return looksBack(caused.event(), event);
         }
         if (pattern instanceof EventPattern.Discard discard) {
@@ -150,6 +151,21 @@ public final class Queries {
                 .filter(object -> isIn(objects.zone(), object, context))
                 .filter(object -> matches(objects.filter(), object, context))
                 .toList();
+    }
+
+    /**
+     * Returns the objects of a group.
+     *
+     * @param objects the group
+     * @param context what the group refers to
+     * @return the objects
+     */
+    @Rule("608.2h")
+    public List<ObjectView> members(ObjectSet objects, Context context) {
+        return switch (objects) {
+            case Objects kind -> all(kind, context);
+            case Selection.OfObjects selection -> objects(selection, context);
+        };
     }
 
     /**

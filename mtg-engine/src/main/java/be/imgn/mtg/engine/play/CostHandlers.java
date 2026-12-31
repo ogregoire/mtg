@@ -156,7 +156,7 @@ final class CostHandlers {
         var described = objects instanceof Selection.Chosen chosen
                 ? chosen.objects()
                 : new Objects(zone, new ObjectFilter.Among(objects));
-        return context.queries().all(described, context).stream();
+        return context.queries().members(described, context).stream();
     }
 
     private static int life(CostComponent.PayLife component, Payment payment) {

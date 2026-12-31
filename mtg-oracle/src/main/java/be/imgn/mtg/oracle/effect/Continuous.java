@@ -216,9 +216,10 @@ public sealed interface Continuous {
      * @param minimum how many creatures must block one of them
      */
     @Rule({"509.1b", "702.111b"})
-    record NeedBlockers(ObjectFilter attackers, int minimum) implements Continuous {
+    record NeedBlockers(ObjectFilter attackers, Amount minimum) implements Continuous {
         public NeedBlockers {
             requireNonNull(attackers, "attackers");
+            requireNonNull(minimum, "minimum");
         }
     }
 

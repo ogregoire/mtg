@@ -7,6 +7,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.List;
 
@@ -194,13 +195,15 @@ public sealed interface EventPattern {
     }
 
     /**
-     * A card is discarded.
+     * A player discards a card.
      *
+     * @param player who discards
      * @param cards which cards
      */
     @Rule("701.9a")
-    record Discard(ObjectFilter cards) implements EventPattern {
+    record Discard(Selection.OfPlayers player, ObjectFilter cards) implements EventPattern {
         public Discard {
+            requireNonNull(player, "player");
             requireNonNull(cards, "cards");
         }
     }
@@ -266,16 +269,16 @@ public sealed interface EventPattern {
     }
 
     /**
-     * An event is caused by a spell or ability that one of the players controls.
+     * A spell or ability causes an event, as in "a spell or ability an opponent controls causes you to discard".
      *
      * @param event the event
-     * @param controllers the players
+     * @param cause which spells and abilities
      */
     @Rule("603.2")
-    record Caused(EventPattern event, Selection.OfPlayers controllers) implements EventPattern {
-        public Caused {
+    record CausedBy(EventPattern event, ObjectFilter cause) implements EventPattern {
+        public CausedBy {
             requireNonNull(event, "event");
-            requireNonNull(controllers, "controllers");
+            requireNonNull(cause, "cause");
         }
     }
 
@@ -297,12 +300,13 @@ public sealed interface EventPattern {
      * Damage makes a player lose so much life that less than a number remains.
      *
      * @param players the players
-     * @param minimum the number
+     * @param below the number
      */
     @Rule({"120.3a", "120.4c"})
-    record DamageLowersLife(Selection.OfPlayers players, int minimum) implements EventPattern {
+    record DamageLowersLife(Selection.OfPlayers players, Amount below) implements EventPattern {
         public DamageLowersLife {
             requireNonNull(players, "players");
+            requireNonNull(below, "below");
         }
     }
 }

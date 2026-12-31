@@ -77,8 +77,8 @@ final class Statics {
             phrase("damage that would reduce your life total to less than").then(number()),
             phrase("reduces it to").then(number()).followedBy(phrase("instead")),
             (minimum, total) -> new Continuous.Replace(
-                    new EventPattern.DamageLowersLife(new Selection.You(), minimum),
-                    new Replacement.LowerLifeTo(total),
+                    new EventPattern.DamageLowersLife(new Selection.You(), Amount.of(minimum)),
+                    new Replacement.LowerLifeTo(Amount.of(total)),
                     Uses.ALWAYS));
 
     @Rule("701.20a")
@@ -197,7 +197,7 @@ final class Statics {
             phrase("can't be blocked except by")
                     .then(number())
                     .followedBy(phrase("or more creatures"))
-                    .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, minimum)),
+                    .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, Amount.of(minimum))),
             phrase("can block an additional creature each combat")
                     .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Amount.of(1))),
             phrase("can block any number of creatures")
@@ -300,7 +300,7 @@ final class Statics {
                                                     new Objects(Zone.BATTLEFIELD, ANY),
                                                     new DamageRecipients.Players(new Selection.Each(PlayerGroup.ALL)))),
                                             DamageKind.ANY),
-                                    new Replacement.MultiplyDamage(2),
+                                    new Replacement.MultiplyDamage(Amount.of(2)),
                                     Uses.ALWAYS))));
 
     @Rule("305.7")

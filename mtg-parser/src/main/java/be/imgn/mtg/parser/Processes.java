@@ -55,7 +55,7 @@ final class Processes {
     private Processes() {}
 
     private static List<Effect> auction(ObjectFilter filter) {
-        var exiled = new Objects(Zone.EXILE, new ObjectFilter.Among(new Selection.Moved(Zone.EXILE)));
+        var exiled = new Selection.MovedTo(Zone.EXILE);
         var player = new Selection.Current();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),

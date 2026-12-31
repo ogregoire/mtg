@@ -156,7 +156,7 @@ final class CardClauses {
                     new Effect.Move(
                             new Selection.Every(new Objects(new PlayerZone.Hand(drawing), new ObjectFilter.Any())),
                             new Destination.OnBottom(new PlayerZone.Library(drawing))),
-                    new Effect.Draw(drawing, new Amount.SizeOf(new Selection.Moved(Zone.LIBRARY)))));
+                    new Effect.Draw(drawing, new Amount.Count(new Selection.MovedTo(Zone.LIBRARY)))));
 
     /** Nothing happens if there is no card to reveal. */
     @Rule({"201.4", "608.2c"})
@@ -176,7 +176,7 @@ final class CardClauses {
                         new Effect.ChooseCardName(player),
                         new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
                         new Effect.If(
-                                new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
+                                new Condition.Compare(new Amount.Count(card), Comparison.EQUAL, Amount.of(1)),
                                 List.of(new Effect.If(
                                         new Condition.Matches(
                                                 card, new ObjectFilter.WithName(new NameChoice.ChosenCardName())),

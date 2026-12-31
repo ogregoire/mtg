@@ -105,7 +105,9 @@ final class Events {
     @Rule("113.6k")
     static final Parser<Phrase<EventPattern>> IN_HAND = phrase(
                     "When a spell or ability an opponent controls causes you to discard this card")
-            .thenReturn(about(ObjectFilter.self(), byOpponent(new EventPattern.Discard(ObjectFilter.self()))));
+            .thenReturn(about(
+                    ObjectFilter.self(),
+                    byOpponent(new EventPattern.Discard(new Selection.You(), ObjectFilter.self()))));
 
     static final Parser<TurnPart> STEP = anyOf(
             phrase("upkeep").thenReturn(TurnPart.UPKEEP),
@@ -135,7 +137,8 @@ final class Events {
     private Events() {}
 
     private static EventPattern byOpponent(EventPattern event) {
-        return new EventPattern.Caused(event, new Selection.Each(PlayerGroup.OPPONENTS));
+        return new EventPattern.CausedBy(
+                event, new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS)));
     }
 
     private static ObjectFilter other() {
@@ -173,15 +176,13 @@ final class Events {
         return scope -> {
             var object = mentioned(subject, EventRole.OBJECT);
             scope.mention(object);
-            scope.mention(new Selection.OwnerOf(object));
+            scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.PLAYER));
             return new EventPattern.ZoneChange(subject, Zone.BATTLEFIELD, Zone.HAND);
         };
     }
 
     private static Phrase<EventPattern> discards(ObjectFilter cards, Selection.OfPlayers player) {
-        return player(
-                new EventPattern.Discard(Nouns.allOf(List.of(cards, new ObjectFilter.OwnedBy(player)))),
-                new Selection.OwnerOf(new Selection.FromEvent(EventRole.OBJECT)));
+        return player(new EventPattern.Discard(player, cards), new Selection.FromEvent(EventRole.PLAYER));
     }
 
     private static Phrase<EventPattern> damage(ObjectFilter subject, Selection.OfPlayers player, DamageKind kind) {
