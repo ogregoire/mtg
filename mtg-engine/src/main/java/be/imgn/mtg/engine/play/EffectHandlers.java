@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerZone;
@@ -214,20 +215,25 @@ final class EffectHandlers {
     }
 
     @Provides
-    @Rule({"101.4", "701.9b"})
+    @Rule({"101.4", "701.9a", "701.9b"})
     @IntoMap(value = EffectHandler.class, key = "Discard")
     static EffectHandler discard() {
         return EffectHandler.of(Effect.Discard.class, (effect, resolution) -> {
-            var quantity = effect.amount();
             var chosen = new ArrayList<ObjectView>();
             for (var player : resolution.players(effect.players())) {
                 var hand = resolution.state().zone(Zone.HAND, player).stream()
                         .map(resolution.context().board()::known)
                         .toList();
                 chosen.addAll(
-                        switch (effect.method()) {
-                            case CHOICE -> choose(resolution, player, Question.DISCARD, quantity, hand);
-                            case RANDOM -> atRandom(resolution, resolution.count(effect.amount()), hand);
+                        switch (effect.what()) {
+                            case Discarded.CardsOfChoice(var amount) ->
+                                choose(resolution, player, Question.DISCARD, amount, hand);
+                            case Discarded.CardsAtRandom(var amount) ->
+                                atRandom(resolution, resolution.count(amount), hand);
+                            case Selection.OfObjects cards ->
+                                resolution.objects(cards).stream()
+                                        .filter(card -> card.object().owner().equals(player))
+                                        .toList();
                         });
             }
             resolution.perform(
@@ -522,19 +528,6 @@ final class EffectHandlers {
                 var chosen = choose(resolution, player, Question.OBJECTS, effect.quantity(), cards);
                 remember(Memory.CHOSEN_CARDS, chosen, resolution);
             }
-        });
-    }
-
-    @Provides
-    @Rule({"701.9a", "701.9b"})
-    @IntoMap(value = EffectHandler.class, key = "DiscardCards")
-    static EffectHandler discardCards() {
-        return EffectHandler.of(Effect.DiscardCards.class, (effect, resolution) -> {
-            var players = resolution.players(effect.players());
-            resolution.perform(resolution.objects(effect.cards()).stream()
-                    .filter(card -> players.contains(card.object().owner()))
-                    .map(card -> new Action.Discard(card.id()))
-                    .toList());
         });
     }
 

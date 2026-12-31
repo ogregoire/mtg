@@ -7,6 +7,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.ManaChoice;
+import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
@@ -171,15 +172,13 @@ public sealed interface Effect {
      * Players discard cards.
      *
      * @param players the players
-     * @param amount how many cards
-     * @param method who or what decides which cards
+     * @param what which cards, or how many and who or what decides which
      */
-    @Rule("701.9a")
-    record Discard(Selection.OfPlayers players, Amount amount, DiscardMethod method) implements Effect {
+    @Rule({"701.9a", "701.9b"})
+    record Discard(Selection.OfPlayers players, Discarded what) implements Effect {
         public Discard {
             requireNonNull(players, "players");
-            requireNonNull(amount, "amount");
-            requireNonNull(method, "method");
+            requireNonNull(what, "what");
         }
     }
 
@@ -450,20 +449,6 @@ public sealed interface Effect {
             requireNonNull(quantity, "quantity");
             requireNonNull(cards, "cards");
             requireNonNull(among, "among");
-        }
-    }
-
-    /**
-     * Players discard certain cards.
-     *
-     * @param players the players
-     * @param cards the cards
-     */
-    @Rule("701.9a")
-    record DiscardCards(Selection.OfPlayers players, Selection.OfObjects cards) implements Effect {
-        public DiscardCards {
-            requireNonNull(players, "players");
-            requireNonNull(cards, "cards");
         }
     }
 

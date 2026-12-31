@@ -204,7 +204,6 @@ final class Timing {
                     Effect.ChooseCards _,
                     Effect.ChooseValue _,
                     Effect.ChooseSource _,
-                    Effect.DiscardCards _,
                     Effect.Discard _,
                     Effect.GainLife _,
                     Effect.LoseLife _,

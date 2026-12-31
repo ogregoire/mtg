@@ -227,7 +227,7 @@ class ChoicesTest {
                 ALICE,
                 new Effect.Reveal(hand),
                 new Effect.ChooseCards(YOU, Amount.of(1), type(CardType.CREATURE), new Selection.Revealed()),
-                new Effect.DiscardCards(OPPONENTS, new Selection.ChosenCards()));
+                new Effect.Discard(OPPONENTS, new Selection.ChosenCards()));
         assertThat(scenario.state().zone(Zone.HAND, BOB)).contains(land).doesNotContain(bear);
         assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(1);
     }

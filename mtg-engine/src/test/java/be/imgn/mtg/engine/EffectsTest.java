@@ -24,7 +24,6 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
-import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -35,6 +34,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -78,7 +78,7 @@ class EffectsTest {
                 Question.SACRIFICE, _ -> List.of(scenario.find(sacrificed).orElseThrow()));
         resolve(
                 new Effect.Sacrifice(EVERYONE, Amount.of(1), type(CardType.CREATURE)),
-                new Effect.Discard(EVERYONE, Amount.of(2), DiscardMethod.RANDOM),
+                new Effect.Discard(EVERYONE, new Discarded.CardsAtRandom(Amount.of(2))),
                 new Effect.Draw(EVERYONE, Amount.of(3)));
 
         assertThat(scenario.battlefield(ALICE)).isEmpty();
@@ -322,7 +322,7 @@ class EffectsTest {
                                 new Selection.OwnerOf(new Selection.FromEvent(EventRole.OBJECT)))))));
         scenario.hand(ALICE, basicLand(LandType.ISLAND));
         scenario.hand(BOB, basicLand(LandType.ISLAND));
-        resolve(new Effect.Discard(EVERYONE, Amount.of(1), DiscardMethod.CHOICE));
+        resolve(new Effect.Discard(EVERYONE, new Discarded.CardsOfChoice(Amount.of(1))));
         scenario.resolveStack();
         assertThat(scenario.life(ALICE)).isEqualTo(20);
         assertThat(scenario.life(BOB)).isEqualTo(18);

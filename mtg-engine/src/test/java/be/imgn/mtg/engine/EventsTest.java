@@ -23,7 +23,6 @@ import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Destination;
-import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -33,6 +32,7 @@ import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -115,13 +115,13 @@ class EventsTest {
     void onlyADiscardThatAnOpponentCausesTriggers() {
         var card = when(new EventPattern.Caused(new EventPattern.Discard(self()), OPPONENTS), gain(4));
         scenario.hand(ALICE, creature(1, 1, card));
-        resolve(ALICE, new Effect.Discard(YOU, Amount.of(1), DiscardMethod.CHOICE));
+        resolve(ALICE, new Effect.Discard(YOU, new Discarded.CardsOfChoice(Amount.of(1))));
         scenario.resolveStack();
         assertThat(scenario.life(ALICE)).isEqualTo(20);
 
         scenario.hand(ALICE, creature(1, 1, card));
         scenario.game().act(ALICE, new PlayerAction.Pass());
-        resolve(BOB, new Effect.Discard(OPPONENTS, Amount.of(1), DiscardMethod.CHOICE));
+        resolve(BOB, new Effect.Discard(OPPONENTS, new Discarded.CardsOfChoice(Amount.of(1))));
         scenario.resolveStack();
         assertThat(scenario.life(ALICE)).isEqualTo(24);
     }

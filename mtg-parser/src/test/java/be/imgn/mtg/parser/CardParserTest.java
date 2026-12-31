@@ -22,7 +22,6 @@ import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
-import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -34,6 +33,7 @@ import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -161,7 +161,8 @@ class CardParserTest {
                                 DamageKind.ANY),
                         ALWAYS,
                         Instructions.of(new Effect.Discard(
-                                new Selection.FromEvent(EventRole.PLAYER), Amount.of(1), DiscardMethod.CHOICE))));
+                                new Selection.FromEvent(EventRole.PLAYER),
+                                new Discarded.CardsOfChoice(Amount.of(1))))));
     }
 
     @Test

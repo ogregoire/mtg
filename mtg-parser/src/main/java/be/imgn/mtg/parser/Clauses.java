@@ -18,7 +18,6 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
-import be.imgn.mtg.oracle.effect.DiscardMethod;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -28,6 +27,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ColorChoice;
+import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -160,9 +160,9 @@ final class Clauses {
             playerAction(verb -> phrase(verb + "s")),
             phrase("discards")
                     .then(CardClauses.FOUND)
-                    .map(cards -> players -> cards.map(discarded -> new Effect.DiscardCards(players, discarded))),
+                    .map(cards -> players -> cards.map(discarded -> new Effect.Discard(players, discarded))),
             phrase("discards all cards of that color")
-                    .thenReturn(players -> Phrase.of(new Effect.DiscardCards(
+                    .thenReturn(players -> Phrase.of(new Effect.Discard(
                             players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))),
             phrase("reveals their hand").thenReturn(players -> scope -> {
                 scope.mention(new Selection.Revealed());
@@ -467,7 +467,8 @@ final class Clauses {
                         .map(amount -> players -> Phrase.of(new Effect.Draw(players, amount))),
                 verb.apply("discard")
                         .then(Amounts.CARDS)
-                        .map(amount -> players -> Phrase.of(new Effect.Discard(players, amount, DiscardMethod.CHOICE))),
+                        .map(amount ->
+                                players -> Phrase.of(new Effect.Discard(players, new Discarded.CardsOfChoice(amount)))),
                 verb.apply("mill")
                         .then(Amounts.CARDS)
                         .map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))),

@@ -251,3 +251,6 @@ duration, with the first card that needs it.
   and `If[condition=Unless[condition=Pays[…]], …]` for "unless its controller pays" (rules 118.12 and 118.12a). The effect
   `Pay` had two lists of which one was always empty. `Pays` makes a player act, so it only works where instructions are
   followed, and fails explicitly anywhere else.
+- One `Discard[players, what]`. `what` is a `Discarded`: `CardsOfChoice[amount]` for "discards two cards",
+  `CardsAtRandom[amount]` for "at random" (rule 701.9b), or any selection of objects, such as `ChosenCards[]`, for "discards
+  that card". The same shape, an effect with a sealed "what", is the one to use when one verb takes several kinds of object.
