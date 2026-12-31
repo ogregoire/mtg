@@ -14,15 +14,6 @@ import java.util.Set;
 
 /** Something that is either true or false in the game. */
 public sealed interface Condition {
-    /**
-     * Returns a condition that is never true, as in "can't attack" without "unless".
-     *
-     * @return the condition
-     */
-    static Condition never() {
-        return new Not(new Always());
-    }
-
     /** No condition. */
     record Always() implements Condition {}
 
@@ -116,17 +107,6 @@ public sealed interface Condition {
         public During {
             parts = setCopy(parts);
             requireNonNull(player, "player");
-        }
-    }
-
-    /**
-     * The opposite of a condition.
-     *
-     * @param condition the condition
-     */
-    record Not(Condition condition) implements Condition {
-        public Not {
-            requireNonNull(condition, "condition");
         }
     }
 

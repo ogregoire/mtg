@@ -93,14 +93,6 @@ final class Conditions {
 
     @Provides
     @Rule("604.1")
-    @IntoMap(value = ConditionHandler.class, key = "Not")
-    static ConditionHandler opposite() {
-        return ConditionHandler.of(
-                Condition.Not.class, (condition, context) -> !context.queries().holds(condition.condition(), context));
-    }
-
-    @Provides
-    @Rule("604.1")
     @IntoMap(value = ConditionHandler.class, key = "AllOf")
     static ConditionHandler allOf() {
         return ConditionHandler.of(

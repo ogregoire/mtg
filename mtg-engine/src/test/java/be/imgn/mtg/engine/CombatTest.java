@@ -288,6 +288,10 @@ class CombatTest {
         return new Ability.Static(new Condition.Always(), effect);
     }
 
+    private static Condition unless(Condition condition) {
+        return new Condition.Unless(condition);
+    }
+
     private static Condition exists(ObjectFilter... filters) {
         return new Condition.Compare(
                 new Amount.Count(new Objects(Zone.BATTLEFIELD, new ObjectFilter.AllOf(List.of(filters)))),
@@ -303,7 +307,7 @@ class CombatTest {
     @Test
     @Rule({"508.1c", "509.1b"})
     void aCreatureNeedsAStrongerCompanion() {
-        var attacks = rule(new Continuous.CantAttack(self(), exists(ObjectFilter.State.ATTACKING, stronger())));
+        var attacks = rule(new Continuous.CantAttack(self(), unless(exists(ObjectFilter.State.ATTACKING, stronger()))));
         var alone = scenario.permanent(ALICE, creature(4, 4, attacks));
         scenario.attack(alone, BOB);
         assertThatThrownBy(this::fight).isInstanceOf(IllegalActionException.class);
@@ -320,7 +324,8 @@ class CombatTest {
                 6,
                 6,
                 rule(new Continuous.CantAttack(
-                        self(), exists(island, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer())))));
+                        self(),
+                        unless(exists(island, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer()))))));
         scenario.attack(scenario.permanent(ALICE, monster), BOB);
         scenario.permanent(ALICE, basicLand(LandType.ISLAND));
         assertThatThrownBy(this::fight).isInstanceOf(IllegalActionException.class);
@@ -333,7 +338,7 @@ class CombatTest {
     @Rule({"508.1c", "508.1d"})
     void aRequirementNeverForcesAForbiddenAttack() {
         var must = rule(new Continuous.MustAttack(self()));
-        var cant = rule(new Continuous.CantAttack(self(), exists(ObjectFilter.State.ATTACKING, stronger())));
+        var cant = rule(new Continuous.CantAttack(self(), unless(exists(ObjectFilter.State.ATTACKING, stronger()))));
         scenario.permanent(ALICE, creature(4, 4, must, cant));
         fight();
         assertThat(scenario.life(BOB)).isEqualTo(20);

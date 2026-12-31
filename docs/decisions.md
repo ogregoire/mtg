@@ -288,3 +288,7 @@ duration, with the first card that needs it.
   with several players, each decides in turn order, and those who do it do it at the same time (rule 101.4), with
   `CurrentPlayer` for each of them. Damage to "each creature and each player" is one portion whose recipients are
   `Together[…]`. `AddPhases` says after which phase: `after=THIS_MAIN_PHASE`.
+- `CantAttack[creatures, when]` and `CantBlock[creatures, when]`: `when` is `Always[]`, or `Unless[…]` for "can't
+  attack unless …", and it is checked as if the creatures were already declared (rules 508.1c and 509.1b). Being
+  blocked has its own elements: `CantBeBlocked[creatures]`, `CantBeBlockedBy[creatures, blockers]` and
+  `CantBeBlockedExceptBy[creatures, blockers]`. `Condition.Not` is gone; nothing printed it.

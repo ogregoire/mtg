@@ -12,7 +12,6 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.LinkedHashMap;
@@ -70,22 +69,31 @@ final class Blocks {
                                 && queries.matches(landwalk.lands(), land, context)));
     }
 
+    /** A restriction with a condition can still be obeyed, so only one without a condition rules a block out. */
+    @Rule("509.1b")
     private boolean neverBlocks(ObjectView blocker, ObjectView attacker, Board board) {
         return rules.all(board).stream()
-                .anyMatch(rule -> rule.effect() instanceof Continuous.CantBlock cant
-                        && cant.exception().equals(Condition.never())
-                        && isAbout(rule, cant.blockers(), blocker, cant.attackers(), attacker, board));
+                .anyMatch(rule -> !(rule.effect() instanceof Continuous.CantBlock cant
+                                && !(cant.when() instanceof Condition.Always))
+                        && forbids(rule, blocker, attacker, board));
     }
 
-    private boolean isAbout(
-            ActiveRule rule,
-            ObjectFilter blockers,
-            ObjectView blocker,
-            ObjectFilter attackers,
-            ObjectView attacker,
-            Board board) {
+    /** Returns whether an effect says that this creature can't block that one. */
+    @Rule("509.1b")
+    private boolean forbids(ActiveRule rule, ObjectView blocker, ObjectView attacker, Board board) {
         var context = queries.context(board, rule.frame());
-        return queries.matches(blockers, blocker, context) && queries.matches(attackers, attacker, context);
+        return switch (rule.effect()) {
+            case Continuous.CantBlock cant ->
+                queries.holds(cant.when(), context) && queries.matches(cant.creatures(), blocker, context);
+            case Continuous.CantBeBlocked cant -> queries.matches(cant.creatures(), attacker, context);
+            case Continuous.CantBeBlockedBy cant ->
+                queries.matches(cant.creatures(), attacker, context)
+                        && queries.matches(cant.blockers(), blocker, context);
+            case Continuous.CantBeBlockedExceptBy cant ->
+                queries.matches(cant.creatures(), attacker, context)
+                        && !queries.matches(cant.blockers(), blocker, context);
+            default -> false;
+        };
     }
 
     /** Fails if a declaration disobeys a restriction, or obeys fewer requirements than it could. */
@@ -132,17 +140,15 @@ final class Blocks {
         return attackers.stream()
                 .mapToInt(attacker -> (int) active.stream()
                         .filter(rule -> rule.effect() instanceof Continuous.MustBlock must
-                                && isAbout(
-                                        rule,
-                                        must.blockers(),
-                                        board.known(blocker),
-                                        must.attackers(),
-                                        board.known(attacker),
-                                        board))
+                                && queries.matches(
+                                        must.blockers(), board.known(blocker), queries.context(board, rule.frame()))
+                                && queries.matches(
+                                        must.attackers(), board.known(attacker), queries.context(board, rule.frame())))
                         .count())
                 .sum();
     }
 
+    /** A condition such as "unless" is about the blocks themselves, so it is checked as if the creatures blocked. */
     @Rule("509.1b")
     private boolean isAllowed(Map<ObjectId, List<ObjectId>> blocks, List<ActiveRule> active, Board board) {
         var declared = board;
@@ -159,17 +165,14 @@ final class Blocks {
     private boolean isObeyed(ActiveRule rule, Map<ObjectId, List<ObjectId>> blocks, Board declared) {
         var context = queries.context(declared, rule.frame());
         return switch (rule.effect()) {
-            case Continuous.CantBlock cant
-            when !queries.holds(cant.exception(), context) ->
+            case Continuous.CantBlock _,
+                    Continuous.CantBeBlocked _,
+                    Continuous.CantBeBlockedBy _,
+                    Continuous.CantBeBlockedExceptBy _ ->
                 blocks.entrySet().stream()
                         .noneMatch(block -> block.getValue().stream()
-                                .anyMatch(attacker -> isAbout(
-                                        rule,
-                                        cant.blockers(),
-                                        declared.known(block.getKey()),
-                                        cant.attackers(),
-                                        declared.known(attacker),
-                                        declared)));
+                                .anyMatch(attacker -> forbids(
+                                        rule, declared.known(block.getKey()), declared.known(attacker), declared)));
             case Continuous.NeedBlockers need ->
                 blocks.values().stream().flatMap(List::stream).distinct().allMatch(attacker -> {
                     var blockers = blocks.values().stream()

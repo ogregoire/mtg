@@ -44,7 +44,7 @@ final class Keywords {
             case KeywordAbility.Protection protection ->
                 List.of(fixed(List.of(
                         new Continuous.CantBeTargeted(SELF, protection.quality()),
-                        new Continuous.CantBlock(protection.quality(), SELF),
+                        new Continuous.CantBeBlockedBy(SELF, protection.quality()),
                         new Continuous.Replace(
                                 new EventPattern.DealsDamage(
                                         protection.quality(), new Objects(Zone.BATTLEFIELD, SELF), DamageKind.ANY),
@@ -85,6 +85,6 @@ final class Keywords {
     }
 
     private static Continuous onlyBlockedBy(ObjectFilter... blockers) {
-        return new Continuous.CantBlock(new ObjectFilter.Not(new ObjectFilter.AnyOf(List.of(blockers))), SELF);
+        return new Continuous.CantBeBlockedExceptBy(SELF, new ObjectFilter.AnyOf(List.of(blockers)));
     }
 }

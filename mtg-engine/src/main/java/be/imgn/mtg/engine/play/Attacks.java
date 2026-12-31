@@ -62,14 +62,13 @@ final class Attacks {
                                 : Optional.empty());
     }
 
+    /** A restriction with a condition can still be obeyed, so only one without a condition rules a creature out. */
+    @Rule("508.1c")
     private boolean neverAttacks(ObjectView creature, Board board) {
-        return rules.apply(
-                board,
-                creature,
-                effect -> effect instanceof Continuous.CantAttack cant
-                                && cant.exception().equals(Condition.never())
-                        ? Optional.of(cant.creatures())
-                        : Optional.empty());
+        return rules.all(board).stream()
+                .anyMatch(rule -> rule.effect() instanceof Continuous.CantAttack cant
+                        && cant.when() instanceof Condition.Always
+                        && queries.matches(cant.creatures(), creature, queries.context(board, rule.frame())));
     }
 
     /** Fails if a declaration disobeys a restriction, or obeys fewer requirements than it could. */
@@ -107,6 +106,7 @@ final class Attacks {
                         .count();
     }
 
+    /** A condition such as "unless" is about the attack itself, so it is checked as if the creatures attacked. */
     @Rule("508.1c")
     private boolean isAllowed(Map<ObjectId, List<Subject>> attacks, List<ActiveRule> active, Board board) {
         var declared = board;
@@ -117,7 +117,7 @@ final class Attacks {
         }
         for (var rule : active) {
             var context = queries.context(declared, rule.frame());
-            if (rule.effect() instanceof Continuous.CantAttack cant && !queries.holds(cant.exception(), context)) {
+            if (rule.effect() instanceof Continuous.CantAttack cant && queries.holds(cant.when(), context)) {
                 for (var attack : attacks.entrySet()) {
                     if (!attack.getValue().isEmpty()
                             && queries.matches(cant.creatures(), declared.known(attack.getKey()), context)) {

@@ -48,22 +48,22 @@ public sealed interface Continuous {
      * Creatures can't attack. The condition is checked as if the chosen creatures already attacked.
      *
      * @param creatures the creatures
-     * @param exception when they can attack, as in "unless defending player controls an Island"
+     * @param when when they can't: always, or as in "unless defending player controls an Island"
      */
     @Rule("508.1c")
-    record CantAttack(ObjectFilter creatures, Condition exception) implements Continuous {
+    record CantAttack(ObjectFilter creatures, Condition when) implements Continuous {
         public CantAttack {
             requireNonNull(creatures, "creatures");
-            requireNonNull(exception, "exception");
+            requireNonNull(when, "when");
         }
 
         /**
-         * Creates an effect without an exception.
+         * Creates an effect that always applies.
          *
          * @param creatures the creatures
          */
         public CantAttack(ObjectFilter creatures) {
-            this(creatures, Condition.never());
+            this(creatures, new Condition.Always());
         }
     }
 
@@ -80,28 +80,65 @@ public sealed interface Continuous {
     }
 
     /**
-     * Creatures can't block certain creatures. The condition is checked as if the chosen creatures already blocked.
+     * Creatures can't block. The condition is checked as if the chosen creatures already blocked.
      *
-     * @param blockers the creatures that can't block
-     * @param attackers the creatures that they can't block
-     * @param exception when they can block, as in "unless a creature with greater power also blocks"
+     * @param creatures the creatures
+     * @param when when they can't: always, or as in "unless a creature with greater power also blocks"
      */
     @Rule("509.1b")
-    record CantBlock(ObjectFilter blockers, ObjectFilter attackers, Condition exception) implements Continuous {
+    record CantBlock(ObjectFilter creatures, Condition when) implements Continuous {
         public CantBlock {
-            requireNonNull(blockers, "blockers");
-            requireNonNull(attackers, "attackers");
-            requireNonNull(exception, "exception");
+            requireNonNull(creatures, "creatures");
+            requireNonNull(when, "when");
         }
 
         /**
-         * Creates an effect without an exception.
+         * Creates an effect that always applies.
          *
-         * @param blockers the creatures that can't block
-         * @param attackers the creatures that they can't block
+         * @param creatures the creatures
          */
-        public CantBlock(ObjectFilter blockers, ObjectFilter attackers) {
-            this(blockers, attackers, Condition.never());
+        public CantBlock(ObjectFilter creatures) {
+            this(creatures, new Condition.Always());
+        }
+    }
+
+    /**
+     * Creatures can't be blocked.
+     *
+     * @param creatures the creatures
+     */
+    @Rule("509.1b")
+    record CantBeBlocked(ObjectFilter creatures) implements Continuous {
+        public CantBeBlocked {
+            requireNonNull(creatures, "creatures");
+        }
+    }
+
+    /**
+     * Creatures can't be blocked by certain creatures, as in "can't be blocked by Walls".
+     *
+     * @param creatures the creatures
+     * @param blockers the creatures that can't block them
+     */
+    @Rule("509.1b")
+    record CantBeBlockedBy(ObjectFilter creatures, ObjectFilter blockers) implements Continuous {
+        public CantBeBlockedBy {
+            requireNonNull(creatures, "creatures");
+            requireNonNull(blockers, "blockers");
+        }
+    }
+
+    /**
+     * Creatures can only be blocked by certain creatures, as in "can't be blocked except by Walls".
+     *
+     * @param creatures the creatures
+     * @param blockers the only creatures that can block them
+     */
+    @Rule("509.1b")
+    record CantBeBlockedExceptBy(ObjectFilter creatures, ObjectFilter blockers) implements Continuous {
+        public CantBeBlockedExceptBy {
+            requireNonNull(creatures, "creatures");
+            requireNonNull(blockers, "blockers");
         }
     }
 

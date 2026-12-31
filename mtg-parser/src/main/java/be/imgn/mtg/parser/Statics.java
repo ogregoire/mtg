@@ -166,34 +166,34 @@ final class Statics {
     static final Parser<Function<ObjectFilter, Continuous>> COMBAT = Parser.<Function<ObjectFilter, Continuous>>anyOf(
             phrase("can't be blocked except by")
                     .then(Nouns.PERMANENT)
-                    .map(blockers -> attackers -> new Continuous.CantBlock(new ObjectFilter.Not(blockers), attackers)),
+                    .map(blockers -> creatures -> new Continuous.CantBeBlockedExceptBy(creatures, blockers)),
             phrase("can't be blocked by")
                     .then(Nouns.PERMANENT)
-                    .map(blockers -> attackers -> new Continuous.CantBlock(blockers, attackers)),
-            phrase("can't be blocked").thenReturn(attackers -> new Continuous.CantBlock(ANY, attackers)),
+                    .map(blockers -> creatures -> new Continuous.CantBeBlockedBy(creatures, blockers)),
+            phrase("can't be blocked").thenReturn(Continuous.CantBeBlocked::new),
             phrase("can't block")
                     .then(Nouns.PERMANENT)
-                    .map(attackers -> blockers -> new Continuous.CantBlock(blockers, attackers)),
-            phrase("can't block").thenReturn(blockers -> new Continuous.CantBlock(blockers, ANY)),
+                    .map(attackers -> blockers -> new Continuous.CantBeBlockedBy(attackers, blockers)),
+            phrase("can't block").thenReturn(Continuous.CantBlock::new),
             phrase("can't attack").thenReturn(Continuous.CantAttack::new),
             phrase("attacks each combat if able", "attack each combat if able").thenReturn(Continuous.MustAttack::new));
 
-    /** What a creature can only do under a condition. */
+    /** What a creature can only do under a condition, which is checked as if the creatures were already declared. */
     @Rule({"508.1c", "508.5", "509.1b"})
     static final Parser<Continuous> COMBAT_WITH_EXCEPTION = Parser.<Continuous>anyOf(
             phrase("can't attack unless a creature with greater power also attacks")
                     .thenReturn(new Continuous.CantAttack(
-                            ObjectFilter.self(), withGreaterPower(ObjectFilter.State.ATTACKING))),
+                            ObjectFilter.self(), unless(withGreaterPower(ObjectFilter.State.ATTACKING)))),
             phrase("can't block unless a creature with greater power also blocks")
                     .thenReturn(new Continuous.CantBlock(
-                            ObjectFilter.self(), ANY, withGreaterPower(ObjectFilter.State.BLOCKING))),
+                            ObjectFilter.self(), unless(withGreaterPower(ObjectFilter.State.BLOCKING)))),
             phrase(
                             "can't attack unless defending player controls an",
                             "can't attack unless defending player controls a")
                     .then(Nouns.PERMANENT)
                     .map(filter -> new Continuous.CantAttack(
                             ObjectFilter.self(),
-                            exists(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer())))));
+                            unless(exists(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer()))))));
 
     static final Parser<Function<ObjectFilter, Continuous>> BLOCKING = Parser.<Function<ObjectFilter, Continuous>>anyOf(
             phrase("can't be blocked except by")
@@ -321,13 +321,13 @@ final class Statics {
     static final Parser<Function<ObjectFilter, List<Continuous>>> TWO_RESTRICTIONS =
             Parser.<Function<ObjectFilter, List<Continuous>>>anyOf(
                     phrase("can't attack or block")
-                            .thenReturn(creatures -> List.of(
-                                    new Continuous.CantAttack(creatures), new Continuous.CantBlock(creatures, ANY))),
+                            .thenReturn(creatures ->
+                                    List.of(new Continuous.CantAttack(creatures), new Continuous.CantBlock(creatures))),
                     phrase("can't block or be blocked by")
                             .then(Nouns.PERMANENT)
                             .map(others -> creatures -> List.of(
-                                    new Continuous.CantBlock(creatures, others),
-                                    new Continuous.CantBlock(others, creatures))));
+                                    new Continuous.CantBeBlockedBy(others, creatures),
+                                    new Continuous.CantBeBlockedBy(creatures, others))));
 
     /** What only this object can say about itself, after its description. */
     static final Parser<Continuous> ABOUT_THIS = anyOf(
@@ -377,6 +377,10 @@ final class Statics {
             .followedBy(".");
 
     private Statics() {}
+
+    private static Condition unless(Condition condition) {
+        return new Condition.Unless(condition);
+    }
 
     private static Condition withGreaterPower(ObjectFilter role) {
         var greater = new ObjectFilter.WithStat(

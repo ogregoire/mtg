@@ -186,7 +186,7 @@ class EffectsTest {
         assertThat(scenario.life(ALICE)).isEqualTo(21);
 
         resolve(new Effect.If(
-                new Condition.Not(new Condition.Always()),
+                new Condition.Unless(new Condition.Always()),
                 gain,
                 List.of(new Effect.LoseLife(new Selection.You(), Amount.of(5)))));
         assertThat(scenario.life(ALICE)).isEqualTo(16);
