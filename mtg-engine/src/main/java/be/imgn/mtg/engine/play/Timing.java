@@ -18,7 +18,6 @@ import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
-import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -81,8 +80,7 @@ final class Timing {
         return ability.instructions() instanceof Instructions.Plain plain
                 ? all(plain.effects())
                         .flatMap(effect -> effect instanceof Effect.Move move
-                                        && move.objects() instanceof Selection.This
-                                        && move.from() instanceof Location from
+                                        && move.objects() instanceof Selection.In(var from, Selection.This _)
                                 ? Stream.of(from.zone())
                                 : Stream.empty())
                         .findFirst()

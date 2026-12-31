@@ -119,14 +119,14 @@ final class CardClauses {
             .followedBy(
                     phrase("revealed this way into your hand and the rest on the bottom of your library in any order"))
             .map(filter -> scope -> {
+                var library = new PlayerZone.Library(new Selection.You());
                 var revealed = new ObjectFilter.Among(scope.revealed());
                 return List.of(
                         new Effect.Move(
                                 inYourLibrary(Nouns.allOf(List.of(filter, revealed))),
                                 new PlayerZone.Hand(new Selection.You())),
                         new Effect.Move(
-                                inYourLibrary(revealed),
-                                new Destination.OnBottom(new PlayerZone.Library(new Selection.You()))));
+                                new Selection.In(library, scope.revealed()), new Destination.OnBottom(library)));
             });
 
     @Rule("608.2c")

@@ -33,7 +33,6 @@ import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
-import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
@@ -717,17 +716,13 @@ final class EffectHandlers {
 
     @Rule({"110.2a", "110.5b", "400.3"})
     private static List<Action.Move> moves(Effect.Move effect, Resolution resolution) {
-        var isFromAnywhere = effect.from() == Place.Anywhere.ANYWHERE;
         if (effect.destination() instanceof Destination.Battlefield battlefield) {
-            if (!isFromAnywhere) {
+            if (effect.objects() instanceof Selection.In) {
                 throw new UnsupportedElementException(effect);
             }
             return entering(effect.objects(), battlefield, resolution);
         }
-        var context = resolution.context();
-        var objects = resolution.objects(effect.objects()).stream()
-                .filter(object -> context.queries().isIn(effect.from(), object, context))
-                .toList();
+        var objects = resolution.objects(effect.objects());
         return switch (effect.destination()) {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);

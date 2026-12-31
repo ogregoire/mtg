@@ -370,6 +370,17 @@ final class Selections {
     }
 
     @Provides
+    @Rule({"109.2a", "400.7"})
+    @IntoMap(value = SelectionHandler.class, key = "In")
+    static SelectionHandler in() {
+        return SelectionHandler.of(
+                Selection.In.class,
+                (selection, context) -> ids(context.queries().objects(selection.objects(), context).stream()
+                        .filter(object -> context.queries().isIn(selection.zone(), object, context))
+                        .toList()));
+    }
+
+    @Provides
     @Rule("608.2c")
     @IntoMap(value = SelectionHandler.class, key = "MovedTo")
     static SelectionHandler moved() {

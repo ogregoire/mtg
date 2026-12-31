@@ -314,3 +314,6 @@ duration, with the first card that needs it.
 - `DealDamage[source, damage]` is the only effect for "deals damage", and the sealed `Damage` says what damage: `To`
   an amount to recipients, `Divided` among targets, or `AllOf` several amounts at the same time. `DamagePortion` and
   `DealDividedDamage` are gone.
+- `Move` has no `from`: nearly every card printed "anywhere" there, beside objects that already say their zone. "This
+  card from your graveyard" is the selection `In[zone, objects]`, which is also "the rest" of revealed cards. `Objects`
+  keeps its required zone: every description has exactly one (rule 109.2), and a zone as a filter could be forgotten.

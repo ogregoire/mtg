@@ -57,6 +57,21 @@ public sealed interface Selection extends Mention {
         public record It() implements OfObjects {}
     }
 
+    /**
+     * Objects that are named otherwise, only while they are in a zone, as in "this card from your graveyard" and "the
+     * rest" of the cards that were revealed from a library.
+     *
+     * @param zone the zone
+     * @param objects the objects
+     */
+    @Rule({"109.2a", "113.6m"})
+    record In(Location zone, OfObjects objects) implements OfObjects {
+        public In {
+            requireNonNull(zone, "zone");
+            requireNonNull(objects, "objects");
+        }
+    }
+
     /** The object that has the ability. */
     @Rule("201.5")
     record This() implements OfObjects {}

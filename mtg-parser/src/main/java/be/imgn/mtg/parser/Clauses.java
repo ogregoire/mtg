@@ -63,8 +63,7 @@ final class Clauses {
             opening("return")
                     .then(phrase("this card from your graveyard to your hand"))
                     .thenReturn(Phrase.of(new Effect.Move(
-                            new Selection.This(),
-                            new PlayerZone.Graveyard(new Selection.You()),
+                            new Selection.In(new PlayerZone.Graveyard(new Selection.You()), new Selection.This()),
                             new PlayerZone.Hand(new Selection.You())))),
             sequence(
                     opening("return").then(References.OBJECTS),

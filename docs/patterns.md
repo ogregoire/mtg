@@ -81,6 +81,10 @@ When the card says one thing, the model has one element for it, not a compositio
 - No step that only the engine needs. The engine does that work from the rules: a source "of your choice" is named once,
   and the engine checks its colour again when it would deal damage (rule 609.7b).
 
+- The zone of objects is said once, with the objects: `Objects[zone=…, filter=…]` for a description, the zone of the
+  target for a target, and `In[zone=…, objects=…]` for objects that are named otherwise, as in "this card from your
+  graveyard": `In[zone=Graveyard[player=You[]], objects=This[]]`. An effect never has a zone of its own beside them.
+
 ## 6. Name the thing itself
 
 - A zone is named with its player: `Library[player=You[]]`, `Hand[player=…]`, `Top[amount=…, zone=Library[…]]`.
@@ -142,11 +146,11 @@ CostMore[spells=Each[objects=Objects[zone=STACK, filter=SPELL]], mana=ManaCost[s
          when=Unless[condition=DuringTurnOf[player=ControllerOf[objects=It[]]]]]
 
 "Return all creatures to their owners' hands."
-Move[objects=Each[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATURE]]], from=ANYWHERE,
+Move[objects=Each[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATURE]]],
      destination=Hand[player=OwnerOf[objects=It[]]]]
 
 "Put two target lands on top of their owners' libraries."      a subject needs no Each
-Move[objects=Subject[index=0], from=ANYWHERE, destination=OnTop[zone=Library[player=OwnerOf[objects=Subject[index=0]]]]]
+Move[objects=Subject[index=0], destination=OnTop[zone=Library[player=OwnerOf[objects=Subject[index=0]]]]]
 ```
 
 ## 8. A choice is an effect, and its result a reference

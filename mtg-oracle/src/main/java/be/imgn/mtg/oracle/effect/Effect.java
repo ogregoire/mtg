@@ -9,7 +9,6 @@ import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
-import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
@@ -75,26 +74,14 @@ public sealed interface Effect {
     /**
      * Objects are put into a zone, as in "exile" and "return to its owner's hand".
      *
-     * @param objects the objects
-     * @param from where they must be, as in "return this card from your graveyard", or anywhere
+     * @param objects the objects, which say where they are
      * @param destination where they go
      */
-    @Rule({"113.6m", "400.7", "701.13a"})
-    record Move(Selection.OfObjects objects, Place from, Destination destination) implements Effect {
+    @Rule({"400.7", "701.13a"})
+    record Move(Selection.OfObjects objects, Destination destination) implements Effect {
         public Move {
             requireNonNull(objects, "objects");
-            requireNonNull(from, "from");
             requireNonNull(destination, "destination");
-        }
-
-        /**
-         * Creates a move from anywhere.
-         *
-         * @param objects the objects
-         * @param destination where they go
-         */
-        public Move(Selection.OfObjects objects, Destination destination) {
-            this(objects, Place.Anywhere.ANYWHERE, destination);
         }
     }
 
