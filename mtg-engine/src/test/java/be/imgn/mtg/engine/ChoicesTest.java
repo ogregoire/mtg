@@ -225,7 +225,7 @@ class ChoicesTest {
         var hand = new Selection.Every(new Objects(new PlayerZone.Hand(OPPONENTS), new ObjectFilter.Any()));
         resolve(
                 ALICE,
-                new Effect.Reveal(hand),
+                new Effect.Reveal(new Selection.You(), hand),
                 new Effect.ChooseCards(YOU, Amount.of(1), type(CardType.CREATURE), new Selection.Revealed()),
                 new Effect.Discard(OPPONENTS, new Selection.ChosenCards()));
         assertThat(scenario.state().zone(Zone.HAND, BOB)).contains(land).doesNotContain(bear);
@@ -241,7 +241,8 @@ class ChoicesTest {
                 new Effect.Look(YOU, new Selection.Top(Amount.of(2), new PlayerZone.Library(OPPONENTS))),
                 new Effect.Move(
                         new Selection.LookedAt(),
-                        new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
+                        new Destination.OnTop(
+                                new PlayerZone.Library(new Selection.OwnerOf(new Selection.CurrentObject())))));
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)
                 .filteredOn(GameEvent.Look.class::isInstance)
@@ -314,7 +315,7 @@ class ChoicesTest {
                         new Condition.Always(),
                         Instructions.of(new Effect.Move(
                                 new Selection.FromEvent(EventRole.OBJECT),
-                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current())))))));
+                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject())))))));
         scenario.permanent(ALICE, creature(2, 2));
         var spell = new Instructions.Plain(List.of(target), List.of(new Effect.GainLife(YOU, Amount.of(1))));
         scenario.resolve(ALICE, scenario.hand(ALICE, instant(spell)));

@@ -97,6 +97,6 @@ public record Frame(
      */
     @Rule("608.2f")
     public Frame about(Subject subject) {
-        return with(memory.with(Memory.CURRENT, Optional.of(subject)));
+        return with(memory.with(Memory.CURRENT, List.of(subject)));
     }
 }

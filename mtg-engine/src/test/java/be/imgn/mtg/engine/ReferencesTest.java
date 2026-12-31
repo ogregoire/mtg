@@ -58,7 +58,7 @@ class ReferencesTest {
     private static final PlayerId BOB = Scenario.BOB;
     private static final PlayerId CAROL = Scenario.CAROL;
     private static final Selection.OfPlayers YOU = new Selection.You();
-    private static final Selection.OfObjects EACH_ONE = new Selection.Current();
+    private static final Selection.OfObjects EACH_ONE = new Selection.CurrentObject();
 
     private final Scenario scenario = new Scenario();
 
@@ -167,7 +167,7 @@ class ReferencesTest {
         var chosen = new Selection.Chosen(
                 new Selection.Except(new Selection.You()),
                 new Quantity.UpTo(Amount.of(1)),
-                new Objects(new PlayerZone.Hand(new Selection.Current()), type(CardType.CREATURE)));
+                new Objects(new PlayerZone.Hand(new Selection.CurrentPlayer()), type(CardType.CREATURE)));
         three.resolve(ALICE, three.hand(ALICE, sorcery(new Effect.Move(chosen, new Destination.Battlefield()))));
         assertThat(three.battlefield(ALICE)).isEmpty();
         assertThat(three.battlefield(BOB)).hasSize(1);
@@ -188,7 +188,7 @@ class ReferencesTest {
                                         new Selection.Every(
                                                 new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
                                         new Destination.OnBottom(new PlayerZone.Library(
-                                                new Selection.OwnerOf(new Selection.Current())))),
+                                                new Selection.OwnerOf(new Selection.CurrentObject())))),
                                 new Effect.Draw(YOU, new Amount.Count(new Selection.MovedTo(Zone.LIBRARY))))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(2);
         assertThat(scenario.size(Zone.LIBRARY, ALICE)).isEqualTo(20);

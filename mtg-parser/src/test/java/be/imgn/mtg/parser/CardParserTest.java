@@ -133,11 +133,12 @@ class CardParserTest {
         assertThat(moves("Plow Under"))
                 .containsExactly(new Effect.Move(
                         target,
-                        new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
+                        new Destination.OnTop(
+                                new PlayerZone.Library(new Selection.OwnerOf(new Selection.CurrentObject())))));
         assertThat(moves("Evacuation"))
                 .singleElement()
                 .extracting(effect -> ((Effect.Move) effect).destination())
-                .isEqualTo(new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current())));
+                .isEqualTo(new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject())));
     }
 
     @Test
@@ -346,10 +347,11 @@ class CardParserTest {
         assertThat(face("Inferno").abilities())
                 .containsExactly(new Ability.Spell(Instructions.of(new Effect.DealDamage(
                         new Selection.This(),
-                        List.of(
-                                new DamagePortion(
-                                        Amount.of(6), new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE))),
-                                new DamagePortion(Amount.of(6), new Selection.Each(PlayerGroup.ALL)))))));
+                        List.of(new DamagePortion(
+                                Amount.of(6),
+                                new Selection.Together(List.of(
+                                        new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
+                                        new Selection.Each(PlayerGroup.ALL)))))))));
     }
 
     @Test
@@ -372,7 +374,7 @@ class CardParserTest {
                                 new ObjectFilter.AllOf(List.of(
                                         new ObjectFilter.OfColor(Color.BLUE),
                                         new ObjectFilter.OfType(CardType.INSTANT)))),
-                        new Effect.Reveal(new Selection.Found()),
+                        new Effect.Reveal(new Selection.You(), new Selection.Found()),
                         new Effect.Move(new Selection.Found(), new PlayerZone.Hand(new Selection.You())),
                         new Effect.Shuffle(new Selection.You()))));
         assertThat(parse("Sorcery", "Put that card into your hand.")).isInstanceOf(ParseResult.Failed.class);
@@ -466,7 +468,7 @@ class CardParserTest {
     @Test
     @Rule({"608.2f", "613.4c"})
     void readsAChangeOfEachObject() {
-        var one = new Selection.Current();
+        var one = new Selection.CurrentObject();
         var count = new Amount.Count(new Objects(
                 Zone.BATTLEFIELD,
                 new ObjectFilter.AllOf(List.of(

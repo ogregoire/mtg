@@ -269,7 +269,7 @@ class StackTest {
                                 new Selection.Each(PlayerGroup.OPPONENTS)),
                         new Effect.Move(
                                 new Selection.This(),
-                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current())))),
+                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject())))),
                 List.of());
         var bear = scenario.permanent(ALICE, creature(2, 2, ability));
         scenario.activate(ALICE, bear, ability);
@@ -343,7 +343,7 @@ class StackTest {
                                         new Effect.Move(
                                                 new Selection.This(),
                                                 new PlayerZone.Hand(
-                                                        new Selection.OwnerOf(new Selection.Current())))))));
+                                                        new Selection.OwnerOf(new Selection.CurrentObject())))))));
         scenario.resolve(ALICE, scenario.hand(ALICE, MURDER));
 
         assertThat(scenario.life(BOB)).isEqualTo(23);

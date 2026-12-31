@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.event.Phase;
+import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -283,12 +284,13 @@ public sealed interface Effect {
     }
 
     /**
-     * A player may do something.
+     * A player may do something. If several players may, each decides, and those who do it do it at the same time;
+     * {@link Selection.CurrentPlayer} then refers to each of them.
      *
      * @param player the player
      * @param effects what the player may do
      */
-    @Rule("608.2d")
+    @Rule({"101.4", "608.2d"})
     record May(Selection.OfPlayers player, List<Effect> effects) implements Effect {
         public May {
             requireNonNull(player, "player");
@@ -358,13 +360,15 @@ public sealed interface Effect {
     }
 
     /**
-     * Cards are shown to all players. {@link Selection.Revealed} then refers to them.
+     * A player shows cards to all players. {@link Selection.Revealed} then refers to them.
      *
+     * @param player who reveals
      * @param cards the cards
      */
     @Rule("701.20a")
-    record Reveal(Selection.OfObjects cards) implements Effect {
+    record Reveal(Selection.OfPlayers player, Selection.OfObjects cards) implements Effect {
         public Reveal {
+            requireNonNull(player, "player");
             requireNonNull(cards, "cards");
         }
     }
@@ -506,13 +510,15 @@ public sealed interface Effect {
     }
 
     /**
-     * Phases are added after this main phase.
+     * Phases are added to the turn.
      *
+     * @param after the phase that they directly follow
      * @param phases the phases, in order
      */
     @Rule("500.8")
-    record AddPhases(List<Phase> phases) implements Effect {
+    record AddPhases(PhaseReference after, List<Phase> phases) implements Effect {
         public AddPhases {
+            requireNonNull(after, "after");
             phases = List.copyOf(phases);
         }
     }
@@ -572,7 +578,8 @@ public sealed interface Effect {
     }
 
     /**
-     * Each player in turn order follows effects, one player after the other. {@link Selection.Current} is that player.
+     * Each player in turn order follows effects, one player after the other. {@link Selection.CurrentPlayer} is that
+     * player.
      *
      * @param first the player who begins
      * @param effects what each player does

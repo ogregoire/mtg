@@ -79,9 +79,9 @@ public record Memory(Map<Key<?>, Object> values) {
     @Rule({"201.4", "607.2d"})
     public static final Key<Optional<Named>> CHOSEN_CARD_NAME = new Key<>("chosen card name", Optional.empty());
 
-    /** The one object or player, of several, that the words are applied to. */
-    @Rule("608.2f")
-    public static final Key<Optional<Subject>> CURRENT = new Key<>("current", Optional.empty());
+    /** The objects or players, of several, that the words are applied to; one of them, unless they act together. */
+    @Rule({"101.4", "608.2f"})
+    public static final Key<List<Subject>> CURRENT = new Key<>("current", List.of());
 
     /** What the source was attached to when an effect started that keeps protecting it. */
     @Rule({"611.2c", "701.19a"})

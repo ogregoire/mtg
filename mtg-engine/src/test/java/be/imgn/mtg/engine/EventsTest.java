@@ -29,6 +29,7 @@ import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.Phase;
+import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Discarded;
@@ -213,7 +214,9 @@ class EventsTest {
                         ALICE,
                         sorcery(
                                 new Effect.Untap(permanents(attacked)),
-                                new Effect.AddPhases(List.of(Phase.COMBAT, Phase.POSTCOMBAT_MAIN)))));
+                                new Effect.AddPhases(
+                                        PhaseReference.THIS_MAIN_PHASE,
+                                        List.of(Phase.COMBAT, Phase.POSTCOMBAT_MAIN)))));
         assertThat(scenario.find(attacker).orElseThrow().object().status().tapped())
                 .isFalse();
         assertThat(scenario.find(resting).orElseThrow().object().status().tapped())

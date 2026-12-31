@@ -32,7 +32,7 @@ final class CardClauses {
     @Rule("108.3")
     static final Destination TAPPED = new Destination.Battlefield(List.of(new Entering.Tapped()));
 
-    static final Selection.OfPlayers EACH_OWNER = new Selection.OwnerOf(new Selection.Current());
+    static final Selection.OfPlayers EACH_OWNER = new Selection.OwnerOf(new Selection.CurrentObject());
 
     @Rule("701.23a")
     static final Parser<Phrase<Selection.OfPlayers>> LIBRARIES = Parser.<Phrase<Selection.OfPlayers>>anyOf(
@@ -65,7 +65,9 @@ final class CardClauses {
 
     /** What happens to the cards that a search found. */
     static final Parser<Phrase<Effect>> FOUND_CARDS = anyOf(
-            opening("reveal").then(FOUND).map(cards -> cards.map(Effect.Reveal::new)),
+            opening("reveal")
+                    .then(FOUND)
+                    .map(cards -> cards.map(found -> new Effect.Reveal(new Selection.You(), found))),
             sequence(
                     opening("put").then(FOUND),
                     Parser.anyOf(
@@ -100,7 +102,7 @@ final class CardClauses {
             opening("reveal").then(TOP).map(cards -> scope -> {
                 var shown = cards.in(scope);
                 scope.mention(new Selection.Revealed());
-                return new Effect.Reveal(shown);
+                return new Effect.Reveal(new Selection.You(), shown);
             }));
 
     @Rule("608.2d")
@@ -139,15 +141,16 @@ final class CardClauses {
                     List.of(then.in(scope)),
                     List.of(otherwise.in(scope)))));
 
-    /** Each player chooses, and then all the chosen cards move at the same time. */
+    /** Each player decides and chooses, and then all the chosen cards move at the same time. */
     @Rule({"101.4", "110.2a", "608.2d"})
     static final Parser<Function<Selection.OfPlayers, List<Effect>>> MAY_PUT_FROM_HAND = phrase("put a", "put an")
             .then(Nouns.CARD)
             .followedBy(phrase("from their hand onto the battlefield"))
             .map(filter -> choosers -> {
-                var hand = new PlayerZone.Hand(new Selection.Current());
-                var chosen = new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(hand, filter));
-                return List.of(new Effect.Move(chosen, new Destination.Battlefield()));
+                var each = new Selection.CurrentPlayer();
+                var chosen = new Selection.Chosen(each, Amount.of(1), new Objects(new PlayerZone.Hand(each), filter));
+                return List.of(
+                        new Effect.May(choosers, List.of(new Effect.Move(chosen, new Destination.Battlefield()))));
             });
 
     @Rule({"401.4", "608.2c"})
@@ -177,7 +180,7 @@ final class CardClauses {
                 var card = new Selection.Revealed();
                 return List.of(
                         new Effect.ChooseCardName(player),
-                        new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
+                        new Effect.Reveal(player, new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
                         new Effect.If(
                                 new Condition.Matches(card, new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
                                 List.of(new Effect.Move(card, new PlayerZone.Hand(player))),

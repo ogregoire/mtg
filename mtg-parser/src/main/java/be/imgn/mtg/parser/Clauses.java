@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
+import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Discarded;
@@ -157,7 +158,7 @@ final class Clauses {
                             players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))),
             phrase("reveals their hand").thenReturn(players -> scope -> {
                 scope.mention(new Selection.Revealed());
-                return new Effect.Reveal(inHand(players, new ObjectFilter.Any()));
+                return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
             }),
             phrase("skips their next combat phase")
                     .thenReturn(players -> Phrase.of(new Effect.SkipPhase(players, Phase.COMBAT))));
@@ -255,7 +256,8 @@ final class Clauses {
     static final Parser<Phrase<List<Effect>>> PHASES = opening("after this main phase")
             .followedBy(",")
             .followedBy(phrase("there is an additional combat phase followed by an additional main phase"))
-            .thenReturn(Phrase.of(List.of(new Effect.AddPhases(List.of(Phase.COMBAT, Phase.POSTCOMBAT_MAIN)))));
+            .thenReturn(Phrase.of(List.of(new Effect.AddPhases(
+                    PhaseReference.THIS_MAIN_PHASE, List.of(Phase.COMBAT, Phase.POSTCOMBAT_MAIN)))));
 
     static final Parser<Phrase<List<Effect>>> DRAW_DIFFERENCE = opening("if")
             .then(References.TARGET_PLAYERS)
@@ -558,8 +560,11 @@ final class Clauses {
     private static Phrase<List<DamagePortion>> alsoTo(Phrase<List<DamagePortion>> first, Phrase<Selection> recipient) {
         return scope -> {
             var portions = first.in(scope);
-            var other = new DamagePortion(portions.getFirst().amount(), recipient.in(scope));
-            return Stream.concat(portions.stream(), Stream.of(other)).toList();
+            if (portions.size() != 1) {
+                throw new UnclearTextException("It is not clear how much damage the last group is dealt");
+            }
+            var both = new Selection.Together(List.of(portions.getFirst().recipients(), recipient.in(scope)));
+            return List.of(new DamagePortion(portions.getFirst().amount(), both));
         };
     }
 

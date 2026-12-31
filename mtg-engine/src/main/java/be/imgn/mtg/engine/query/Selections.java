@@ -33,6 +33,17 @@ final class Selections {
                 Selection.Subject.class, (selection, context) -> subject(selection.index(), context));
     }
 
+    @Rule("608.2f")
+    private static List<Subject> current(Selection selection, Class<? extends Subject> kind, Context context) {
+        var current = context.frame().memory().get(Memory.CURRENT).stream()
+                .filter(kind::isInstance)
+                .toList();
+        if (current.isEmpty()) {
+            throw new UnsupportedElementException(selection);
+        }
+        return current;
+    }
+
     /** A target is what was chosen for it. Anything else is what it was when the instructions first used it. */
     @Rule({"115.1", "608.2c"})
     private static List<Subject> subject(int index, Context context) {
@@ -334,14 +345,18 @@ final class Selections {
 
     @Provides
     @Rule("608.2f")
-    @IntoMap(value = SelectionHandler.class, key = "Current")
-    static SelectionHandler current() {
+    @IntoMap(value = SelectionHandler.class, key = "CurrentObject")
+    static SelectionHandler currentObject() {
         return SelectionHandler.of(
-                Selection.Current.class,
-                (selection, context) -> List.of(context.frame()
-                        .memory()
-                        .get(Memory.CURRENT)
-                        .orElseThrow(() -> new UnsupportedElementException(selection))));
+                Selection.CurrentObject.class, (selection, context) -> current(selection, ObjectId.class, context));
+    }
+
+    @Provides
+    @Rule("608.2f")
+    @IntoMap(value = SelectionHandler.class, key = "CurrentPlayer")
+    static SelectionHandler currentPlayer() {
+        return SelectionHandler.of(
+                Selection.CurrentPlayer.class, (selection, context) -> current(selection, PlayerId.class, context));
     }
 
     @Provides
@@ -374,7 +389,7 @@ final class Selections {
         return SelectionHandler.of(
                 Selection.Together.class,
                 (selection, context) -> selection.selections().stream()
-                        .flatMap(players -> context.queries().subjects(players, context).stream())
+                        .flatMap(group -> context.queries().subjects(group, context).stream())
                         .distinct()
                         .toList());
     }

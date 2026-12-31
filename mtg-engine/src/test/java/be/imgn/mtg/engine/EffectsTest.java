@@ -100,7 +100,7 @@ class EffectsTest {
         assertThat(scenario.battlefield(ALICE)).hasSize(2);
         assertThat(scenario.battlefield(BOB)).hasSize(2);
 
-        resolve(new Effect.Move(CREATURES, new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))));
+        resolve(new Effect.Move(CREATURES, new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject()))));
         assertThat(scenario.battlefield(BOB)).isEmpty();
         assertThat(scenario.size(Zone.HAND, BOB)).isZero();
     }
@@ -200,7 +200,7 @@ class EffectsTest {
         scenario.answer(Question.OBJECT_ORDER, choice -> choice.options().reversed());
         resolve(new Effect.Move(
                 CREATURES,
-                new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Current())))));
+                new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.CurrentObject())))));
 
         assertThat(List.of(first, second)).noneMatch(scenario::isOnBattlefield);
         var powers = scenario.state().zone(Zone.LIBRARY, BOB).stream()
@@ -285,9 +285,10 @@ class EffectsTest {
                         new PlayerZone.Library(new Selection.You()),
                         Amount.of(1),
                         new ObjectFilter.Any()),
-                new Effect.Reveal(new Selection.Found()),
+                new Effect.Reveal(new Selection.You(), new Selection.Found()),
                 new Effect.Move(
-                        new Selection.Found(), new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))));
+                        new Selection.Found(),
+                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject()))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(hand + 1);
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)

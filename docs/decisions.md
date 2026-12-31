@@ -283,3 +283,8 @@ duration, with the first card that needs it.
 - "If that card …" about a card that the instructions were to reveal, find, look at or let a player choose, when there
   is no such card, is neither true nor false: the engine follows neither branch. The model therefore has no guard that
   the card does not print (Vexing Arcanix with an empty library).
+- `Current` is split into `CurrentPlayer` and `CurrentObject`. `Reveal` names the player who reveals, as `Look` does.
+  "Each other player may put a creature card …" (Hunted Wumpus) is a `May` around the same `Move` as Elvish Piper:
+  with several players, each decides in turn order, and those who do it do it at the same time (rule 101.4), with
+  `CurrentPlayer` for each of them. Damage to "each creature and each player" is one portion whose recipients are
+  `Together[…]`. `AddPhases` says after which phase: `after=THIS_MAIN_PHASE`.

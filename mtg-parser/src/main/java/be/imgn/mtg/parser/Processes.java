@@ -56,7 +56,7 @@ final class Processes {
 
     private static List<Effect> auction(ObjectFilter filter) {
         var exiled = new Selection.MovedTo(Zone.EXILE);
-        var player = new Selection.Current();
+        var player = new Selection.CurrentPlayer();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));

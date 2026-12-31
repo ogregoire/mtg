@@ -208,8 +208,9 @@ class CreaturesATriggeredAndStaticTest {
         game.resolve();
         assertThat(game.stack()).containsExactly("ability of Hunted Wumpus");
         game.assertIllegal(
-                "cannot choose Shock", () -> game.resolve(by(BOB, choosing("Shock")), by(CAROL, choosing())));
-        game.resolve(by(BOB, choosing("Craw Wurm")), by(CAROL, choosing()));
+                "cannot choose Shock",
+                () -> game.resolve(by(BOB, accepting()), by(BOB, choosing("Shock")), by(CAROL, declining())));
+        game.resolve(by(BOB, accepting()), by(BOB, choosing("Craw Wurm")), by(CAROL, declining()));
 
         assertThat(game.permanent("Craw Wurm")).isControlledBy(BOB).isUntapped();
         assertThat(game.hand(BOB)).containsExactly("Hill Giant", "Shock");
@@ -228,7 +229,11 @@ class CreaturesATriggeredAndStaticTest {
 
         game.cast(ALICE, "Hunted Wumpus");
         game.resolve();
-        game.resolve(by(BOB, choosing("Hill Giant")), by(CAROL, choosing("Glory Seeker")));
+        game.resolve(
+                by(BOB, accepting()),
+                by(BOB, choosing("Hill Giant")),
+                by(CAROL, accepting()),
+                by(CAROL, choosing("Glory Seeker")));
 
         assertThat(game.battlefield(BOB)).containsExactly("Hill Giant");
         assertThat(game.battlefield(CAROL)).containsExactly("Glory Seeker");

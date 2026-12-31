@@ -65,8 +65,9 @@ final class Statics {
                         Zone.BATTLEFIELD,
                         Nouns.allOf(List.of(
                                 others,
-                                new ObjectFilter.Not(new ObjectFilter.Among(new Selection.Current())),
-                                new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, new Selection.Current())))));
+                                new ObjectFilter.Not(new ObjectFilter.Among(new Selection.CurrentObject())),
+                                new ObjectFilter.SharesWith(
+                                        Characteristic.CREATURE_TYPE, new Selection.CurrentObject())))));
                 return new Continuous.Modify(
                         new Selection.Every(new Objects(Zone.BATTLEFIELD, changed)),
                         List.of(Changes.forEach(size, count)));
@@ -110,7 +111,8 @@ final class Statics {
                 return new Continuous.Replace(
                         new EventPattern.CardDraw(new Selection.Each(PlayerGroup.ALL)),
                         new Replacement.DoInstead(List.of(
-                                new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
+                                new Effect.Reveal(
+                                        drawing, new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
                                 refusal)),
                         Uses.ALWAYS);
             });

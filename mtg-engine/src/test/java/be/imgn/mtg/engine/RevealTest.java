@@ -51,7 +51,10 @@ class RevealTest {
         var card = scenario.hand(BOB, creature(1, 1));
         scenario.hand(BOB, creature(2, 2));
         watch(Question.OBJECTS, card);
-        resolve(new Effect.Reveal(THEIR_HAND), chooseFrom(new Selection.Revealed()), new Effect.GainLife(YOU, one()));
+        resolve(
+                new Effect.Reveal(new Selection.You(), THEIR_HAND),
+                chooseFrom(new Selection.Revealed()),
+                new Effect.GainLife(YOU, one()));
         assertThat(seen).containsExactly(List.of(ALICE, BOB));
         assertThat(viewers(card)).containsExactly(BOB);
         assertThat(scenario.state().zone(Zone.HAND, BOB)).contains(card);
@@ -76,7 +79,7 @@ class RevealTest {
                 ALICE,
                 enchantment(new Ability.Static(new Condition.Always(), new Continuous.HandsRevealed(OPPONENTS))));
         assertThat(viewers(card)).containsExactly(ALICE, BOB);
-        resolve(new Effect.Reveal(THEIR_HAND), new Effect.Reveal(THEIR_HAND));
+        resolve(new Effect.Reveal(new Selection.You(), THEIR_HAND), new Effect.Reveal(new Selection.You(), THEIR_HAND));
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)
                 .filteredOn(GameEvent.Reveal.class::isInstance)
@@ -92,7 +95,7 @@ class RevealTest {
         var other = scenario.hand(BOB, creature(2, 2));
         watch(Question.OBJECTS, hand);
         resolve(
-                new Effect.Reveal(topCards()),
+                new Effect.Reveal(new Selection.You(), topCards()),
                 new Effect.Shuffle(OPPONENTS),
                 new Effect.Look(YOU, THEIR_HAND),
                 new Effect.Move(new Selection.Revealed(), new PlayerZone.Hand(OPPONENTS)),

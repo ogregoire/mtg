@@ -91,7 +91,7 @@ class ProcessesTest {
 
     private static Effect[] auction() {
         var exiled = new Selection.MovedTo(Zone.EXILE);
-        var player = new Selection.Current();
+        var player = new Selection.CurrentPlayer();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));
@@ -149,7 +149,7 @@ class ProcessesTest {
                         instant(
                                 new Effect.Move(
                                         permanents(type(CardType.CREATURE)),
-                                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))),
+                                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject()))),
                                 effects[0],
                                 effects[1])));
         assertThat(alone.battlefield(ALICE)).isEmpty();
@@ -162,7 +162,9 @@ class ProcessesTest {
                 new Continuous.Replace(
                         new EventPattern.CardDraw(ALL),
                         new Replacement.DoInstead(List.of(
-                                new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
+                                new Effect.Reveal(
+                                        new Selection.You(),
+                                        new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
                                 new Effect.If(
                                         new Condition.Pays(
                                                 new Selection.Except(drawing),
@@ -170,7 +172,7 @@ class ProcessesTest {
                                         List.of(new Effect.Move(
                                                 new Selection.Revealed(),
                                                 new PlayerZone.Graveyard(
-                                                        new Selection.OwnerOf(new Selection.Current())))),
+                                                        new Selection.OwnerOf(new Selection.CurrentObject())))),
                                         List.of(new Effect.Draw(drawing, Amount.of(1)))))),
                         Uses.ALWAYS));
     }

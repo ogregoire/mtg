@@ -161,11 +161,17 @@ public sealed interface Selection extends Mention {
     record DefendingPlayer() implements OfPlayers {}
 
     /**
-     * The one object or player, of several, that the words are applied to, as in "each creature gets +1/+1 for each
-     * other creature that shares a type with it" and "each player chooses a card from their hand".
+     * The one object, of several, that the words are applied to, as in "each creature gets +1/+1 for each other
+     * creature that shares a type with it".
      */
     @Rule("608.2f")
-    record Current() implements OfObjects, OfPlayers {}
+    record CurrentObject() implements OfObjects {}
+
+    /**
+     * The one player, of several, that the words are applied to, as in "each player chooses a card from their hand".
+     */
+    @Rule("608.2f")
+    record CurrentPlayer() implements OfPlayers {}
 
     /**
      * The objects that this spell or ability has put into a zone and that are still there, as in "the exiled cards".
@@ -180,12 +186,12 @@ public sealed interface Selection extends Mention {
     }
 
     /**
-     * Several players together, as in "you and target opponent".
+     * Several groups together, as in "you and target opponent" and "each creature and each player".
      *
-     * @param selections the players
+     * @param selections the groups
      */
     @Rule("608.2")
-    record Together(List<OfPlayers> selections) implements OfPlayers {
+    record Together(List<Selection> selections) implements OfObjects, OfPlayers {
         public Together {
             selections = List.copyOf(selections);
         }

@@ -15,6 +15,7 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.ResolvedEffect;
 import be.imgn.mtg.engine.state.ResolvedRule;
 import be.imgn.mtg.engine.state.Showing;
+import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
@@ -339,7 +340,11 @@ final class EffectHandlers {
     static EffectHandler addPhases() {
         return EffectHandler.of(Effect.AddPhases.class, (effect, resolution) -> {
             var turn = resolution.state().turn();
-            if (turn.part().phase() == Phase.PRECOMBAT_MAIN || turn.part().phase() == Phase.POSTCOMBAT_MAIN) {
+            var isAfterThisPhase = switch (effect.after()) {
+                case THIS_MAIN_PHASE ->
+                    turn.part().phase() == Phase.PRECOMBAT_MAIN || turn.part().phase() == Phase.POSTCOMBAT_MAIN;
+            };
+            if (isAfterThisPhase) {
                 resolution
                         .state()
                         .setTurn(turn.before(Stream.concat(effect.phases().stream(), turn.coming().stream())
@@ -396,10 +401,16 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "May")
     static EffectHandler may() {
         return EffectHandler.of(Effect.May.class, (effect, resolution) -> {
-            for (var player : resolution.players(effect.player())) {
-                if (resolution.resolver().asker().confirm(player, Question.MAY)) {
-                    resolution.follow(effect.effects());
-                }
+            var asker = resolution.resolver().asker();
+            var willing = resolution.players(effect.player()).stream()
+                    .filter(player -> asker.confirm(player, Question.MAY))
+                    .<Subject>map(player -> player)
+                    .toList();
+            if (!willing.isEmpty()) {
+                var before = resolution.memory().get(Memory.CURRENT);
+                resolution.remember(resolution.memory().with(Memory.CURRENT, willing));
+                resolution.follow(effect.effects());
+                resolution.remember(resolution.memory().with(Memory.CURRENT, before));
             }
         });
     }
@@ -556,6 +567,7 @@ final class EffectHandlers {
     static EffectHandler reveal() {
         return EffectHandler.of(Effect.Reveal.class, (effect, resolution) -> {
             var cards = resolution.objects(effect.cards());
+            resolution.players(effect.player());
             resolution.resolver().performer().reveal(cards, Optional.empty());
             remember(Memory.REVEALED, cards, resolution);
         });
@@ -732,8 +744,8 @@ final class EffectHandlers {
         if (objects instanceof Selection.Chosen chosen) {
             var before = resolution.memory();
             for (var chooser : resolution.players(chosen.chooser())) {
-                resolution.remember(before.with(Memory.CURRENT, Optional.of(chooser)));
-                var own = new Selection.Chosen(new Selection.Current(), chosen.quantity(), chosen.objects());
+                resolution.remember(before.with(Memory.CURRENT, List.of(chooser)));
+                var own = new Selection.Chosen(new Selection.CurrentPlayer(), chosen.quantity(), chosen.objects());
                 resolution
                         .objects(own, canEnter)
                         .forEach(object -> moves.add(enter(object, chooser, battlefield, resolution)));
@@ -907,7 +919,7 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.EachInTurn.class, (effect, resolution) -> {
             var first = resolution.players(effect.first()).getFirst();
             for (var player : resolution.state().playersFrom(first)) {
-                resolution.remember(resolution.memory().with(Memory.CURRENT, Optional.of(player)));
+                resolution.remember(resolution.memory().with(Memory.CURRENT, List.of(player)));
                 resolution.follow(effect.effects());
             }
         });
