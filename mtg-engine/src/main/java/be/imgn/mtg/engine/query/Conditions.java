@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 
@@ -69,6 +70,25 @@ final class Conditions {
         return ConditionHandler.of(
                 Condition.Exists.class,
                 (condition, context) -> context.queries().count(new Amount.Count(condition.objects()), context) > 0);
+    }
+
+    @Provides
+    @Rule("118.12a")
+    @IntoMap(value = ConditionHandler.class, key = "Unless")
+    static ConditionHandler unless() {
+        return ConditionHandler.of(
+                Condition.Unless.class,
+                (condition, context) -> !context.queries().holds(condition.condition(), context));
+    }
+
+    /** A payment is something that a player does, so it is only a condition where instructions are followed. */
+    @Provides
+    @Rule("118.12")
+    @IntoMap(value = ConditionHandler.class, key = "Pays")
+    static ConditionHandler pays() {
+        return ConditionHandler.of(Condition.Pays.class, (condition, _) -> {
+            throw new UnsupportedElementException(condition);
+        });
     }
 
     @Provides

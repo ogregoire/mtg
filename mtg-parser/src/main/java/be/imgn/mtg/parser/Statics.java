@@ -102,9 +102,9 @@ final class Statics {
             .map(life -> {
                 var drawing = new Selection.FromEvent(EventRole.PLAYER);
                 var card = new Selection.Revealed();
-                var refusal = new Effect.Pay(
-                        new Selection.Except(drawing),
-                        new Cost(List.of(new CostComponent.PayLife(life))),
+                var refusal = new Effect.If(
+                        new Condition.Pays(
+                                new Selection.Except(drawing), new Cost(List.of(new CostComponent.PayLife(life)))),
                         List.of(new Effect.Move(card, new PlayerZone.Graveyard(new Selection.OwnerOf(card)))),
                         List.of(new Effect.Draw(drawing, Amount.of(1))));
                 return new Continuous.Replace(

@@ -4,6 +4,7 @@ import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -51,6 +52,32 @@ public sealed interface Condition {
         public Matches {
             requireNonNull(object, "object");
             requireNonNull(filter, "filter");
+        }
+    }
+
+    /**
+     * A condition is not true, as in "unless its controller pays {3}".
+     *
+     * @param condition the condition
+     */
+    @Rule("118.12a")
+    record Unless(Condition condition) implements Condition {
+        public Unless {
+            requireNonNull(condition, "condition");
+        }
+    }
+
+    /**
+     * A player pays a cost that the player is free to pay or not. It is true once the player paid.
+     *
+     * @param player who may pay, or the players that may, of whom the first that pays is enough
+     * @param cost what to pay
+     */
+    @Rule({"118.12", "118.12a"})
+    record Pays(Selection.OfPlayers player, Cost cost) implements Condition {
+        public Pays {
+            requireNonNull(player, "player");
+            requireNonNull(cost, "cost");
         }
     }
 

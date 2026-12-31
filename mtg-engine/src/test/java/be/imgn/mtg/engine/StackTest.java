@@ -384,10 +384,12 @@ class StackTest {
     @Rule({"118.12a", "605.3a"})
     void aPlayerCanPayToAvoidAnEffect() {
         scenario.permanent(BOB, basicLand(LandType.ISLAND));
-        var tax = instant(Effect.Pay.unless(
-                new Selection.Each(PlayerGroup.OPPONENTS),
-                new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))),
-                List.of(new Effect.LoseLife(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(3)))));
+        var tax = instant(new Effect.If(
+                new Condition.Unless(new Condition.Pays(
+                        new Selection.Each(PlayerGroup.OPPONENTS),
+                        new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))))),
+                List.of(new Effect.LoseLife(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(3))),
+                List.of()));
         scenario.agree(Question.PAY);
         scenario.resolve(ALICE, scenario.hand(ALICE, tax));
         assertThat(scenario.life(BOB)).isEqualTo(20);
@@ -402,9 +404,10 @@ class StackTest {
     @Rule("118.12")
     void somethingHappensIfAPlayerPays() {
         scenario.permanent(ALICE, basicLand(LandType.ISLAND));
-        var offer = instant(new Effect.Pay(
-                new Selection.You(),
-                new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))),
+        var offer = instant(new Effect.If(
+                new Condition.Pays(
+                        new Selection.You(),
+                        new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))))),
                 List.of(new Effect.GainLife(new Selection.You(), Amount.of(3))),
                 List.of()));
         scenario.agree(Question.PAY);

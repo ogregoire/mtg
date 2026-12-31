@@ -5,7 +5,6 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
-import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -300,36 +299,6 @@ public sealed interface Effect {
             requireNonNull(condition, "condition");
             then = List.copyOf(then);
             otherwise = List.copyOf(otherwise);
-        }
-    }
-
-    /**
-     * A player may pay a cost, and what happens depends on it.
-     *
-     * @param player who may pay
-     * @param cost what to pay
-     * @param ifPaid what happens if the player pays
-     * @param otherwise what happens if the player does not pay
-     */
-    @Rule({"118.12", "118.12a"})
-    record Pay(Selection.OfPlayers player, Cost cost, List<Effect> ifPaid, List<Effect> otherwise) implements Effect {
-        public Pay {
-            requireNonNull(player, "player");
-            requireNonNull(cost, "cost");
-            ifPaid = List.copyOf(ifPaid);
-            otherwise = List.copyOf(otherwise);
-        }
-
-        /**
-         * Something happens unless a player pays.
-         *
-         * @param player who may pay
-         * @param cost what to pay
-         * @param effects what happens if the player does not pay
-         * @return the effect
-         */
-        public static Pay unless(Selection.OfPlayers player, Cost cost, List<Effect> effects) {
-            return new Pay(player, cost, List.of(), effects);
         }
     }
 

@@ -34,6 +34,7 @@ import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
+import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.WordKind;
@@ -385,30 +386,32 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "If")
     static EffectHandler ifTrue() {
         return EffectHandler.of(Effect.If.class, (effect, resolution) -> {
-            var context = resolution.context();
-            resolution.follow(
-                    context.queries().holds(effect.condition(), context) ? effect.then() : effect.otherwise());
+            resolution.follow(holds(effect.condition(), resolution) ? effect.then() : effect.otherwise());
         });
     }
 
-    @Provides
+    /** Returns whether a condition is true, after the players that it lets pay did or did not. */
     @Rule({"118.12", "118.12a"})
-    @IntoMap(value = EffectHandler.class, key = "Pay")
-    static EffectHandler pay() {
-        return EffectHandler.of(Effect.Pay.class, (effect, resolution) -> {
-            for (var player : resolution.players(effect.player())) {
-                var paid = resolution.resolver().payments().offer(player, effect.cost(), resolution.frame());
-                if (paid.isPresent()) {
-                    resolution.found(paid.get().moved());
-                    resolution.remember(resolution
-                            .memory()
-                            .with(Memory.SACRIFICED, paid.get().sacrificed()));
-                    resolution.follow(effect.ifPaid());
-                    return;
-                }
+    private static boolean holds(Condition condition, Resolution resolution) {
+        return switch (condition) {
+            case Condition.Pays pays -> pays(pays, resolution);
+            case Condition.Unless unless -> !holds(unless.condition(), resolution);
+            default -> resolution.context().queries().holds(condition, resolution.context());
+        };
+    }
+
+    @Rule({"118.12", "118.12a"})
+    private static boolean pays(Condition.Pays payment, Resolution resolution) {
+        for (var player : resolution.players(payment.player())) {
+            var paid = resolution.resolver().payments().offer(player, payment.cost(), resolution.frame());
+            if (paid.isPresent()) {
+                resolution.found(paid.get().moved());
+                resolution.remember(
+                        resolution.memory().with(Memory.SACRIFICED, paid.get().sacrificed()));
+                return true;
             }
-            resolution.follow(effect.otherwise());
-        });
+        }
+        return false;
     }
 
     @Provides

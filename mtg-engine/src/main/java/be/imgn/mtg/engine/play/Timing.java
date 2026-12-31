@@ -184,8 +184,6 @@ final class Timing {
             case Effect.If branch ->
                 Stream.concat(branch.then().stream(), branch.otherwise().stream())
                         .toList();
-            case Effect.Pay pay ->
-                Stream.concat(pay.ifPaid().stream(), pay.otherwise().stream()).toList();
             case Effect.ChooseOne choice ->
                 choice.options().stream().flatMap(List::stream).toList();
             case Effect.DealDamage _,

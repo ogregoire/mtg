@@ -236,10 +236,11 @@ class CardParserTest {
                         new Cost(List.of(new CostComponent.Sacrifice(new Selection.This()))),
                         new Instructions.Plain(
                                 List.of(spell),
-                                List.of(Effect.Pay.unless(
-                                        new Selection.ControllerOf(new Selection.Target(0)),
-                                        pay,
-                                        List.of(new Effect.Counter(new Selection.Target(0)))))),
+                                List.of(new Effect.If(
+                                        new Condition.Unless(new Condition.Pays(
+                                                new Selection.ControllerOf(new Selection.Target(0)), pay)),
+                                        List.of(new Effect.Counter(new Selection.Target(0))),
+                                        List.of()))),
                         List.of()));
     }
 
@@ -323,10 +324,11 @@ class CardParserTest {
                         new EventPattern.SpellCast(
                                 new ObjectFilter.OfColor(Color.RED), new Selection.Each(PlayerGroup.ALL)),
                         ALWAYS,
-                        Instructions.of(new Effect.Pay(
-                                new Selection.You(),
-                                new Cost(List.of(
-                                        new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))),
+                        Instructions.of(new Effect.If(
+                                new Condition.Pays(
+                                        new Selection.You(),
+                                        new Cost(List.of(new CostComponent.Mana(
+                                                new ManaCost(List.of(new ManaSymbol.Generic(1))))))),
                                 List.of(new Effect.GainLife(new Selection.You(), Amount.of(1))),
                                 List.of()))));
         assertThat(parse("Creature", "When this creature enters, you may {1}. If you do, draw a card."))

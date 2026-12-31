@@ -247,3 +247,7 @@ duration, with the first card that needs it.
   turn", where `During` listed every part of the turn. "Untapped" is the filter `UNTAPPED`, not the negation of `TAPPED`,
   because the status has two named values (rule 110.5). "That much" is `EventAmount`, so that it does not share a name
   with the selection `FromEvent`.
+- Paying during resolution is a condition, not an effect: `If[condition=Pays[player, cost], …]` for "you may pay. If you do",
+  and `If[condition=Unless[condition=Pays[…]], …]` for "unless its controller pays" (rules 118.12 and 118.12a). The effect
+  `Pay` had two lists of which one was always empty. `Pays` makes a player act, so it only works where instructions are
+  followed, and fails explicitly anywhere else.

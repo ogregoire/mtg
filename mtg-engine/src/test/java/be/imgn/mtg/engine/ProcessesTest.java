@@ -164,9 +164,10 @@ class ProcessesTest {
                         new EventPattern.CardDraw(ALL),
                         new Replacement.DoInstead(List.of(
                                 new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
-                                new Effect.Pay(
-                                        new Selection.Except(drawing),
-                                        new Cost(List.of(new CostComponent.PayLife(Amount.of(2)))),
+                                new Effect.If(
+                                        new Condition.Pays(
+                                                new Selection.Except(drawing),
+                                                new Cost(List.of(new CostComponent.PayLife(Amount.of(2))))),
                                         List.of(new Effect.Move(
                                                 new Selection.Revealed(),
                                                 new PlayerZone.Graveyard(

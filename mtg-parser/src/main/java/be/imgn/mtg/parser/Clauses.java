@@ -148,8 +148,7 @@ final class Clauses {
             phrase("unless its controller pays").then(Costs.MANA).optional(),
             (objects, cost) -> objects.map(spell -> {
                 var counter = new Effect.Counter(spell);
-                return cost.<Effect>map(
-                                price -> Effect.Pay.unless(new Selection.ControllerOf(spell), price, List.of(counter)))
+                return cost.<Effect>map(price -> unless(new Selection.ControllerOf(spell), price, List.of(counter)))
                         .orElse(counter);
             }));
 
@@ -355,7 +354,7 @@ final class Clauses {
             .then(PAYMENT)
             .map(cost -> effects -> scope -> {
                 var otherwise = effects.in(scope);
-                return List.of(Effect.Pay.unless(new Selection.You(), cost.in(scope), otherwise));
+                return List.of(unless(new Selection.You(), cost.in(scope), otherwise));
             });
 
     /** The moment at which a delayed triggered ability does something. */
@@ -397,7 +396,8 @@ final class Clauses {
             SENTENCE,
             (cost, effects) -> scope -> {
                 var price = cost.in(scope);
-                return List.of(new Effect.Pay(new Selection.You(), price, effects.in(scope), List.of()));
+                return List.of(
+                        new Effect.If(new Condition.Pays(new Selection.You(), price), effects.in(scope), List.of()));
             });
 
     /** Permanents become creatures, and keep their other types. */
@@ -555,5 +555,10 @@ final class Clauses {
 
     private static <T> Phrase<List<T>> concat(List<Phrase<List<T>>> parts) {
         return Phrase.all(parts).map(all -> all.stream().flatMap(List::stream).toList());
+    }
+
+    @Rule("118.12a")
+    private static Effect unless(Selection.OfPlayers player, Cost cost, List<Effect> effects) {
+        return new Effect.If(new Condition.Unless(new Condition.Pays(player, cost)), effects, List.of());
     }
 }
