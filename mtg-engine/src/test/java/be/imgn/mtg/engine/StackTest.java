@@ -442,7 +442,7 @@ class StackTest {
     @Test
     @Rule({"118.7", "118.7a", "601.2f"})
     void effectsChangeWhatASpellCosts() {
-        var three = Amount.of(3);
+        var three = new ManaCost(List.of(new ManaSymbol.Generic(3)));
         scenario.permanent(
                 BOB,
                 artifact(new Ability.Static(

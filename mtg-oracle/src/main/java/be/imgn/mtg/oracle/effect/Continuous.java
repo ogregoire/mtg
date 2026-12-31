@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
@@ -299,30 +300,30 @@ public sealed interface Continuous {
     }
 
     /**
-     * Spells cost more generic mana to cast.
+     * Spells cost more mana to cast.
      *
      * @param spells the spells
-     * @param amount how much more
+     * @param mana how much more, as the card prints it, such as {3}
      */
     @Rule("601.2f")
-    record CostMore(ObjectFilter spells, Amount amount) implements Continuous {
+    record CostMore(ObjectFilter spells, ManaCost mana) implements Continuous {
         public CostMore {
             requireNonNull(spells, "spells");
-            requireNonNull(amount, "amount");
+            requireNonNull(mana, "mana");
         }
     }
 
     /**
-     * Spells cost less generic mana to cast.
+     * Spells cost less mana to cast.
      *
      * @param spells the spells
-     * @param amount how much less
+     * @param mana how much less, as the card prints it, such as {3}
      */
     @Rule({"118.7a", "601.2f"})
-    record CostLess(ObjectFilter spells, Amount amount) implements Continuous {
+    record CostLess(ObjectFilter spells, ManaCost mana) implements Continuous {
         public CostLess {
             requireNonNull(spells, "spells");
-            requireNonNull(amount, "amount");
+            requireNonNull(mana, "mana");
         }
     }
 

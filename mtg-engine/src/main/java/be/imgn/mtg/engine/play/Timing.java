@@ -161,7 +161,7 @@ final class Timing {
     }
 
     private static boolean addsMana(Effect effect) {
-        return effect instanceof Effect.AddMana || effect instanceof Effect.AddProducibleMana;
+        return effect instanceof Effect.AddMana;
     }
 
     private static boolean usesLibrary(Effect effect) {
@@ -212,7 +212,6 @@ final class Timing {
                     Effect.FlipCoins _,
                     Effect.ChooseWords _,
                     Effect.ChangeTarget _,
-                    Effect.AddProducibleMana _,
                     Effect.SkipPhase _,
                     Effect.AddPhases _,
                     Effect.CreateTokens _,

@@ -24,10 +24,10 @@ final class SpellCosts {
             var context = queries.context(board, rule.frame());
             if (rule.effect() instanceof Continuous.CostMore change
                     && queries.matches(change.spells(), spell, context)) {
-                more += queries.count(change.amount(), context);
+                more += generic(change.mana());
             } else if (rule.effect() instanceof Continuous.CostLess change
                     && queries.matches(change.spells(), spell, context)) {
-                less += queries.count(change.amount(), context);
+                less += generic(change.mana());
             }
         }
         if (more == 0 && less == 0) {
@@ -42,6 +42,19 @@ final class SpellCosts {
                             : cost);
         }
         return total;
+    }
+
+    /** Only a change of generic mana is implemented. */
+    @Rule("601.2f")
+    private static int generic(ManaCost change) {
+        var amount = 0;
+        for (var symbol : change.symbols()) {
+            if (!(symbol instanceof ManaSymbol.Generic generic)) {
+                throw new UnsupportedElementException(change);
+            }
+            amount += generic.amount();
+        }
+        return amount;
     }
 
     /** Changes the generic mana, which includes the value of X. */

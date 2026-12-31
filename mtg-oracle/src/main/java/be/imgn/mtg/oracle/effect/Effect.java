@@ -482,20 +482,6 @@ public sealed interface Effect {
     }
 
     /**
-     * A player adds one mana of a color that permanents could produce.
-     *
-     * @param player the player
-     * @param permanents the permanents
-     */
-    @Rule("106.7")
-    record AddProducibleMana(Selection.OfPlayers player, ObjectFilter permanents) implements Effect {
-        public AddProducibleMana {
-            requireNonNull(player, "player");
-            requireNonNull(permanents, "permanents");
-        }
-    }
-
-    /**
      * Players skip their next phase of a kind.
      *
      * @param players the players

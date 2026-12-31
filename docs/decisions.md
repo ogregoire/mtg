@@ -295,3 +295,6 @@ duration, with the first card that needs it.
 - One `PreventDamage[damage]`: `All[]`, `Part[amount]` for "prevent 1 of that damage" each time, and `Total[amount]`
   for "prevent the next 3 damage", which ends when it prevented that much (rule 615.7). In a damage event, "any target"
   is the subject itself: `recipients=Subject[index=0]`.
+- "One mana of any color that a basic land you control could produce" is `AddMana` with
+  `mana=AnyColorProducibleBy[permanents]`; `AddProducibleMana` is gone. `CostMore` and `CostLess` take the mana as the
+  card prints it, `{3}`; the engine changes generic mana only and fails on anything else.

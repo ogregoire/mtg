@@ -47,9 +47,4 @@ public enum ManaType implements ManaSymbol, ManaChoice {
     public List<Color> colors() {
         return colors;
     }
-
-    @Override
-    public List<ManaType> types() {
-        return List.of(this);
-    }
 }

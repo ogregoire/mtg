@@ -292,21 +292,7 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.AddMana.class, (effect, resolution) -> {
             var amount = resolution.count(effect.amount());
             for (var player : resolution.players(effect.player())) {
-                addTo(player, amount, effect.mana().types(), resolution);
-            }
-        });
-    }
-
-    @Provides
-    @Rule({"106.5", "106.7"})
-    @IntoMap(value = EffectHandler.class, key = "AddProducibleMana")
-    static EffectHandler addProducibleMana() {
-        return EffectHandler.of(Effect.AddProducibleMana.class, (effect, resolution) -> {
-            var colors = ProducibleMana.of(effect.permanents(), resolution.context()).stream()
-                    .filter(type -> type != ManaType.COLORLESS)
-                    .collect(Collectors.toSet());
-            for (var player : resolution.players(effect.player())) {
-                addTo(player, 1, colors, resolution);
+                addTo(player, amount, ProducibleMana.types(effect.mana(), resolution.context()), resolution);
             }
         });
     }

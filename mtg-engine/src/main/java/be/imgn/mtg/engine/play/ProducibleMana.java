@@ -8,10 +8,12 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Zone;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,6 +27,20 @@ final class ProducibleMana {
 
     static Set<ManaType> of(ObjectFilter permanents, Context context) {
         return new ProducibleMana().find(permanents, context);
+    }
+
+    /** Returns the types of mana that a player chooses one from. Colorless is not a color. */
+    @Rule({"106.1a", "106.5", "106.7"})
+    static Collection<ManaType> types(ManaChoice mana, Context context) {
+        return switch (mana) {
+            case ManaType type -> List.of(type);
+            case ManaChoice.OneOf one -> one.types();
+            case ManaChoice.AnyColor any -> any.types();
+            case ManaChoice.AnyColorProducibleBy by ->
+                of(by.permanents(), context).stream()
+                        .filter(type -> type != ManaType.COLORLESS)
+                        .toList();
+        };
     }
 
     /** Skips permanents that were asked before, because nothing can be defined by itself. */
@@ -56,8 +72,10 @@ final class ProducibleMana {
             switch (effect) {
                 case Effect.AddMana add
                 when context.queries().count(add.amount(), context) > 0 ->
-                    types.addAll(add.mana().types());
-                case Effect.AddProducibleMana add -> types.addAll(find(add.permanents(), context));
+                    types.addAll(
+                            add.mana() instanceof ManaChoice.AnyColorProducibleBy by
+                                    ? find(by.permanents(), context)
+                                    : types(add.mana(), context));
                 case Effect.If branch ->
                     types.addAll(added(
                             context.queries().holds(branch.condition(), context) ? branch.then() : branch.otherwise(),

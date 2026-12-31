@@ -226,16 +226,16 @@ final class Statics {
     @Rule("601.2f")
     static final Parser<Continuous> SPELL_COST = Parser.<Continuous>anyOf(
             phrase("this spell costs")
-                    .then(Symbols.GENERIC)
+                    .then(Symbols.MANA_COST)
                     .followedBy(phrase("less to cast"))
-                    .map(amount -> new Continuous.CostLess(ObjectFilter.self(), Amount.of(amount))),
+                    .map(mana -> new Continuous.CostLess(ObjectFilter.self(), mana)),
             sequence(
-                    phrase("Each spell costs").then(Symbols.GENERIC).followedBy(phrase("more to cast")),
+                    phrase("Each spell costs").then(Symbols.MANA_COST).followedBy(phrase("more to cast")),
                     phrase("except during its controller's turn")
                             .<ObjectFilter>thenReturn(
                                     new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.ActivePlayer())))
                             .orElse(ANY),
-                    (amount, spells) -> new Continuous.CostMore(spells, Amount.of(amount))));
+                    (mana, spells) -> new Continuous.CostMore(spells, mana)));
 
     @Rule("613.1b")
     static final Parser<Continuous> CONTROL = opening("you control")

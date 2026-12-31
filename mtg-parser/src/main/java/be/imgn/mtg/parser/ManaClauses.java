@@ -24,7 +24,7 @@ final class ManaClauses {
             phrase("one mana of any color that a")
                     .then(Nouns.PERMANENT)
                     .followedBy(phrase("could produce"))
-                    .map(lands -> player -> List.of(new Effect.AddProducibleMana(player, lands))),
+                    .map(lands -> player -> List.of(mana(player, 1, new ManaChoice.AnyColorProducibleBy(lands)))),
             phrase("one mana of any color")
                     .thenReturn(player -> List.of(mana(player, 1, ManaChoice.AnyColor.ANY_ONE_COLOR))),
             sequence(
