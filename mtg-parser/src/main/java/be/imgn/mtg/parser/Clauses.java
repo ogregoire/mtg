@@ -12,8 +12,8 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
@@ -192,8 +192,7 @@ final class Clauses {
                             .map(total -> source -> scope -> new Effect.DealDividedDamage(
                                     source.in(scope),
                                     total,
-                                    scope.target(
-                                            new TargetSpec(new Quantity.AnyNumber(), new TargetKind.AnyTarget())))),
+                                    scope.target(new Target(new Quantity.AnyNumber(), new TargetKind.AnyTarget())))),
                     PORTIONS.map(
                             portions -> source -> scope -> new Effect.DealDamage(source.in(scope), portions.in(scope))),
                     phrase("damage equal to the sacrificed creature's power to")
@@ -417,8 +416,7 @@ final class Clauses {
                             Processes.AUCTION,
                             SENTENCE.optionallyFollowedBy(ManaClauses.INSTEAD, (usual, instead) -> usual.map(instead))),
                     NO_REGENERATION.optional(),
-                    (effects, restriction) ->
-                            restriction.isEmpty() ? effects : effects.map(Clauses::withoutRegeneration))
+                    (effects, restriction) -> restriction.isEmpty() ? effects : withoutRegeneration(effects))
             .atLeastOnce()
             .map(Clauses::concat);
 
@@ -521,11 +519,31 @@ final class Clauses {
 
     /** Adds that what the sentence before destroys can't be regenerated. */
     @Rule({"608.2c", "701.19c"})
-    private static List<Effect> withoutRegeneration(List<Effect> effects) {
+    private static Phrase<List<Effect>> withoutRegeneration(Phrase<List<Effect>> effects) {
+        return scope -> withoutRegeneration(effects.in(scope), scope);
+    }
+
+    private static List<Effect> withoutRegeneration(List<Effect> effects, Scope scope) {
         if (effects.size() != 1) {
             throw new UnclearTextException("It is not clear what can't be regenerated");
         }
-        return List.of(effects.getFirst(), new Effect.CantBeRegenerated(destroyed(effects.getFirst())));
+        var destroyed = destroyed(effects.getFirst());
+        if (destroyed instanceof Selection.Subject || destroyed instanceof Selection.This) {
+            return List.of(effects.getFirst(), new Effect.CantBeRegenerated(destroyed));
+        }
+        var they = scope.subject(destroyed);
+        return List.of(destroying(effects.getFirst(), they), new Effect.CantBeRegenerated(they));
+    }
+
+    /** Returns the effect with what it destroys as a subject, which "they" then refers to. */
+    @Rule("608.2c")
+    private static Effect destroying(Effect effect, Selection.Subject subject) {
+        return switch (effect) {
+            case Effect.Destroy _ -> new Effect.Destroy(subject);
+            case Effect.May may ->
+                new Effect.May(may.player(), List.of(destroying(may.effects().getFirst(), subject)));
+            default -> throw new UnclearTextException("Nothing is destroyed that could be regenerated");
+        };
     }
 
     private static Selection.OfObjects destroyed(Effect effect) {

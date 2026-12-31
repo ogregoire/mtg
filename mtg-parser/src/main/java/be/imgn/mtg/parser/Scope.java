@@ -1,7 +1,8 @@
 package be.imgn.mtg.parser;
 
 import be.imgn.mtg.annotations.Rule;
-import be.imgn.mtg.oracle.ability.TargetSpec;
+import be.imgn.mtg.oracle.ability.Target;
+import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -11,7 +12,8 @@ import java.util.stream.Collectors;
 
 /** What an ability has mentioned so far, which words such as "it" and "that player" refer to. */
 final class Scope {
-    private final List<TargetSpec> targets;
+    private final List<Mention> subjects;
+    private final boolean isLater;
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
 
@@ -19,8 +21,13 @@ final class Scope {
         this(new ArrayList<>());
     }
 
-    private Scope(List<TargetSpec> targets) {
-        this.targets = targets;
+    private Scope(List<Mention> subjects) {
+        this(subjects, false);
+    }
+
+    private Scope(List<Mention> subjects, boolean isLater) {
+        this.subjects = subjects;
+        this.isLater = isLater;
     }
 
     /** Returns the scope of a mode, which knows what was mentioned before the modes, and has targets of its own. */
@@ -33,39 +40,36 @@ final class Scope {
     }
 
     /**
-     * Returns the scope of a delayed triggered ability. It shares the targets, but its own event is not the one that
-     * the words before it are about.
+     * Returns the scope of a delayed triggered ability. It shares the subjects. What its words refer back to is what
+     * the words before it were about, not what its own event is about, so that becomes a subject when it is referred
+     * to.
      */
     @Rule("603.7c")
     Scope later() {
-        var later = new Scope(targets);
-        objects.stream().map(Scope::earlier).forEach(later::mention);
-        players.stream().map(Scope::earlier).forEach(later::mention);
+        var later = new Scope(subjects, true);
+        objects.forEach(later::mention);
+        players.forEach(later::mention);
         return later;
     }
 
-    private static Selection.OfObjects earlier(Selection.OfObjects object) {
-        return object instanceof Selection.FromEvent event ? new Selection.Earlier(event) : object;
-    }
-
-    private static Selection.OfPlayers earlier(Selection.OfPlayers player) {
-        return switch (player) {
-            case Selection.FromEvent event -> new Selection.Earlier(event);
-            case Selection.OwnerOf owner -> new Selection.OwnerOf(earlier(owner.objects()));
-            case Selection.ControllerOf controller -> new Selection.ControllerOf(earlier(controller.objects()));
-            default -> player;
-        };
-    }
-
-    /** Adds one use of the word "target", and returns its position among them. */
+    /** Adds one use of the word "target", and returns the subject that it is. */
     @Rule("115.3")
-    Selection.Target target(TargetSpec spec) {
-        targets.add(spec);
-        return new Selection.Target(targets.size() - 1);
+    Selection.Subject target(Target spec) {
+        subjects.add(spec);
+        return new Selection.Subject(subjects.size() - 1);
     }
 
-    List<TargetSpec> targets() {
-        return List.copyOf(targets);
+    /** Makes a subject of what later words refer back to, and returns it. The same thing is only one subject. */
+    @Rule("608.2c")
+    Selection.Subject subject(Selection mentioned) {
+        if (!subjects.contains(mentioned)) {
+            subjects.add(mentioned);
+        }
+        return new Selection.Subject(subjects.indexOf(mentioned));
+    }
+
+    List<Mention> subjects() {
+        return List.copyOf(subjects);
     }
 
     /** Mentions an object or cards. "Those cards" are always the last ones. */
@@ -82,16 +86,16 @@ final class Scope {
 
     /** Returns what "it" is: the only object mentioned, because a guess would be a wrong model. */
     Selection.OfObjects it() {
-        return only(objects, "it");
+        return then(only(objects, "it"));
     }
 
     /** Returns what "that creature" is: the only object mentioned besides the one with the ability. */
     Selection.OfObjects that() {
-        return only(
+        return then(only(
                 objects.stream()
                         .filter(object -> !(object instanceof Selection.This))
                         .collect(Collectors.toSet()),
-                "that object");
+                "that object"));
     }
 
     /** Returns the cards that were last found, revealed, looked at or chosen, such as "that card" after a search. */
@@ -119,7 +123,26 @@ final class Scope {
     }
 
     Selection.OfPlayers thatPlayer() {
-        return only(players, "that player");
+        return then(only(players, "that player"));
+    }
+
+    /** In a delayed ability, something from the event of the words before it is a subject of those words. */
+    @Rule("603.7c")
+    private Selection.OfObjects then(Selection.OfObjects object) {
+        return isLater && object instanceof Selection.FromEvent ? subject(object) : object;
+    }
+
+    @Rule("603.7c")
+    private Selection.OfPlayers then(Selection.OfPlayers player) {
+        if (!isLater) {
+            return player;
+        }
+        return switch (player) {
+            case Selection.FromEvent event -> subject(event);
+            case Selection.OwnerOf owner -> new Selection.OwnerOf(then(owner.objects()));
+            case Selection.ControllerOf controller -> new Selection.ControllerOf(then(controller.objects()));
+            default -> player;
+        };
     }
 
     private static <T> T only(Set<T> candidates, String words) {

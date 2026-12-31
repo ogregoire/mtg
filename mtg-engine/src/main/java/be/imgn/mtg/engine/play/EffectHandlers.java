@@ -385,11 +385,10 @@ final class EffectHandlers {
     @Rule("603.7a")
     @IntoMap(value = EffectHandler.class, key = "Delay")
     static EffectHandler delay() {
-        return EffectHandler.of(
-                Effect.Delay.class,
-                (effect, resolution) -> resolution
-                        .state()
-                        .delay(new DelayedTrigger(resolution.lasting(), effect.ability(), uses(effect))));
+        return EffectHandler.of(Effect.Delay.class, (effect, resolution) -> {
+            resolution.fixSubjects();
+            resolution.state().delay(new DelayedTrigger(resolution.lasting(), effect.ability(), uses(effect)));
+        });
     }
 
     @Provides

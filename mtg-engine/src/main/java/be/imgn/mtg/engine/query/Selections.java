@@ -11,6 +11,7 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
@@ -26,11 +27,33 @@ final class Selections {
 
     @Provides
     @Rule("115.1")
-    @IntoMap(value = SelectionHandler.class, key = "Target")
+    @IntoMap(value = SelectionHandler.class, key = "Subject")
     static SelectionHandler target() {
         return SelectionHandler.of(
-                Selection.Target.class,
-                (selection, context) -> context.frame().targets().get(selection.index()));
+                Selection.Subject.class, (selection, context) -> subject(selection.index(), context));
+    }
+
+    /** A target is what was chosen for it. Anything else is what it was when the instructions first used it. */
+    @Rule({"115.1", "608.2c"})
+    private static List<Subject> subject(int index, Context context) {
+        var frame = context.frame();
+        var mentions = frame.memory().get(Memory.MENTIONS);
+        if (mentions.isEmpty()) {
+            return frame.targets().get(index);
+        }
+        if (index >= mentions.size()) {
+            throw new UnsupportedElementException(new Selection.Subject(index));
+        }
+        if (mentions.get(index) instanceof Selection selection) {
+            var fixed = frame.memory().get(Memory.FIXED).get(index);
+            return fixed != null
+                    ? fixed
+                    : context.choices().fix(index, () -> context.queries().subjects(selection, context));
+        }
+        var before = mentions.subList(0, index).stream()
+                .filter(Target.class::isInstance)
+                .count();
+        return frame.targets().get((int) before);
     }
 
     @Provides
@@ -199,22 +222,6 @@ final class Selections {
         return SelectionHandler.of(
                 type,
                 (selection, context) -> List.copyOf(context.frame().memory().get(cards)));
-    }
-
-    @Provides
-    @Rule("603.7c")
-    @IntoMap(value = SelectionHandler.class, key = "Earlier")
-    static SelectionHandler earlier() {
-        return SelectionHandler.of(
-                Selection.Earlier.class,
-                (selection, context) -> context.queries()
-                        .subjects(
-                                selection.selection(),
-                                new Context(
-                                        context.queries(),
-                                        context.board(),
-                                        context.frame().earlier(),
-                                        context.choices())));
     }
 
     @Rule({"509.3b", "509.3d"})

@@ -26,8 +26,8 @@ import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
@@ -63,9 +63,9 @@ import org.junit.jupiter.api.Test;
 class StackTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
-    private static final TargetSpec CREATURE =
-            new TargetSpec(Amount.of(1), new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE)));
-    private static final Selection.Target TARGET = new Selection.Target(0);
+    private static final Target CREATURE =
+            new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE)));
+    private static final Selection.Subject TARGET = new Selection.Subject(0);
     private static final Nature MURDER =
             instant(new Instructions.Plain(List.of(CREATURE), List.of(new Effect.Destroy(TARGET))));
 
@@ -78,7 +78,7 @@ class StackTest {
         var counter = scenario.hand(
                 BOB,
                 instant(new Instructions.Plain(
-                        List.of(new TargetSpec(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL))),
+                        List.of(new Target(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL))),
                         List.of(new Effect.Counter(TARGET)))));
         scenario.cast(ALICE, gain);
         assertThat(scenario.active()).isEqualTo(ALICE);
@@ -177,7 +177,7 @@ class StackTest {
                         new TypeLine(Set.of(), Set.of(CardType.SORCERY), Set.of()),
                         new Stats.None(),
                         new Ability.Spell(new Instructions.Plain(
-                                List.of(new TargetSpec(Amount.of(1), new TargetKind.AnyTarget())),
+                                List.of(new Target(Amount.of(1), new TargetKind.AnyTarget())),
                                 List.of(new Effect.DealDamage(new Selection.This(), new Amount.X(), TARGET))))));
         scenario.answer(Question.TARGETS, BOB);
         scenario.setNumber(4);

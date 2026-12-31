@@ -12,6 +12,7 @@ import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 /** The instructions of a spell or ability while they are followed. */
@@ -68,7 +70,37 @@ public final class Resolution {
             public boolean isPossible(PlayerId chooser, ObjectView object) {
                 return possible.test(chooser, object);
             }
+
+            @Override
+            public List<Subject> fix(int index, Supplier<List<Subject>> now) {
+                return fixed(index, now);
+            }
         });
+    }
+
+    /** What a subject refers to the first time is what it refers to from then on. */
+    @Rule("608.2c")
+    private List<Subject> fixed(int index, Supplier<List<Subject>> now) {
+        var known = memory().get(Memory.FIXED);
+        if (known.containsKey(index)) {
+            return known.get(index);
+        }
+        var first = List.copyOf(now.get());
+        var all = new LinkedHashMap<>(memory().get(Memory.FIXED));
+        all.put(index, first);
+        remember(memory().with(Memory.FIXED, Map.copyOf(all)));
+        return first;
+    }
+
+    /** Fixes every subject, for words that are followed later and still mean what these words mean now. */
+    @Rule("603.7c")
+    void fixSubjects() {
+        var mentions = memory().get(Memory.MENTIONS);
+        for (var index = 0; index < mentions.size(); index++) {
+            if (mentions.get(index) instanceof Selection) {
+                resolver.queries().subjects(new Selection.Subject(index), context());
+            }
+        }
     }
 
     int count(Amount amount) {
@@ -120,7 +152,21 @@ public final class Resolution {
                         .toList(),
                 frame.event(),
                 frame.x(),
-                frame.memory());
+                frame.memory().with(Memory.FIXED, still(frame.memory().get(Memory.FIXED))));
+    }
+
+    private Map<Integer, List<Subject>> still(Map<Integer, List<Subject>> fixed) {
+        var found = new LinkedHashMap<Integer, List<Subject>>();
+        fixed.forEach((index, subjects) -> found.put(
+                index,
+                subjects.stream()
+                        .map(subject -> subject instanceof ObjectId id
+                                ? find(id).map(ObjectView::id)
+                                        .map(Subject.class::cast)
+                                        .orElse(id)
+                                : subject)
+                        .toList()));
+        return Map.copyOf(found);
     }
 
     /**

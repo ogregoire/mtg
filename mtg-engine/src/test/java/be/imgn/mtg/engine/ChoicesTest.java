@@ -25,8 +25,8 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -306,7 +306,7 @@ class ChoicesTest {
     @Test
     @Rule({"115.1", "601.2c"})
     void becomingATargetTriggers() {
-        var target = new TargetSpec(Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
+        var target = new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
         scenario.permanent(
                 BOB,
                 enchantment(new Ability.Triggered(
@@ -326,12 +326,12 @@ class ChoicesTest {
     @Test
     @Rule({"115.4", "702.18a"})
     void aPlayerWithShroudIsNotATarget() {
-        var target = new TargetSpec(Amount.of(1), new TargetKind.Players(PlayerGroup.ALL));
+        var target = new Target(Amount.of(1), new TargetKind.Players(PlayerGroup.ALL));
         scenario.permanent(
                 ALICE,
                 enchantment(
                         new Ability.Static(new Condition.Always(), new Continuous.PlayersCantBeTargeted(YOU, ANY))));
-        var damage = new Effect.DealDamage(new Selection.This(), Amount.of(3), new Selection.Target(0));
+        var damage = new Effect.DealDamage(new Selection.This(), Amount.of(3), new Selection.Subject(0));
         scenario.resolve(
                 ALICE, scenario.hand(ALICE, instant(new Instructions.Plain(List.of(target), List.of(damage)))));
         assertThat(scenario.life(ALICE)).isEqualTo(20);

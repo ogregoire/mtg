@@ -32,7 +32,7 @@ final class DamageClauses {
                             phrase("the next").then(Amounts.NUMBER).followedBy(phrase("damage that would be dealt to")),
                             References.ANY_TARGET.followedBy(Words.THIS_TURN),
                             (amount, target) -> target.map(protectedTarget -> preventing(
-                                    dealtTo((Selection.Target) protectedTarget),
+                                    dealtTo((Selection.Subject) protectedTarget),
                                     new Replacement.PreventNextDamage(amount)))),
                     phrase("all combat damage that would be dealt this turn")
                             .thenReturn(Phrase.of(preventing(
@@ -99,7 +99,7 @@ final class DamageClauses {
 
     /** Damage to a target that can be an object or a player. */
     @Rule("115.4")
-    private static EventPattern dealtTo(Selection.Target target) {
+    private static EventPattern dealtTo(Selection.Subject target) {
         return new EventPattern.DealsDamage(
                 new ObjectFilter.Any(),
                 new DamageRecipients.Either(List.of(

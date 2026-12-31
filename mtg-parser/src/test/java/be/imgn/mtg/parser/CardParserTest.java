@@ -11,8 +11,8 @@ import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.Face;
 import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.card.Named;
@@ -84,8 +84,8 @@ class CardParserTest {
         return new CardParser().parse(new CardData(new UUID(0, 0), "Test Card", "normal", List.of(face)));
     }
 
-    private static TargetSpec target(ObjectFilter filter) {
-        return new TargetSpec(Amount.of(1), new Objects(Zone.BATTLEFIELD, filter));
+    private static Target target(ObjectFilter filter) {
+        return new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, filter));
     }
 
     @Test
@@ -125,7 +125,7 @@ class CardParserTest {
     @Test
     @Rule({"108.3", "400.3"})
     void movesToTheZoneThatTheTextNames() {
-        var target = new Selection.Target(0);
+        var target = new Selection.Subject(0);
         assertThat(moves("Boomerang"))
                 .containsExactly(new Effect.Move(target, new PlayerZone.Hand(new Selection.OwnerOf(target))));
         assertThat(moves("Raise Dead"))
@@ -147,10 +147,10 @@ class CardParserTest {
                 .containsExactly(new Ability.Spell(new Instructions.Plain(
                         List.of(target(new ObjectFilter.AllOf(List.of(ObjectFilter.State.ATTACKING, CREATURE)))),
                         List.of(
-                                new Effect.Destroy(new Selection.Target(0)),
+                                new Effect.Destroy(new Selection.Subject(0)),
                                 new Effect.GainLife(
                                         new Selection.You(),
-                                        new Amount.StatOf(Stat.POWER, new Selection.Target(0)))))));
+                                        new Amount.StatOf(Stat.POWER, new Selection.Subject(0)))))));
         assertThat(face("Abyssal Specter").abilities())
                 .last()
                 .isEqualTo(new Ability.Triggered(
@@ -169,7 +169,10 @@ class CardParserTest {
     void givesEveryActionOfAListTheSameSubject() {
         assertThat(players("Mind Drain"))
                 .containsExactly(
-                        new Selection.Target(0), new Selection.Target(0), new Selection.Target(0), new Selection.You());
+                        new Selection.Subject(0),
+                        new Selection.Subject(0),
+                        new Selection.Subject(0),
+                        new Selection.You());
         var everyone = new Selection.Each(PlayerGroup.ALL);
         assertThat(players("Smallpox")).containsExactly(everyone, everyone, everyone, everyone);
         assertThat(parse("Sorcery", "Discards a card.")).isInstanceOf(ParseResult.Failed.class);
@@ -229,7 +232,7 @@ class CardParserTest {
     @Rule({"602.1", "118.12a"})
     void readsActivatedAbilities() {
         var pay = new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))));
-        var spell = new TargetSpec(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL));
+        var spell = new Target(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL));
         assertThat(face("Spiketail Hatchling").abilities())
                 .last()
                 .isEqualTo(new Ability.Activated(
@@ -238,8 +241,8 @@ class CardParserTest {
                                 List.of(spell),
                                 List.of(new Effect.If(
                                         new Condition.Unless(new Condition.Pays(
-                                                new Selection.ControllerOf(new Selection.Target(0)), pay)),
-                                        List.of(new Effect.Counter(new Selection.Target(0))),
+                                                new Selection.ControllerOf(new Selection.Subject(0)), pay)),
+                                        List.of(new Effect.Counter(new Selection.Subject(0))),
                                         List.of()))),
                         List.of()));
     }
@@ -268,7 +271,7 @@ class CardParserTest {
                         List.of(target(CREATURE)),
                         List.of(new Effect.Apply(
                                 new Continuous.Modify(
-                                        new Selection.Target(0),
+                                        new Selection.Subject(0),
                                         List.of(new Modification.AddPowerAndToughness(new Size.Each(Amount.of(3))))),
                                 Duration.Fixed.UNTIL_END_OF_TURN)))));
     }
@@ -276,7 +279,7 @@ class CardParserTest {
     @Test
     @Rule("700.2")
     void readsModesWithTheirOwnTargets() {
-        var damage = new Effect.DealDamage(new Selection.This(), Amount.of(2), new Selection.Target(0));
+        var damage = new Effect.DealDamage(new Selection.This(), Amount.of(2), new Selection.Subject(0));
         assertThat(parse("Instant", "Choose one —\n• Destroy target land.\n• Test Card deals 2 damage to any target."))
                 .isInstanceOfSatisfying(
                         ParseResult.Parsed.class,
@@ -288,10 +291,9 @@ class CardParserTest {
                                         List.of(
                                                 new Instructions.Plain(
                                                         List.of(target(new ObjectFilter.OfType(CardType.LAND))),
-                                                        List.of(new Effect.Destroy(new Selection.Target(0)))),
+                                                        List.of(new Effect.Destroy(new Selection.Subject(0)))),
                                                 new Instructions.Plain(
-                                                        List.of(new TargetSpec(
-                                                                Amount.of(1), new TargetKind.AnyTarget())),
+                                                        List.of(new Target(Amount.of(1), new TargetKind.AnyTarget())),
                                                         List.of(damage))))))));
     }
 
@@ -300,8 +302,11 @@ class CardParserTest {
     void readsWhatCannotBeRegenerated() {
         var creatures = new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE));
         assertThat(face("Wrath of God").abilities())
-                .containsExactly(new Ability.Spell(
-                        Instructions.of(new Effect.Destroy(creatures), new Effect.CantBeRegenerated(creatures))));
+                .containsExactly(new Ability.Spell(new Instructions.Plain(
+                        List.of(creatures),
+                        List.of(
+                                new Effect.Destroy(new Selection.Subject(0)),
+                                new Effect.CantBeRegenerated(new Selection.Subject(0))))));
         assertThat(parse("Sorcery", "Draw a card. It can't be regenerated.")).isInstanceOf(ParseResult.Failed.class);
         assertThat(parse("Sorcery", "Destroy target creature. It can't be regenerated this turn."))
                 .isInstanceOf(ParseResult.Failed.class);
@@ -381,14 +386,16 @@ class CardParserTest {
                 .isInstanceOfSatisfying(
                         Ability.Triggered.class,
                         ability -> assertThat(ability.instructions())
-                                .isEqualTo(Instructions.of(new Effect.Delay(
-                                        new Ability.Triggered(
-                                                new EventPattern.TurnPartBegins(
-                                                        TurnPart.END_OF_COMBAT, new Selection.Each(PlayerGroup.ALL)),
-                                                ALWAYS,
-                                                Instructions.of(new Effect.Destroy(new Selection.Earlier(
-                                                        new Selection.FromEvent(EventRole.OTHER_CREATURE))))),
-                                        new Duration.None()))));
+                                .isEqualTo(new Instructions.Plain(
+                                        List.of(new Selection.FromEvent(EventRole.OTHER_CREATURE)),
+                                        List.of(new Effect.Delay(
+                                                new Ability.Triggered(
+                                                        new EventPattern.TurnPartBegins(
+                                                                TurnPart.END_OF_COMBAT,
+                                                                new Selection.Each(PlayerGroup.ALL)),
+                                                        ALWAYS,
+                                                        Instructions.of(new Effect.Destroy(new Selection.Subject(0)))),
+                                                new Duration.None())))));
     }
 
     @Test
@@ -451,7 +458,7 @@ class CardParserTest {
     void readsDividedDamage() {
         assertThat(spell("Pyrotechnics"))
                 .containsExactly(
-                        new Effect.DealDividedDamage(new Selection.This(), Amount.of(4), new Selection.Target(0)));
+                        new Effect.DealDividedDamage(new Selection.This(), Amount.of(4), new Selection.Subject(0)));
         assertThat(parse("Sorcery", "~ deals 4 damage divided evenly among any number of targets."))
                 .isInstanceOf(ParseResult.Failed.class);
     }
@@ -493,7 +500,7 @@ class CardParserTest {
     @Test
     @Rule({"115.7a", "603.2"})
     void readsCausesAndSingleTargets() {
-        assertThat(spell("Deflection")).containsExactly(new Effect.ChangeTarget(new Selection.Target(0)));
+        assertThat(spell("Deflection")).containsExactly(new Effect.ChangeTarget(new Selection.Subject(0)));
         assertThat(face("Guerrilla Tactics").abilities())
                 .last()
                 .isInstanceOfSatisfying(

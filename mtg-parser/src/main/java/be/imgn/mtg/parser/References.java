@@ -7,8 +7,8 @@ import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -57,7 +57,7 @@ final class References {
     @Rule("115.1")
     static final Parser<Phrase<Selection.OfObjects>> TARGET_OBJECT =
             sequence(TARGET_QUANTITY, SUBJECTS, (quantity, noun) -> scope -> {
-                var target = scope.target(new TargetSpec(quantity, noun.objects()));
+                var target = scope.target(new Target(quantity, noun.objects()));
                 scope.mention((Selection.OfObjects) target);
                 return target;
             });
@@ -65,14 +65,14 @@ final class References {
     static final Parser<Phrase<Selection.OfPlayers>> TARGET_PLAYERS = opening("target")
             .then(TARGET_PLAYER)
             .map(kind -> scope -> {
-                var target = scope.target(new TargetSpec(Amount.of(1), kind));
+                var target = scope.target(new Target(Amount.of(1), kind));
                 scope.mention((Selection.OfPlayers) target);
                 return target;
             });
 
     @Rule("115.4")
     static final Parser<Phrase<Selection>> ANY_TARGET = phrase("any target")
-            .thenReturn(scope -> scope.target(new TargetSpec(Amount.of(1), new TargetKind.AnyTarget())));
+            .thenReturn(scope -> scope.target(new Target(Amount.of(1), new TargetKind.AnyTarget())));
 
     static final Parser<Phrase<Selection.OfObjects>> THIS_OBJECT = THIS.thenReturn(scope -> {
         scope.mention(new Selection.This());

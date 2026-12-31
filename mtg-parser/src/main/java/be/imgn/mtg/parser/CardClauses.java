@@ -6,8 +6,8 @@ import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -44,7 +44,7 @@ final class CardClauses {
                             phrase("player's").thenReturn(PlayerGroup.ALL)))
                     .followedBy(phrase("library"))
                     .map(group -> scope -> {
-                        var owner = scope.target(new TargetSpec(Amount.of(1), new TargetKind.Players(group)));
+                        var owner = scope.target(new Target(Amount.of(1), new TargetKind.Players(group)));
                         scope.mention((Selection.OfPlayers) owner);
                         return owner;
                     }));

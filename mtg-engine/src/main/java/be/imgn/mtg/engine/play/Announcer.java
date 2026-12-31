@@ -15,7 +15,10 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.select.Mention;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
@@ -43,8 +46,10 @@ final class Announcer {
 
     /** Returns what the words of an object on the stack refer to. Inherited targets come before its own. */
     @Rule({"109.5", "113.7", "603.7c"})
-    static Frame frame(ObjectView object, List<List<Subject>> targets) {
+    static Frame frame(ObjectView object, List<Mention> subjects, List<List<Subject>> targets) {
         var announcement = object.object().announcement();
+        var mentions = Stream.concat(announcement.memory().get(Memory.MENTIONS).stream(), subjects.stream())
+                .toList();
         var all = new ArrayList<List<Subject>>();
         var source = object.id();
         if (object.object().nature() instanceof Nature.StackAbility ability) {
@@ -53,12 +58,18 @@ final class Announcer {
         }
         all.addAll(targets);
         return new Frame(
-                source, object.controller(), all, announcement.event(), announcement.x(), announcement.memory());
+                source,
+                object.controller(),
+                all,
+                announcement.event(),
+                announcement.x(),
+                announcement.memory().with(Memory.MENTIONS, mentions));
     }
 
     @Rule("601.2d")
     static Frame frame(ObjectView object, ChosenMode mode) {
-        var frame = frame(object, mode.targets());
+        var text = StackText.of(object).modes().get(mode.index());
+        var frame = frame(object, text.subjects(), mode.targets());
         return mode.division().isEmpty() ? frame : frame.with(frame.memory().with(Memory.DIVISION, mode.division()));
     }
 
@@ -84,7 +95,7 @@ final class Announcer {
     }
 
     private Optional<List<Integer>> chooseModes(ObjectView object, Quantity quantity, List<Integer> available) {
-        var context = queries.context(table.current(), frame(object, List.of()));
+        var context = queries.context(table.current(), frame(object, List.of(), List.of()));
         var minimum = Quantities.minimum(quantity, context);
         var maximum = Math.min(available.size(), Quantities.maximum(quantity, context));
         if (available.isEmpty() || available.size() < minimum) {
@@ -96,7 +107,7 @@ final class Announcer {
     }
 
     private boolean isPossible(ObjectView object, Instructions.Plain mode) {
-        var frame = frame(object, List.of());
+        var frame = frame(object, mode.subjects(), List.of());
         var context = queries.context(table.current(), frame);
         return mode.targets().stream()
                 .allMatch(spec -> targeting
@@ -109,7 +120,7 @@ final class Announcer {
     private List<List<Subject>> chooseTargets(ObjectView object, Instructions.Plain mode) {
         var targets = new ArrayList<List<Subject>>();
         for (var spec : mode.targets()) {
-            var frame = frame(object, targets);
+            var frame = frame(object, mode.subjects(), targets);
             var context = queries.context(table.current(), frame);
             var candidates = targeting.candidates(spec.kind(), frame, object.id(), table.current());
             var maximum = IntStream.of(
@@ -132,20 +143,31 @@ final class Announcer {
     @Rule("601.2d")
     private static int portions(Instructions.Plain mode, int position, Context context) {
         return divided(mode)
-                .filter(damage -> damage.targets().index() == position)
+                .filter(damage -> ordinal(mode, damage.targets()) == position)
                 .map(damage -> Math.max(0, context.queries().count(damage.total(), context)))
                 .orElse(Integer.MAX_VALUE);
     }
 
     @Rule("601.2d")
     private Map<Subject, Integer> divide(ObjectView object, Instructions.Plain mode, List<List<Subject>> targets) {
-        var context = queries.context(table.current(), frame(object, targets));
+        var context = queries.context(table.current(), frame(object, mode.subjects(), targets));
         return divided(mode)
                 .map(damage -> asker.divide(
                         object.controller(),
                         context.queries().count(damage.total(), context),
-                        targets.get(damage.targets().index())))
+                        targets.get(ordinal(mode, damage.targets()))))
                 .orElse(Map.of());
+    }
+
+    /** Returns the position of a subject among the targets. */
+    @Rule("115.1")
+    private static int ordinal(Instructions.Plain mode, Selection.Subject subject) {
+        if (!(mode.subjects().get(subject.index()) instanceof Target)) {
+            throw new UnsupportedElementException(subject);
+        }
+        return (int) mode.subjects().subList(0, subject.index()).stream()
+                .filter(Target.class::isInstance)
+                .count();
     }
 
     private static Optional<Effect.DealDividedDamage> divided(Instructions.Plain mode) {
@@ -170,7 +192,10 @@ final class Announcer {
                 if (!mode.targets().get(j).isEmpty()) {
                     var old = mode.targets().get(j).getFirst();
                     var kind = texts.get(mode.index()).targets().get(j).kind();
-                    var frame = frame(object, mode.targets().subList(0, j));
+                    var frame = frame(
+                            object,
+                            texts.get(mode.index()).subjects(),
+                            mode.targets().subList(0, j));
                     var options = targeting.candidates(kind, frame, object.id(), table.current()).stream()
                             .filter(candidate -> !candidate.equals(old))
                             .toList();
@@ -204,7 +229,7 @@ final class Announcer {
         return object.object().announcement().modes().stream()
                 .map(chosen -> {
                     var specs = modes.get(chosen.index()).targets();
-                    var frame = frame(object, chosen.targets());
+                    var frame = frame(object, chosen);
                     return new ChosenMode(
                             chosen.index(),
                             IntStream.range(0, specs.size())

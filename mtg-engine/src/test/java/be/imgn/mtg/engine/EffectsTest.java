@@ -339,10 +339,34 @@ class EffectsTest {
     }
 
     @Test
+    @Rule("608.2c")
+    void aSubjectIsTheSameObjectsFromItsFirstUse() {
+        scenario.permanent(ALICE, creature(1, 1));
+        var they = new Selection.Subject(0);
+        var bear = new Effect.CreateTokens(
+                new Selection.You(),
+                Amount.of(1),
+                new TokenDefinition(
+                        new TokenName.FromSubtypes(),
+                        Set.of(),
+                        new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.BEAR)),
+                        new Stats.Creature(new PrintedNumber.Fixed(2), new PrintedNumber.Fixed(2)),
+                        List.of()));
+        var spell = instant(new Instructions.Plain(
+                List.of(CREATURES), List.of(new Effect.Tap(they), bear, new Effect.Destroy(they))));
+
+        scenario.resolve(ALICE, scenario.hand(ALICE, spell));
+
+        assertThat(scenario.battlefield(ALICE))
+                .singleElement()
+                .satisfies(token -> assertThat(token.object().status().tapped()).isFalse());
+    }
+
+    @Test
     @Rule({"603.2", "603.7a", "603.7c"})
     void aDelayedAbilityRemembersTheEarlierEvent() {
         var died = new Selection.FromEvent(EventRole.OBJECT);
-        var bury = new Effect.Move(new Selection.Earlier(died), new Destination.Exile());
+        var bury = new Effect.Move(new Selection.Subject(0), new Destination.Exile());
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(
@@ -350,12 +374,14 @@ class EffectsTest {
                                 new EventPattern.Destruction(type(CardType.LAND)),
                                 EventPattern.enters(type(CardType.CREATURE)))),
                         new Condition.Always(),
-                        Instructions.of(new Effect.Delay(
-                                new Ability.Triggered(
-                                        new EventPattern.TurnPartBegins(TurnPart.END, EVERYONE),
-                                        new Condition.Always(),
-                                        Instructions.of(bury)),
-                                new Duration.None())))));
+                        new Instructions.Plain(
+                                List.of(died),
+                                List.of(new Effect.Delay(
+                                        new Ability.Triggered(
+                                                new EventPattern.TurnPartBegins(TurnPart.END, EVERYONE),
+                                                new Condition.Always(),
+                                                Instructions.of(bury)),
+                                        new Duration.None()))))));
         var other = scenario.permanent(BOB, creature(1, 1));
         resolve(new Effect.CreateTokens(
                 new Selection.You(),

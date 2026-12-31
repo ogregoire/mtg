@@ -26,8 +26,8 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.CardDefinition;
 import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -58,9 +58,9 @@ class RandomGamesTest {
     private static final int MOST_ACTIONS = 20_000;
 
     private static List<CardDefinition> deck() {
-        var target = new Selection.Target(0);
+        var target = new Selection.Subject(0);
         var bolt = instant(new Instructions.Plain(
-                List.of(new TargetSpec(Amount.of(1), new TargetKind.AnyTarget())),
+                List.of(new Target(Amount.of(1), new TargetKind.AnyTarget())),
                 List.of(new Effect.DealDamage(new Selection.This(), Amount.of(3), target))));
         var draw = sorcery(new Effect.Draw(new Selection.You(), Amount.of(2)));
         var pump = aura(

@@ -85,7 +85,7 @@ final class Paragraphs {
     private static Instructions.Plain plain(Phrase<List<Effect>> effects, Scope scope) {
         // The effects come first, because they are what adds the targets.
         var all = effects.in(scope);
-        return new Instructions.Plain(scope.targets(), all);
+        return new Instructions.Plain(scope.subjects(), all);
     }
 
     private static Parser<Ability> triggered(Parser<Phrase<EventPattern>> trigger) {

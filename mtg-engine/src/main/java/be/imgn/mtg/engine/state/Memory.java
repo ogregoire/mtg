@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.mana.Color;
+import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
@@ -52,6 +53,14 @@ public record Memory(Map<Key<?>, Object> values) {
     /** The chosen source of damage, and the permanent that this spell became. */
     @Rule("609.7a")
     public static final Key<List<ObjectId>> SOURCES = new Key<>("sources", List.of());
+
+    /** The subjects of the instructions, with those of the spell or ability that created a delayed ability first. */
+    @Rule({"115.1", "603.7c", "608.2c"})
+    public static final Key<List<Mention>> MENTIONS = new Key<>("mentions", List.of());
+
+    /** The subjects that are not targets and that the instructions already used, by their position. */
+    @Rule("608.2c")
+    public static final Key<Map<Integer, List<Subject>>> FIXED = new Key<>("fixed", Map.of());
 
     /** What the chosen source of damage had to be like, which is checked again when it would deal damage. */
     @Rule("609.7b")

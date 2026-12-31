@@ -525,7 +525,7 @@ public sealed interface Effect {
      * @param targets the targets
      */
     @Rule("601.2d")
-    record DealDividedDamage(Selection.OfObjects source, Amount total, Selection.Target targets) implements Effect {
+    record DealDividedDamage(Selection.OfObjects source, Amount total, Selection.Subject targets) implements Effect {
         public DealDividedDamage {
             requireNonNull(source, "source");
             requireNonNull(total, "total");

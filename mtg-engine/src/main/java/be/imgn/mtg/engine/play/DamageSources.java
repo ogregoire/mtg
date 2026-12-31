@@ -29,7 +29,7 @@ final class DamageSources {
             }
             if (object.object().zone() == Zone.STACK) {
                 for (var mode : object.object().announcement().modes()) {
-                    refer(Announcer.frame(object, mode.targets()), sources);
+                    refer(Announcer.frame(object, mode), sources);
                 }
             }
         }
@@ -41,6 +41,9 @@ final class DamageSources {
     private static void refer(Frame frame, Set<ObjectId> sources) {
         sources.add(frame.source());
         frame.targets().stream().flatMap(List::stream).forEach(target -> add(target, sources));
+        frame.memory().get(Memory.FIXED).values().stream()
+                .flatMap(List::stream)
+                .forEach(subject -> add(subject, sources));
         frame.event().ifPresent(event -> add(event.subject(), sources));
         frame.memory().get(Memory.EARLIER).ifPresent(event -> add(event.subject(), sources));
         sources.addAll(frame.memory().get(Memory.SOURCES));

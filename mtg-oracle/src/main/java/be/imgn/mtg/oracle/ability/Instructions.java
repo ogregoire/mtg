@@ -4,8 +4,10 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
+import java.util.stream.Stream;
 
 /** What a spell or ability does as it resolves. */
 @Rule("608.2c")
@@ -23,14 +25,26 @@ public sealed interface Instructions {
     /**
      * Instructions to follow in order.
      *
-     * @param targets the targets to choose
+     * @param subjects what the effects refer to by position: the targets to choose, and what later words refer back to
      * @param effects what happens, in order
      */
-    @Rule("608.2c")
-    record Plain(List<TargetSpec> targets, List<Effect> effects) implements Instructions {
+    @Rule({"115.1", "608.2c"})
+    record Plain(List<Mention> subjects, List<Effect> effects) implements Instructions {
         public Plain {
-            targets = List.copyOf(targets);
+            subjects = List.copyOf(subjects);
             effects = List.copyOf(effects);
+        }
+
+        /**
+         * Returns the targets to choose, in order.
+         *
+         * @return the targets
+         */
+        @Rule("115.1")
+        public List<Target> targets() {
+            return subjects.stream()
+                    .flatMap(subject -> subject instanceof Target target ? Stream.of(target) : Stream.empty())
+                    .toList();
         }
     }
 

@@ -20,8 +20,8 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.card.PrintedNumber;
@@ -126,9 +126,9 @@ class ReferencesTest {
 
     private static Nature divided(int damage) {
         return instant(new Instructions.Plain(
-                List.of(new TargetSpec(new Quantity.AnyNumber(), new TargetKind.AnyTarget())),
+                List.of(new Target(new Quantity.AnyNumber(), new TargetKind.AnyTarget())),
                 List.of(new Effect.DealDividedDamage(
-                        new Selection.This(), Amount.of(damage), new Selection.Target(0)))));
+                        new Selection.This(), Amount.of(damage), new Selection.Subject(0)))));
     }
 
     @Test
@@ -223,13 +223,13 @@ class ReferencesTest {
     @Rule({"115.7", "115.7a", "115.7f"})
     void theTargetOfASpellChanges() {
         var deflection = instant(new Instructions.Plain(
-                List.of(new TargetSpec(
+                List.of(new Target(
                         Amount.of(1),
                         new Objects(
                                 Zone.STACK,
                                 new ObjectFilter.AllOf(
                                         List.of(ObjectFilter.State.SPELL, new ObjectFilter.WithSingleTarget()))))),
-                List.of(new Effect.ChangeTarget(new Selection.Target(0)))));
+                List.of(new Effect.ChangeTarget(new Selection.Subject(0)))));
         scenario.answer(Question.TARGETS, ALICE);
         scenario.cast(ALICE, scenario.hand(ALICE, divided(3)));
         scenario.answer(Question.TARGETS, choice -> choice.options().contains(BOB) ? List.of(BOB) : choice.options());

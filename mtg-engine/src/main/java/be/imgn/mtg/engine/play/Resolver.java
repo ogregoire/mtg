@@ -122,7 +122,8 @@ final class Resolver {
     private boolean isConditionTrue(ObjectView object) {
         return !(object.object().nature() instanceof Nature.StackAbility ability)
                 || queries.holds(
-                        ability.condition(), queries.context(table.current(), Announcer.frame(object, List.of())));
+                        ability.condition(),
+                        queries.context(table.current(), Announcer.frame(object, List.of(), List.of())));
     }
 
     /** A spell or ability without targets can always resolve. */

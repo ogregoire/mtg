@@ -15,8 +15,8 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
-import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -123,8 +123,8 @@ class RevealTest {
         var ability = new Ability.Activated(
                 new Cost(List.of(new CostComponent.Discard(new Selection.This()))),
                 new Instructions.Plain(
-                        List.of(new TargetSpec(one(), new TargetKind.Players(PlayerGroup.ALL))),
-                        List.of(new Effect.LoseLife(new Selection.Target(0), one()))),
+                        List.of(new Target(one(), new TargetKind.Players(PlayerGroup.ALL))),
+                        List.of(new Effect.LoseLife(new Selection.Subject(0), one()))),
                 List.of());
         var card = scenario.hand(ALICE, creature(1, 1, ability));
         assertThat(viewers(card)).containsExactly(ALICE);

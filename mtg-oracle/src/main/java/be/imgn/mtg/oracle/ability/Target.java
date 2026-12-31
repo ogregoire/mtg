@@ -3,6 +3,7 @@ package be.imgn.mtg.oracle.ability;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.value.Quantity;
 
 /**
@@ -12,8 +13,8 @@ import be.imgn.mtg.oracle.value.Quantity;
  * @param kind what they can be
  */
 @Rule({"115.1", "115.3"})
-public record TargetSpec(Quantity quantity, TargetKind kind) {
-    public TargetSpec {
+public record Target(Quantity quantity, TargetKind kind) implements Mention {
+    public Target {
         requireNonNull(quantity, "quantity");
         requireNonNull(kind, "kind");
     }

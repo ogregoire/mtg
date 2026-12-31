@@ -71,7 +71,19 @@ When the card says one thing, the model has one element for it, not a compositio
 - "That player" is the player of the event, `FromEvent[role=PLAYER]`, so the event names its player:
   `Discard[player=Each[group=OPPONENTS], cards=Any[]]`.
 
-## 7. A choice is an effect, and its result a reference
+## 7. What is referred back to is a subject
+
+Instructions name their subjects once, and effects refer to them by position. A target is a subject that is chosen on
+casting. Anything else becomes a subject only when later words refer back to it; it then means the same objects from
+its first use.
+
+```
+Plain[subjects=[Target[quantity=Fixed[value=1], kind=…]], effects=[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]]
+Plain[subjects=[Every[objects=…creatures…]],            effects=[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]]
+Plain[subjects=[], effects=[Destroy[objects=Every[objects=…lands…]]]]                                "Destroy all lands."
+```
+
+## 8. A choice is an effect, and its result a reference
 
 The player chooses with a `Choose…` effect, and later text refers to the result with a `Chosen…` element.
 
@@ -81,12 +93,12 @@ ChooseColor[player=You[]]         …  OfColor[color=ChosenColor[]]
 ChooseCardName[player=…]          …  WithName[name=ChosenCardName[]]
 ```
 
-## 8. "As … enters" is a replacement
+## 9. "As … enters" is a replacement
 
 "As this enters, choose …" replaces entering with entering and something more (rule 614.1c):
 `Replace[event=…enters…, replacement=DoAlso[effects=[ChooseCreatureType[player=You[]]]]]`.
 
-## 9. Booleans
+## 10. Booleans
 
 Prefer an element to a boolean. Where a boolean stays, it is positive, and its usual value is a default of a second
 constructor.

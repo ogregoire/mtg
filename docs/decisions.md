@@ -275,3 +275,8 @@ duration, with the first card that needs it.
   (rule 603.7b). It replaces `uses=ONCE`.
 - `Regenerate[objects]` is the keyword action (rule 701.19a). The engine creates the replacement effect that the rule
   describes; the model no longer spells it out.
+- Instructions have `subjects`, and effects refer to them as `Subject[index]`. A target is one kind of subject:
+  `Target[quantity, kind]`, chosen when the spell is cast. Anything else is a selection that later words refer back to,
+  such as "They can't be regenerated" or "that creature" in a delayed ability; it is fixed the first time that the
+  instructions use it, and before a delayed ability is created. `Earlier` and `TargetSpec` are gone. In the engine, the
+  frame still holds the chosen targets by their order, and its memory holds the subjects and what was fixed.

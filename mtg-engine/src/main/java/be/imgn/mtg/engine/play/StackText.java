@@ -7,7 +7,8 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
-import be.imgn.mtg.oracle.ability.TargetSpec;
+import be.imgn.mtg.oracle.ability.Target;
+import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
@@ -37,7 +38,7 @@ record StackText(Optional<Quantity> choice, List<Instructions.Plain> modes) {
         if (isPermanentSpell(object)) {
             var enchants = characteristics
                     .keywords(KeywordAbility.Enchant.class)
-                    .map(enchant -> new TargetSpec(Amount.of(1), enchant.target()))
+                    .<Mention>map(enchant -> new Target(Amount.of(1), enchant.target()))
                     .toList();
             if (enchants.size() > 1) {
                 throw new UnsupportedElementException(enchants);

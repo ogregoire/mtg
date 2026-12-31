@@ -10,7 +10,7 @@ import java.util.List;
 
 /** What an effect refers to. */
 @Rule("608.2")
-public sealed interface Selection {
+public sealed interface Selection extends Mention {
     /** A selection of objects. */
     sealed interface OfObjects extends Selection, Discarded, Sacrificable, ObjectSet {}
 
@@ -18,12 +18,13 @@ public sealed interface Selection {
     sealed interface OfPlayers extends Selection {}
 
     /**
-     * One of the targets of the spell or ability.
+     * One of the subjects of the instructions: a target, or what later words refer back to. A subject that is not a
+     * target is the same objects or players from the first time that the instructions use it.
      *
-     * @param index the position of the target requirement, from 0
+     * @param index the position of the subject, from 0
      */
-    @Rule("115.1")
-    record Target(int index) implements OfObjects, OfPlayers {}
+    @Rule({"115.1", "608.2c"})
+    record Subject(int index) implements OfObjects, OfPlayers {}
 
     /**
      * Something in the event that triggered the ability, as in "that creature".
@@ -132,18 +133,6 @@ public sealed interface Selection {
     /** The cards that this spell or ability last let a player choose. */
     @Rule({"608.2c", "608.2d"})
     record ChosenCards() implements OfObjects {}
-
-    /**
-     * Something in the event of the ability that created this delayed triggered ability.
-     *
-     * @param selection what it was in that event
-     */
-    @Rule("603.7c")
-    record Earlier(FromEvent selection) implements OfObjects, OfPlayers {
-        public Earlier {
-            requireNonNull(selection, "selection");
-        }
-    }
 
     /**
      * The cards on top of a library, or of the library of each player.

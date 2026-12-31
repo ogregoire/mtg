@@ -69,17 +69,6 @@ public record Frame(
     }
 
     /**
-     * Returns the frame of the ability that created this delayed triggered ability.
-     *
-     * @return the frame
-     */
-    @Rule("603.7c")
-    public Frame earlier() {
-        return new Frame(
-                source, you, targets, memory.get(Memory.EARLIER), x, memory.with(Memory.EARLIER, Optional.empty()));
-    }
-
-    /**
      * Returns this frame for another player.
      *
      * @param newYou the player

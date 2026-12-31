@@ -174,7 +174,7 @@ final class Casting {
                 .choose(onStack)
                 .orElseThrow(() -> new IllegalActionException("there are no legal targets for " + onStack));
         update(onStack, announcement -> announcement.withModes(modes));
-        var frame = Announcer.frame(table.current().known(onStack), List.of());
+        var frame = Announcer.frame(table.current().known(onStack), List.of(), List.of());
         var proposed = table.current().known(onStack);
         var total = proposed.object().nature() instanceof Nature.StackAbility
                 ? costs
