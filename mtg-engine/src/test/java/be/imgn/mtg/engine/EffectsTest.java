@@ -40,6 +40,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -77,7 +78,8 @@ class EffectsTest {
         scenario.answer(
                 Question.SACRIFICE, _ -> List.of(scenario.find(sacrificed).orElseThrow()));
         resolve(
-                new Effect.Sacrifice(EVERYONE, Amount.of(1), type(CardType.CREATURE)),
+                new Effect.Sacrifice(
+                        EVERYONE, new Sacrificable.PermanentsOfChoice(Amount.of(1), type(CardType.CREATURE))),
                 new Effect.Discard(EVERYONE, new Discarded.CardsAtRandom(Amount.of(2))),
                 new Effect.Draw(EVERYONE, Amount.of(3)));
 

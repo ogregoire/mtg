@@ -12,7 +12,7 @@ import java.util.List;
 @Rule("608.2")
 public sealed interface Selection {
     /** A selection of objects. */
-    sealed interface OfObjects extends Selection, Discarded {}
+    sealed interface OfObjects extends Selection, Discarded, Sacrificable {}
 
     /** A selection of players. */
     sealed interface OfPlayers extends Selection {}

@@ -32,6 +32,7 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -259,7 +260,7 @@ final class Clauses {
     static final Parser<Phrase<Effect>> SACRIFICE_ALL = opening("sacrifice all")
             .then(Nouns.PERMANENT)
             .map(filter -> Phrase.of(new Effect.Sacrifice(
-                    new Selection.You(), new Amount.Count(new Objects(Zone.BATTLEFIELD, filter)), filter)));
+                    new Selection.You(), new Selection.Every(new Objects(Zone.BATTLEFIELD, filter)))));
 
     @Rule("500.8")
     static final Parser<Phrase<List<Effect>>> PHASES = opening("after this main phase")
@@ -299,8 +300,7 @@ final class Clauses {
 
     static final Parser<Phrase<Effect>> SACRIFICE_OBJECT = opening("sacrifice")
             .then(anyOf(References.THIS_OBJECT, phrase("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::it)))
-            .map(object -> object.map(sacrificed ->
-                    new Effect.Sacrifice(new Selection.You(), Amount.of(1), new ObjectFilter.Among(sacrificed))));
+            .map(object -> object.map(sacrificed -> new Effect.Sacrifice(new Selection.You(), sacrificed)));
 
     static final Parser<Phrase<List<Effect>>> SIMPLE = anyOf(
             Parser.anyOf(
@@ -525,7 +525,8 @@ final class Clauses {
     }
 
     private static Function<Selection.OfPlayers, Phrase<Effect>> sacrifice(Quantity quantity, ObjectFilter permanents) {
-        return players -> Phrase.of(new Effect.Sacrifice(players, quantity, permanents));
+        return players ->
+                Phrase.of(new Effect.Sacrifice(players, new Sacrificable.PermanentsOfChoice(quantity, permanents)));
     }
 
     /** Adds that what the sentence before destroys can't be regenerated. */

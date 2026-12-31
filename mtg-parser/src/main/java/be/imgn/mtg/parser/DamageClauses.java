@@ -52,6 +52,8 @@ final class DamageClauses {
 
     /** A source that a player chooses, as in "a red source of your choice". */
     @Rule({"609.7a", "615.9"})
+    static final ObjectFilter CHOSEN_SOURCE = new ObjectFilter.Among(new Selection.ChosenSource());
+
     static final Parser<ObjectFilter> SOURCE_OF_CHOICE = phrase("a")
             .then(anyOf(
                     Nouns.COLOR
@@ -69,7 +71,7 @@ final class DamageClauses {
                     new Effect.Apply(
                             new Continuous.Replace(
                                     new EventPattern.DealsDamage(
-                                            chosen(filter),
+                                            CHOSEN_SOURCE,
                                             new DamageRecipients.Players(new Selection.You()),
                                             DamageKind.ANY),
                                     new Replacement.PreventDamage(),
@@ -85,7 +87,7 @@ final class DamageClauses {
             phrase("is dealt to").then(References.THIS_OBJECT).followedBy(phrase("instead")),
             (target, filter, recipient) -> scope -> {
                 var pattern = new EventPattern.DealsDamage(
-                        chosen(filter),
+                        CHOSEN_SOURCE,
                         new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(target.in(scope))),
                         DamageKind.ANY);
                 return List.of(
@@ -94,10 +96,6 @@ final class DamageClauses {
             });
 
     private DamageClauses() {}
-
-    private static ObjectFilter chosen(ObjectFilter filter) {
-        return Nouns.allOf(List.of(filter, new ObjectFilter.Among(new Selection.ChosenSource())));
-    }
 
     /** Damage to a target that can be an object or a player. */
     @Rule("115.4")

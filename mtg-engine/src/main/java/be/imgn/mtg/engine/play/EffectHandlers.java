@@ -29,6 +29,7 @@ import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
@@ -141,16 +142,31 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.Sacrifice.class, (effect, resolution) -> {
             var chosen = new ArrayList<Action>();
             for (var player : resolution.players(effect.players())) {
-                var context = resolution.context();
-                var own = context.queries().all(new Objects(Zone.BATTLEFIELD, effect.permanents()), context).stream()
-                        .filter(object -> object.controller().equals(player))
-                        .toList();
-                chosen.addAll(choose(resolution, player, Question.SACRIFICE, effect.quantity(), own).stream()
+                chosen.addAll(sacrificed(effect.what(), player, resolution).stream()
                         .map(EffectHandlers::toGraveyard)
                         .toList());
             }
             resolution.perform(chosen);
         });
+    }
+
+    /** Returns what a player sacrifices, which is only ever what that player controls. */
+    @Rule("701.21a")
+    private static List<ObjectView> sacrificed(Sacrificable what, PlayerId player, Resolution resolution) {
+        var context = resolution.context();
+        return switch (what) {
+            case Sacrificable.PermanentsOfChoice(var quantity, var permanents) -> {
+                var own = context.queries().all(new Objects(Zone.BATTLEFIELD, permanents), context).stream()
+                        .filter(object -> object.controller().equals(player))
+                        .toList();
+                yield choose(resolution, player, Question.SACRIFICE, quantity, own);
+            }
+            case Selection.OfObjects permanents ->
+                resolution.objects(permanents).stream()
+                        .filter(object -> object.object().isPermanent()
+                                && object.controller().equals(player))
+                        .toList();
+        };
     }
 
     @Provides
@@ -574,7 +590,8 @@ final class EffectHandlers {
                         .memory()
                         .with(
                                 Memory.SOURCES,
-                                chosen.stream().map(ObjectView::id).toList()));
+                                chosen.stream().map(ObjectView::id).toList())
+                        .with(Memory.KIND_OF_SOURCE, Optional.of(effect.sources())));
             }
         });
     }

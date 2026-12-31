@@ -290,7 +290,7 @@ class ChoicesTest {
                         new Ability.Triggered(
                                 new EventPattern.StateHolds(alone),
                                 new Condition.Always(),
-                                Instructions.of(new Effect.Sacrifice(YOU, Amount.of(1), self())))));
+                                Instructions.of(new Effect.Sacrifice(YOU, new Selection.This())))));
         var small = permanents(new ObjectFilter.WithStat(Stat.POWER, Comparison.EQUAL, Amount.of(2)));
         scenario.cast(ALICE, scenario.hand(ALICE, sorcery(new Effect.Destroy(small))));
         assertThat(scenario.state().zone(Zone.STACK)).hasSize(1);

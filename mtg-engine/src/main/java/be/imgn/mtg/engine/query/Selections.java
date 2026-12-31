@@ -11,6 +11,7 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -281,12 +282,18 @@ final class Selections {
     }
 
     @Provides
-    @Rule("609.7a")
+    @Rule({"609.7a", "609.7b"})
     @IntoMap(value = SelectionHandler.class, key = "ChosenSource")
     static SelectionHandler chosenSource() {
-        return SelectionHandler.of(
-                Selection.ChosenSource.class,
-                (selection, context) -> List.copyOf(context.frame().memory().get(Memory.SOURCES)));
+        return SelectionHandler.of(Selection.ChosenSource.class, (selection, context) -> {
+            var memory = context.frame().memory();
+            var kind = memory.get(Memory.KIND_OF_SOURCE).orElseGet(ObjectFilter.Any::new);
+            return memory.get(Memory.SOURCES).stream()
+                    .filter(source ->
+                            context.queries().matches(kind, context.board().known(source), context))
+                    .<Subject>map(source -> source)
+                    .toList();
+        });
     }
 
     /** After combat, this is the player that it attacked last. */

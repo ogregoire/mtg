@@ -17,6 +17,11 @@ Discard[players=…,               what=CardsAtRandom[amount=Fixed[value=2]]]   
 Discard[players=…,               what=ChosenCards[]]                          "discards that card"
 ```
 
+```
+Sacrifice[players=You[], what=This[]]                                                         "sacrifice this creature"
+Sacrifice[players=…,     what=PermanentsOfChoice[quantity=Fixed[value=1], permanents=…]]      "sacrifices a creature"
+```
+
 ## 2. One sentence, one element
 
 Each sentence or clause of the card is an element of its own, in the order of the text. A sentence never hides in a flag
@@ -50,7 +55,8 @@ When the card says one thing, the model has one element for it, not a compositio
 
 - No default of the rules, and no value that is the same on every use.
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
-- No step that only the engine needs. The engine does that work from the rules.
+- No step that only the engine needs. The engine does that work from the rules: a source "of your choice" is named once,
+  and the engine checks its colour again when it would deal damage (rule 609.7b).
 
 ## 6. Name the thing itself
 

@@ -254,3 +254,9 @@ duration, with the first card that needs it.
 - One `Discard[players, what]`. `what` is a `Discarded`: `CardsOfChoice[amount]` for "discards two cards",
   `CardsAtRandom[amount]` for "at random" (rule 701.9b), or any selection of objects, such as `ChosenCards[]`, for "discards
   that card". The same shape, an effect with a sealed "what", is the one to use when one verb takes several kinds of object.
+- `Sacrifice[players, what]` like `Discard`: `what` is a selection, as in "sacrifice this creature", or
+  `PermanentsOfChoice[quantity, permanents]`. The interface is `Sacrificable`, because `Sacrificed[]` already refers to what
+  a cost sacrificed.
+- A source "of your choice" says its colour once, in `ChooseSource`. The engine remembers what the choice required and
+  checks it again when the source would deal damage (rule 609.7b).
+- "Put them back in any order" after "look at the top cards of your library" names `Library[player=You[]]`.

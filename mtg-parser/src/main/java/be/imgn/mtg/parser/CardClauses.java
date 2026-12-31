@@ -74,7 +74,7 @@ final class CardClauses {
                             phrase("onto the battlefield under your control", "onto the battlefield")
                                     .thenReturn(battlefield(EntryStatus.UNTAPPED)),
                             phrase("back in any order")
-                                    .thenReturn(new Destination.OnTop(new PlayerZone.Library(EACH_OWNER)))),
+                                    .thenReturn(new Destination.OnTop(new PlayerZone.Library(new Selection.You())))),
                     (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
 
     /** The cards on top of a library. */

@@ -10,6 +10,7 @@ import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
@@ -87,18 +88,16 @@ public sealed interface Effect {
     }
 
     /**
-     * Players sacrifice permanents of their choice.
+     * Players sacrifice permanents that they control.
      *
      * @param players the players
-     * @param quantity how many permanents each of them sacrifices
-     * @param permanents which permanents
+     * @param what which permanents, or how many of which kind each of them chooses
      */
     @Rule("701.21a")
-    record Sacrifice(Selection.OfPlayers players, Quantity quantity, ObjectFilter permanents) implements Effect {
+    record Sacrifice(Selection.OfPlayers players, Sacrificable what) implements Effect {
         public Sacrifice {
             requireNonNull(players, "players");
-            requireNonNull(quantity, "quantity");
-            requireNonNull(permanents, "permanents");
+            requireNonNull(what, "what");
         }
     }
 
