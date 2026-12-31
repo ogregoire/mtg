@@ -56,7 +56,7 @@ final class CardClauses {
             (libraries, quantity, cards) -> scope -> {
                 var searched = libraries.in(scope);
                 scope.mention(new Selection.Found());
-                return new Effect.Search(new Selection.You(), searched, quantity, cards);
+                return new Effect.Search(new Selection.You(), new PlayerZone.Library(searched), quantity, cards);
             });
 
     static final Parser<Phrase<Selection.OfObjects>> FOUND =

@@ -236,3 +236,10 @@ partial one: the event still happens, with effects as a part of it, so "As this 
 later text may change the meaning of earlier text (rule 608.2c), so the engine applies it before it follows the instructions
 that contain it, and ends it when they are all followed. "Can't be regenerated this turn" will be a continuous effect with a
 duration, with the first card that needs it.
+
+## 2026-12-31: Names and parameters after the review of the models
+
+- `Counter` counters a spell or an ability (rule 701.6a), so its name does not say "spell".
+- `Search` names the library, `zone=Library[player=You[]]`, as every other element does.
+- Where an element is about spells by itself, such as `SpellCast` or `CantBeCountered`, its filter does not repeat `SPELL`. The
+  filter stays for objects on the stack, where abilities are too.

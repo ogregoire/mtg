@@ -8,6 +8,7 @@ import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Lifetime;
 import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -174,10 +175,10 @@ final class EffectHandlers {
 
     @Provides
     @Rule({"101.2", "701.6a"})
-    @IntoMap(value = EffectHandler.class, key = "CounterSpell")
-    static EffectHandler counterSpell() {
+    @IntoMap(value = EffectHandler.class, key = "Counter")
+    static EffectHandler counter() {
         return EffectHandler.of(
-                Effect.CounterSpell.class,
+                Effect.Counter.class,
                 (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
                         .filter(object -> object.object().zone() == Zone.STACK)
                         .filter(object -> canBeCountered(object, resolution))
@@ -431,7 +432,7 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.Search.class, (effect, resolution) -> {
             var searcher = resolution.players(effect.player()).getFirst();
             var found = new ArrayList<ObjectId>();
-            for (var owner : resolution.players(effect.libraries())) {
+            for (var owner : resolution.players(effect.zone().player())) {
                 var context = resolution.context();
                 var library = resolution.state().zone(Zone.LIBRARY, owner);
                 library.forEach(card -> resolution.state().show(new Showing(card, Set.of(searcher), Optional.empty())));
@@ -638,13 +639,14 @@ final class EffectHandlers {
     @Rule("101.2")
     private static boolean canBeCountered(ObjectView spell, Resolution resolution) {
         var table = resolution.resolver().table();
-        return !table.rules()
-                .apply(
-                        table.current(),
-                        spell,
-                        rule -> rule instanceof Continuous.CantBeCountered(var spells)
-                                ? Optional.of(spells)
-                                : Optional.empty());
+        return spell.object().nature() instanceof Nature.StackAbility
+                || !table.rules()
+                        .apply(
+                                table.current(),
+                                spell,
+                                rule -> rule instanceof Continuous.CantBeCountered(var spells)
+                                        ? Optional.of(spells)
+                                        : Optional.empty());
     }
 
     @Rule({"110.2a", "110.5b", "400.3"})

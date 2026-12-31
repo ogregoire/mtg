@@ -255,7 +255,10 @@ class EffectsTest {
     void aSearchForAKindOfCardMayFail() {
         var bear = scenario.put(Zone.LIBRARY, BOB, creature(2, 2));
         var search = new Effect.Search(
-                new Selection.You(), new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(1), type(CardType.CREATURE));
+                new Selection.You(),
+                new PlayerZone.Library(new Selection.Each(PlayerGroup.OPPONENTS)),
+                Amount.of(1),
+                type(CardType.CREATURE));
         var enter = new Effect.Move(
                 new Selection.Found(), new Destination.Battlefield(new Selection.You(), EntryStatus.UNTAPPED));
         var shuffle = new Effect.Shuffle(new Selection.Each(PlayerGroup.OPPONENTS));
@@ -278,7 +281,11 @@ class EffectsTest {
             return List.of(choice.options().getFirst());
         });
         resolve(
-                new Effect.Search(new Selection.You(), new Selection.You(), Amount.of(1), new ObjectFilter.Any()),
+                new Effect.Search(
+                        new Selection.You(),
+                        new PlayerZone.Library(new Selection.You()),
+                        Amount.of(1),
+                        new ObjectFilter.Any()),
                 new Effect.Reveal(new Selection.Found()),
                 new Effect.Move(
                         new Selection.Found(), new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Current()))));

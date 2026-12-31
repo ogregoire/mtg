@@ -167,6 +167,11 @@ final class Nouns {
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
             .optionallyFollowedBy(CHOSEN_VALUE, (filter, chosen) -> allOf(List.of(filter, chosen)));
 
+    /** What spells are like, where the words around it already say that they are spells. */
+    @Rule("109.2b")
+    static final Parser<ObjectFilter> KIND_OF_SPELL = anyOf(
+            DESCRIPTION.followedBy(SPELL_WORD).map(Description::filter), SPELL_WORD.thenReturn(new ObjectFilter.Any()));
+
     @Rule("109.2b")
     static final Parser<ObjectFilter> SPELL = anyOf(
             DESCRIPTION.followedBy(SPELL_WORD).map(Description::filter).map(Nouns::spell),

@@ -9,6 +9,7 @@ import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
@@ -131,8 +132,8 @@ public sealed interface Effect {
      * @param objects what is countered
      */
     @Rule("701.6a")
-    record CounterSpell(Selection.OfObjects objects) implements Effect {
-        public CounterSpell {
+    record Counter(Selection.OfObjects objects) implements Effect {
+        public Counter {
             requireNonNull(objects, "objects");
         }
     }
@@ -347,19 +348,19 @@ public sealed interface Effect {
     }
 
     /**
-     * A player searches libraries for cards. {@link Selection.Found} refers to what the player found.
+     * A player searches a library for cards. {@link Selection.Found} refers to what the player found.
      *
      * @param player who searches
-     * @param libraries whose libraries
+     * @param zone the library, or the library of each of several players
      * @param quantity how many cards to find
      * @param cards which cards
      */
     @Rule({"701.23a", "701.23b", "701.23d"})
-    record Search(Selection.OfPlayers player, Selection.OfPlayers libraries, Quantity quantity, ObjectFilter cards)
+    record Search(Selection.OfPlayers player, PlayerZone.Library zone, Quantity quantity, ObjectFilter cards)
             implements Effect {
         public Search {
             requireNonNull(player, "player");
-            requireNonNull(libraries, "libraries");
+            requireNonNull(zone, "zone");
             requireNonNull(quantity, "quantity");
             requireNonNull(cards, "cards");
         }

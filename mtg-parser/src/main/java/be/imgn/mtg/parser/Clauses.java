@@ -147,7 +147,7 @@ final class Clauses {
             opening("counter").then(References.OBJECTS),
             phrase("unless its controller pays").then(Costs.MANA).optional(),
             (objects, cost) -> objects.map(spell -> {
-                var counter = new Effect.CounterSpell(spell);
+                var counter = new Effect.Counter(spell);
                 return cost.<Effect>map(
                                 price -> Effect.Pay.unless(new Selection.ControllerOf(spell), price, List.of(counter)))
                         .orElse(counter);

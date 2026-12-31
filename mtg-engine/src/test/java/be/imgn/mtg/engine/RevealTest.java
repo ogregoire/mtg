@@ -109,7 +109,9 @@ class RevealTest {
     void onlyThePlayerWhoSearchesALibrarySeesIt() {
         var library = scenario.state().zone(Zone.LIBRARY, ALICE);
         watch(Question.SEARCH, library.getLast());
-        resolve(new Effect.Search(YOU, YOU, one(), new ObjectFilter.Any()), new Effect.Shuffle(YOU));
+        resolve(
+                new Effect.Search(YOU, new PlayerZone.Library(YOU), one(), new ObjectFilter.Any()),
+                new Effect.Shuffle(YOU));
         assertThat(seen).containsExactly(List.of(ALICE));
         assertThat(scenario.state().zone(Zone.LIBRARY, ALICE)).hasSameSizeAs(library);
         assertThat(library).allSatisfy(card -> assertThat(viewers(card)).isEmpty());

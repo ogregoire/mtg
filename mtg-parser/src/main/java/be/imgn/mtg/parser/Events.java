@@ -70,7 +70,7 @@ final class Events {
     static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> OF_PLAYERS = anyOf(
             phrase("casts", "cast")
                     .then(phrase("a", "an"))
-                    .then(Nouns.SPELL)
+                    .then(Nouns.KIND_OF_SPELL)
                     .map(spells -> player -> cast(spells, player)),
             phrase("discards", "discard")
                     .then(phrase("a", "an"))

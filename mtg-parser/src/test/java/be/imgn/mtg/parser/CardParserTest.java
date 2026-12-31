@@ -239,7 +239,7 @@ class CardParserTest {
                                 List.of(Effect.Pay.unless(
                                         new Selection.ControllerOf(new Selection.Target(0)),
                                         pay,
-                                        List.of(new Effect.CounterSpell(new Selection.Target(0)))))),
+                                        List.of(new Effect.Counter(new Selection.Target(0)))))),
                         List.of()));
     }
 
@@ -321,9 +321,7 @@ class CardParserTest {
         assertThat(face("Iron Star").abilities())
                 .containsExactly(new Ability.Triggered(
                         new EventPattern.SpellCast(
-                                new ObjectFilter.AllOf(
-                                        List.of(ObjectFilter.State.SPELL, new ObjectFilter.OfColor(Color.RED))),
-                                new Selection.Each(PlayerGroup.ALL)),
+                                new ObjectFilter.OfColor(Color.RED), new Selection.Each(PlayerGroup.ALL)),
                         ALWAYS,
                         Instructions.of(new Effect.Pay(
                                 new Selection.You(),
@@ -362,7 +360,7 @@ class CardParserTest {
                 .containsExactly(new Ability.Spell(Instructions.of(
                         new Effect.Search(
                                 new Selection.You(),
-                                new Selection.You(),
+                                new PlayerZone.Library(new Selection.You()),
                                 Amount.of(1),
                                 new ObjectFilter.AllOf(List.of(
                                         new ObjectFilter.OfColor(Color.BLUE),

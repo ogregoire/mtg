@@ -272,7 +272,7 @@ final class Statics {
 
     @Rule({"101.2", "109.2b"})
     static final Parser<Continuous> COUNTERING =
-            Nouns.SPELL.followedBy(phrase("can't be countered")).map(Continuous.CantBeCountered::new);
+            Nouns.KIND_OF_SPELL.followedBy(phrase("can't be countered")).map(Continuous.CantBeCountered::new);
 
     /** A static ability that instants and sorceries can also have. */
     @Rule({"113.6g", "701.6a"})

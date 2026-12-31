@@ -79,7 +79,7 @@ class StackTest {
                 BOB,
                 instant(new Instructions.Plain(
                         List.of(new TargetSpec(Amount.of(1), new Objects(Zone.STACK, ObjectFilter.State.SPELL))),
-                        List.of(new Effect.CounterSpell(TARGET)))));
+                        List.of(new Effect.Counter(TARGET)))));
         scenario.cast(ALICE, gain);
         assertThat(scenario.active()).isEqualTo(ALICE);
         scenario.game().act(ALICE, new PlayerAction.Pass());
@@ -422,7 +422,7 @@ class StackTest {
             scenario.permanent(ALICE, basicLand(LandType.FOREST));
         }
         var spells = new Selection.Every(new Objects(Zone.STACK, type(CardType.CREATURE)));
-        var counter = instant(new Effect.CounterSpell(spells));
+        var counter = instant(new Effect.Counter(spells));
         var protectedSpell = creature(
                 2, 2, new Ability.Static(new Condition.Always(), new Continuous.CantBeCountered(ObjectFilter.self())));
         scenario.cast(ALICE, scenario.hand(ALICE, protectedSpell));

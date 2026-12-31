@@ -195,7 +195,7 @@ final class Timing {
                     Effect.Sacrifice _,
                     Effect.Tap _,
                     Effect.Untap _,
-                    Effect.CounterSpell _,
+                    Effect.Counter _,
                     Effect.PutCounters _,
                     Effect.Draw _,
                     Effect.Mill _,
