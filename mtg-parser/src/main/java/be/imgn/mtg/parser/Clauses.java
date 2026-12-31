@@ -19,7 +19,6 @@ import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -58,8 +57,8 @@ final class Clauses {
             phrase("to their owners' hands", "to their owner's hand")
                     .thenReturn(_ -> new PlayerZone.Hand(CardClauses.EACH_OWNER)),
             phrase("to your hand").thenReturn(_ -> new PlayerZone.Hand(new Selection.You())),
-            phrase("to the battlefield tapped").thenReturn(_ -> CardClauses.battlefield(EntryStatus.TAPPED)),
-            phrase("to the battlefield").thenReturn(_ -> CardClauses.battlefield(EntryStatus.UNTAPPED)));
+            phrase("to the battlefield tapped").thenReturn(_ -> CardClauses.TAPPED),
+            phrase("to the battlefield").thenReturn(_ -> new Destination.Battlefield()));
 
     static final Parser<Phrase<Effect>> MOVES = Parser.anyOf(
             opening("return")
@@ -80,8 +79,8 @@ final class Clauses {
     /** Where "put" moves objects. */
     @Rule({"110.5b", "401.4"})
     static final Parser<Function<Selection.OfObjects, Destination>> PUT_WHERE = Parser.anyOf(
-            phrase("onto the battlefield tapped").thenReturn(_ -> CardClauses.battlefield(EntryStatus.TAPPED)),
-            phrase("onto the battlefield").thenReturn(_ -> CardClauses.battlefield(EntryStatus.UNTAPPED)),
+            phrase("onto the battlefield tapped").thenReturn(_ -> CardClauses.TAPPED),
+            phrase("onto the battlefield").thenReturn(_ -> new Destination.Battlefield()),
             phrase("on top of its owner's library")
                     .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(ownerOf(moved)))),
             phrase("on top of their owners' libraries", "on top of their owner's library")

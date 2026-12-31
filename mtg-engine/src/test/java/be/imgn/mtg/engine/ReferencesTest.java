@@ -29,7 +29,6 @@ import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -169,14 +168,7 @@ class ReferencesTest {
                 new Selection.Except(new Selection.You()),
                 new Quantity.UpTo(Amount.of(1)),
                 new Objects(new PlayerZone.Hand(new Selection.Current()), type(CardType.CREATURE)));
-        three.resolve(
-                ALICE,
-                three.hand(
-                        ALICE,
-                        sorcery(new Effect.Move(
-                                chosen,
-                                new Destination.Battlefield(
-                                        new Selection.OwnerOf(new Selection.Current()), EntryStatus.UNTAPPED)))));
+        three.resolve(ALICE, three.hand(ALICE, sorcery(new Effect.Move(chosen, new Destination.Battlefield()))));
         assertThat(three.battlefield(ALICE)).isEmpty();
         assertThat(three.battlefield(BOB)).hasSize(1);
         assertThat(three.battlefield(CAROL)).isEmpty();

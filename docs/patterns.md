@@ -54,6 +54,8 @@ When the card says one thing, the model has one element for it, not a compositio
 ## 5. Nothing that the card does not say
 
 - No default of the rules, and no value that is the same on every use.
+- What a card may add goes in a list that is empty when it adds nothing: `Battlefield[entering=[]]` for "onto the
+  battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped".
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
 - No step that only the engine needs. The engine does that work from the rules: a source "of your choice" is named once,
   and the engine checks its colour again when it would deal damage (rule 609.7b).

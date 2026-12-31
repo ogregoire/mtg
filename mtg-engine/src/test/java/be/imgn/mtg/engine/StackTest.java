@@ -33,7 +33,7 @@ import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -365,8 +365,9 @@ class StackTest {
                                         new Condition.Always(),
                                         Instructions.of(new Effect.Move(
                                                 TARGET,
-                                                new Destination.Battlefield(
-                                                        new Selection.OwnerOf(TARGET), EntryStatus.TAPPED)))),
+                                                new Destination.Battlefield(List.of(
+                                                        new Entering.Tapped(),
+                                                        new Entering.UnderControlOf(new Selection.OwnerOf(TARGET))))))),
                                 Uses.ONCE))));
         scenario.resolve(ALICE, scenario.hand(ALICE, flicker));
         assertThat(scenario.size(Zone.EXILE, BOB)).isEqualTo(1);

@@ -24,7 +24,7 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -94,7 +94,7 @@ class ProcessesTest {
         var player = new Selection.Current();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),
-                new Destination.Battlefield(player, EntryStatus.TAPPED));
+                new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));
         return new Effect[] {
             new Effect.Move(permanents(), new Destination.Exile()),
             new Effect.Repeat(

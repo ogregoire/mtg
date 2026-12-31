@@ -19,7 +19,7 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.Phase;
@@ -47,6 +47,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -664,11 +665,10 @@ final class EffectHandlers {
 
     @Rule({"110.2a", "110.5b", "400.3"})
     private static List<Action.Move> moves(Effect.Move effect, Resolution resolution) {
-        var objects = effect.destination() instanceof Destination.Battlefield
-                ? resolution.objects(
-                        effect.objects(),
-                        (player, object) -> resolution.resolver().announcer().canEnter(object, player))
-                : resolution.objects(effect.objects());
+        if (effect.destination() instanceof Destination.Battlefield battlefield) {
+            return entering(effect.objects(), battlefield, resolution);
+        }
+        var objects = resolution.objects(effect.objects());
         return switch (effect.destination()) {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
@@ -676,17 +676,45 @@ final class EffectHandlers {
             case Destination.OnTop _ -> toLibraries(objects, resolution, List::reversed, Entry::onTop);
             case Destination.OnBottom _ ->
                 toLibraries(objects, resolution, UnaryOperator.identity(), UnaryOperator.identity());
-            case Destination.Battlefield battlefield ->
-                objects.stream()
-                        .map(object -> {
-                            var entry = Entry.under(controller(object, battlefield, resolution));
-                            return new Action.Move(
-                                    object.id(),
-                                    Zone.BATTLEFIELD,
-                                    battlefield.status() == EntryStatus.TAPPED ? entry.asTapped() : entry);
-                        })
-                        .toList();
+            case Destination.Battlefield battlefield -> throw new UnsupportedElementException(battlefield);
         };
+    }
+
+    /** The player who puts an object onto the battlefield is the one who chose it, or else the controller. */
+    @Rule({"110.2a", "110.5b", "608.2d"})
+    private static List<Action.Move> entering(
+            Selection.OfObjects objects, Destination.Battlefield battlefield, Resolution resolution) {
+        BiPredicate<PlayerId, ObjectView> canEnter =
+                (player, object) -> resolution.resolver().announcer().canEnter(object, player);
+        var moves = new ArrayList<Action.Move>();
+        if (objects instanceof Selection.Chosen chosen) {
+            var before = resolution.memory();
+            for (var chooser : resolution.players(chosen.chooser())) {
+                resolution.remember(before.with(Memory.CURRENT, Optional.of(chooser)));
+                var own = new Selection.Chosen(new Selection.Current(), chosen.quantity(), chosen.objects());
+                resolution
+                        .objects(own, canEnter)
+                        .forEach(object -> moves.add(enter(object, chooser, battlefield, resolution)));
+            }
+            resolution.remember(resolution.memory().with(Memory.CURRENT, before.get(Memory.CURRENT)));
+        } else {
+            var you = resolution.frame().you();
+            resolution
+                    .objects(objects, canEnter)
+                    .forEach(object -> moves.add(enter(object, you, battlefield, resolution)));
+        }
+        return moves;
+    }
+
+    private static Action.Move enter(
+            ObjectView object, PlayerId putBy, Destination.Battlefield battlefield, Resolution resolution) {
+        var entry = Entry.under(battlefield.entering().stream()
+                .flatMap(how -> how instanceof Entering.UnderControlOf under ? Stream.of(under) : Stream.empty())
+                .findFirst()
+                .map(under -> controller(object, under, resolution))
+                .orElse(putBy));
+        var tapped = battlefield.entering().contains(new Entering.Tapped());
+        return new Action.Move(object.id(), Zone.BATTLEFIELD, tapped ? entry.asTapped() : entry);
     }
 
     /** Whichever player the effect names, each object goes to the zone of its owner. */
@@ -700,16 +728,15 @@ final class EffectHandlers {
 
     /** Several objects can each enter under the control of their own owner. */
     @Rule("110.2a")
-    private static PlayerId controller(ObjectView object, Destination.Battlefield battlefield, Resolution resolution) {
+    private static PlayerId controller(ObjectView object, Entering.UnderControlOf under, Resolution resolution) {
         var context = resolution.context();
         // The current object is the one that enters, but the current player is still the one who acts.
-        var frame = battlefield.controller() instanceof Selection.OwnerOf
-                ? context.frame().about(object.id())
-                : context.frame();
-        var players = context.queries()
-                .players(battlefield.controller(), context.queries().context(context.board(), frame));
+        var frame =
+                under.player() instanceof Selection.OwnerOf ? context.frame().about(object.id()) : context.frame();
+        var players =
+                context.queries().players(under.player(), context.queries().context(context.board(), frame));
         if (players.size() != 1) {
-            throw new UnsupportedElementException(battlefield);
+            throw new UnsupportedElementException(under);
         }
         return players.iterator().next();
     }

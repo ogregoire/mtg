@@ -4,7 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.PlayerZone;
-import be.imgn.mtg.oracle.select.Selection;
+import java.util.List;
 
 /**
  * Where an effect moves an object to. The players are the ones that the text names: a card that would go to the hand,
@@ -47,16 +47,20 @@ public sealed interface Destination
     record Exile() implements Destination {}
 
     /**
-     * The battlefield.
+     * The battlefield. Unless the card says otherwise, the object enters untapped and under the control of the player
+     * who puts it there.
      *
-     * @param controller under whose control
-     * @param status its status
+     * @param entering what the card says about how it enters
      */
-    @Rule("110.2")
-    record Battlefield(Selection.OfPlayers controller, EntryStatus status) implements Destination {
+    @Rule({"110.2a", "110.5b"})
+    record Battlefield(List<Entering> entering) implements Destination {
         public Battlefield {
-            requireNonNull(controller, "controller");
-            requireNonNull(status, "status");
+            entering = List.copyOf(entering);
+        }
+
+        /** Creates the battlefield for an object that enters as the rules say. */
+        public Battlefield() {
+            this(List.of());
         }
     }
 }

@@ -7,7 +7,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
@@ -59,7 +59,7 @@ final class Processes {
         var player = new Selection.Current();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),
-                new Destination.Battlefield(player, EntryStatus.TAPPED));
+                new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));
         return List.of(
                 new Effect.Move(new Selection.Every(new Objects(Zone.BATTLEFIELD, filter)), new Destination.Exile()),
                 new Effect.Repeat(

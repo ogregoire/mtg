@@ -24,7 +24,6 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -137,9 +136,7 @@ class EventsTest {
                 ALICE,
                 enchantment(when(
                         new EventPattern.CausedBy(lost, new ObjectFilter.ControlledBy(OPPONENTS)),
-                        new Effect.Move(
-                                new Selection.FromEvent(EventRole.OBJECT),
-                                new Destination.Battlefield(YOU, EntryStatus.UNTAPPED)))));
+                        new Effect.Move(new Selection.FromEvent(EventRole.OBJECT), new Destination.Battlefield()))));
         var destroy = new Effect.Destroy(permanents(type(CardType.LAND)));
         scenario.permanent(ALICE, basicLand(LandType.PLAINS));
         scenario.game().act(ALICE, new PlayerAction.Pass());

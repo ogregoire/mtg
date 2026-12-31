@@ -268,3 +268,6 @@ duration, with the first card that needs it.
 - The event `Discard` names the player who discards, so that "that player" is `FromEvent[role=PLAYER]`; the same for a
   permanent returned to a player's hand. `CausedBy[event, cause]` says which spells and abilities cause the event; the
   engine only knows the controller of a cause, and fails explicitly for any other filter.
+- `Battlefield[entering=[…]]` lists only what the card says about how the object enters: `Tapped[]`, and
+  `UnderControlOf[player=…]`. With nothing listed, the engine applies the rules: untapped (rule 110.5b), under the control
+  of the player who puts it there (rule 110.2a), who is the player who chose it, or else the controller of the effect.

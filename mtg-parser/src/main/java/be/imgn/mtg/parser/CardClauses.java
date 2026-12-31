@@ -11,7 +11,7 @@ import be.imgn.mtg.oracle.ability.TargetSpec;
 import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
+import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -31,6 +31,8 @@ import java.util.function.Function;
 final class CardClauses {
     /** The owner of each object that moves. */
     @Rule("108.3")
+    static final Destination TAPPED = new Destination.Battlefield(List.of(new Entering.Tapped()));
+
     static final Selection.OfPlayers EACH_OWNER = new Selection.OwnerOf(new Selection.Current());
 
     @Rule("701.23a")
@@ -70,9 +72,11 @@ final class CardClauses {
                     Parser.anyOf(
                             phrase("into your graveyard").thenReturn(new PlayerZone.Graveyard(new Selection.You())),
                             phrase("into your hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
-                            phrase("onto the battlefield tapped").thenReturn(battlefield(EntryStatus.TAPPED)),
-                            phrase("onto the battlefield under your control", "onto the battlefield")
-                                    .thenReturn(battlefield(EntryStatus.UNTAPPED)),
+                            phrase("onto the battlefield tapped").thenReturn(TAPPED),
+                            phrase("onto the battlefield under your control")
+                                    .thenReturn(new Destination.Battlefield(
+                                            List.of(new Entering.UnderControlOf(new Selection.You())))),
+                            phrase("onto the battlefield").thenReturn(new Destination.Battlefield()),
                             phrase("back in any order")
                                     .thenReturn(new Destination.OnTop(new PlayerZone.Library(new Selection.You())))),
                     (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
@@ -144,7 +148,7 @@ final class CardClauses {
             .map(filter -> choosers -> {
                 var hand = new PlayerZone.Hand(new Selection.Current());
                 var chosen = new Selection.Chosen(choosers, new Quantity.UpTo(Amount.of(1)), new Objects(hand, filter));
-                return List.of(new Effect.Move(chosen, new Destination.Battlefield(EACH_OWNER, EntryStatus.UNTAPPED)));
+                return List.of(new Effect.Move(chosen, new Destination.Battlefield()));
             });
 
     @Rule({"401.4", "608.2c"})
@@ -188,10 +192,6 @@ final class CardClauses {
             });
 
     private CardClauses() {}
-
-    static Destination battlefield(EntryStatus status) {
-        return new Destination.Battlefield(new Selection.You(), status);
-    }
 
     private static Selection.OfObjects inYourLibrary(ObjectFilter cards) {
         return new Selection.Every(new Objects(new PlayerZone.Library(new Selection.You()), cards));

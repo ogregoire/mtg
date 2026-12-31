@@ -25,7 +25,6 @@ import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.EntryStatus;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.TokenName;
@@ -261,8 +260,7 @@ class EffectsTest {
                 new PlayerZone.Library(new Selection.Each(PlayerGroup.OPPONENTS)),
                 Amount.of(1),
                 type(CardType.CREATURE));
-        var enter = new Effect.Move(
-                new Selection.Found(), new Destination.Battlefield(new Selection.You(), EntryStatus.UNTAPPED));
+        var enter = new Effect.Move(new Selection.Found(), new Destination.Battlefield());
         var shuffle = new Effect.Shuffle(new Selection.Each(PlayerGroup.OPPONENTS));
         scenario.answer(Question.SEARCH, _ -> List.of());
         resolve(search, enter, shuffle);
