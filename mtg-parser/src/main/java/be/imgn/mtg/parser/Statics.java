@@ -36,7 +36,6 @@ import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
-import be.imgn.mtg.oracle.value.ValueKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
@@ -152,12 +151,10 @@ final class Statics {
             .then(References.THIS)
             .then(phrase("enters, choose a"))
             .then(anyOf(
-                    phrase("color").thenReturn(ValueKind.COLOR),
-                    phrase("creature type").thenReturn(ValueKind.CREATURE_TYPE)))
+                    phrase("color").<Effect>thenReturn(new Effect.ChooseColor(new Selection.You())),
+                    phrase("creature type").thenReturn(new Effect.ChooseCreatureType(new Selection.You()))))
             .map(chosen -> new Continuous.Replace(
-                    EventPattern.enters(ObjectFilter.self()),
-                    new Replacement.DoAlso(List.of(new Effect.ChooseValue(new Selection.You(), chosen))),
-                    Uses.ALWAYS));
+                    EventPattern.enters(ObjectFilter.self()), new Replacement.DoAlso(List.of(chosen)), Uses.ALWAYS));
 
     @Rule("702.18a")
     static final Parser<Continuous> SHROUD =

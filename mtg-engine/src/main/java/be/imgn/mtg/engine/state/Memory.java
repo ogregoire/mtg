@@ -4,9 +4,11 @@ import static be.imgn.gaia.core.collect.Maps.mapCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.value.CoinSide;
-import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,9 +52,18 @@ public record Memory(Map<Key<?>, Object> values) {
     @Rule("609.7a")
     public static final Key<List<ObjectId>> SOURCES = new Key<>("sources", List.of());
 
-    /** The values that a player chose. */
-    @Rule("607.2d")
-    public static final Key<Map<ValueKind, Object>> CHOSEN = new Key<>("chosen", Map.of());
+    /** The color that a player chose. */
+    @Rule({"105.4", "607.2d"})
+    public static final Key<Optional<Color>> CHOSEN_COLOR = new Key<>("chosen color", Optional.empty());
+
+    /** The creature type that a player chose. */
+    @Rule({"205.3m", "607.2d"})
+    public static final Key<Optional<CreatureType>> CHOSEN_CREATURE_TYPE =
+            new Key<>("chosen creature type", Optional.empty());
+
+    /** The card name that a player chose. */
+    @Rule({"201.4", "607.2d"})
+    public static final Key<Optional<Named>> CHOSEN_CARD_NAME = new Key<>("chosen card name", Optional.empty());
 
     /** The one object or player, of several, that the words are applied to. */
     @Rule("608.2f")
@@ -105,20 +116,6 @@ public record Memory(Map<Key<?>, Object> values) {
         var all = new LinkedHashMap<Key<?>, Object>(values);
         all.put(key, value);
         return new Memory(all);
-    }
-
-    /**
-     * Remembers a value that a player chose.
-     *
-     * @param kind what was chosen
-     * @param value the value
-     * @return the changed memory
-     */
-    @Rule("607.2d")
-    public Memory choosing(ValueKind kind, Object value) {
-        var all = new LinkedHashMap<>(get(CHOSEN));
-        all.put(kind, value);
-        return with(CHOSEN, mapCopy(all));
     }
 
     /**

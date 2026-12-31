@@ -205,9 +205,10 @@ Coercion reveals a hand, and discards the card chosen from it.
 
 ## 2026-12-30: A chosen value takes the place of a value
 
-"Of the chosen type" is the usual filter with `ChosenCreatureType` as its subtype, as `ChosenColor` and `ChosenName` are a color and
+"Of the chosen type" is the usual filter with `ChosenCreatureType` as its subtype, as `ChosenColor` and `ChosenCardName` are a color and
 a name. The filter says what is compared, so that players can also choose values that are not characteristics (rule 607.2d).
-What can be chosen is `ValueKind`; `Characteristic` is only for what objects have in common.
+Each kind of value has its own effect, `ChooseColor`, `ChooseCreatureType` and `ChooseCardName`, so that one can take a
+restriction later, such as "other than Wall". `Characteristic` is only for what objects have in common.
 
 ## 2026-12-30: Revealed cards are shown until the effect is complete
 

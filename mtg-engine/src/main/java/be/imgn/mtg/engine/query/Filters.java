@@ -17,9 +17,9 @@ import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.value.Characteristic;
-import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -61,7 +61,7 @@ final class Filters {
             var subtypes = object.characteristics().types().subtypes();
             return switch (filter.subtype()) {
                 case Subtype subtype -> subtypes.contains(subtype);
-                case SubtypeChoice.ChosenCreatureType _ -> isChosen(ValueKind.CREATURE_TYPE, subtypes, context);
+                case SubtypeChoice.ChosenCreatureType _ -> isChosen(Memory.CHOSEN_CREATURE_TYPE, subtypes, context);
             };
         });
     }
@@ -74,7 +74,7 @@ final class Filters {
             var colors = object.characteristics().colors();
             return switch (filter.color()) {
                 case Color color -> colors.contains(color);
-                case ColorChoice.ChosenColor _ -> isChosen(ValueKind.COLOR, colors, context);
+                case ColorChoice.ChosenColor _ -> isChosen(Memory.CHOSEN_COLOR, colors, context);
             };
         });
     }
@@ -96,7 +96,7 @@ final class Filters {
             var names = object.characteristics().names();
             return switch (filter.name()) {
                 case Named name -> names.contains(name);
-                case NameChoice.ChosenName _ -> isChosen(ValueKind.CARD_NAME, names, context);
+                case NameChoice.ChosenCardName _ -> isChosen(Memory.CHOSEN_CARD_NAME, names, context);
             };
         });
     }
@@ -187,9 +187,8 @@ final class Filters {
     }
 
     @Rule("607.2d")
-    private static boolean isChosen(ValueKind kind, Set<?> values, Context context) {
-        var chosen = context.frame().memory().get(Memory.CHOSEN).get(kind);
-        return chosen != null && values.contains(chosen);
+    private static <T> boolean isChosen(Memory.Key<Optional<T>> key, Set<?> values, Context context) {
+        return context.frame().memory().get(key).filter(values::contains).isPresent();
     }
 
     @Provides

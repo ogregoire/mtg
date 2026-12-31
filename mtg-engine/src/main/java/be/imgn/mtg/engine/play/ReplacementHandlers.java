@@ -150,16 +150,15 @@ final class ReplacementHandlers {
         return ReplacementHandler.of(Replacement.DoAlso.class, (replacement, proposal) -> {
             UnaryOperator<Entry> change = UnaryOperator.identity();
             for (var effect : replacement.effects()) {
-                if (!(effect instanceof Effect.ChooseValue(Selection.You _, var kind))) {
+                if (!(effect instanceof Effect.ChooseValue choice && choice.player() instanceof Selection.You)) {
                     throw new UnsupportedElementException(replacement);
                 }
                 var before = change;
                 change = entry -> {
                     var chosen = before.apply(entry);
-                    var value = EffectHandlers.value(kind, chosen.controller(), proposal.asker());
                     var announcement = chosen.announcement();
-                    return chosen.announced(
-                            announcement.with(announcement.memory().choosing(kind, value)));
+                    return chosen.announced(announcement.with(EffectHandlers.chosen(
+                            choice, chosen.controller(), proposal.asker(), announcement.memory())));
                 };
             }
             return ReplacementHandler.Result.of(entering(proposal.action()).apply(change), 1);

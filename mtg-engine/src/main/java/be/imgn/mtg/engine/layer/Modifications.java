@@ -13,7 +13,6 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.value.Size;
-import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -184,10 +183,11 @@ final class Modifications {
             switch (choice) {
                 case Color color -> colors.add(color);
                 case ColorChoice.ChosenColor _ -> {
-                    if (!(context.frame().memory().get(Memory.CHOSEN).get(ValueKind.COLOR) instanceof Color chosen)) {
+                    var chosen = context.frame().memory().get(Memory.CHOSEN_COLOR);
+                    if (chosen.isEmpty()) {
                         return new Change.AddColors(Set.of());
                     }
-                    colors.add(chosen);
+                    colors.add(chosen.get());
                 }
             }
         }

@@ -22,7 +22,6 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
-import be.imgn.mtg.oracle.value.ValueKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.function.Function;
@@ -174,13 +173,13 @@ final class CardClauses {
                 var player = players.in(scope);
                 var card = new Selection.Revealed();
                 return List.of(
-                        new Effect.ChooseValue(player, ValueKind.CARD_NAME),
+                        new Effect.ChooseCardName(player),
                         new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
                         new Effect.If(
                                 new Condition.Compare(new Amount.SizeOf(card), Comparison.EQUAL, Amount.of(1)),
                                 List.of(new Effect.If(
                                         new Condition.Matches(
-                                                card, new ObjectFilter.WithName(new NameChoice.ChosenName())),
+                                                card, new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
                                         List.of(new Effect.Move(card, new PlayerZone.Hand(player))),
                                         List.of(
                                                 new Effect.Move(card, new PlayerZone.Graveyard(player)),

@@ -57,7 +57,6 @@ import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
-import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -83,10 +82,8 @@ class ChoicesTest {
         return new Ability.Static(new Condition.Always(), new Continuous.Replace(event, replacement, Uses.ALWAYS));
     }
 
-    private static Ability.Static choosing(ValueKind characteristic) {
-        return replace(
-                EventPattern.enters(self()),
-                new Replacement.DoAlso(List.of(new Effect.ChooseValue(new Selection.You(), characteristic))));
+    private static Ability.Static choosing(Effect choice) {
+        return replace(EventPattern.enters(self()), new Replacement.DoAlso(List.of(choice)));
     }
 
     private static Ability.Activated ability(CostComponent cost, Effect effect) {
@@ -112,7 +109,7 @@ class ChoicesTest {
                 scenario.hand(
                         ALICE,
                         artifact(
-                                choosing(ValueKind.COLOR),
+                                choosing(new Effect.ChooseColor(new Selection.You())),
                                 always(CREATURES, new Modification.SetColors(Set.of(new ColorChoice.ChosenColor()))))));
         assertThat(view(bear).characteristics().colors()).containsExactly(Color.BLUE);
     }
@@ -122,7 +119,7 @@ class ChoicesTest {
     @Rule({"614.12", "305.7"})
     void aLandThatWillLoseItsAbilitiesChoosesNothingAsItEnters() {
         scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
-        var cavern = land(Set.of(), Set.of(), choosing(ValueKind.CREATURE_TYPE));
+        var cavern = land(Set.of(), Set.of(), choosing(new Effect.ChooseCreatureType(new Selection.You())));
         scenario.play(ALICE, scenario.hand(ALICE, cavern));
         assertThat(scenario.asked()).containsOnlyOnce(Question.CREATURE_TYPE);
         var nonbasic = new ObjectFilter.AllOf(
@@ -144,10 +141,14 @@ class ChoicesTest {
                 permanents(new ObjectFilter.OfSubtype(new SubtypeChoice.ChosenCreatureType())),
                 new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))));
         scenario.answer(Question.CREATURE_TYPE, CreatureType.GOBLIN);
-        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(ValueKind.CREATURE_TYPE), bonus)));
+        scenario.resolve(
+                ALICE,
+                scenario.hand(ALICE, artifact(choosing(new Effect.ChooseCreatureType(new Selection.You())), bonus)));
         assertThat(view(bear).characteristics().power()).hasValue(2);
         scenario.answer(Question.CREATURE_TYPE, CreatureType.BEAR);
-        scenario.resolve(ALICE, scenario.hand(ALICE, artifact(choosing(ValueKind.CREATURE_TYPE), bonus)));
+        scenario.resolve(
+                ALICE,
+                scenario.hand(ALICE, artifact(choosing(new Effect.ChooseCreatureType(new Selection.You())), bonus)));
         assertThat(view(bear).characteristics().power()).hasValue(3);
     }
 

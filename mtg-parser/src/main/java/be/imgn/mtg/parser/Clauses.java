@@ -40,7 +40,6 @@ import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Stat;
-import be.imgn.mtg.oracle.value.ValueKind;
 import be.imgn.mtg.oracle.value.WordKind;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -223,14 +222,14 @@ final class Clauses {
                             })));
 
     @Rule("608.2d")
-    static final Parser<Phrase<Effect>> CHOOSE_COLOR = opening("choose a color")
-            .thenReturn(Phrase.of(new Effect.ChooseValue(new Selection.You(), ValueKind.COLOR)));
+    static final Parser<Phrase<Effect>> CHOOSE_COLOR =
+            opening("choose a color").thenReturn(Phrase.of(new Effect.ChooseColor(new Selection.You())));
 
     @Rule({"105.3", "608.2d"})
     static final Parser<Function<Selection.OfObjects, List<Effect>>> BECOMES_CHOSEN_COLOR = phrase(
                     "becomes the color of your choice until end of turn")
             .thenReturn(changed -> List.of(
-                    new Effect.ChooseValue(new Selection.You(), ValueKind.COLOR),
+                    new Effect.ChooseColor(new Selection.You()),
                     new Effect.Apply(
                             new Continuous.Modify(
                                     changed,

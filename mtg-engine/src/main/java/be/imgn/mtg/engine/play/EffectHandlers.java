@@ -35,7 +35,6 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
-import be.imgn.mtg.oracle.value.ValueKind;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -528,15 +527,31 @@ final class EffectHandlers {
     }
 
     @Provides
+    @Rule("105.4")
+    @IntoMap(value = EffectHandler.class, key = "ChooseColor")
+    static EffectHandler chooseColor() {
+        return EffectHandler.of(Effect.ChooseColor.class, EffectHandlers::chooseValue);
+    }
+
+    @Provides
+    @Rule("205.3m")
+    @IntoMap(value = EffectHandler.class, key = "ChooseCreatureType")
+    static EffectHandler chooseCreatureType() {
+        return EffectHandler.of(Effect.ChooseCreatureType.class, EffectHandlers::chooseValue);
+    }
+
+    @Provides
+    @Rule("201.4")
+    @IntoMap(value = EffectHandler.class, key = "ChooseCardName")
+    static EffectHandler chooseCardName() {
+        return EffectHandler.of(Effect.ChooseCardName.class, EffectHandlers::chooseValue);
+    }
+
     @Rule("608.2d")
-    @IntoMap(value = EffectHandler.class, key = "ChooseValue")
-    static EffectHandler chooseValue() {
-        return EffectHandler.of(Effect.ChooseValue.class, (effect, resolution) -> {
-            for (var player : resolution.players(effect.player())) {
-                var value = value(effect.value(), player, resolution.resolver().asker());
-                resolution.remember(resolution.memory().choosing(effect.value(), value));
-            }
-        });
+    private static void chooseValue(Effect.ChooseValue effect, Resolution resolution) {
+        for (var player : resolution.players(effect.player())) {
+            resolution.remember(chosen(effect, player, resolution.resolver().asker(), resolution.memory()));
+        }
     }
 
     @Provides
@@ -559,12 +574,19 @@ final class EffectHandlers {
         });
     }
 
-    @Rule({"105.4", "205.3m"})
-    static Object value(ValueKind kind, PlayerId player, Asker asker) {
-        return switch (kind) {
-            case COLOR -> asker.chooseOne(player, Question.COLOR, List.of(Color.values()));
-            case CREATURE_TYPE -> asker.chooseOne(player, Question.CREATURE_TYPE, List.of(CreatureType.values()));
-            case CARD_NAME -> asker.name(player);
+    /** Lets a player choose a value, and returns the memory with it. */
+    @Rule({"105.4", "201.4", "205.3m", "607.2d"})
+    static Memory chosen(Effect.ChooseValue effect, PlayerId player, Asker asker, Memory memory) {
+        return switch (effect) {
+            case Effect.ChooseColor _ ->
+                memory.with(
+                        Memory.CHOSEN_COLOR,
+                        Optional.of(asker.chooseOne(player, Question.COLOR, List.of(Color.values()))));
+            case Effect.ChooseCreatureType _ ->
+                memory.with(
+                        Memory.CHOSEN_CREATURE_TYPE,
+                        Optional.of(asker.chooseOne(player, Question.CREATURE_TYPE, List.of(CreatureType.values()))));
+            case Effect.ChooseCardName _ -> memory.with(Memory.CHOSEN_CARD_NAME, Optional.of(asker.name(player)));
         };
     }
 

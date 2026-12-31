@@ -49,7 +49,6 @@ import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
-import be.imgn.mtg.oracle.value.ValueKind;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -206,12 +205,12 @@ class ReferencesTest {
 
     @Test
     @Rule("201.4")
-    void aCardCanHaveTheChosenName() {
+    void aCardCanHaveTheChosenCardName() {
         var top = new Selection.Top(Amount.of(1), new PlayerZone.Library(YOU));
         var guess = sorcery(
-                new Effect.ChooseValue(YOU, ValueKind.CARD_NAME),
+                new Effect.ChooseCardName(YOU),
                 new Effect.If(
-                        new Condition.Matches(top, new ObjectFilter.WithName(new NameChoice.ChosenName())),
+                        new Condition.Matches(top, new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
                         List.of(new Effect.GainLife(YOU, Amount.of(1))),
                         List.of(new Effect.LoseLife(YOU, Amount.of(1)))));
         scenario.name(scenario.game()

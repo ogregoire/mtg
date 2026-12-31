@@ -14,7 +14,6 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
-import be.imgn.mtg.oracle.value.ValueKind;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
 import java.util.Set;
@@ -401,17 +400,50 @@ public sealed interface Effect {
         }
     }
 
+    /** A player chooses a value, which later words refer to as the chosen one. */
+    @Rule({"607.2d", "608.2d"})
+    sealed interface ChooseValue extends Effect {
+        /**
+         * Returns who chooses.
+         *
+         * @return the player
+         */
+        Selection.OfPlayers player();
+    }
+
     /**
-     * A player chooses a value, such as a color.
+     * A player chooses a color. {@link be.imgn.mtg.oracle.mana.ColorChoice.ChosenColor} refers to it.
      *
      * @param player who chooses
-     * @param value what to choose
      */
-    @Rule("608.2d")
-    record ChooseValue(Selection.OfPlayers player, ValueKind value) implements Effect {
-        public ChooseValue {
+    @Rule("105.4")
+    record ChooseColor(Selection.OfPlayers player) implements ChooseValue {
+        public ChooseColor {
             requireNonNull(player, "player");
-            requireNonNull(value, "value");
+        }
+    }
+
+    /**
+     * A player chooses a creature type. {@link be.imgn.mtg.oracle.type.SubtypeChoice.ChosenCreatureType} refers to it.
+     *
+     * @param player who chooses
+     */
+    @Rule("205.3m")
+    record ChooseCreatureType(Selection.OfPlayers player) implements ChooseValue {
+        public ChooseCreatureType {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player chooses a card name. {@link be.imgn.mtg.oracle.card.NameChoice.ChosenCardName} refers to it.
+     *
+     * @param player who chooses
+     */
+    @Rule("201.4")
+    record ChooseCardName(Selection.OfPlayers player) implements ChooseValue {
+        public ChooseCardName {
+            requireNonNull(player, "player");
         }
     }
 
