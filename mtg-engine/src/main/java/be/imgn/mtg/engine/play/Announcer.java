@@ -16,6 +16,7 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.Target;
+import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.select.Selection;
@@ -143,7 +144,7 @@ final class Announcer {
     @Rule("601.2d")
     private static int portions(Instructions.Plain mode, int position, Context context) {
         return divided(mode)
-                .filter(damage -> ordinal(mode, damage.targets()) == position)
+                .filter(damage -> ordinal(mode, damage.among()) == position)
                 .map(damage -> Math.max(0, context.queries().count(damage.total(), context)))
                 .orElse(Integer.MAX_VALUE);
     }
@@ -155,7 +156,7 @@ final class Announcer {
                 .map(damage -> asker.divide(
                         object.controller(),
                         context.queries().count(damage.total(), context),
-                        targets.get(ordinal(mode, damage.targets()))))
+                        targets.get(ordinal(mode, damage.among()))))
                 .orElse(Map.of());
     }
 
@@ -170,10 +171,12 @@ final class Announcer {
                 .count();
     }
 
-    private static Optional<Effect.DealDividedDamage> divided(Instructions.Plain mode) {
+    private static Optional<Damage.Divided> divided(Instructions.Plain mode) {
         var divided = Timing.all(mode.effects())
                 .flatMap(effect ->
-                        effect instanceof Effect.DealDividedDamage damage ? Stream.of(damage) : Stream.empty())
+                        effect instanceof Effect.DealDamage deal && deal.damage() instanceof Damage.Divided damage
+                                ? Stream.of(damage)
+                                : Stream.empty())
                 .toList();
         if (divided.size() > 1) {
             throw new UnsupportedElementException(divided);

@@ -18,6 +18,7 @@ import be.imgn.mtg.engine.state.Showing;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
@@ -69,31 +70,35 @@ final class EffectHandlers {
             var context = resolution.context();
             var damage = new ArrayList<Action>();
             for (var source : context.queries().objects(effect.source(), context)) {
-                for (var portion : effect.portions()) {
-                    var amount = resolution.count(portion.amount());
-                    for (var recipient : context.queries().subjects(portion.recipients(), context)) {
-                        damage.add(new Action.Damage(source, recipient, amount, false));
-                    }
-                }
+                damage.addAll(damage(source, effect.damage(), resolution));
             }
             resolution.perform(damage);
         });
     }
 
-    @Provides
-    @Rule({"601.2d", "608.2b"})
-    @IntoMap(value = EffectHandler.class, key = "DealDividedDamage")
-    static EffectHandler dealDividedDamage() {
-        return EffectHandler.of(Effect.DealDividedDamage.class, (effect, resolution) -> {
-            var context = resolution.context();
-            var division = resolution.memory().get(Memory.DIVISION);
-            var recipients = context.queries().subjects(effect.targets(), context);
-            resolution.perform(context.queries().objects(effect.source(), context).stream()
-                    .flatMap(source -> recipients.stream()
-                            .map(recipient ->
-                                    new Action.Damage(source, recipient, division.getOrDefault(recipient, 0), false)))
-                    .toList());
-        });
+    /** All the damage of one effect is dealt at the same time. A division was announced with the targets. */
+    @Rule({"120.1", "601.2d", "608.2b"})
+    private static List<Action> damage(ObjectView source, Damage damage, Resolution resolution) {
+        var queries = resolution.context().queries();
+        return switch (damage) {
+            case Damage.To to -> {
+                var amount = resolution.count(to.amount());
+                yield queries.subjects(to.recipients(), resolution.context()).stream()
+                        .<Action>map(recipient -> new Action.Damage(source, recipient, amount, false))
+                        .toList();
+            }
+            case Damage.Divided divided -> {
+                var division = resolution.memory().get(Memory.DIVISION);
+                yield queries.subjects(divided.among(), resolution.context()).stream()
+                        .<Action>map(recipient ->
+                                new Action.Damage(source, recipient, division.getOrDefault(recipient, 0), false))
+                        .toList();
+            }
+            case Damage.AllOf all ->
+                all.damages().stream()
+                        .flatMap(to -> damage(source, to, resolution).stream())
+                        .toList();
+        };
     }
 
     @Provides

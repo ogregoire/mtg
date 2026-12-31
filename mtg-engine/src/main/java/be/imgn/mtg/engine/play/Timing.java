@@ -208,7 +208,6 @@ final class Timing {
                     Effect.GainLife _,
                     Effect.LoseLife _,
                     Effect.AddMana _,
-                    Effect.DealDividedDamage _,
                     Effect.FlipCoins _,
                     Effect.ChangeTarget _,
                     Effect.SkipPhase _,

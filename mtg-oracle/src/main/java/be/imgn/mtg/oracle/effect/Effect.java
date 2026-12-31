@@ -23,16 +23,16 @@ import java.util.List;
 @Rule("608.2c")
 public sealed interface Effect {
     /**
-     * An object deals damage to one or more groups at the same time.
+     * An object deals damage.
      *
      * @param source what deals the damage
-     * @param portions how much damage it deals, and to what
+     * @param damage how much damage it deals, and to what
      */
-    @Rule("120.1")
-    record DealDamage(Selection.OfObjects source, List<DamagePortion> portions) implements Effect {
+    @Rule({"120.1", "120.2b"})
+    record DealDamage(Selection.OfObjects source, Damage damage) implements Effect {
         public DealDamage {
             requireNonNull(source, "source");
-            portions = List.copyOf(portions);
+            requireNonNull(damage, "damage");
         }
 
         /**
@@ -43,7 +43,7 @@ public sealed interface Effect {
          * @param recipients the objects and players
          */
         public DealDamage(Selection.OfObjects source, Amount amount, Selection recipients) {
-            this(source, List.of(new DamagePortion(amount, recipients)));
+            this(source, new Damage.To(amount, recipients));
         }
     }
 
@@ -516,22 +516,6 @@ public sealed interface Effect {
         public AddPhases {
             requireNonNull(after, "after");
             phases = List.copyOf(phases);
-        }
-    }
-
-    /**
-     * A source deals damage that its controller divided among the targets on casting the spell.
-     *
-     * @param source the source
-     * @param total the damage to divide
-     * @param targets the targets
-     */
-    @Rule("601.2d")
-    record DealDividedDamage(Selection.OfObjects source, Amount total, Selection.Subject targets) implements Effect {
-        public DealDividedDamage {
-            requireNonNull(source, "source");
-            requireNonNull(total, "total");
-            requireNonNull(targets, "targets");
         }
     }
 

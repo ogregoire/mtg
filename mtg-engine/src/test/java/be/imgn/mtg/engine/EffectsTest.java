@@ -22,7 +22,7 @@ import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
-import be.imgn.mtg.oracle.effect.DamagePortion;
+import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -243,9 +243,9 @@ class EffectsTest {
         var bear = scenario.permanent(BOB, creature(2, 2));
         resolve(new Effect.DealDamage(
                 new Selection.This(),
-                List.of(
-                        new DamagePortion(Amount.of(2), permanents(type(CardType.CREATURE))),
-                        new DamagePortion(Amount.of(3), new Selection.You()))));
+                new Damage.AllOf(List.of(
+                        new Damage.To(Amount.of(2), permanents(type(CardType.CREATURE))),
+                        new Damage.To(Amount.of(3), new Selection.You())))));
         assertThat(scenario.isOnBattlefield(bear)).isFalse();
         assertThat(scenario.life(ALICE)).isEqualTo(17);
     }

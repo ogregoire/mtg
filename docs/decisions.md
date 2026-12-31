@@ -311,3 +311,6 @@ duration, with the first card that needs it.
 - `CostMore` and `CostLess` have a `when`, and their spells are a selection: "Each spell costs {3} more to cast except
   during its controller's turn" is `Each` spell, `Unless` it is the turn of the controller of `It`. The exception is no
   longer folded into a filter on the spells.
+- `DealDamage[source, damage]` is the only effect for "deals damage", and the sealed `Damage` says what damage: `To`
+  an amount to recipients, `Divided` among targets, or `AllOf` several amounts at the same time. `DamagePortion` and
+  `DealDividedDamage` are gone.

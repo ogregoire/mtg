@@ -20,7 +20,7 @@ import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.effect.DamagePortion;
+import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -345,11 +345,10 @@ class CardParserTest {
         assertThat(face("Inferno").abilities())
                 .containsExactly(new Ability.Spell(Instructions.of(new Effect.DealDamage(
                         new Selection.This(),
-                        List.of(new DamagePortion(
-                                Amount.of(6),
-                                new Selection.Together(List.of(
-                                        new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
-                                        new Selection.EachPlayer(PlayerGroup.ALL)))))))));
+                        Amount.of(6),
+                        new Selection.Together(List.of(
+                                new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
+                                new Selection.EachPlayer(PlayerGroup.ALL)))))));
     }
 
     @Test
@@ -457,8 +456,8 @@ class CardParserTest {
     @Rule("601.2d")
     void readsDividedDamage() {
         assertThat(spell("Pyrotechnics"))
-                .containsExactly(
-                        new Effect.DealDividedDamage(new Selection.This(), Amount.of(4), new Selection.Subject(0)));
+                .containsExactly(new Effect.DealDamage(
+                        new Selection.This(), new Damage.Divided(Amount.of(4), new Selection.Subject(0))));
         assertThat(parse("Sorcery", "~ deals 4 damage divided evenly among any number of targets."))
                 .isInstanceOf(ParseResult.Failed.class);
     }

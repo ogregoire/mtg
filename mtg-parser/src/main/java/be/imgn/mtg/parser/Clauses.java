@@ -16,7 +16,7 @@ import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
-import be.imgn.mtg.oracle.effect.DamagePortion;
+import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -162,10 +162,10 @@ final class Clauses {
                     .thenReturn(players -> Phrase.of(new Effect.SkipPhase(players, Phase.COMBAT))));
 
     @Rule("120.1")
-    static final Parser<Phrase<DamagePortion>> PORTION = sequence(
+    static final Parser<Phrase<Damage.To>> PORTION = sequence(
             Amounts.NUMBER.followedBy(phrase("damage to")),
             References.RECIPIENT,
-            (amount, recipient) -> recipient.map(dealtTo -> new DamagePortion(amount, dealtTo)));
+            (amount, recipient) -> recipient.map(dealtTo -> new Damage.To(amount, dealtTo)));
 
     /** More groups that are dealt the same damage. What comes after "and" can also begin another clause. */
     static final Parser<Phrase<Selection>> OTHER_RECIPIENT = Parser.<Phrase<Selection>>anyOf(
@@ -173,11 +173,11 @@ final class Clauses {
                     References.PLAYERS.map(players -> players.map(all -> all)))
             .notFollowedBy(anyOf(THEIR_ACTION, YOUR_ACTION, Changes.VERB), "the rest of another clause");
 
-    static final Parser<Phrase<List<DamagePortion>>> PORTIONS = PORTION.<Phrase<List<DamagePortion>>>map(
+    static final Parser<Phrase<List<Damage.To>>> PORTIONS = PORTION.<Phrase<List<Damage.To>>>map(
                     portion -> portion.map(List::of))
             .optionallyFollowedBy(
                     phrase("and")
-                            .then(Parser.<UnaryOperator<Phrase<List<DamagePortion>>>>anyOf(
+                            .then(Parser.<UnaryOperator<Phrase<List<Damage.To>>>>anyOf(
                                     PORTION.map(other -> first -> concat(List.of(first, other.map(List::of)))),
                                     OTHER_RECIPIENT.map(other -> first -> alsoTo(first, other)))),
                     (first, more) -> more.apply(first));
@@ -188,12 +188,14 @@ final class Clauses {
             .then(Parser.anyOf(
                     Amounts.NUMBER
                             .followedBy(phrase("damage divided as you choose among any number of targets"))
-                            .map(total -> source -> scope -> new Effect.DealDividedDamage(
+                            .map(total -> source -> scope -> new Effect.DealDamage(
                                     source.in(scope),
-                                    total,
-                                    scope.target(new Target(new Quantity.AnyNumber(), new TargetKind.AnyTarget())))),
-                    PORTIONS.map(
-                            portions -> source -> scope -> new Effect.DealDamage(source.in(scope), portions.in(scope))),
+                                    new Damage.Divided(
+                                            total,
+                                            scope.target(new Target(
+                                                    new Quantity.AnyNumber(), new TargetKind.AnyTarget()))))),
+                    PORTIONS.map(portions ->
+                            source -> scope -> new Effect.DealDamage(source.in(scope), damage(portions.in(scope)))),
                     phrase("damage equal to the sacrificed creature's power to")
                             .then(References.RECIPIENT)
                             .map(recipient -> source -> scope -> new Effect.DealDamage(
@@ -570,14 +572,19 @@ final class Clauses {
         };
     }
 
-    private static Phrase<List<DamagePortion>> alsoTo(Phrase<List<DamagePortion>> first, Phrase<Selection> recipient) {
+    /** One amount is the damage itself; several are dealt together. */
+    private static Damage damage(List<Damage.To> portions) {
+        return portions.size() == 1 ? portions.getFirst() : new Damage.AllOf(portions);
+    }
+
+    private static Phrase<List<Damage.To>> alsoTo(Phrase<List<Damage.To>> first, Phrase<Selection> recipient) {
         return scope -> {
             var portions = first.in(scope);
             if (portions.size() != 1) {
                 throw new UnclearTextException("It is not clear how much damage the last group is dealt");
             }
             var both = new Selection.Together(List.of(portions.getFirst().recipients(), recipient.in(scope)));
-            return List.of(new DamagePortion(portions.getFirst().amount(), both));
+            return List.of(new Damage.To(portions.getFirst().amount(), both));
         };
     }
 

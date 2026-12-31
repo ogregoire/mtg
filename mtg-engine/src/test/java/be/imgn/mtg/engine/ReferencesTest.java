@@ -27,6 +27,7 @@ import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -128,8 +129,8 @@ class ReferencesTest {
     private static Nature divided(int damage) {
         return instant(new Instructions.Plain(
                 List.of(new Target(new Quantity.AnyNumber(), new TargetKind.AnyTarget())),
-                List.of(new Effect.DealDividedDamage(
-                        new Selection.This(), Amount.of(damage), new Selection.Subject(0)))));
+                List.of(new Effect.DealDamage(
+                        new Selection.This(), new Damage.Divided(Amount.of(damage), new Selection.Subject(0))))));
     }
 
     @Test

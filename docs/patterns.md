@@ -22,6 +22,14 @@ Sacrifice[players=You[], what=This[]]                                           
 Sacrifice[players=…,     what=PermanentsOfChoice[quantity=Fixed[value=1], permanents=…]]      "sacrifices a creature"
 ```
 
+```
+DealDamage[source=This[], damage=To[amount=Fixed[value=2], recipients=Subject[index=0]]]       "deals 2 damage to any target"
+DealDamage[source=This[], damage=Divided[total=Fixed[value=5], among=Subject[index=0]]]        "deals 5 damage divided as you choose among any number of targets"
+DealDamage[source=This[], damage=AllOf[damages=[To[…], To[…]]]]                                "deals 2 damage to any target and 3 damage to you"
+```
+
+A list of one, such as `portions=[DamagePortion[…]]`, is a sign that the "what" is missing.
+
 ### Variant: a restriction with a `when`
 
 When something can't be done, sometimes only under a condition, there is one element for what can't be done, and `when`
