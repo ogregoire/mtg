@@ -190,6 +190,7 @@ final class Timing {
                 choice.options().stream().flatMap(List::stream).toList();
             case Effect.DealDamage _,
                     Effect.Destroy _,
+                    Effect.CantBeRegenerated _,
                     Effect.Move _,
                     Effect.Sacrifice _,
                     Effect.Tap _,

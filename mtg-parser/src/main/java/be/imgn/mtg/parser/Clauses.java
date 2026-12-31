@@ -409,7 +409,7 @@ final class Clauses {
             (objects, changes, _) -> objects.map(changed -> List.of(
                     new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN))));
 
-    /** A sentence that changes the meaning of the destruction before it. */
+    /** A sentence about the destruction before it. */
     @Rule({"608.2c", "701.19c"})
     static final Parser<String> NO_REGENERATION = phrase(
                     "It", "They", "That creature", "The creature", "A creature destroyed this way")
@@ -527,16 +527,22 @@ final class Clauses {
         return players -> Phrase.of(new Effect.Sacrifice(players, quantity, permanents));
     }
 
+    /** Adds that what the sentence before destroys can't be regenerated. */
+    @Rule({"608.2c", "701.19c"})
     private static List<Effect> withoutRegeneration(List<Effect> effects) {
         if (effects.size() != 1) {
             throw new UnclearTextException("It is not clear what can't be regenerated");
         }
-        return List.of(
-                switch (effects.getFirst()) {
-                    case Effect.Destroy destroy -> new Effect.Destroy(destroy.objects(), false);
-                    case Effect.May may -> new Effect.May(may.player(), withoutRegeneration(may.effects()));
-                    default -> throw new UnclearTextException("Nothing is destroyed that could be regenerated");
-                });
+        return List.of(effects.getFirst(), new Effect.CantBeRegenerated(destroyed(effects.getFirst())));
+    }
+
+    private static Selection.OfObjects destroyed(Effect effect) {
+        return switch (effect) {
+            case Effect.Destroy destroy -> destroy.objects();
+            case Effect.May may
+            when may.effects().size() == 1 -> destroyed(may.effects().getFirst());
+            default -> throw new UnclearTextException("Nothing is destroyed that could be regenerated");
+        };
     }
 
     private static Phrase<List<DamagePortion>> alsoTo(Phrase<List<DamagePortion>> first, Phrase<Selection> recipient) {

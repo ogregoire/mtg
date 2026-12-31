@@ -299,7 +299,8 @@ class CardParserTest {
     void readsWhatCannotBeRegenerated() {
         var creatures = new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE));
         assertThat(face("Wrath of God").abilities())
-                .containsExactly(new Ability.Spell(Instructions.of(new Effect.Destroy(creatures, false))));
+                .containsExactly(new Ability.Spell(
+                        Instructions.of(new Effect.Destroy(creatures), new Effect.CantBeRegenerated(creatures))));
         assertThat(parse("Sorcery", "Draw a card. It can't be regenerated.")).isInstanceOf(ParseResult.Failed.class);
         assertThat(parse("Sorcery", "Destroy target creature. It can't be regenerated this turn."))
                 .isInstanceOf(ParseResult.Failed.class);

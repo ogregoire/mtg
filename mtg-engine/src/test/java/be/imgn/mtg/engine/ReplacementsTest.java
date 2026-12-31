@@ -136,9 +136,20 @@ class ReplacementsTest {
     void aRegenerationShieldIsNotAppliedToACreatureThatCannotBeRegenerated() {
         var bear = scenario.permanent(ALICE, creature(2, 2));
         resolve(shield(new EventPattern.Destruction(type(CardType.CREATURE)), new Replacement.Regenerate()));
-        resolve(new Effect.Destroy(CREATURES, false));
+        resolve(new Effect.Destroy(CREATURES), new Effect.CantBeRegenerated(CREATURES));
         assertThat(scenario.isOnBattlefield(bear)).isFalse();
         assertThat(scenario.state().rules()).hasSize(1);
+    }
+
+    @Test
+    @Rule({"608.2c", "614.17a", "701.19c"})
+    void aCreatureCanBeRegeneratedAgainOnceTheInstructionsAreFollowed() {
+        var bear = scenario.permanent(ALICE, creature(2, 2));
+        resolve(new Effect.CantBeRegenerated(CREATURES));
+        resolve(shield(new EventPattern.Destruction(type(CardType.CREATURE)), new Replacement.Regenerate()));
+        resolve(new Effect.Destroy(CREATURES));
+        assertThat(scenario.isOnBattlefield(bear)).isTrue();
+        assertThat(scenario.state().rules()).isEmpty();
     }
 
     @Test

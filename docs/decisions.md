@@ -228,3 +228,11 @@ so such a card does not parse.
 A replacement effect replaces an event completely or partially (rule 614.1). `DoInstead` is the complete case. `DoAlso` is the
 partial one: the event still happens, with effects as a part of it, so "As this enters, choose a creature type" is the usual
 `ChooseValue` in a `DoAlso`. The engine only does a choice of a value there, and fails explicitly for other effects.
+
+## 2026-12-31: "It can't be regenerated" is an effect of its own
+
+`Destroy` no longer says whether regeneration can replace it. The sentence "It can't be regenerated" is the effect
+`CantBeRegenerated`, after the `Destroy`, as on the card. Such an effect must exist before the destruction (rule 614.17a), and
+later text may change the meaning of earlier text (rule 608.2c), so the engine applies it before it follows the instructions
+that contain it, and ends it when they are all followed. "Can't be regenerated this turn" will be a continuous effect with a
+duration, with the first card that needs it.

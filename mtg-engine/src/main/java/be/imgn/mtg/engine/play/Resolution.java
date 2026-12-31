@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +30,7 @@ public final class Resolution {
     private final Resolver resolver;
     private Frame frame;
     private final Map<ObjectId, ObjectId> moved = new LinkedHashMap<>();
+    private final List<Selection.OfObjects> unregenerable = new ArrayList<>();
 
     Resolution(Resolver resolver, Frame frame, Map<ObjectId, ObjectId> moved) {
         this.resolver = resolver;
@@ -149,8 +151,25 @@ public final class Resolution {
         return happened;
     }
 
+    /**
+     * Follows instructions. What they say can't be regenerated can't be, from before the first of them until all of
+     * them are followed, because such an effect must exist before the destruction.
+     */
+    @Rule({"608.2c", "614.17a", "701.19c"})
     void follow(List<Effect> effects) {
+        var protectedBefore = unregenerable.size();
+        effects.stream()
+                .flatMap(effect ->
+                        effect instanceof Effect.CantBeRegenerated(var objects) ? Stream.of(objects) : Stream.empty())
+                .forEach(unregenerable::add);
         effects.forEach(effect -> resolver.perform(effect, this));
+        unregenerable.subList(protectedBefore, unregenerable.size()).clear();
+    }
+
+    /** Returns whether regeneration can replace the destruction of a permanent by these instructions. */
+    @Rule("701.19c")
+    boolean canBeRegenerated(ObjectView permanent) {
+        return unregenerable.stream().noneMatch(objects -> objects(objects).contains(permanent));
     }
 
     void found(Map<ObjectId, ObjectId> objects) {

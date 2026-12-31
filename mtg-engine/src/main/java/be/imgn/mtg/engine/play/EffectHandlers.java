@@ -106,14 +106,22 @@ final class EffectHandlers {
     }
 
     @Provides
-    @Rule("701.8a")
+    @Rule({"701.8a", "701.19c"})
     @IntoMap(value = EffectHandler.class, key = "Destroy")
     static EffectHandler destroy() {
         return EffectHandler.of(
                 Effect.Destroy.class,
                 (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
-                        .map(object -> new Action.Destroy(object.id(), effect.canBeRegenerated()))
+                        .map(object -> new Action.Destroy(object.id(), resolution.canBeRegenerated(object)))
                         .toList()));
+    }
+
+    /** The effect exists before the instructions are followed, so there is nothing left to do at this sentence. */
+    @Provides
+    @Rule({"608.2c", "614.17a", "701.19c"})
+    @IntoMap(value = EffectHandler.class, key = "CantBeRegenerated")
+    static EffectHandler cantBeRegenerated() {
+        return EffectHandler.of(Effect.CantBeRegenerated.class, (effect, resolution) -> {});
     }
 
     @Provides
