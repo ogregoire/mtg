@@ -41,37 +41,26 @@ public sealed interface Replacement {
         }
     }
 
-    /** All the damage is prevented. */
-    @Rule("615.1a")
-    record PreventDamage() implements Replacement {}
-
     /**
-     * A certain amount of damage is prevented, however many times it is dealt.
+     * Damage is prevented.
      *
-     * @param amount how much
+     * @param damage how much of it
      */
-    @Rule("615.7")
-    record PreventNextDamage(Amount amount) implements Replacement {
-        public PreventNextDamage {
-            requireNonNull(amount, "amount");
+    @Rule("615.1a")
+    record PreventDamage(Prevented damage) implements Replacement {
+        public PreventDamage {
+            requireNonNull(damage, "damage");
+        }
+
+        /** Creates the prevention of all the damage. */
+        public PreventDamage() {
+            this(new Prevented.All());
         }
     }
 
     /** The permanent is regenerated instead of being destroyed. */
     @Rule("701.19b")
     record Regenerate() implements Replacement {}
-
-    /**
-     * A part of the damage is prevented, each time that it would be dealt.
-     *
-     * @param amount how much
-     */
-    @Rule("615.10")
-    record PreventSomeDamage(Amount amount) implements Replacement {
-        public PreventSomeDamage {
-            requireNonNull(amount, "amount");
-        }
-    }
 
     /**
      * Several times the damage is dealt.

@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -292,7 +293,7 @@ final class Statics {
                             .map(amount -> new Continuous.Replace(
                                     new EventPattern.DealsDamage(
                                             ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY),
-                                    new Replacement.PreventSomeDamage(amount),
+                                    new Replacement.PreventDamage(new Prevented.Part(amount)),
                                     Uses.ALWAYS)),
                     phrase("a permanent or player, it deals double that damage to that permanent or player instead")
                             .thenReturn(new Continuous.Replace(

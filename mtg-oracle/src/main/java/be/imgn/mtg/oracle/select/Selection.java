@@ -3,6 +3,7 @@ package be.imgn.mtg.oracle.select;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Quantity;
@@ -24,7 +25,7 @@ public sealed interface Selection extends Mention {
      * @param index the position of the subject, from 0
      */
     @Rule({"115.1", "608.2c"})
-    record Subject(int index) implements OfObjects, OfPlayers {}
+    record Subject(int index) implements OfObjects, OfPlayers, DamageRecipients {}
 
     /**
      * Something in the event that triggered the ability, as in "that creature".

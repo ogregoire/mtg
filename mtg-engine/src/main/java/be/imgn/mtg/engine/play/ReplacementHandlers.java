@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
@@ -57,34 +58,28 @@ final class ReplacementHandlers {
     }
 
     @Provides
-    @Rule("615.1a")
+    @Rule({"615.1a", "615.7", "615.10"})
     @IntoMap(value = ReplacementHandler.class, key = "PreventDamage")
     static ReplacementHandler preventDamage() {
-        return ReplacementHandler.of(
-                Replacement.PreventDamage.class, (replacement, proposal) -> switch (proposal.action()) {
-                    case Action.Damage _ -> ReplacementHandler.Result.nothing(1);
-                    default -> throw new UnsupportedElementException(replacement);
-                });
+        return ReplacementHandler.of(Replacement.PreventDamage.class, (replacement, proposal) -> {
+            if (!(proposal.action() instanceof Action.Damage damage)) {
+                throw new UnsupportedElementException(replacement);
+            }
+            return switch (replacement.damage()) {
+                case Prevented.All _ -> ReplacementHandler.Result.nothing(1);
+                case Prevented.Part part ->
+                    ReplacementHandler.Result.of(less(damage, count(part.amount(), proposal)), 1);
+                case Prevented.Total _ -> {
+                    var prevented = Math.min(damage.amount(), proposal.remaining());
+                    yield ReplacementHandler.Result.of(less(damage, prevented), prevented);
+                }
+            };
+        });
     }
 
-    @Provides
-    @Rule("615.7")
-    @IntoMap(value = ReplacementHandler.class, key = "PreventNextDamage")
-    static ReplacementHandler preventNextDamage() {
-        return ReplacementHandler.of(
-                Replacement.PreventNextDamage.class, (replacement, proposal) -> switch (proposal.action()) {
-                    case Action.Damage damage -> {
-                        var prevented = Math.min(damage.amount(), proposal.remaining());
-                        yield ReplacementHandler.Result.of(
-                                new Action.Damage(
-                                        damage.source(),
-                                        damage.recipient(),
-                                        damage.amount() - prevented,
-                                        damage.combat()),
-                                prevented);
-                    }
-                    default -> throw new UnsupportedElementException(replacement);
-                });
+    private static Action.Damage less(Action.Damage damage, int prevented) {
+        return new Action.Damage(
+                damage.source(), damage.recipient(), Math.max(0, damage.amount() - prevented), damage.combat());
     }
 
     @Provides
@@ -110,16 +105,6 @@ final class ReplacementHandlers {
             case Action.Create create -> change -> new Action.Create(create.token(), change.apply(create.entry()));
             default -> throw new IllegalArgumentException("nothing enters the battlefield: " + action);
         };
-    }
-
-    @Provides
-    @Rule("615.10")
-    @IntoMap(value = ReplacementHandler.class, key = "PreventSomeDamage")
-    static ReplacementHandler preventSomeDamage() {
-        return ReplacementHandler.of(
-                Replacement.PreventSomeDamage.class,
-                (replacement, proposal) -> dealing(
-                        replacement, proposal, amount -> Math.max(0, amount - count(replacement.amount(), proposal))));
     }
 
     @Provides

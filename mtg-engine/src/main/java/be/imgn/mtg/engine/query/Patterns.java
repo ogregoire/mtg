@@ -71,6 +71,16 @@ final class Patterns {
                         && context.queries().matches(filter, damage.permanent(), context);
             case DamageRecipients.Players(var players) ->
                 event instanceof GameEvent.DamageToPlayer damage && isOneOf(damage.player(), players, context);
+            case Selection.Subject subject ->
+                switch (event) {
+                    case GameEvent.DamageToPermanent damage ->
+                        context.queries()
+                                .subjects(subject, context)
+                                .contains(damage.permanent().id());
+                    case GameEvent.DamageToPlayer damage ->
+                        context.queries().subjects(subject, context).contains(damage.player());
+                    default -> false;
+                };
             case DamageRecipients.Either(var parts) -> parts.stream().anyMatch(part -> isTo(part, event, context));
             // All the damage that a source deals at once is another event.
             case DamageRecipients.Anything _ -> false;

@@ -21,6 +21,7 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -871,8 +872,8 @@ final class EffectHandlers {
     /** Returns how much damage a shield prevents, or how often another effect applies. */
     @Rule({"614.3", "615.7"})
     private static int remaining(Continuous.Replace replace, Resolution resolution) {
-        if (replace.replacement() instanceof Replacement.PreventNextDamage prevention) {
-            return resolution.count(prevention.amount());
+        if (replace.replacement() instanceof Replacement.PreventDamage(Prevented.Total(var amount))) {
+            return resolution.count(amount);
         }
         return replace.uses() == Uses.ONCE ? 1 : ResolvedRule.UNLIMITED;
     }

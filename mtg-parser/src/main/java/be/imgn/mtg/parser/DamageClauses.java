@@ -8,6 +8,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -33,7 +34,7 @@ final class DamageClauses {
                             References.ANY_TARGET.followedBy(Words.THIS_TURN),
                             (amount, target) -> target.map(protectedTarget -> preventing(
                                     dealtTo((Selection.Subject) protectedTarget),
-                                    new Replacement.PreventNextDamage(amount)))),
+                                    new Replacement.PreventDamage(new Prevented.Total(amount))))),
                     phrase("all combat damage that would be dealt this turn")
                             .thenReturn(Phrase.of(preventing(
                                     new EventPattern.DealsDamage(
@@ -100,12 +101,7 @@ final class DamageClauses {
     /** Damage to a target that can be an object or a player. */
     @Rule("115.4")
     private static EventPattern dealtTo(Selection.Subject target) {
-        return new EventPattern.DealsDamage(
-                new ObjectFilter.Any(),
-                new DamageRecipients.Either(List.of(
-                        new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(target)),
-                        new DamageRecipients.Players(target))),
-                DamageKind.ANY);
+        return new EventPattern.DealsDamage(new ObjectFilter.Any(), target, DamageKind.ANY);
     }
 
     private static Effect preventing(EventPattern damage, Replacement prevention) {

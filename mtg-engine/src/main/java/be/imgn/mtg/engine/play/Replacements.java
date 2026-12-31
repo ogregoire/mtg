@@ -17,6 +17,7 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -378,7 +379,7 @@ final class Replacements {
                 .flatMap(action -> prospect(action).stream())
                 .flatMap(prospect -> applicable(prospect, inherited).stream())
                 .anyMatch(rule -> rule.effect() instanceof Continuous.Replace replace
-                        && replace.replacement() instanceof Replacement.PreventNextDamage);
+                        && replace.replacement() instanceof Replacement.PreventDamage(Prevented.Total _));
     }
 
     /** An event that would happen, with the board to look at and the object that would enter a zone, if any. */

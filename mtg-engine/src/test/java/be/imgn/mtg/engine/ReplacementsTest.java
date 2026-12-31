@@ -20,6 +20,7 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -159,7 +160,7 @@ class ReplacementsTest {
         resolve(shield(
                 new EventPattern.DealsDamage(
                         ANY, new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)), DamageKind.ANY),
-                new Replacement.PreventNextDamage(Amount.of(3))));
+                new Replacement.PreventDamage(new Prevented.Total(Amount.of(3)))));
         resolve(damage(2));
         assertThat(scenario.find(bear).orElseThrow().object().status().damage()).isZero();
         resolve(damage(2));
@@ -201,7 +202,7 @@ class ReplacementsTest {
                                 new DamageRecipients.Either(List.of(
                                         new Objects(Zone.BATTLEFIELD, ANY), new DamageRecipients.Players(players))),
                                 DamageKind.ANY),
-                        new Replacement.PreventNextDamage(Amount.of(3)),
+                        new Replacement.PreventDamage(new Prevented.Total(Amount.of(3))),
                         Uses.ALWAYS),
                 Duration.Fixed.UNTIL_END_OF_TURN));
         var two = new Effect.DealDamage(new Selection.This(), Amount.of(2), players);
@@ -218,7 +219,8 @@ class ReplacementsTest {
     void damageIsDoubledAndPartlyPrevented() {
         var toBob =
                 new EventPattern.DealsDamage(ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY);
-        scenario.permanent(BOB, enchantment(replace(toBob, new Replacement.PreventSomeDamage(Amount.of(1)))));
+        scenario.permanent(
+                BOB, enchantment(replace(toBob, new Replacement.PreventDamage(new Prevented.Part(Amount.of(1))))));
         var one = new Effect.DealDamage(new Selection.This(), Amount.of(1), new Selection.Each(PlayerGroup.OPPONENTS));
         resolve(one);
         resolve(one);

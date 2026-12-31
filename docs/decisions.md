@@ -292,3 +292,6 @@ duration, with the first card that needs it.
   attack unless …", and it is checked as if the creatures were already declared (rules 508.1c and 509.1b). Being
   blocked has its own elements: `CantBeBlocked[creatures]`, `CantBeBlockedBy[creatures, blockers]` and
   `CantBeBlockedExceptBy[creatures, blockers]`. `Condition.Not` is gone; nothing printed it.
+- One `PreventDamage[damage]`: `All[]`, `Part[amount]` for "prevent 1 of that damage" each time, and `Total[amount]`
+  for "prevent the next 3 damage", which ends when it prevented that much (rule 615.7). In a damage event, "any target"
+  is the subject itself: `recipients=Subject[index=0]`.

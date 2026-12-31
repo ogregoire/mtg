@@ -7,10 +7,14 @@ import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.List;
 
-/** What damage is dealt to: {@link Objects}, players, some of both, or anything. */
+/** What damage is dealt to: {@link Objects}, players, some of both, a subject such as "any target", or anything. */
 @Rule({"120.1", "120.1a"})
 public sealed interface DamageRecipients
-        permits Objects, DamageRecipients.Players, DamageRecipients.Either, DamageRecipients.Anything {
+        permits Objects,
+                Selection.Subject,
+                DamageRecipients.Players,
+                DamageRecipients.Either,
+                DamageRecipients.Anything {
     /**
      * Players.
      *

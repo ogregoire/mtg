@@ -22,6 +22,18 @@ Sacrifice[players=You[], what=This[]]                                           
 Sacrifice[players=…,     what=PermanentsOfChoice[quantity=Fixed[value=1], permanents=…]]      "sacrifices a creature"
 ```
 
+### Variant: a restriction with a `when`
+
+When something can't be done, sometimes only under a condition, there is one element for what can't be done, and `when`
+says when: `Always[]`, `Unless[…]`, or any other `Condition`. Never a second element for the conditional form, and never
+an "exception" that is usually empty.
+
+```
+CantAttack[creatures=Among[objects=This[]], when=Always[]]                               "This creature can't attack."
+CantAttack[creatures=Among[objects=This[]], when=Unless[condition=Exists[objects=…]]]    "… can't attack unless defending player controls an Island."
+CantBlock[creatures=Among[objects=This[]],  when=Unless[condition=Exists[objects=…]]]    "… can't block unless a creature with greater power also blocks."
+```
+
 ## 2. One sentence, one element
 
 Each sentence or clause of the card is an element of its own, in the order of the text. A sentence never hides in a flag
@@ -34,7 +46,7 @@ of another element.
 ## 3. A condition is a `Condition`
 
 What may or may not be true is a `Condition`, in `If`, in a static ability or in a trigger. An effect never carries two
-lists of which one is always empty, and an element never carries its own "unless".
+lists of which one is always empty. A restriction takes its condition as `when` (pattern 1).
 
 ```
 If[condition=Pays[player=You[], cost=…], then=[…], otherwise=[]]                     "You may pay {1}. If you do, …"
