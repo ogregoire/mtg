@@ -1,0 +1,80 @@
+# Patterns of the model
+
+How the model of a card is shaped. Every change to `mtg-oracle` follows these patterns, and every review checks them. A
+change that needs to break one is a question for the owner first. [`decisions.md`](decisions.md) says when and why each
+was decided.
+
+Add a pattern here when a review settles a shape that other elements will meet again.
+
+## 1. One verb, one element, with a sealed "what"
+
+When one verb of the rules takes several kinds of object, there is one effect, and a sealed interface says what it acts on.
+Never two effects for one verb, and never a flag or an enum beside an amount.
+
+```
+Discard[players=Target[index=0], what=CardsOfChoice[amount=Fixed[value=2]]]   "discards two cards"
+Discard[players=…,               what=CardsAtRandom[amount=Fixed[value=2]]]   "discards two cards at random"
+Discard[players=…,               what=ChosenCards[]]                          "discards that card"
+```
+
+## 2. One sentence, one element
+
+Each sentence or clause of the card is an element of its own, in the order of the text. A sentence never hides in a flag
+of another element.
+
+```
+[Destroy[objects=Target[index=0]], CantBeRegenerated[objects=Target[index=0]]]   "Destroy target creature. It can't be regenerated."
+```
+
+## 3. A condition is a `Condition`
+
+What may or may not be true is a `Condition`, in `If`, in a static ability or in a trigger. An effect never carries two
+lists of which one is always empty, and an element never carries its own "unless".
+
+```
+If[condition=Pays[player=You[], cost=…], then=[…], otherwise=[]]                     "You may pay {1}. If you do, …"
+If[condition=Unless[condition=Pays[player=…, cost=…]], then=[Counter[…]], otherwise=[]]   "Counter target spell unless its controller pays {3}."
+```
+
+## 4. Say it directly
+
+When the card says one thing, the model has one element for it, not a composition that happens to mean the same.
+
+| The card says | Write | Not |
+|---|---|---|
+| "you control a creature" | `Exists[objects=…]` | `Compare[Count[…], AT_LEAST, Fixed[value=1]]` |
+| "untapped" | `UNTAPPED` | `Not[filter=TAPPED]` |
+| "during your turn" | `DuringTurnOf[player=You[]]` | `During[parts=[every part], player=You[]]` |
+
+## 5. Nothing that the card does not say
+
+- No default of the rules, and no value that is the same on every use.
+- No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
+- No step that only the engine needs. The engine does that work from the rules.
+
+## 6. Name the thing itself
+
+- A zone is named with its player: `Library[player=You[]]`, `Hand[player=…]`, `Top[amount=…, zone=Library[…]]`.
+- An effect has the name of its verb in the rules: `Counter` (rule 701.6a), not `CounterSpell`.
+- A reference has the name of the words that it stands for: `Found[]`, `Revealed[]`, `LookedAt[]`, `ChosenCards[]`.
+- Two different things never share a name: `EventAmount[]` is a number, `FromEvent[role=…]` is an object or a player.
+
+## 7. A choice is an effect, and its result a reference
+
+The player chooses with a `Choose…` effect, and later text refers to the result with a `Chosen…` element.
+
+```
+ChooseCreatureType[player=You[]]  …  OfSubtype[subtype=ChosenCreatureType[]]
+ChooseColor[player=You[]]         …  OfColor[color=ChosenColor[]]
+ChooseCardName[player=…]          …  WithName[name=ChosenCardName[]]
+```
+
+## 8. "As … enters" is a replacement
+
+"As this enters, choose …" replaces entering with entering and something more (rule 614.1c):
+`Replace[event=…enters…, replacement=DoAlso[effects=[ChooseCreatureType[player=You[]]]]]`.
+
+## 9. Booleans
+
+Prefer an element to a boolean. Where a boolean stays, it is positive, and its usual value is a default of a second
+constructor.

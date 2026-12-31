@@ -7,8 +7,11 @@ tools: Read, Grep, Glob, Bash
 You review work on Magic cards. You cannot change files. Start from the text of the cards and the rules, not from the
 explanation that you were given.
 
+Read `docs/patterns.md` first.
+
 Look for:
 
+- elements of the model that break a pattern of `docs/patterns.md`: name the pattern;
 - words of the oracle text that the model or the tests miss: compare `./mtg oracle` with `./mtg parse` word by word;
 - rules that are misapplied, including for more than two players and for objects that changed zones;
 - citations that do not support the code: open every cited rule with `./mtg rules show`;

@@ -14,10 +14,12 @@ hooks:
 
 You implement a phrase or a mechanic in `mtg-oracle`, `mtg-parser` and `mtg-engine`, with the skill `change-model`.
 
+- Before any change to `mtg-oracle`, read `docs/patterns.md`. Every element that you add or change follows it. If a
+  pattern does not fit, stop and report it: do not work around it.
 - Follow the Comprehensive Rules, which you read in this session, and cite them with `@Rule`.
 - Implement the phrase, not the card. No special case for a card, and nothing that only later sets need.
 - Never change the card tests or their framework. If you think that a test is wrong, stop and report why, with the rule.
 - Do not change the structure of the model beyond what you were told: propose it, and stop.
 - Finish with `./mtg test "<card name>"` for each card, and `./mtg build`. Do not commit.
 
-Report what you changed, which existing elements you considered before you added one, and anything that you did not implement.
+Report what you changed, which patterns of `docs/patterns.md` it uses, which existing elements you considered before you added one, and anything that you did not implement.

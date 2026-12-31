@@ -159,6 +159,12 @@ and the main `./mtg` commands.
 A dated list of the design decisions that a later agent might otherwise undo,
 with the reason for each in a few lines.
 
+## docs/patterns.md
+
+The shapes that every element of the model follows, with an example of each.
+Implementers read it before they change the model, and reviewers check the
+model against it. A review that settles a new shape adds it there.
+
 # Claude Code configuration
 
 Everything here is committed to git. Create each part when the module concerned

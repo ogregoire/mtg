@@ -10,7 +10,8 @@ whether it works, but whether every element deserves its name, its place and its
 
 ## How to work
 
-1. Read `docs/decisions.md`, so that you do not ask again for what was decided.
+1. Read `docs/patterns.md` and `docs/decisions.md`. An element that breaks a pattern is a finding, with the number of
+   the pattern. Do not ask again for what was decided.
 2. Print the models with `./mtg parse -s <set> --model`, or `./mtg parse "<card>" --model`.
 3. Take the cards in order, one at a time. For each one, read the text, then every element of the model, and ask the
    questions below. A card passes only if no question finds anything.
