@@ -69,6 +69,7 @@ When the card says one thing, the model has one element for it, not a compositio
 |---|---|---|
 | "you control a creature" | `Exists[objects=…]` | `Compare[Count[…], AT_LEAST, Fixed[value=1]]` |
 | "untapped" | `UNTAPPED` | `Not[filter=TAPPED]` |
+| "other Elf creatures" | `Other[than=This[]]` | `Not[filter=Among[objects=This[]]]` |
 | "during your turn" | `DuringTurnOf[player=You[]]` | `During[parts=[every part], player=You[]]` |
 
 ## 5. Nothing that the card does not say

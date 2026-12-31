@@ -86,7 +86,7 @@ class ReferencesTest {
                 Zone.BATTLEFIELD,
                 new ObjectFilter.AllOf(List.of(
                         type(CardType.CREATURE),
-                        new ObjectFilter.Not(new ObjectFilter.Among(EACH_ONE)),
+                        new ObjectFilter.Other(EACH_ONE),
                         new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, EACH_ONE))));
         scenario.permanent(
                 ALICE,

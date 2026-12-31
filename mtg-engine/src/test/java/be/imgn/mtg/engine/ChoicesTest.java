@@ -278,8 +278,10 @@ class ChoicesTest {
     @Test
     @Rule("603.8")
     void aStateTriggersOnceUntilTheAbilityLeavesTheStack() {
-        var others = new ObjectFilter.AllOf(
-                List.of(type(CardType.CREATURE), new ObjectFilter.ControlledBy(YOU), new ObjectFilter.Not(self())));
+        var others = new ObjectFilter.AllOf(List.of(
+                type(CardType.CREATURE),
+                new ObjectFilter.ControlledBy(YOU),
+                new ObjectFilter.Other(new Selection.This())));
         var alone = new Condition.Compare(
                 new Amount.Count(new Objects(Zone.BATTLEFIELD, others)), Comparison.EQUAL, Amount.of(0));
         var other = scenario.permanent(ALICE, creature(2, 2));

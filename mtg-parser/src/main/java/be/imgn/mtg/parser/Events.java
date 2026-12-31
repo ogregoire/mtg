@@ -145,7 +145,7 @@ final class Events {
     }
 
     private static ObjectFilter other() {
-        return new ObjectFilter.Not(ObjectFilter.self());
+        return new ObjectFilter.Other(new Selection.This());
     }
 
     /** An event that later words can call "it" or "that creature". */

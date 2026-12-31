@@ -71,8 +71,8 @@ final class Nouns {
             TYPE.map(ObjectFilter.OfType::new));
 
     static final Parser<ObjectFilter> ADJECTIVE = Parser.<ObjectFilter>anyOf(
-            opening("other").thenReturn(new ObjectFilter.Not(ObjectFilter.self())),
-            phrase("another").thenReturn(new ObjectFilter.Not(ObjectFilter.self())),
+            opening("other").thenReturn(new ObjectFilter.Other(new Selection.This())),
+            phrase("another").thenReturn(new ObjectFilter.Other(new Selection.This())),
             STATE,
             anyOf("non", "Non").then(QUALITY).map(ObjectFilter.Not::new),
             COLOR.map(ObjectFilter.OfColor::new),

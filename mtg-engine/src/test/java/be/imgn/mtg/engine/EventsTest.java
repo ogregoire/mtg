@@ -84,7 +84,9 @@ class EventsTest {
                 new Effect.GainLife(YOU, new Amount.EventAmount()));
         var count = when(new EventPattern.LifeGain(YOU), new Effect.LoseLife(OPPONENTS, Amount.of(1)));
         var hit = tap(new Effect.DealDamage(
-                new Selection.This(), Amount.of(2), permanents(type(CardType.CREATURE), new ObjectFilter.Not(self()))));
+                new Selection.This(),
+                Amount.of(2),
+                permanents(type(CardType.CREATURE), new ObjectFilter.Other(new Selection.This()))));
         var source = scenario.permanent(ALICE, creature(2, 2, gainThatMuch, hit));
         scenario.permanent(ALICE, enchantment(count));
         scenario.permanent(BOB, creature(1, 1));
@@ -101,7 +103,9 @@ class EventsTest {
         scenario.permanent(
                 ALICE, enchantment(when(new EventPattern.LifeGain(YOU), new Effect.LoseLife(OPPONENTS, Amount.of(1)))));
         var hit = tap(new Effect.DealDamage(
-                new Selection.This(), Amount.of(2), permanents(type(CardType.CREATURE), new ObjectFilter.Not(self()))));
+                new Selection.This(),
+                Amount.of(2),
+                permanents(type(CardType.CREATURE), new ObjectFilter.Other(new Selection.This()))));
         var source = scenario.permanent(ALICE, creature(2, 2, KeywordAbility.Simple.LIFELINK, hit));
         scenario.permanent(BOB, creature(1, 1));
         scenario.permanent(BOB, creature(1, 1));

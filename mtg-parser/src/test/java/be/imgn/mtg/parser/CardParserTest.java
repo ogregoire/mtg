@@ -250,7 +250,7 @@ class CardParserTest {
     @Rule({"109.2", "611.3"})
     void readsStaticAbilities() {
         var others = new ObjectFilter.AllOf(
-                List.of(new ObjectFilter.Not(ObjectFilter.self()), new ObjectFilter.OfSubtype(CreatureType.GOBLIN)));
+                List.of(new ObjectFilter.Other(new Selection.This()), new ObjectFilter.OfSubtype(CreatureType.GOBLIN)));
         assertThat(face("Goblin King").abilities())
                 .containsExactly(new Ability.Static(
                         ALWAYS,
