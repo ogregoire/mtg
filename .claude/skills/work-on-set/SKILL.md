@@ -16,7 +16,8 @@ Only work on it if every earlier set in `docs/sets.md` is complete. `./mtg statu
    phrases, each in its own worktree. A group of simple cards is one task.
 5. Check with `git diff` that `card-implementer` did not change a card test. If it reports that a test is wrong,
    `rules-expert` decides, and `card-test-writer` corrects it.
-6. Let `card-reviewer` review the result, and fix what it finds.
+6. Let `card-reviewer` review the result, and fix what it finds. Let `model-reviewer` review the models of the new
+   cards, and bring its proposals to the user, who decides.
 7. Run `./mtg test -s $ARGUMENTS -f modern` and `./mtg build`. Commit and push.
 
 Never skip or approximate a card. If one is blocked, tell the user the card, the rule and what is missing.

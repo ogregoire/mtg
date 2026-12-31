@@ -82,6 +82,7 @@ the tests that failed.
 | `card-test-writer` | To write the tests of cards, before they are implemented |
 | `card-implementer` | To implement a phrase or a mechanic until those tests pass |
 | `card-reviewer` | To review the result before it is accepted |
+| `model-reviewer` | To review the models of a set card by card, before the user does, and after a change to the model |
 
 Subagents do not see the conversation: give them the context they need. The main session integrates and commits.
 

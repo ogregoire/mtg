@@ -68,7 +68,8 @@ This prompt follows the order of development.
 4. The foundations of `mtg-oracle`, `mtg-parser`, `mtg-engine` and the card test
    framework, up to the engine's first milestone. Use `rules-expert` throughout.
 5. `mtg-repo`, with its checks running after every sync.
-6. The card agents: `card-test-writer`, `card-implementer` and `card-reviewer`.
+6. The card agents: `card-test-writer`, `card-implementer`, `card-reviewer` and
+   `model-reviewer`.
 7. The first set, once I have confirmed the list. Then one set at a time.
 
 # Setup
@@ -929,6 +930,10 @@ instructions describe code that exists.
   single cards, and model elements that duplicate an existing one or could be
   generalised with it. Any refactoring it asks for is done before the work is
   accepted. It cannot edit files.
+- `model-reviewer` reviews the models of the cards one by one, as I do: it looks
+  for elements that are redundant, vague, misnamed or too specific, checks in the
+  rules what each element is, and proposes other shapes. It cannot edit files,
+  and I decide about its proposals.
 
 How they work together:
 
