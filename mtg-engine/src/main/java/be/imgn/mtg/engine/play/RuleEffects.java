@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import java.util.ArrayList;
@@ -116,7 +117,7 @@ final class RuleEffects {
         if (effect instanceof Continuous.CantBeCountered cant && cant.spells().equals(ObjectFilter.self())) {
             return zone == Zone.STACK;
         }
-        if (effect instanceof Continuous.CostLess less && less.spells().equals(ObjectFilter.self())) {
+        if (effect instanceof Continuous.CostLess less && less.spells().equals(new Selection.This())) {
             return zone == Zone.STACK;
         }
         if (effect instanceof Continuous.Replace replace

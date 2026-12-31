@@ -224,19 +224,25 @@ final class Statics {
             .then(phrase("assign its combat damage as though it weren't blocked"))
             .thenReturn(new Continuous.AssignAsUnblocked(ObjectFilter.self()));
 
+    /** Whose turn it is, said of each object of a group: "its controller's turn". */
+    @Rule("102.1")
+    static final Parser<Condition> TURN_OF_EACH = phrase("its controller's turn")
+            .thenReturn(new Condition.DuringTurnOf(new Selection.ControllerOf(new Selection.Each.It())));
+
     @Rule("601.2f")
     static final Parser<Continuous> SPELL_COST = Parser.<Continuous>anyOf(
             phrase("this spell costs")
                     .then(Symbols.MANA_COST)
                     .followedBy(phrase("less to cast"))
-                    .map(mana -> new Continuous.CostLess(ObjectFilter.self(), mana)),
+                    .map(mana -> new Continuous.CostLess(new Selection.This(), mana)),
             sequence(
                     phrase("Each spell costs").then(Symbols.MANA_COST).followedBy(phrase("more to cast")),
-                    phrase("except during its controller's turn")
-                            .<ObjectFilter>thenReturn(
-                                    new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.ActivePlayer())))
-                            .orElse(ANY),
-                    (mana, spells) -> new Continuous.CostMore(spells, mana)));
+                    phrase("except during")
+                            .then(TURN_OF_EACH)
+                            .map(Statics::unless)
+                            .orElse(new Condition.Always()),
+                    (mana, when) -> new Continuous.CostMore(
+                            new Selection.Each(new Objects(Zone.STACK, ObjectFilter.State.SPELL)), mana, when)));
 
     @Rule("613.1b")
     static final Parser<Continuous> CONTROL = opening("you control")

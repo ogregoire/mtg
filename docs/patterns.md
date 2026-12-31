@@ -128,6 +128,10 @@ Modify[objects=Each[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATUR
        modifications=[ForEach[count=Count[objects=Objects[zone=BATTLEFIELD, filter=AllOf[filters=[
            OfType[type=CREATURE], Other[than=It[]], SharesWith[characteristic=CREATURE_TYPE, other=It[]]]]]], change=…]]]
 
+"Each spell costs {3} more to cast except during its controller's turn."
+CostMore[spells=Each[objects=Objects[zone=STACK, filter=SPELL]], mana=ManaCost[symbols=[Generic[amount=3]]],
+         when=Unless[condition=DuringTurnOf[player=ControllerOf[objects=It[]]]]]
+
 "Return all creatures to their owners' hands."
 Move[objects=Each[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATURE]]], from=ANYWHERE,
      destination=Hand[player=OwnerOf[objects=It[]]]]

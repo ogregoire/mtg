@@ -303,28 +303,52 @@ public sealed interface Continuous {
     /**
      * Spells cost more mana to cast.
      *
-     * @param spells the spells
+     * @param spells the spells; {@link Selection.Each} when the condition is about each of them
      * @param mana how much more, as the card prints it, such as {3}
+     * @param when when they do, as in "except during its controller's turn"
      */
     @Rule("601.2f")
-    record CostMore(ObjectFilter spells, ManaCost mana) implements Continuous {
+    record CostMore(Selection.OfObjects spells, ManaCost mana, Condition when) implements Continuous {
         public CostMore {
             requireNonNull(spells, "spells");
             requireNonNull(mana, "mana");
+            requireNonNull(when, "when");
+        }
+
+        /**
+         * Creates an effect that always applies.
+         *
+         * @param spells the spells
+         * @param mana how much more
+         */
+        public CostMore(Selection.OfObjects spells, ManaCost mana) {
+            this(spells, mana, new Condition.Always());
         }
     }
 
     /**
      * Spells cost less mana to cast.
      *
-     * @param spells the spells
+     * @param spells the spells; {@link Selection.Each} when the condition is about each of them
      * @param mana how much less, as the card prints it, such as {3}
+     * @param when when they do, as in "except during its controller's turn"
      */
     @Rule({"118.7a", "601.2f"})
-    record CostLess(ObjectFilter spells, ManaCost mana) implements Continuous {
+    record CostLess(Selection.OfObjects spells, ManaCost mana, Condition when) implements Continuous {
         public CostLess {
             requireNonNull(spells, "spells");
             requireNonNull(mana, "mana");
+            requireNonNull(when, "when");
+        }
+
+        /**
+         * Creates an effect that always applies.
+         *
+         * @param spells the spells
+         * @param mana how much less
+         */
+        public CostLess(Selection.OfObjects spells, ManaCost mana) {
+            this(spells, mana, new Condition.Always());
         }
     }
 

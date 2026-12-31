@@ -308,3 +308,6 @@ duration, with the first card that needs it.
 - `Each[objects]` takes the objects of a group one at a time, and `Each.It` is the one it is at; `CurrentObject` is
   gone, because nothing said what set it. "Other" is `Other[than]`. The selection of players that was `Each` is
   `EachPlayer`. "Their owners'" about a subject is `OwnerOf[Subject[…]]`, without `Each`.
+- `CostMore` and `CostLess` have a `when`, and their spells are a selection: "Each spell costs {3} more to cast except
+  during its controller's turn" is `Each` spell, `Unless` it is the turn of the controller of `It`. The exception is no
+  longer folded into a filter on the spells.

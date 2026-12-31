@@ -448,13 +448,15 @@ class StackTest {
                 artifact(new Ability.Static(
                         new Condition.Always(),
                         new Continuous.CostMore(
-                                new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.ActivePlayer())),
-                                three))));
+                                new Selection.Each(new Objects(Zone.STACK, ObjectFilter.State.SPELL)),
+                                three,
+                                new Condition.Unless(new Condition.DuringTurnOf(
+                                        new Selection.ControllerOf(new Selection.Each.It())))))));
         var gain = new Ability.Spell(Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))));
         var types = new TypeLine(Set.of(), Set.of(CardType.INSTANT), Set.of());
         var cheaper = new Ability.Static(
                 new Condition.Compare(new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, Amount.of(20)),
-                new Continuous.CostLess(ObjectFilter.self(), three));
+                new Continuous.CostLess(new Selection.This(), three));
         var cost = new PrintedCost.Mana(new ManaCost(List.of(new ManaSymbol.Generic(2))));
         scenario.resolve(ALICE, scenario.hand(ALICE, card(cost, types, new Stats.None(), gain, cheaper)));
         assertThat(scenario.life(ALICE)).isEqualTo(21);
