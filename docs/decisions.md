@@ -280,3 +280,6 @@ duration, with the first card that needs it.
   such as "They can't be regenerated" or "that creature" in a delayed ability; it is fixed the first time that the
   instructions use it, and before a delayed ability is created. `Earlier` and `TargetSpec` are gone. In the engine, the
   frame still holds the chosen targets by their order, and its memory holds the subjects and what was fixed.
+- "If that card …" about a card that the instructions were to reveal, find, look at or let a player choose, when there
+  is no such card, is neither true nor false: the engine follows neither branch. The model therefore has no guard that
+  the card does not print (Vexing Arcanix with an empty library).

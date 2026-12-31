@@ -19,7 +19,6 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
@@ -180,15 +179,11 @@ final class CardClauses {
                         new Effect.ChooseCardName(player),
                         new Effect.Reveal(new Selection.Top(Amount.of(1), new PlayerZone.Library(player))),
                         new Effect.If(
-                                new Condition.Compare(new Amount.Count(card), Comparison.EQUAL, Amount.of(1)),
-                                List.of(new Effect.If(
-                                        new Condition.Matches(
-                                                card, new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
-                                        List.of(new Effect.Move(card, new PlayerZone.Hand(player))),
-                                        List.of(
-                                                new Effect.Move(card, new PlayerZone.Graveyard(player)),
-                                                new Effect.DealDamage(source.in(scope), damage, player)))),
-                                List.of()));
+                                new Condition.Matches(card, new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
+                                List.of(new Effect.Move(card, new PlayerZone.Hand(player))),
+                                List.of(
+                                        new Effect.Move(card, new PlayerZone.Graveyard(player)),
+                                        new Effect.DealDamage(source.in(scope), damage, player))));
             });
 
     private CardClauses() {}

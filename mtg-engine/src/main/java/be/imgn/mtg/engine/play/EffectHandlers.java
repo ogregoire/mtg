@@ -409,8 +409,25 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "If")
     static EffectHandler ifTrue() {
         return EffectHandler.of(Effect.If.class, (effect, resolution) -> {
+            if (isAboutNothing(effect.condition(), resolution)) {
+                return;
+            }
             resolution.follow(holds(effect.condition(), resolution) ? effect.then() : effect.otherwise());
         });
+    }
+
+    /**
+     * Returns whether a condition is about a card that the instructions were to find, reveal, look at or let a player
+     * choose, when there was no such card. Then "if that card" is neither true nor false, and nothing happens.
+     */
+    @Rule("608.2c")
+    private static boolean isAboutNothing(Condition condition, Resolution resolution) {
+        return condition instanceof Condition.Matches matches
+                && switch (matches.object()) {
+                    case Selection.Found _, Selection.Revealed _, Selection.LookedAt _, Selection.ChosenCards _ ->
+                        resolution.objects(matches.object()).isEmpty();
+                    default -> false;
+                };
     }
 
     @Rule("603.7b")
