@@ -61,7 +61,7 @@ final class Nouns {
                             new ObjectFilter.AnyOf(List.of(ObjectFilter.State.ATTACKING, ObjectFilter.State.BLOCKING))),
             opening("attacking").thenReturn(ObjectFilter.State.ATTACKING),
             phrase("blocking").thenReturn(ObjectFilter.State.BLOCKING),
-            phrase("untapped").thenReturn(new ObjectFilter.Not(ObjectFilter.State.TAPPED)),
+            phrase("untapped").thenReturn(ObjectFilter.State.UNTAPPED),
             phrase("tapped").thenReturn(ObjectFilter.State.TAPPED),
             phrase("nontoken").thenReturn(new ObjectFilter.Not(ObjectFilter.State.TOKEN)));
 

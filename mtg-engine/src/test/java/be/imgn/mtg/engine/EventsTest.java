@@ -80,7 +80,7 @@ class EventsTest {
     void aSourceDealsDamageOnceToEverything() {
         var gainThatMuch = when(
                 new EventPattern.DealsDamage(self(), DamageRecipients.Anything.ANYTHING, DamageKind.ANY),
-                new Effect.GainLife(YOU, new Amount.FromEvent()));
+                new Effect.GainLife(YOU, new Amount.EventAmount()));
         var count = when(new EventPattern.LifeGain(YOU), new Effect.LoseLife(OPPONENTS, Amount.of(1)));
         var hit = tap(new Effect.DealDamage(
                 new Selection.This(), Amount.of(2), permanents(type(CardType.CREATURE), new ObjectFilter.Not(self()))));

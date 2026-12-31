@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 
 /** When each condition is true. */
@@ -48,6 +49,26 @@ final class Conditions {
             return condition.parts().contains(turn.part())
                     && context.queries().players(condition.player(), context).contains(turn.activePlayer());
         });
+    }
+
+    @Provides
+    @Rule("500.1")
+    @IntoMap(value = ConditionHandler.class, key = "DuringTurnOf")
+    static ConditionHandler duringTurnOf() {
+        return ConditionHandler.of(
+                Condition.DuringTurnOf.class,
+                (condition, context) -> context.queries()
+                        .players(condition.player(), context)
+                        .contains(context.board().state().turn().activePlayer()));
+    }
+
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = ConditionHandler.class, key = "Exists")
+    static ConditionHandler exists() {
+        return ConditionHandler.of(
+                Condition.Exists.class,
+                (condition, context) -> context.queries().count(new Amount.Count(condition.objects()), context) > 0);
     }
 
     @Provides

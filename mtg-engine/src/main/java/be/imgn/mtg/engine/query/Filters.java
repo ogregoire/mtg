@@ -149,6 +149,8 @@ final class Filters {
     static FilterHandler state() {
         return FilterHandler.of(ObjectFilter.State.class, (filter, object, context) -> switch (filter) {
             case TAPPED -> object.object().status().tapped();
+            case UNTAPPED ->
+                object.object().isPermanent() && !object.object().status().tapped();
             case ATTACKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Attacking;
             case BLOCKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Blocking;
             case TOKEN -> object.object().nature() instanceof Nature.Token;

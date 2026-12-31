@@ -162,6 +162,9 @@ public sealed interface ObjectFilter {
         /** Tapped permanents. */
         @Rule("110.5")
         TAPPED,
+        /** Untapped permanents. */
+        @Rule("110.5")
+        UNTAPPED,
         /** Attacking creatures. */
         @Rule("508.1k")
         ATTACKING,

@@ -62,7 +62,7 @@ public sealed interface Amount extends Quantity {
 
     /** The number in the event that triggered the ability, as in "that much". */
     @Rule("608.2h")
-    record FromEvent() implements Amount {}
+    record EventAmount() implements Amount {}
 
     /**
      * How often something happened.

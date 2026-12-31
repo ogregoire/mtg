@@ -384,7 +384,7 @@ final class Statics {
 
     private static Condition exists(ObjectFilter... filters) {
         var objects = new Objects(Zone.BATTLEFIELD, Nouns.allOf(List.of(filters)));
-        return new Condition.Compare(new Amount.Count(objects), Comparison.AT_LEAST, Amount.of(1));
+        return new Condition.Exists(objects);
     }
 
     private static ObjectFilter filter(Selection.OfObjects objects) {

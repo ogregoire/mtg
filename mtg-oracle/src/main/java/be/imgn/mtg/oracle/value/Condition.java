@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.List;
 import java.util.Set;
@@ -50,6 +51,30 @@ public sealed interface Condition {
         public Matches {
             requireNonNull(object, "object");
             requireNonNull(filter, "filter");
+        }
+    }
+
+    /**
+     * There is at least one object of a kind, as in "you control a creature".
+     *
+     * @param objects the objects
+     */
+    @Rule("608.2h")
+    record Exists(Objects objects) implements Condition {
+        public Exists {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * It is the turn of a certain player.
+     *
+     * @param player whose turn
+     */
+    @Rule("500.1")
+    record DuringTurnOf(Selection.OfPlayers player) implements Condition {
+        public DuringTurnOf {
+            requireNonNull(player, "player");
         }
     }
 

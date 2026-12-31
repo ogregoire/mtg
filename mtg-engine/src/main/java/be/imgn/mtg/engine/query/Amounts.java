@@ -49,9 +49,9 @@ final class Amounts {
 
     @Provides
     @Rule("608.2h")
-    @IntoMap(value = AmountHandler.class, key = "FromEvent")
+    @IntoMap(value = AmountHandler.class, key = "EventAmount")
     static AmountHandler fromEvent() {
-        return AmountHandler.of(Amount.FromEvent.class, (amount, context) -> switch (context.event()) {
+        return AmountHandler.of(Amount.EventAmount.class, (amount, context) -> switch (context.event()) {
             case GameEvent.DamageToPermanent damage -> damage.amount();
             case GameEvent.DamageToPlayer damage -> damage.amount();
             case GameEvent.DamageDealt damage -> damage.amount();

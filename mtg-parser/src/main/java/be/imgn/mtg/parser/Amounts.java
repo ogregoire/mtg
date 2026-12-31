@@ -59,7 +59,7 @@ final class Amounts {
             NUMBER.followedBy(phrase("life"))
                     .optionallyFollowedBy(FOR_EACH, Amounts::times)
                     .map(Phrase::of),
-            phrase("that much life").thenReturn(Phrase.of(new Amount.FromEvent())),
+            phrase("that much life").thenReturn(Phrase.of(new Amount.EventAmount())),
             phrase("life").then(EQUAL_TO));
 
     private Amounts() {}

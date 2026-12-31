@@ -243,3 +243,7 @@ duration, with the first card that needs it.
 - `Search` names the library, `zone=Library[player=You[]]`, as every other element does.
 - Where an element is about spells by itself, such as `SpellCast` or `CantBeCountered`, its filter does not repeat `SPELL`. The
   filter stays for objects on the stack, where abilities are too.
+- `Exists[objects]` says "you control a creature"; `Compare` is for real numbers. `DuringTurnOf[player]` says "during your
+  turn", where `During` listed every part of the turn. "Untapped" is the filter `UNTAPPED`, not the negation of `TAPPED`,
+  because the status has two named values (rule 110.5). "That much" is `EventAmount`, so that it does not share a name
+  with the selection `FromEvent`.
