@@ -3,6 +3,7 @@ package be.imgn.mtg.oracle.effect;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -220,16 +221,16 @@ public sealed interface Continuous {
     }
 
     /**
-     * Players can't be the targets of spells and abilities.
+     * Players have a keyword ability, as in "You have shroud".
      *
      * @param players the players
-     * @param sources the spells, and the sources of the abilities
+     * @param keyword the keyword
      */
-    @Rule("702.18a")
-    record PlayersCantBeTargeted(Selection.OfPlayers players, ObjectFilter sources) implements Continuous {
-        public PlayersCantBeTargeted {
+    @Rule({"113.1", "702.18a"})
+    record PlayersHave(Selection.OfPlayers players, KeywordAbility.Simple keyword) implements Continuous {
+        public PlayersHave {
             requireNonNull(players, "players");
-            requireNonNull(sources, "sources");
+            requireNonNull(keyword, "keyword");
         }
     }
 

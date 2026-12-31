@@ -196,9 +196,9 @@ final class Modifications {
 
     @Provides
     @Rule({"612.1", "613.1c"})
-    @IntoMap(value = ModificationHandler.class, key = "ReplaceChosenWord")
-    static ModificationHandler replaceChosenWord() {
-        return ModificationHandler.of(Modification.ReplaceChosenWord.class, (modification, context, origin) -> {
+    @IntoMap(value = ModificationHandler.class, key = "ReplaceWord")
+    static ModificationHandler replaceWord() {
+        return ModificationHandler.of(Modification.ReplaceWord.class, (modification, context, origin) -> {
             var words = context.frame().memory().get(Memory.WORDS);
             if (words.isEmpty()) {
                 throw new UnsupportedElementException(modification);

@@ -12,6 +12,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Continuous;
@@ -55,10 +56,19 @@ final class Targeting {
                         && queries.matches(cant.objects(), board.known(object), context)
                         && queries.matches(cant.sources(), source, context);
             case PlayerId player ->
-                rule.effect() instanceof Continuous.PlayersCantBeTargeted cant
-                        && queries.players(cant.players(), context).contains(player)
-                        && queries.matches(cant.sources(), source, context);
+                rule.effect() instanceof Continuous.PlayersHave have
+                        && isShroud(have)
+                        && queries.players(have.players(), context).contains(player);
         };
+    }
+
+    /** Shroud is the only keyword of a player that is implemented. */
+    @Rule("702.18a")
+    private static boolean isShroud(Continuous.PlayersHave have) {
+        if (have.keyword() != KeywordAbility.Simple.SHROUD) {
+            throw new UnsupportedElementException(have);
+        }
+        return true;
     }
 
     @Rule({"115.2", "115.4"})

@@ -298,3 +298,7 @@ duration, with the first card that needs it.
 - "One mana of any color that a basic land you control could produce" is `AddMana` with
   `mana=AnyColorProducibleBy[permanents]`; `AddProducibleMana` is gone. `CostMore` and `CostLess` take the mana as the
   card prints it, `{3}`; the engine changes generic mana only and fails on anything else.
+- "Any other player may pay 2 life" is `Pays[player=AnyOf[players=Except[…]]]`: the first who pays is enough. `Pays`
+  for several players without `AnyOf` fails. "You have shroud" is `PlayersHave[players=You[], keyword=SHROUD]`. Mind
+  Bend has no "choose" effect that the card does not print: `ReplaceWord[kinds]` says which words, and the controller
+  chooses both as the effect starts.

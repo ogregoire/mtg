@@ -1,6 +1,5 @@
 package be.imgn.mtg.oracle.effect;
 
-import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
@@ -17,9 +16,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
-import be.imgn.mtg.oracle.value.WordKind;
 import java.util.List;
-import java.util.Set;
 
 /** An instruction that is followed as a spell or ability resolves. */
 @Rule("608.2c")
@@ -575,21 +572,6 @@ public sealed interface Effect {
         public EachInTurn {
             requireNonNull(first, "first");
             effects = List.copyOf(effects);
-        }
-    }
-
-    /**
-     * A player chooses a word and another one of the same kind to replace it. {@link Modification.ReplaceChosenWord}
-     * uses them.
-     *
-     * @param player who chooses
-     * @param kinds the words to choose from
-     */
-    @Rule({"608.2d", "612.2"})
-    record ChooseWords(Selection.OfPlayers player, Set<WordKind> kinds) implements Effect {
-        public ChooseWords {
-            requireNonNull(player, "player");
-            kinds = setCopy(kinds);
         }
     }
 }

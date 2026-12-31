@@ -12,7 +12,7 @@ When one verb of the rules takes several kinds of object, there is one effect, a
 Never two effects for one verb, and never a flag or an enum beside an amount.
 
 ```
-Discard[players=Target[index=0], what=CardsOfChoice[amount=Fixed[value=2]]]   "discards two cards"
+Discard[players=Subject[index=0], what=CardsOfChoice[amount=Fixed[value=2]]]   "discards two cards"
 Discard[players=…,               what=CardsAtRandom[amount=Fixed[value=2]]]   "discards two cards at random"
 Discard[players=…,               what=ChosenCards[]]                          "discards that card"
 ```
@@ -40,7 +40,7 @@ Each sentence or clause of the card is an element of its own, in the order of th
 of another element.
 
 ```
-[Destroy[objects=Target[index=0]], CantBeRegenerated[objects=Target[index=0]]]   "Destroy target creature. It can't be regenerated."
+[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]   "Destroy target creature. It can't be regenerated."
 ```
 
 ## 3. A condition is a `Condition`
@@ -85,15 +85,36 @@ When the card says one thing, the model has one element for it, not a compositio
 
 ## 7. What is referred back to is a subject
 
-Instructions name their subjects once, and effects refer to them by position. A target is a subject that is chosen on
-casting. Anything else becomes a subject only when later words refer back to it; it then means the same objects from
-its first use.
+Instructions name their subjects once, in `subjects`, and effects refer to them by position with `Subject[index]`.
+
+- **A target is a subject**: `Target[quantity, kind]`, chosen when the spell or ability is put onto the stack. There is
+  no other way to refer to a target.
+- **Anything else is a subject only when later words refer back to it**: "They can't be regenerated", or "that
+  creature" in a delayed ability. A group that is mentioned once stays where it is mentioned.
+- **A subject that is not a target is fixed at its first use**, and before a delayed ability is created: it means the
+  same objects and players from then on (rules 608.2c and 603.7c).
+- A delayed ability has no subjects of its own for what the words before it were about: it uses the positions of the
+  instructions that create it.
+- Never repeat a selection to say "they", and never add an element such as `Earlier` or `Those` for one sentence.
 
 ```
-Plain[subjects=[Target[quantity=Fixed[value=1], kind=…]], effects=[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]]
-Plain[subjects=[Every[objects=…creatures…]],            effects=[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]]
-Plain[subjects=[], effects=[Destroy[objects=Every[objects=…lands…]]]]                                "Destroy all lands."
+"Destroy target nonblack creature. It can't be regenerated."
+Plain[subjects=[Target[quantity=Fixed[value=1], kind=Objects[…]]],
+      effects=[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]]
+
+"Destroy all creatures. They can't be regenerated."
+Plain[subjects=[Every[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATURE]]]],
+      effects=[Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]]
+
+"Whenever this creature blocks or becomes blocked by a creature, destroy that creature at end of combat."
+Plain[subjects=[FromEvent[role=OTHER_CREATURE]],
+      effects=[Delay[ability=Triggered[event=…, instructions=Plain[subjects=[], effects=[Destroy[objects=Subject[index=0]]]]], duration=None[]]]]
+
+"Destroy all lands."                                   nothing refers back, so there is no subject
+Plain[subjects=[], effects=[Destroy[objects=Every[objects=…]]]]
 ```
+
+A damage event takes a subject as its recipients, for "any target": `DealsDamage[sources=Any[], recipients=Subject[index=0], kind=ANY]`.
 
 ## 8. A choice is an effect, and its result a reference
 

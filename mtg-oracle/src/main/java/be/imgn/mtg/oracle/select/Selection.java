@@ -199,6 +199,19 @@ public sealed interface Selection extends Mention {
     }
 
     /**
+     * Any one of several players, as in "any other player may pay 2 life": the first of them, in turn order, who does
+     * it.
+     *
+     * @param players the players
+     */
+    @Rule({"101.4", "118.12"})
+    record AnyOf(OfPlayers players) implements OfPlayers {
+        public AnyOf {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
      * Every player but some.
      *
      * @param players the others

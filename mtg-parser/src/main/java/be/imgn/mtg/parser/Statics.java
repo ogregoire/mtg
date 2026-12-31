@@ -11,6 +11,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -106,7 +107,8 @@ final class Statics {
                 var card = new Selection.Revealed();
                 var refusal = new Effect.If(
                         new Condition.Pays(
-                                new Selection.Except(drawing), new Cost(List.of(new CostComponent.PayLife(life)))),
+                                new Selection.AnyOf(new Selection.Except(drawing)),
+                                new Cost(List.of(new CostComponent.PayLife(life)))),
                         List.of(new Effect.Move(card, new PlayerZone.Graveyard(new Selection.OwnerOf(card)))),
                         List.of(new Effect.Draw(drawing, Amount.of(1))));
                 return new Continuous.Replace(
@@ -160,8 +162,8 @@ final class Statics {
                     EventPattern.enters(ObjectFilter.self()), new Replacement.DoAlso(List.of(chosen)), Uses.ALWAYS));
 
     @Rule("702.18a")
-    static final Parser<Continuous> SHROUD =
-            phrase("You have shroud").thenReturn(new Continuous.PlayersCantBeTargeted(new Selection.You(), ANY));
+    static final Parser<Continuous> SHROUD = phrase("You have shroud")
+            .thenReturn(new Continuous.PlayersHave(new Selection.You(), KeywordAbility.Simple.SHROUD));
 
     @Rule({"508.1c", "508.1d", "509.1b"})
     static final Parser<Function<ObjectFilter, Continuous>> COMBAT = Parser.<Function<ObjectFilter, Continuous>>anyOf(

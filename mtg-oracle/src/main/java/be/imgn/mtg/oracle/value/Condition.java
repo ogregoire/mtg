@@ -61,7 +61,7 @@ public sealed interface Condition {
     /**
      * A player pays a cost that the player is free to pay or not. It is true once the player paid.
      *
-     * @param player who may pay, or the players that may, of whom the first that pays is enough
+     * @param player who may pay
      * @param cost what to pay
      */
     @Rule({"118.12", "118.12a"})

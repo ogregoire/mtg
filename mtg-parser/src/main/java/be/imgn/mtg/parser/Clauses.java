@@ -240,11 +240,11 @@ final class Clauses {
             .then(References.TARGET_OBJECT)
             .followedBy(phrase("by replacing all instances of one color word with another"
                     + " or one basic land type with another"))
-            .map(objects -> objects.map(changed -> List.of(
-                    new Effect.ChooseWords(new Selection.You(), Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)),
-                    new Effect.Apply(
-                            new Continuous.Modify(changed, List.of(new Modification.ReplaceChosenWord())),
-                            Duration.Fixed.INDEFINITE))));
+            .map(objects -> objects.map(changed -> List.of(new Effect.Apply(
+                    new Continuous.Modify(
+                            changed,
+                            List.of(new Modification.ReplaceWord(Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)))),
+                    Duration.Fixed.INDEFINITE))));
 
     static final Parser<Phrase<Effect>> SACRIFICE_ALL = opening("sacrifice all")
             .then(Nouns.PERMANENT)

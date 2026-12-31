@@ -167,7 +167,7 @@ class ProcessesTest {
                                         new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
                                 new Effect.If(
                                         new Condition.Pays(
-                                                new Selection.Except(drawing),
+                                                new Selection.AnyOf(new Selection.Except(drawing)),
                                                 new Cost(List.of(new CostComponent.PayLife(Amount.of(2))))),
                                         List.of(new Effect.Move(
                                                 new Selection.Revealed(),
@@ -205,9 +205,11 @@ class ProcessesTest {
         scenario.answer(Question.WORD, choice -> List.of(choice.options().contains(from) ? from : to));
         resolve(
                 ALICE,
-                new Effect.ChooseWords(YOU, Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)),
                 new Effect.Apply(
-                        new Continuous.Modify(permanents(), List.of(new Modification.ReplaceChosenWord())),
+                        new Continuous.Modify(
+                                permanents(),
+                                List.of(new Modification.ReplaceWord(
+                                        Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)))),
                         Duration.Fixed.INDEFINITE));
     }
 
@@ -243,10 +245,10 @@ class ProcessesTest {
                 Question.WORD, choice -> List.of(choice.options().contains(Color.BLACK) ? Color.BLACK : Color.GREEN));
         resolve(
                 ALICE,
-                new Effect.ChooseWords(YOU, Set.of(WordKind.COLOR)),
                 new Effect.Apply(
                         new Continuous.Modify(
-                                permanents(type(CardType.CREATURE)), List.of(new Modification.ReplaceChosenWord())),
+                                permanents(type(CardType.CREATURE)),
+                                List.of(new Modification.ReplaceWord(Set.of(WordKind.COLOR)))),
                         Duration.Fixed.INDEFINITE));
         assertThat(scenario.find(knight).orElseThrow().characteristics().abilities())
                 .extracting(HeldAbility::written)

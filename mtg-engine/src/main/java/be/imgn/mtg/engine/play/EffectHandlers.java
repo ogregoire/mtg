@@ -21,6 +21,7 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -465,7 +466,11 @@ final class EffectHandlers {
 
     @Rule({"118.12", "118.12a"})
     private static boolean pays(Condition.Pays payment, Resolution resolution) {
-        for (var player : resolution.players(payment.player())) {
+        var players = resolution.players(payment.player());
+        if (players.size() > 1 && !(payment.player() instanceof Selection.AnyOf)) {
+            throw new UnsupportedElementException(payment);
+        }
+        for (var player : players) {
             var paid = resolution.resolver().payments().offer(player, payment.cost(), resolution.frame());
             if (paid.isPresent()) {
                 resolution.found(paid.get().moved());
@@ -832,6 +837,7 @@ final class EffectHandlers {
                 .map(ObjectView::id)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         if (!objects.isEmpty()) {
+            chooseWords(modify, resolution);
             var timestamp = resolution.state().nextTimestamp();
             var changes =
                     resolution.resolver().layers().resolve(modify.modifications(), resolution.context(), timestamp);
@@ -912,19 +918,19 @@ final class EffectHandlers {
         });
     }
 
-    @Provides
+    /** The controller of the effect chooses the word to replace, and another of the same kind, as the effect starts. */
     @Rule({"608.2d", "612.2"})
-    @IntoMap(value = EffectHandler.class, key = "ChooseWords")
-    static EffectHandler chooseWords() {
-        return EffectHandler.of(Effect.ChooseWords.class, (effect, resolution) -> {
-            var asker = resolution.resolver().asker();
-            var words = effect.kinds().stream()
-                    .sorted()
-                    .flatMap(kind -> words(kind).stream())
-                    .toList();
-            for (var player : resolution.players(effect.player())) {
+    private static void chooseWords(Continuous.Modify modify, Resolution resolution) {
+        var asker = resolution.resolver().asker();
+        var player = resolution.frame().you();
+        for (var modification : modify.modifications()) {
+            if (modification instanceof Modification.ReplaceWord replace) {
+                var words = replace.kinds().stream()
+                        .sorted()
+                        .flatMap(kind -> words(kind).stream())
+                        .toList();
                 var from = asker.chooseOne(player, Question.WORD, words);
-                var others = effect.kinds().stream()
+                var others = replace.kinds().stream()
                         .map(EffectHandlers::words)
                         .filter(kind -> kind.contains(from))
                         .flatMap(List::stream)
@@ -933,7 +939,7 @@ final class EffectHandlers {
                 var to = asker.chooseOne(player, Question.WORD, others);
                 resolution.remember(resolution.memory().with(Memory.WORDS, List.of(from, to)));
             }
-        });
+        }
     }
 
     @Rule({"105.1", "305.6"})

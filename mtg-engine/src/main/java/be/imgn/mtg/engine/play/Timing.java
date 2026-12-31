@@ -210,7 +210,6 @@ final class Timing {
                     Effect.AddMana _,
                     Effect.DealDividedDamage _,
                     Effect.FlipCoins _,
-                    Effect.ChooseWords _,
                     Effect.ChangeTarget _,
                     Effect.SkipPhase _,
                     Effect.AddPhases _,

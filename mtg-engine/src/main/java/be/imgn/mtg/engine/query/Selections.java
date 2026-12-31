@@ -383,6 +383,15 @@ final class Selections {
     }
 
     @Provides
+    @Rule({"101.4", "118.12"})
+    @IntoMap(value = SelectionHandler.class, key = "AnyOf")
+    static SelectionHandler anyOf() {
+        return SelectionHandler.of(
+                Selection.AnyOf.class,
+                (selection, context) -> context.queries().subjects(selection.players(), context));
+    }
+
+    @Provides
     @Rule("608.2")
     @IntoMap(value = SelectionHandler.class, key = "Together")
     static SelectionHandler together() {

@@ -492,9 +492,13 @@ class CardParserTest {
         assertThat(spell("Mana Clash")).singleElement().isInstanceOf(Effect.Repeat.class);
         assertThat(spell("Thieves' Auction")).last().isInstanceOf(Effect.Repeat.class);
         assertThat(spell("Mind Bend"))
-                .first()
-                .isEqualTo(
-                        new Effect.ChooseWords(new Selection.You(), Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)));
+                .singleElement()
+                .isEqualTo(new Effect.Apply(
+                        new Continuous.Modify(
+                                new Selection.Subject(0),
+                                List.of(new Modification.ReplaceWord(
+                                        Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)))),
+                        Duration.Fixed.INDEFINITE));
         assertThat(parse("Sorcery", "Exile all permanents. Repeat this process."))
                 .isInstanceOf(ParseResult.Failed.class);
     }

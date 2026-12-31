@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Continuous;
@@ -330,8 +331,8 @@ class ChoicesTest {
         var target = new Target(Amount.of(1), new TargetKind.Players(PlayerGroup.ALL));
         scenario.permanent(
                 ALICE,
-                enchantment(
-                        new Ability.Static(new Condition.Always(), new Continuous.PlayersCantBeTargeted(YOU, ANY))));
+                enchantment(new Ability.Static(
+                        new Condition.Always(), new Continuous.PlayersHave(YOU, KeywordAbility.Simple.SHROUD))));
         var damage = new Effect.DealDamage(new Selection.This(), Amount.of(3), new Selection.Subject(0));
         scenario.resolve(
                 ALICE, scenario.hand(ALICE, instant(new Instructions.Plain(List.of(target), List.of(damage)))));

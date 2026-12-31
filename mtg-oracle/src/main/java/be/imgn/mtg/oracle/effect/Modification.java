@@ -13,6 +13,7 @@ import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Size;
+import be.imgn.mtg.oracle.value.WordKind;
 import java.util.Set;
 
 /** A change to the characteristics or the controller of an object. */
@@ -172,7 +173,17 @@ public sealed interface Modification {
     @Rule("613.4d")
     record SwitchPowerToughness() implements Modification {}
 
-    /** Every instance of the chosen word in the text becomes the other chosen word. */
-    @Rule({"612.1", "613.1c"})
-    record ReplaceChosenWord() implements Modification {}
+    /**
+     * Every instance of one word in the text becomes another word of the same kind, as in "replacing all instances of
+     * one color word with another or one basic land type with another". The controller of the effect chooses both words
+     * as the effect starts.
+     *
+     * @param kinds the kinds of word to choose from
+     */
+    @Rule({"608.2d", "612.1", "612.2", "613.1c"})
+    record ReplaceWord(Set<WordKind> kinds) implements Modification {
+        public ReplaceWord {
+            kinds = Set.copyOf(kinds);
+        }
+    }
 }

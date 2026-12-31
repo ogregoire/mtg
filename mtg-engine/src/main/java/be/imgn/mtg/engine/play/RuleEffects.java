@@ -97,7 +97,7 @@ final class RuleEffects {
                     Continuous.AdditionalBlocks _,
                     Continuous.AssignAsUnblocked _ -> true;
             // Targeting
-            case Continuous.CantBeTargeted _, Continuous.PlayersCantBeTargeted _ -> true;
+            case Continuous.CantBeTargeted _, Continuous.PlayersHave _ -> true;
             // Casting
             case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _ -> true;
             // Countering
