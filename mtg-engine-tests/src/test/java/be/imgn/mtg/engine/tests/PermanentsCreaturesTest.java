@@ -407,4 +407,29 @@ class PermanentsCreaturesTest {
         game.resolveStack();
         assertThat(game.permanent("Raging Goblin")).hasPowerToughness(1, 1);
     }
+
+    /** Two creatures that share two types count each other once, and a creature counts those of either of its types. */
+    @CardTest("Coat of Arms")
+    @Rule({"205.3m", "613.4c"})
+    void coatOfArmsCountsACreatureOnceHoweverManyTypesItShares(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield(
+                                "Coat of Arms", "Goblin Raider", "Mogg Sentry", "Raging Goblin", "Aven Fisher"))
+                .player(BOB, p -> p.battlefield("Glory Seeker", "Crossbow Infantry", "Fugitive Wizard"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        // Goblin Warrior, Goblin Warrior and Goblin Berserker: each has two others, never three.
+        assertThat(game.permanent("Goblin Raider")).hasPowerToughness(4, 4);
+        assertThat(game.permanent("Mogg Sentry")).hasPowerToughness(3, 3);
+        assertThat(game.permanent("Raging Goblin")).hasPowerToughness(3, 3);
+        // Human Soldier: the Human Soldier Archer once, the Human Wizard and the Bird Soldier.
+        assertThat(game.permanent("Glory Seeker")).hasPowerToughness(5, 5);
+        // Human Soldier Archer: the Human Soldier once, the Human Wizard and the Bird Soldier.
+        assertThat(game.permanent("Crossbow Infantry")).hasPowerToughness(4, 4);
+        // Human Wizard: the two other Humans, and not the Bird Soldier.
+        assertThat(game.permanent("Fugitive Wizard")).hasPowerToughness(3, 3);
+        // Bird Soldier: the two other Soldiers, and not the Human Wizard.
+        assertThat(game.permanent("Aven Fisher")).hasPowerToughness(4, 4);
+    }
 }
