@@ -146,7 +146,7 @@ final class Nouns {
             phrase("you don't control")
                     .thenReturn(new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.You()))),
             phrase("an opponent controls", "your opponents control")
-                    .thenReturn(new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS))));
+                    .thenReturn(new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))));
 
     /** Where cards are, when they are not permanents or spells. */
     @Rule("109.2a")

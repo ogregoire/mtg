@@ -67,11 +67,10 @@ final class Statics {
                         Zone.BATTLEFIELD,
                         Nouns.allOf(List.of(
                                 others,
-                                new ObjectFilter.Not(new ObjectFilter.Among(new Selection.CurrentObject())),
-                                new ObjectFilter.SharesWith(
-                                        Characteristic.CREATURE_TYPE, new Selection.CurrentObject())))));
+                                new ObjectFilter.Other(new Selection.Each.It()),
+                                new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, new Selection.Each.It())))));
                 return new Continuous.Modify(
-                        new Selection.Every(new Objects(Zone.BATTLEFIELD, changed)),
+                        new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
                         List.of(Changes.forEach(size, count)));
             });
 
@@ -89,7 +88,7 @@ final class Statics {
                     phrase("Your opponents").thenReturn(PlayerGroup.OPPONENTS),
                     phrase("Players").thenReturn(PlayerGroup.ALL))
             .followedBy(phrase("play with their hands revealed"))
-            .map(group -> new Continuous.HandsRevealed(new Selection.Each(group)));
+            .map(group -> new Continuous.HandsRevealed(new Selection.EachPlayer(group)));
 
     /** A draw that others can prevent by paying life. */
     @Rule({"121.6", "614.1a"})
@@ -112,7 +111,7 @@ final class Statics {
                         List.of(new Effect.Move(card, new PlayerZone.Graveyard(new Selection.OwnerOf(card)))),
                         List.of(new Effect.Draw(drawing, Amount.of(1))));
                 return new Continuous.Replace(
-                        new EventPattern.CardDraw(new Selection.Each(PlayerGroup.ALL)),
+                        new EventPattern.CardDraw(new Selection.EachPlayer(PlayerGroup.ALL)),
                         new Replacement.DoInstead(List.of(
                                 new Effect.Reveal(
                                         drawing, new Selection.Top(Amount.of(1), new PlayerZone.Library(drawing))),
@@ -303,7 +302,8 @@ final class Statics {
                                             ANY,
                                             new DamageRecipients.Either(List.of(
                                                     new Objects(Zone.BATTLEFIELD, ANY),
-                                                    new DamageRecipients.Players(new Selection.Each(PlayerGroup.ALL)))),
+                                                    new DamageRecipients.Players(
+                                                            new Selection.EachPlayer(PlayerGroup.ALL)))),
                                             DamageKind.ANY),
                                     new Replacement.MultiplyDamage(Amount.of(2)),
                                     Uses.ALWAYS))));

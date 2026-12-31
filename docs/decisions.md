@@ -191,7 +191,7 @@ effect cannot deal "up to 3" damage.
 
 "To its owner's hand" is `Hand[OwnerOf[…]]`, and "to your hand" is `Hand[You]`, so that the model says what the card says.
 Exile has no player, because all players share it. The engine still moves every card to the zone of its owner (rule 400.3).
-When several objects have "their owners", `Current` is each of them as it moves.
+When several objects have "their owners", the group is `Each[…]` and `It` is each of them as it moves.
 
 ## 2026-12-30: The hand, graveyard and library of a player are one element
 
@@ -305,3 +305,6 @@ duration, with the first card that needs it.
 - `Move[objects, from, destination]`: `from` is where the objects must be, as in "return this card from your
   graveyard", and `ANYWHERE` when the card names no zone. An ability that moves its own card functions in that zone
   (rule 113.6m).
+- `Each[objects]` takes the objects of a group one at a time, and `Each.It` is the one it is at; `CurrentObject` is
+  gone, because nothing said what set it. "Other" is `Other[than]`. The selection of players that was `Each` is
+  `EachPlayer`. "Their owners'" about a subject is `OwnerOf[Subject[…]]`, without `Each`.

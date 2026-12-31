@@ -72,7 +72,8 @@ class RandomGamesTest {
                 new Ability.Triggered(
                         EventPattern.dies(self()),
                         new Condition.Always(),
-                        Instructions.of(new Effect.LoseLife(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(1)))));
+                        Instructions.of(
+                                new Effect.LoseLife(new Selection.EachPlayer(PlayerGroup.OPPONENTS), Amount.of(1)))));
         var cards = new ArrayList<Nature>();
         cards.addAll(Collections.nCopies(16, basicLand(LandType.FOREST)));
         for (var keyword : KeywordAbility.Simple.values()) {

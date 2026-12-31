@@ -83,7 +83,8 @@ final class Targeting {
                                 .map(ObjectView::id),
                         context.board().state().players().stream());
             case Objects objects -> queries.all(objects, context).stream().map(ObjectView::id);
-            case TargetKind.Players players -> queries.subjects(new Selection.Each(players.group()), context).stream();
+            case TargetKind.Players players ->
+                queries.subjects(new Selection.EachPlayer(players.group()), context).stream();
             case TargetKind.Either either ->
                 either.kinds().stream()
                         .flatMap(option -> possible(option, context))

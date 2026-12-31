@@ -152,10 +152,10 @@ final class Selections {
 
     @Provides
     @Rule({"102.1", "102.2"})
-    @IntoMap(value = SelectionHandler.class, key = "Each")
-    static SelectionHandler each() {
+    @IntoMap(value = SelectionHandler.class, key = "EachPlayer")
+    static SelectionHandler eachPlayer() {
         return SelectionHandler.of(
-                Selection.Each.class,
+                Selection.EachPlayer.class,
                 (selection, context) -> context.board().state().players().stream()
                         .filter(player -> switch (selection.group()) {
                             case ALL -> true;
@@ -345,10 +345,20 @@ final class Selections {
 
     @Provides
     @Rule("608.2f")
-    @IntoMap(value = SelectionHandler.class, key = "CurrentObject")
-    static SelectionHandler currentObject() {
+    @IntoMap(value = SelectionHandler.class, key = "It")
+    static SelectionHandler it() {
         return SelectionHandler.of(
-                Selection.CurrentObject.class, (selection, context) -> current(selection, ObjectId.class, context));
+                Selection.Each.It.class, (selection, context) -> current(selection, ObjectId.class, context));
+    }
+
+    /** The group is all its objects; what is said about each one is worked out where the group is used. */
+    @Provides
+    @Rule({"109.2", "608.2f"})
+    @IntoMap(value = SelectionHandler.class, key = "Each")
+    static SelectionHandler each() {
+        return SelectionHandler.of(
+                Selection.Each.class,
+                (selection, context) -> ids(context.queries().members(selection.objects(), context)));
     }
 
     @Provides

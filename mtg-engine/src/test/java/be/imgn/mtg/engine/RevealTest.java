@@ -37,7 +37,7 @@ class RevealTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
     private static final Selection.You YOU = new Selection.You();
-    private static final Selection.Each OPPONENTS = new Selection.Each(PlayerGroup.OPPONENTS);
+    private static final Selection.EachPlayer OPPONENTS = new Selection.EachPlayer(PlayerGroup.OPPONENTS);
     private static final Selection.OfObjects THEIR_HAND =
             new Selection.Every(new Objects(new PlayerZone.Hand(OPPONENTS), new ObjectFilter.Any()));
 

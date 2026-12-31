@@ -81,7 +81,7 @@ When the card says one thing, the model has one element for it, not a compositio
 
 - A number is always an `Amount`: `NeedBlockers[attackers=…, minimum=Fixed[value=3]]`, never a bare `3`.
 - "That player" is the player of the event, `FromEvent[role=PLAYER]`, so the event names its player:
-  `Discard[player=Each[group=OPPONENTS], cards=Any[]]`.
+  `Discard[player=EachPlayer[group=OPPONENTS], cards=Any[]]`.
 
 ## 7. What is referred back to is a subject
 
@@ -115,6 +115,26 @@ Plain[subjects=[], effects=[Destroy[objects=Every[objects=…]]]]
 ```
 
 A damage event takes a subject as its recipients, for "any target": `DealsDamage[sources=Any[], recipients=Subject[index=0], kind=ANY]`.
+
+### Variant: `Each` binds `It`
+
+When what is said about a group is different for each of its objects, the group is `Each[objects=…]`, and `It[]` is the
+one object that it is at. `It` is declared inside `Each` (`Selection.Each.It`), and it never appears without an `Each`
+around it: a variable is always bound where the reader can see it. A group for which nothing differs stays `Every[…]`.
+
+```
+"Each creature gets +1/+1 for each other creature on the battlefield that shares at least one creature type with it."
+Modify[objects=Each[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATURE]]],
+       modifications=[ForEach[count=Count[objects=Objects[zone=BATTLEFIELD, filter=AllOf[filters=[
+           OfType[type=CREATURE], Other[than=It[]], SharesWith[characteristic=CREATURE_TYPE, other=It[]]]]]], change=…]]]
+
+"Return all creatures to their owners' hands."
+Move[objects=Each[objects=Objects[zone=BATTLEFIELD, filter=OfType[type=CREATURE]]], from=ANYWHERE,
+     destination=Hand[player=OwnerOf[objects=It[]]]]
+
+"Put two target lands on top of their owners' libraries."      a subject needs no Each
+Move[objects=Subject[index=0], from=ANYWHERE, destination=OnTop[zone=Library[player=OwnerOf[objects=Subject[index=0]]]]]
+```
 
 ## 8. A choice is an effect, and its result a reference
 

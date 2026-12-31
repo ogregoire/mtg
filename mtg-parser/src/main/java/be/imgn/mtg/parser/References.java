@@ -116,9 +116,9 @@ final class References {
     static final Parser<Phrase<Selection.OfPlayers>> PLAYERS = anyOf(
             TARGET_PLAYERS,
             opening("that player").thenReturn(Scope::thatPlayer),
-            opening("each player").thenReturn(Phrase.of(new Selection.Each(PlayerGroup.ALL))),
+            opening("each player").thenReturn(Phrase.of(new Selection.EachPlayer(PlayerGroup.ALL))),
             opening("each other player").thenReturn(Phrase.of(new Selection.Except(new Selection.You()))),
-            opening("each opponent").thenReturn(Phrase.of(new Selection.Each(PlayerGroup.OPPONENTS))),
+            opening("each opponent").thenReturn(Phrase.of(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
             CONTROLLER);
 
     @Rule("109.5")

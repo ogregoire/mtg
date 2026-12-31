@@ -67,7 +67,7 @@ class ChoicesTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
     private static final Selection.OfPlayers YOU = new Selection.You();
-    private static final Selection.OfPlayers OPPONENTS = new Selection.Each(PlayerGroup.OPPONENTS);
+    private static final Selection.OfPlayers OPPONENTS = new Selection.EachPlayer(PlayerGroup.OPPONENTS);
     private static final Selection.OfObjects CREATURES = permanents(type(CardType.CREATURE));
     private static final Selection.OfObjects ONE_CREATURE =
             new Selection.Chosen(YOU, Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)));
@@ -242,8 +242,7 @@ class ChoicesTest {
                 new Effect.Look(YOU, new Selection.Top(Amount.of(2), new PlayerZone.Library(OPPONENTS))),
                 new Effect.Move(
                         new Selection.LookedAt(),
-                        new Destination.OnTop(
-                                new PlayerZone.Library(new Selection.OwnerOf(new Selection.CurrentObject())))));
+                        new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Each.It())))));
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)
                 .filteredOn(GameEvent.Look.class::isInstance)
@@ -316,7 +315,7 @@ class ChoicesTest {
                         new Condition.Always(),
                         Instructions.of(new Effect.Move(
                                 new Selection.FromEvent(EventRole.OBJECT),
-                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject())))))));
+                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Each.It())))))));
         scenario.permanent(ALICE, creature(2, 2));
         var spell = new Instructions.Plain(List.of(target), List.of(new Effect.GainLife(YOU, Amount.of(1))));
         scenario.resolve(ALICE, scenario.hand(ALICE, instant(spell)));

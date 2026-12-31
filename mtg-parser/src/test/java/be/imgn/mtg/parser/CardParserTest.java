@@ -132,13 +132,11 @@ class CardParserTest {
                 .containsExactly(new Effect.Move(target, new PlayerZone.Hand(new Selection.You())));
         assertThat(moves("Plow Under"))
                 .containsExactly(new Effect.Move(
-                        target,
-                        new Destination.OnTop(
-                                new PlayerZone.Library(new Selection.OwnerOf(new Selection.CurrentObject())))));
+                        target, new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(target)))));
         assertThat(moves("Evacuation"))
-                .singleElement()
-                .extracting(effect -> ((Effect.Move) effect).destination())
-                .isEqualTo(new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject())));
+                .containsExactly(new Effect.Move(
+                        new Selection.Each(new Objects(Zone.BATTLEFIELD, CREATURE)),
+                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Each.It()))));
     }
 
     @Test
@@ -157,7 +155,7 @@ class CardParserTest {
                 .isEqualTo(new Ability.Triggered(
                         new EventPattern.DealsDamage(
                                 ObjectFilter.self(),
-                                new DamageRecipients.Players(new Selection.Each(PlayerGroup.ALL)),
+                                new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.ALL)),
                                 DamageKind.ANY),
                         ALWAYS,
                         Instructions.of(new Effect.Discard(
@@ -174,7 +172,7 @@ class CardParserTest {
                         new Selection.Subject(0),
                         new Selection.Subject(0),
                         new Selection.You());
-        var everyone = new Selection.Each(PlayerGroup.ALL);
+        var everyone = new Selection.EachPlayer(PlayerGroup.ALL);
         assertThat(players("Smallpox")).containsExactly(everyone, everyone, everyone, everyone);
         assertThat(parse("Sorcery", "Discards a card.")).isInstanceOf(ParseResult.Failed.class);
         assertThat(parse("Sorcery", "Target player discard a card.")).isInstanceOf(ParseResult.Failed.class);
@@ -328,7 +326,7 @@ class CardParserTest {
         assertThat(face("Iron Star").abilities())
                 .containsExactly(new Ability.Triggered(
                         new EventPattern.SpellCast(
-                                new ObjectFilter.OfColor(Color.RED), new Selection.Each(PlayerGroup.ALL)),
+                                new ObjectFilter.OfColor(Color.RED), new Selection.EachPlayer(PlayerGroup.ALL)),
                         ALWAYS,
                         Instructions.of(new Effect.If(
                                 new Condition.Pays(
@@ -351,7 +349,7 @@ class CardParserTest {
                                 Amount.of(6),
                                 new Selection.Together(List.of(
                                         new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
-                                        new Selection.Each(PlayerGroup.ALL)))))))));
+                                        new Selection.EachPlayer(PlayerGroup.ALL)))))))));
     }
 
     @Test
@@ -394,7 +392,7 @@ class CardParserTest {
                                                 new Ability.Triggered(
                                                         new EventPattern.TurnPartBegins(
                                                                 TurnPart.END_OF_COMBAT,
-                                                                new Selection.Each(PlayerGroup.ALL)),
+                                                                new Selection.EachPlayer(PlayerGroup.ALL)),
                                                         ALWAYS,
                                                         Instructions.of(new Effect.Destroy(new Selection.Subject(0)))),
                                                 new Duration.None())))));
@@ -468,18 +466,18 @@ class CardParserTest {
     @Test
     @Rule({"608.2f", "613.4c"})
     void readsAChangeOfEachObject() {
-        var one = new Selection.CurrentObject();
+        var one = new Selection.Each.It();
         var count = new Amount.Count(new Objects(
                 Zone.BATTLEFIELD,
                 new ObjectFilter.AllOf(List.of(
                         CREATURE,
-                        new ObjectFilter.Not(new ObjectFilter.Among(one)),
+                        new ObjectFilter.Other(one),
                         new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, one)))));
         assertThat(face("Coat of Arms").abilities())
                 .containsExactly(new Ability.Static(
                         ALWAYS,
                         new Continuous.Modify(
-                                new Selection.Every(new Objects(Zone.BATTLEFIELD, CREATURE)),
+                                new Selection.Each(new Objects(Zone.BATTLEFIELD, CREATURE)),
                                 List.of(new Modification.ForEach(
                                         count, new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))))))));
         assertThat(parse("Artifact", "Each creature gets +1/+1 for each other creature that shares a color with it."))
@@ -514,7 +512,8 @@ class CardParserTest {
                         ability -> assertThat(ability.event())
                                 .isEqualTo(new EventPattern.CausedBy(
                                         new EventPattern.Discard(new Selection.You(), ObjectFilter.self()),
-                                        new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS)))));
+                                        new ObjectFilter.ControlledBy(
+                                                new Selection.EachPlayer(PlayerGroup.OPPONENTS)))));
         assertThat(parse("Instant", "Change a target of target spell.")).isInstanceOf(ParseResult.Failed.class);
     }
 

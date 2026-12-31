@@ -263,7 +263,8 @@ class CombatTest {
     void playersWhoLoseTogetherDraw() {
         scenario.resolve(
                 ALICE,
-                scenario.hand(ALICE, instant(new Effect.LoseLife(new Selection.Each(PlayerGroup.ALL), Amount.of(20)))));
+                scenario.hand(
+                        ALICE, instant(new Effect.LoseLife(new Selection.EachPlayer(PlayerGroup.ALL), Amount.of(20)))));
         assertThat(scenario.game().outcome()).contains(new Outcome.Draw());
     }
 
@@ -275,7 +276,7 @@ class CombatTest {
         var removal = scenario.hand(
                 ALICE,
                 instant(new Effect.Destroy(
-                        permanents(new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS))))));
+                        permanents(new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))))));
         scenario.passUntil(TurnPart.DECLARE_BLOCKERS);
         scenario.resolve(ALICE, removal);
         scenario.passUntil(TurnPart.END_OF_COMBAT);

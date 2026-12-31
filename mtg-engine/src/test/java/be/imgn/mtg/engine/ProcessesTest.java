@@ -55,7 +55,7 @@ class ProcessesTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
     private static final Selection.OfPlayers YOU = new Selection.You();
-    private static final Selection.OfPlayers ALL = new Selection.Each(PlayerGroup.ALL);
+    private static final Selection.OfPlayers ALL = new Selection.EachPlayer(PlayerGroup.ALL);
 
     private final Scenario scenario = new Scenario();
 
@@ -71,7 +71,7 @@ class ProcessesTest {
                 new Effect.Repeat(
                         List.of(
                                 new Effect.FlipCoins(new Selection.Together(
-                                        List.of(YOU, new Selection.Each(PlayerGroup.OPPONENTS)))),
+                                        List.of(YOU, new Selection.EachPlayer(PlayerGroup.OPPONENTS)))),
                                 new Effect.DealDamage(
                                         new Selection.This(), Amount.of(1), new Selection.WhoFlipped(CoinSide.TAILS))),
                         new Condition.AllFlipped(CoinSide.HEADS)));
@@ -149,7 +149,7 @@ class ProcessesTest {
                         instant(
                                 new Effect.Move(
                                         permanents(type(CardType.CREATURE)),
-                                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject()))),
+                                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Each.It()))),
                                 effects[0],
                                 effects[1])));
         assertThat(alone.battlefield(ALICE)).isEmpty();
@@ -172,7 +172,7 @@ class ProcessesTest {
                                         List.of(new Effect.Move(
                                                 new Selection.Revealed(),
                                                 new PlayerZone.Graveyard(
-                                                        new Selection.OwnerOf(new Selection.CurrentObject())))),
+                                                        new Selection.OwnerOf(new Selection.Each.It())))),
                                         List.of(new Effect.Draw(drawing, Amount.of(1)))))),
                         Uses.ALWAYS));
     }

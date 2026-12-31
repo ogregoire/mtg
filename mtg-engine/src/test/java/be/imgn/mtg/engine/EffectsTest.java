@@ -57,7 +57,7 @@ import org.junit.jupiter.api.Test;
 class EffectsTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
-    private static final Selection.OfPlayers EVERYONE = new Selection.Each(PlayerGroup.ALL);
+    private static final Selection.OfPlayers EVERYONE = new Selection.EachPlayer(PlayerGroup.ALL);
     private static final Selection.OfObjects CREATURES = permanents(type(CardType.CREATURE));
 
     private final Scenario scenario = new Scenario();
@@ -100,7 +100,7 @@ class EffectsTest {
         assertThat(scenario.battlefield(ALICE)).hasSize(2);
         assertThat(scenario.battlefield(BOB)).hasSize(2);
 
-        resolve(new Effect.Move(CREATURES, new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject()))));
+        resolve(new Effect.Move(CREATURES, new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Each.It()))));
         assertThat(scenario.battlefield(BOB)).isEmpty();
         assertThat(scenario.size(Zone.HAND, BOB)).isZero();
     }
@@ -200,7 +200,7 @@ class EffectsTest {
         scenario.answer(Question.OBJECT_ORDER, choice -> choice.options().reversed());
         resolve(new Effect.Move(
                 CREATURES,
-                new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.CurrentObject())))));
+                new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(new Selection.Each.It())))));
 
         assertThat(List.of(first, second)).noneMatch(scenario::isOnBattlefield);
         var powers = scenario.state().zone(Zone.LIBRARY, BOB).stream()
@@ -219,7 +219,7 @@ class EffectsTest {
         resolve(new Effect.GainLife(new Selection.You(), Amount.of(2)));
         resolve(new Effect.GainLife(new Selection.You(), Amount.of(2)));
         resolve(new Effect.LoseLife(
-                new Selection.Each(PlayerGroup.OPPONENTS),
+                new Selection.EachPlayer(PlayerGroup.OPPONENTS),
                 new Amount.Occurrences(new EventPattern.LifeGain(new Selection.You()), Period.THIS_TURN)));
         assertThat(scenario.life(BOB)).isEqualTo(18);
     }
@@ -228,11 +228,11 @@ class EffectsTest {
     @Rule({"701.17a", "701.17b"})
     void playersMillAsManyCardsAsTheyHave() {
         var library = scenario.size(Zone.LIBRARY, BOB);
-        resolve(new Effect.Mill(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(2)));
+        resolve(new Effect.Mill(new Selection.EachPlayer(PlayerGroup.OPPONENTS), Amount.of(2)));
         assertThat(scenario.size(Zone.GRAVEYARD, BOB)).isEqualTo(2);
         assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(library - 2);
 
-        resolve(new Effect.Mill(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(100)));
+        resolve(new Effect.Mill(new Selection.EachPlayer(PlayerGroup.OPPONENTS), Amount.of(100)));
         assertThat(scenario.size(Zone.LIBRARY, BOB)).isZero();
         assertThat(scenario.game().outcome()).isEmpty();
     }
@@ -256,11 +256,11 @@ class EffectsTest {
         var bear = scenario.put(Zone.LIBRARY, BOB, creature(2, 2));
         var search = new Effect.Search(
                 new Selection.You(),
-                new PlayerZone.Library(new Selection.Each(PlayerGroup.OPPONENTS)),
+                new PlayerZone.Library(new Selection.EachPlayer(PlayerGroup.OPPONENTS)),
                 Amount.of(1),
                 type(CardType.CREATURE));
         var enter = new Effect.Move(new Selection.Found(), new Destination.Battlefield());
-        var shuffle = new Effect.Shuffle(new Selection.Each(PlayerGroup.OPPONENTS));
+        var shuffle = new Effect.Shuffle(new Selection.EachPlayer(PlayerGroup.OPPONENTS));
         scenario.answer(Question.SEARCH, _ -> List.of());
         resolve(search, enter, shuffle);
         assertThat(scenario.battlefield(ALICE)).isEmpty();
@@ -287,8 +287,7 @@ class EffectsTest {
                         new ObjectFilter.Any()),
                 new Effect.Reveal(new Selection.You(), new Selection.Found()),
                 new Effect.Move(
-                        new Selection.Found(),
-                        new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject()))));
+                        new Selection.Found(), new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Each.It()))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(hand + 1);
         assertThat(scenario.state().history())
                 .extracting(PastEvent::event)
@@ -314,7 +313,8 @@ class EffectsTest {
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(
-                        new EventPattern.Discard(new Selection.Each(PlayerGroup.OPPONENTS), new ObjectFilter.Any()),
+                        new EventPattern.Discard(
+                                new Selection.EachPlayer(PlayerGroup.OPPONENTS), new ObjectFilter.Any()),
                         new Condition.Always(),
                         Instructions.of(new Effect.DealDamage(
                                 new Selection.This(),

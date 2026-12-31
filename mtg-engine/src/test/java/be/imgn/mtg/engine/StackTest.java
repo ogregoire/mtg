@@ -266,10 +266,10 @@ class StackTest {
                         new Effect.DealDamage(
                                 new Selection.This(),
                                 new Amount.StatOf(Stat.POWER, new Selection.This()),
-                                new Selection.Each(PlayerGroup.OPPONENTS)),
+                                new Selection.EachPlayer(PlayerGroup.OPPONENTS)),
                         new Effect.Move(
                                 new Selection.This(),
-                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.CurrentObject())))),
+                                new PlayerZone.Hand(new Selection.OwnerOf(new Selection.Each.It())))),
                 List.of());
         var bear = scenario.permanent(ALICE, creature(2, 2, ability));
         scenario.activate(ALICE, bear, ability);
@@ -284,7 +284,7 @@ class StackTest {
     @Rule({"603.3b", "101.4"})
     void triggeredAbilitiesOfTheActivePlayerResolveLast() {
         var gain = new Ability.Triggered(
-                new EventPattern.SpellCast(new ObjectFilter.Any(), new Selection.Each(PlayerGroup.ALL)),
+                new EventPattern.SpellCast(new ObjectFilter.Any(), new Selection.EachPlayer(PlayerGroup.ALL)),
                 new Condition.Always(),
                 Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))));
         scenario.permanent(BOB, enchantment(gain));
@@ -343,7 +343,7 @@ class StackTest {
                                         new Effect.Move(
                                                 new Selection.This(),
                                                 new PlayerZone.Hand(
-                                                        new Selection.OwnerOf(new Selection.CurrentObject())))))));
+                                                        new Selection.OwnerOf(new Selection.Each.It())))))));
         scenario.resolve(ALICE, scenario.hand(ALICE, MURDER));
 
         assertThat(scenario.life(BOB)).isEqualTo(23);
@@ -361,7 +361,7 @@ class StackTest {
                         new Effect.Delay(
                                 new Ability.Triggered(
                                         new EventPattern.TurnPartBegins(
-                                                TurnPart.END, new Selection.Each(PlayerGroup.ALL)),
+                                                TurnPart.END, new Selection.EachPlayer(PlayerGroup.ALL)),
                                         new Condition.Always(),
                                         Instructions.of(new Effect.Move(
                                                 TARGET,
@@ -387,9 +387,9 @@ class StackTest {
         scenario.permanent(BOB, basicLand(LandType.ISLAND));
         var tax = instant(new Effect.If(
                 new Condition.Unless(new Condition.Pays(
-                        new Selection.Each(PlayerGroup.OPPONENTS),
+                        new Selection.EachPlayer(PlayerGroup.OPPONENTS),
                         new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))))),
-                List.of(new Effect.LoseLife(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(3))),
+                List.of(new Effect.LoseLife(new Selection.EachPlayer(PlayerGroup.OPPONENTS), Amount.of(3))),
                 List.of()));
         scenario.agree(Question.PAY);
         scenario.resolve(ALICE, scenario.hand(ALICE, tax));

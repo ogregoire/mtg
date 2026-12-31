@@ -92,7 +92,8 @@ class ReplacementsTest {
         scenario.permanent(
                 BOB,
                 enchantment(replace(
-                        EventPattern.enters(new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS))),
+                        EventPattern.enters(
+                                new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
                         new Replacement.EnterTapped())));
         scenario.play(ALICE, scenario.hand(ALICE, basicLand(LandType.FOREST)));
         assertThat(scenario.battlefield(ALICE).getFirst().object().status().tapped())
@@ -194,7 +195,7 @@ class ReplacementsTest {
     @Test
     @Rule({"603.2", "615.7"})
     void aShieldProtectsAPlayer() {
-        var players = new Selection.Each(PlayerGroup.OPPONENTS);
+        var players = new Selection.EachPlayer(PlayerGroup.OPPONENTS);
         resolve(new Effect.Apply(
                 new Continuous.Replace(
                         new EventPattern.DealsDamage(
@@ -221,7 +222,8 @@ class ReplacementsTest {
                 new EventPattern.DealsDamage(ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY);
         scenario.permanent(
                 BOB, enchantment(replace(toBob, new Replacement.PreventDamage(new Prevented.Part(Amount.of(1))))));
-        var one = new Effect.DealDamage(new Selection.This(), Amount.of(1), new Selection.Each(PlayerGroup.OPPONENTS));
+        var one = new Effect.DealDamage(
+                new Selection.This(), Amount.of(1), new Selection.EachPlayer(PlayerGroup.OPPONENTS));
         resolve(one);
         resolve(one);
         assertThat(scenario.life(BOB)).isEqualTo(20);

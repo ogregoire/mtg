@@ -220,6 +220,16 @@ final class Filters {
     }
 
     @Provides
+    @Rule("109.2")
+    @IntoMap(value = FilterHandler.class, key = "Other")
+    static FilterHandler other() {
+        return FilterHandler.of(
+                ObjectFilter.Other.class,
+                (filter, object, context) -> context.queries().objects(filter.than(), context).stream()
+                        .noneMatch(than -> than.id().equals(object.id())));
+    }
+
+    @Provides
     @Rule("109.3")
     @IntoMap(value = FilterHandler.class, key = "SharesWith")
     static FilterHandler sharesWith() {

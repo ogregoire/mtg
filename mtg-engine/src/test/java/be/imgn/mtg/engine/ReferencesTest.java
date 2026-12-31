@@ -58,7 +58,7 @@ class ReferencesTest {
     private static final PlayerId BOB = Scenario.BOB;
     private static final PlayerId CAROL = Scenario.CAROL;
     private static final Selection.OfPlayers YOU = new Selection.You();
-    private static final Selection.OfObjects EACH_ONE = new Selection.CurrentObject();
+    private static final Selection.OfObjects EACH_ONE = new Selection.Each.It();
 
     private final Scenario scenario = new Scenario();
 
@@ -120,7 +120,8 @@ class ReferencesTest {
         scenario.resolve(
                 ALICE,
                 scenario.hand(
-                        ALICE, instant(new Effect.LoseLife(new Selection.Each(PlayerGroup.OPPONENTS), Amount.of(1)))));
+                        ALICE,
+                        instant(new Effect.LoseLife(new Selection.EachPlayer(PlayerGroup.OPPONENTS), Amount.of(1)))));
         assertThat(scenario.game().outcome()).contains(new Outcome.Won(ALICE));
     }
 
@@ -188,7 +189,7 @@ class ReferencesTest {
                                         new Selection.Every(
                                                 new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
                                         new Destination.OnBottom(new PlayerZone.Library(
-                                                new Selection.OwnerOf(new Selection.CurrentObject())))),
+                                                new Selection.OwnerOf(new Selection.Each.It())))),
                                 new Effect.Draw(YOU, new Amount.Count(new Selection.MovedTo(Zone.LIBRARY))))));
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(2);
         assertThat(scenario.size(Zone.LIBRARY, ALICE)).isEqualTo(20);
@@ -251,7 +252,7 @@ class ReferencesTest {
                 ALICE,
                 enchantment(new Ability.Static(
                         new Condition.Always(),
-                        new Continuous.HandsRevealed(new Selection.Each(PlayerGroup.OPPONENTS)))));
+                        new Continuous.HandsRevealed(new Selection.EachPlayer(PlayerGroup.OPPONENTS)))));
         assertThat(scenario.game().canSee(ALICE, card)).isTrue();
         assertThat(scenario.game().canSee(BOB, own)).isFalse();
         assertThat(scenario.game().canSee(BOB, telepathy)).isTrue();

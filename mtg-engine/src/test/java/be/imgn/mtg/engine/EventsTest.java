@@ -54,8 +54,8 @@ class EventsTest {
     private static final PlayerId ALICE = Scenario.ALICE;
     private static final PlayerId BOB = Scenario.BOB;
     private static final Selection.OfPlayers YOU = new Selection.You();
-    private static final Selection.OfPlayers ALL = new Selection.Each(PlayerGroup.ALL);
-    private static final Selection.OfPlayers OPPONENTS = new Selection.Each(PlayerGroup.OPPONENTS);
+    private static final Selection.OfPlayers ALL = new Selection.EachPlayer(PlayerGroup.ALL);
+    private static final Selection.OfPlayers OPPONENTS = new Selection.EachPlayer(PlayerGroup.OPPONENTS);
 
     private final Scenario scenario = new Scenario();
 

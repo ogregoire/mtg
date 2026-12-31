@@ -30,8 +30,8 @@ final class Events {
 
     static final Parser<Selection.OfPlayers> PLAYER = anyOf(
             phrase("you").thenReturn(new Selection.You()),
-            phrase("a player").thenReturn(new Selection.Each(PlayerGroup.ALL)),
-            phrase("an opponent").thenReturn(new Selection.Each(PlayerGroup.OPPONENTS)));
+            phrase("a player").thenReturn(new Selection.EachPlayer(PlayerGroup.ALL)),
+            phrase("an opponent").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS)));
 
     static final Parser<DamageKind> DEALS_DAMAGE = anyOf(
             phrase("deals combat damage").thenReturn(DamageKind.COMBAT),
@@ -61,7 +61,8 @@ final class Events {
                     about(subject, new EventPattern.DealsDamage(subject, DamageRecipients.Anything.ANYTHING, kind))),
             phrase("is tapped for mana")
                     .thenReturn(subject -> about(
-                            subject, new EventPattern.TappedForMana(subject, new Selection.Each(PlayerGroup.ALL)))),
+                            subject,
+                            new EventPattern.TappedForMana(subject, new Selection.EachPlayer(PlayerGroup.ALL)))),
             phrase("is dealt damage").thenReturn(subject -> about(subject, new EventPattern.IsDealtDamage(subject))),
             phrase("becomes the target of a spell or ability")
                     .thenReturn(subject -> about(subject, new EventPattern.BecomesTarget(subject))),
@@ -118,12 +119,14 @@ final class Events {
     static final Parser<Phrase<EventPattern>> BEGINNING = phrase("the beginning of")
             .then(anyOf(
                     phrase("your").then(STEP).map(part -> begins(part, new Selection.You())),
-                    phrase("each player's").then(STEP).map(part -> begins(part, new Selection.Each(PlayerGroup.ALL))),
+                    phrase("each player's")
+                            .then(STEP)
+                            .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.ALL))),
                     phrase("each opponent's")
                             .then(STEP)
-                            .map(part -> begins(part, new Selection.Each(PlayerGroup.OPPONENTS))),
+                            .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
                     phrase("the end step", "each end step")
-                            .thenReturn(begins(TurnPart.END, new Selection.Each(PlayerGroup.ALL)))));
+                            .thenReturn(begins(TurnPart.END, new Selection.EachPlayer(PlayerGroup.ALL)))));
 
     static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
             phrase("Whenever", "When")
@@ -138,7 +141,7 @@ final class Events {
 
     private static EventPattern byOpponent(EventPattern event) {
         return new EventPattern.CausedBy(
-                event, new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS)));
+                event, new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS)));
     }
 
     private static ObjectFilter other() {

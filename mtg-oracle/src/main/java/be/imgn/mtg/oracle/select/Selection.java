@@ -39,6 +39,24 @@ public sealed interface Selection extends Mention {
         }
     }
 
+    /**
+     * Each object of a group, one at a time, as in "Each creature gets +1/+1 for each other creature that shares a
+     * creature type with it" and "Return all creatures to their owners' hands". What is said about the group is worked
+     * out for one object after the other, and {@link It} is that one object.
+     *
+     * @param objects the group
+     */
+    @Rule({"109.2", "608.2f"})
+    record Each(ObjectSet objects) implements OfObjects {
+        public Each {
+            requireNonNull(objects, "objects");
+        }
+
+        /** The one object that {@link Each} is at: "it", or "its" in "its owner". */
+        @Rule("608.2f")
+        public record It() implements OfObjects {}
+    }
+
     /** The object that has the ability. */
     @Rule("201.5")
     record This() implements OfObjects {}
@@ -85,8 +103,8 @@ public sealed interface Selection extends Mention {
      * @param group the players
      */
     @Rule("102.1")
-    record Each(PlayerGroup group) implements OfPlayers {
-        public Each {
+    record EachPlayer(PlayerGroup group) implements OfPlayers {
+        public EachPlayer {
             requireNonNull(group, "group");
         }
     }
@@ -160,13 +178,6 @@ public sealed interface Selection extends Mention {
     /** The player that this creature is attacking. */
     @Rule("508.5")
     record DefendingPlayer() implements OfPlayers {}
-
-    /**
-     * The one object, of several, that the words are applied to, as in "each creature gets +1/+1 for each other
-     * creature that shares a type with it".
-     */
-    @Rule("608.2f")
-    record CurrentObject() implements OfObjects {}
 
     /**
      * The one player, of several, that the words are applied to, as in "each player chooses a card from their hand".

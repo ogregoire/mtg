@@ -239,6 +239,18 @@ public sealed interface ObjectFilter {
     }
 
     /**
+     * Is another object than some, as in "each other creature".
+     *
+     * @param than the objects that it is not
+     */
+    @Rule("109.2")
+    record Other(Selection.OfObjects than) implements ObjectFilter {
+        public Other {
+            requireNonNull(than, "than");
+        }
+    }
+
+    /**
      * Shares at least one value of a characteristic with another object.
      *
      * @param characteristic the characteristic

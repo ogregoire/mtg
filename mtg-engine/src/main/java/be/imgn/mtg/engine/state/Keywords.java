@@ -76,7 +76,7 @@ final class Keywords {
                         new ObjectFilter.OfType(CardType.ARTIFACT), new ObjectFilter.OfColor(Color.BLACK)));
             case HEXPROOF ->
                 List.of(new Continuous.CantBeTargeted(
-                        SELF, new ObjectFilter.ControlledBy(new Selection.Each(PlayerGroup.OPPONENTS))));
+                        SELF, new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))));
             case SHROUD -> List.of(new Continuous.CantBeTargeted(SELF, new ObjectFilter.Any()));
             case INDESTRUCTIBLE -> List.of(new Continuous.CantBeDestroyed(SELF));
             case DEATHTOUCH, DEFENDER, DOUBLE_STRIKE, FIRST_STRIKE, FLASH, HASTE, LIFELINK, REACH, TRAMPLE, VIGILANCE ->

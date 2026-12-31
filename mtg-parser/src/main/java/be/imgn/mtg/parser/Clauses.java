@@ -54,7 +54,7 @@ final class Clauses {
     static final Parser<Function<Selection.OfObjects, Destination>> TO = anyOf(
             phrase("to its owner's hand").thenReturn(moved -> new PlayerZone.Hand(ownerOf(moved))),
             phrase("to their owners' hands", "to their owner's hand")
-                    .thenReturn(_ -> new PlayerZone.Hand(CardClauses.EACH_OWNER)),
+                    .thenReturn(moved -> new PlayerZone.Hand(new Selection.OwnerOf(moved))),
             phrase("to your hand").thenReturn(_ -> new PlayerZone.Hand(new Selection.You())),
             phrase("to the battlefield tapped").thenReturn(_ -> CardClauses.TAPPED),
             phrase("to the battlefield").thenReturn(_ -> new Destination.Battlefield()));
@@ -69,8 +69,7 @@ final class Clauses {
             sequence(
                     opening("return").then(References.OBJECTS),
                     TO,
-                    (objects, destination) ->
-                            objects.<Effect>map(moved -> new Effect.Move(moved, destination.apply(moved)))),
+                    (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))),
             opening("exile")
                     .then(References.OBJECTS)
                     .map(objects -> objects.map(moved -> new Effect.Move(moved, new Destination.Exile()))));
@@ -83,12 +82,12 @@ final class Clauses {
             phrase("on top of its owner's library")
                     .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(ownerOf(moved)))),
             phrase("on top of their owners' libraries", "on top of their owner's library")
-                    .thenReturn(_ -> new Destination.OnTop(new PlayerZone.Library(CardClauses.EACH_OWNER))));
+                    .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(moved)))));
 
     static final Parser<Phrase<Effect>> PUT = sequence(
             opening("put").then(anyOf(References.CHOSEN, References.TARGET_OBJECT)),
             PUT_WHERE,
-            (objects, destination) -> objects.map(moved -> new Effect.Move(moved, destination.apply(moved))));
+            (objects, destination) -> objects.map(moved -> move(moved, destination)));
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> TAP_OR_UNTAP = onObjects(
@@ -357,7 +356,7 @@ final class Clauses {
         var delayed = effects.in(scope.later());
         return List.of(new Effect.Delay(
                 new Ability.Triggered(
-                        new EventPattern.TurnPartBegins(part, new Selection.Each(PlayerGroup.ALL)),
+                        new EventPattern.TurnPartBegins(part, new Selection.EachPlayer(PlayerGroup.ALL)),
                         new Condition.Always(),
                         new Instructions.Plain(List.of(), delayed)),
                 new Duration.None()));
@@ -423,10 +422,25 @@ final class Clauses {
 
     private Clauses() {}
 
-    /** "Its owner". An object that is chosen as it moves has no other name than the object that moves. */
     @Rule("108.3")
     private static Selection.OfPlayers ownerOf(Selection.OfObjects moved) {
-        return moved instanceof Selection.Chosen ? CardClauses.EACH_OWNER : new Selection.OwnerOf(moved);
+        return new Selection.OwnerOf(moved);
+    }
+
+    /**
+     * Moves objects. When the destination depends on each object of a group, as in "to their owners' hands", the group
+     * is taken one object at a time, and the destination is about that one.
+     */
+    @Rule({"108.3", "608.2f"})
+    private static Effect move(Selection.OfObjects moved, Function<Selection.OfObjects, Destination> to) {
+        var isGroup =
+                moved instanceof Selection.Every || moved instanceof Selection.Chosen || moved instanceof Selection.Top;
+        var forOne = to.apply(new Selection.Each.It());
+        if (!isGroup || forOne.equals(to.apply(moved))) {
+            return new Effect.Move(moved, to.apply(moved));
+        }
+        return new Effect.Move(
+                new Selection.Each(moved instanceof Selection.Every(var objects) ? objects : moved), forOne);
     }
 
     private static Phrase<List<Effect>> may(

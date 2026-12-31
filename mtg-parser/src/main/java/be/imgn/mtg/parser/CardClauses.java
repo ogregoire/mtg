@@ -32,8 +32,6 @@ final class CardClauses {
     @Rule("108.3")
     static final Destination TAPPED = new Destination.Battlefield(List.of(new Entering.Tapped()));
 
-    static final Selection.OfPlayers EACH_OWNER = new Selection.OwnerOf(new Selection.CurrentObject());
-
     @Rule("701.23a")
     static final Parser<Phrase<Selection.OfPlayers>> LIBRARIES = Parser.<Phrase<Selection.OfPlayers>>anyOf(
             phrase("your library").thenReturn(Phrase.of(new Selection.You())),
