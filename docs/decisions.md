@@ -302,3 +302,6 @@ duration, with the first card that needs it.
   for several players without `AnyOf` fails. "You have shroud" is `PlayersHave[players=You[], keyword=SHROUD]`. Mind
   Bend has no "choose" effect that the card does not print: `ReplaceWord[kinds]` says which words, and the controller
   chooses both as the effect starts.
+- `Move[objects, from, destination]`: `from` is where the objects must be, as in "return this card from your
+  graveyard", and `ANYWHERE` when the card names no zone. An ability that moves its own card functions in that zone
+  (rule 113.6m).
