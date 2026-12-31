@@ -271,3 +271,7 @@ duration, with the first card that needs it.
 - `Battlefield[entering=[…]]` lists only what the card says about how the object enters: `Tapped[]`, and
   `UnderControlOf[player=…]`. With nothing listed, the engine applies the rules: untapped (rule 110.5b), under the control
   of the player who puts it there (rule 110.2a), who is the player who chose it, or else the controller of the effect.
+- `Delay[ability, duration]`: `duration=None[]` is a delayed ability without a stated duration, which triggers only once
+  (rule 603.7b). It replaces `uses=ONCE`.
+- `Regenerate[objects]` is the keyword action (rule 701.19a). The engine creates the replacement effect that the rule
+  describes; the model no longer spells it out.

@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
+import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaType;
@@ -388,7 +389,7 @@ final class EffectHandlers {
                 Effect.Delay.class,
                 (effect, resolution) -> resolution
                         .state()
-                        .delay(new DelayedTrigger(resolution.lasting(), effect.ability(), effect.uses())));
+                        .delay(new DelayedTrigger(resolution.lasting(), effect.ability(), uses(effect))));
     }
 
     @Provides
@@ -411,6 +412,31 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.If.class, (effect, resolution) -> {
             resolution.follow(holds(effect.condition(), resolution) ? effect.then() : effect.otherwise());
         });
+    }
+
+    @Rule("603.7b")
+    private static Uses uses(Effect.Delay effect) {
+        return switch (effect.duration()) {
+            case Duration.None _ -> Uses.ONCE;
+            case Duration.Fixed.UNTIL_END_OF_TURN -> Uses.ALWAYS;
+            case Duration.Fixed.INDEFINITE -> throw new UnsupportedElementException(effect);
+            case Duration.AsLongAs _ -> throw new UnsupportedElementException(effect);
+        };
+    }
+
+    /** The next time each permanent would be destroyed this turn, it is regenerated instead. */
+    @Provides
+    @Rule({"701.19a", "701.19b"})
+    @IntoMap(value = EffectHandler.class, key = "Regenerate")
+    static EffectHandler regenerate() {
+        return EffectHandler.of(
+                Effect.Regenerate.class,
+                (effect, resolution) -> resolution.follow(List.of(new Effect.Apply(
+                        new Continuous.Replace(
+                                new EventPattern.Destruction(new ObjectFilter.Among(effect.objects())),
+                                new Replacement.Regenerate(),
+                                Uses.ONCE),
+                        Duration.Fixed.UNTIL_END_OF_TURN))));
     }
 
     /** Returns whether a condition is true, after the players that it lets pay did or did not. */

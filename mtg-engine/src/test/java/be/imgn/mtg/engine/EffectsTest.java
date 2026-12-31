@@ -28,7 +28,6 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.TokenName;
-import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
@@ -356,7 +355,7 @@ class EffectsTest {
                                         new EventPattern.TurnPartBegins(TurnPart.END, EVERYONE),
                                         new Condition.Always(),
                                         Instructions.of(bury)),
-                                Uses.ONCE)))));
+                                new Duration.None())))));
         var other = scenario.permanent(BOB, creature(1, 1));
         resolve(new Effect.CreateTokens(
                 new Selection.You(),

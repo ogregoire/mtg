@@ -7,6 +7,10 @@ import be.imgn.mtg.annotations.Rule;
 /** How long a continuous effect lasts. */
 @Rule("611.2a")
 public sealed interface Duration {
+    /** No duration is stated. A delayed triggered ability without one triggers only once. */
+    @Rule("603.7b")
+    record None() implements Duration {}
+
     /** Durations without parameters. */
     @Rule("611.2a")
     enum Fixed implements Duration {

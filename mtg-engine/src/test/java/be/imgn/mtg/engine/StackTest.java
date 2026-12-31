@@ -35,7 +35,6 @@ import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Modification;
-import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ManaCost;
@@ -54,6 +53,7 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
@@ -368,7 +368,7 @@ class StackTest {
                                                 new Destination.Battlefield(List.of(
                                                         new Entering.Tapped(),
                                                         new Entering.UnderControlOf(new Selection.OwnerOf(TARGET))))))),
-                                Uses.ONCE))));
+                                new Duration.None()))));
         scenario.resolve(ALICE, scenario.hand(ALICE, flicker));
         assertThat(scenario.size(Zone.EXILE, BOB)).isEqualTo(1);
         scenario.passUntil(TurnPart.END);

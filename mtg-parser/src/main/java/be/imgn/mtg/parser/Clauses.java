@@ -20,8 +20,6 @@ import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
-import be.imgn.mtg.oracle.effect.Replacement;
-import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
@@ -105,14 +103,7 @@ final class Clauses {
             (amount, token) -> Phrase.of(new Effect.CreateTokens(new Selection.You(), amount, token)));
 
     @Rule({"701.19a", "701.19b"})
-    static final Parser<Phrase<Effect>> REGENERATE = onObjects(
-            "regenerate",
-            objects -> new Effect.Apply(
-                    new Continuous.Replace(
-                            new EventPattern.Destruction(new ObjectFilter.Among(objects)),
-                            new Replacement.Regenerate(),
-                            Uses.ONCE),
-                    Duration.Fixed.UNTIL_END_OF_TURN));
+    static final Parser<Phrase<Effect>> REGENERATE = onObjects("regenerate", Effect.Regenerate::new);
 
     static final Parser<CounterKind> COUNTER = sequence(
             sequence(one("[+-]"), digits(), Clauses::signed),
@@ -369,7 +360,7 @@ final class Clauses {
                         new EventPattern.TurnPartBegins(part, new Selection.Each(PlayerGroup.ALL)),
                         new Condition.Always(),
                         new Instructions.Plain(List.of(), delayed)),
-                Uses.ONCE));
+                new Duration.None()));
     });
 
     static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(

@@ -217,6 +217,7 @@ final class Timing {
                     Effect.AddPhases _,
                     Effect.CreateTokens _,
                     Effect.Apply _,
+                    Effect.Regenerate _,
                     Effect.Delay _ -> List.of();
         };
     }

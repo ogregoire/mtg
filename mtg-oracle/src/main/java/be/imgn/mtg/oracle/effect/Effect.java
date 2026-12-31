@@ -256,17 +256,29 @@ public sealed interface Effect {
     }
 
     /**
+     * Permanents are regenerated: the next time each of them would be destroyed this turn, it is not.
+     *
+     * @param objects the permanents
+     */
+    @Rule({"701.19a", "701.19b"})
+    record Regenerate(Selection.OfObjects objects) implements Effect {
+        public Regenerate {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
      * A delayed triggered ability is created. It can refer to the targets of the spell or ability that creates it. The
      * targets of its own come after these.
      *
      * @param ability the ability
-     * @param uses whether it triggers once, or every time this turn
+     * @param duration how long it can trigger; without a duration, it triggers only once
      */
-    @Rule({"603.7a", "603.7c"})
-    record Delay(Ability.Triggered ability, Uses uses) implements Effect {
+    @Rule({"603.7a", "603.7b", "603.7c"})
+    record Delay(Ability.Triggered ability, Duration duration) implements Effect {
         public Delay {
             requireNonNull(ability, "ability");
-            requireNonNull(uses, "uses");
+            requireNonNull(duration, "duration");
         }
     }
 

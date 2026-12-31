@@ -24,7 +24,6 @@ import be.imgn.mtg.oracle.effect.DamagePortion;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
-import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -389,7 +388,7 @@ class CardParserTest {
                                                 ALWAYS,
                                                 Instructions.of(new Effect.Destroy(new Selection.Earlier(
                                                         new Selection.FromEvent(EventRole.OTHER_CREATURE))))),
-                                        Uses.ONCE))));
+                                        new Duration.None()))));
     }
 
     @Test
