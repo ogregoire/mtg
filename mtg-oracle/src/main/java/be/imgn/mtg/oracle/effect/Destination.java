@@ -22,11 +22,22 @@ public sealed interface Destination
      * On top of a library.
      *
      * @param zone the library
+     * @param order the order of several cards, as in "in any order" and "in a random order"
      */
     @Rule({"401.1", "401.4"})
-    record OnTop(PlayerZone.Library zone) implements Destination {
+    record OnTop(PlayerZone.Library zone, LibraryOrder order) implements Destination {
         public OnTop {
             requireNonNull(zone, "zone");
+            requireNonNull(order, "order");
+        }
+
+        /**
+         * Creates the destination for cards in any order.
+         *
+         * @param zone the library
+         */
+        public OnTop(PlayerZone.Library zone) {
+            this(zone, LibraryOrder.ANY);
         }
     }
 
@@ -34,11 +45,22 @@ public sealed interface Destination
      * On the bottom of a library.
      *
      * @param zone the library
+     * @param order the order of several cards, as in "in any order" and "in a random order"
      */
     @Rule({"401.1", "401.4"})
-    record OnBottom(PlayerZone.Library zone) implements Destination {
+    record OnBottom(PlayerZone.Library zone, LibraryOrder order) implements Destination {
         public OnBottom {
             requireNonNull(zone, "zone");
+            requireNonNull(order, "order");
+        }
+
+        /**
+         * Creates the destination for cards in any order.
+         *
+         * @param zone the library
+         */
+        public OnBottom(PlayerZone.Library zone) {
+            this(zone, LibraryOrder.ANY);
         }
     }
 

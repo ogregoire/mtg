@@ -325,3 +325,6 @@ duration, with the first card that needs it.
 - Prevention is `Prevent[damage, amount, uses]`, its own continuous effect as in rule 615.1, and no longer a kind of
   `Replace`. `damage` is the damage that it watches for and `amount` is how much of that damage: `All`, `Part` or
   `Total`. `Replace[…, replacement=PreventDamage[damage=All[]]]` read as if all damage were prevented.
+- `OnTop` and `OnBottom` say the order of several cards: `ANY`, which the owner chooses (rule 401.4), or `RANDOM`. `ANY`
+  is also printed where the card names no order, because the rule makes it true there; there is no value for "not said".
+  The parser does not read "in a random order" yet.

@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.LibraryOrder;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -725,9 +726,9 @@ final class EffectHandlers {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
             case Destination.Exile _ -> toOwners(objects, Zone.EXILE);
-            case Destination.OnTop _ -> toLibraries(objects, resolution, List::reversed, Entry::onTop);
-            case Destination.OnBottom _ ->
-                toLibraries(objects, resolution, UnaryOperator.identity(), UnaryOperator.identity());
+            case Destination.OnTop top -> toLibraries(objects, top.order(), resolution, List::reversed, Entry::onTop);
+            case Destination.OnBottom bottom ->
+                toLibraries(objects, bottom.order(), resolution, UnaryOperator.identity(), UnaryOperator.identity());
             case Destination.Battlefield battlefield -> throw new UnsupportedElementException(battlefield);
         };
     }
@@ -793,10 +794,14 @@ final class EffectHandlers {
         return players.iterator().next();
     }
 
-    /** The owner of several cards arranges them. The first one ends up on top, or above the others at the bottom. */
+    /**
+     * The owner of several cards arranges them, unless their order is random. The first one ends up on top, or above
+     * the others at the bottom.
+     */
     @Rule("401.4")
     private static List<Action.Move> toLibraries(
             List<ObjectView> objects,
+            LibraryOrder order,
             Resolution resolution,
             UnaryOperator<List<ObjectView>> sequence,
             UnaryOperator<Entry> position) {
@@ -805,7 +810,10 @@ final class EffectHandlers {
             var own = objects.stream()
                     .filter(object -> object.object().owner().equals(owner))
                     .toList();
-            var ordered = resolution.resolver().asker().order(owner, Question.OBJECT_ORDER, own);
+            var ordered = switch (order) {
+                case ANY -> resolution.resolver().asker().order(owner, Question.OBJECT_ORDER, own);
+                case RANDOM -> atRandom(resolution, own.size(), own);
+            };
             var entry = position.apply(Entry.under(owner));
             sequence.apply(ordered).forEach(object -> moves.add(new Action.Move(object.id(), Zone.LIBRARY, entry)));
         }

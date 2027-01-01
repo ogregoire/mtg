@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.LibraryOrder;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.TokenName;
@@ -190,6 +191,24 @@ class EffectsTest {
                 gain,
                 List.of(new Effect.LoseLife(new Selection.You(), Amount.of(5)))));
         assertThat(scenario.life(ALICE)).isEqualTo(16);
+    }
+
+    @Test
+    @Rule("401.4")
+    void nobodyArrangesCardsThatGoToALibraryInARandomOrder() {
+        var first = scenario.permanent(BOB, creature(1, 1));
+        var second = scenario.permanent(BOB, creature(2, 2));
+        scenario.answer(Question.OBJECT_ORDER, choice -> {
+            throw new AssertionError("nobody chooses a random order");
+        });
+        var library = scenario.size(Zone.LIBRARY, BOB);
+        resolve(new Effect.Move(
+                CREATURES,
+                new Destination.OnBottom(
+                        new PlayerZone.Library(new Selection.OwnerOf(new Selection.Each.It())), LibraryOrder.RANDOM)));
+
+        assertThat(List.of(first, second)).noneMatch(scenario::isOnBattlefield);
+        assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(library + 2);
     }
 
     @Test
