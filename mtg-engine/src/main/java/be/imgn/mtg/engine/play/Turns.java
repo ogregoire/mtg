@@ -179,13 +179,7 @@ final class Turns {
     private void untap() {
         var board = table.current();
         performer.perform(permanents(state.turn().activePlayer())
-                .filter(object -> !table.rules()
-                        .apply(
-                                board,
-                                object,
-                                rule -> rule instanceof Continuous.DoesntUntap(var filter)
-                                        ? Optional.of(filter)
-                                        : Optional.empty()))
+                .filter(object -> !table.rules().keepsFromUntapping(board, object))
                 .map(object -> new Action.Untap(object.id()))
                 .toList());
     }

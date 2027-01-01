@@ -7,6 +7,7 @@ import static com.google.common.labs.parse.Parser.string;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.ActivationLimit;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
@@ -17,7 +18,6 @@ import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
-import java.util.Set;
 
 /** What must be true for an ability to work. */
 final class Conditions {
@@ -59,15 +59,12 @@ final class Conditions {
                     phrase("during your turn")
                             .thenReturn(new ActivationLimit.OnlyIf(new Condition.DuringTurnOf(new Selection.You()))),
                     phrase("during your upkeep")
-                            .thenReturn(new ActivationLimit.OnlyIf(during(Set.of(TurnPart.UPKEEP)))),
+                            .thenReturn(new ActivationLimit.OnlyIf(
+                                    new Condition.During(new TurnPeriod.Step(TurnPart.UPKEEP), new Selection.You()))),
                     phrase("if").then(CONDITION).map(ActivationLimit.OnlyIf::new)))
             .followedBy(".");
 
     private Conditions() {}
-
-    private static Condition during(Set<TurnPart> parts) {
-        return new Condition.During(parts, new Selection.You());
-    }
 
     private static Condition controlled(ObjectFilter filter) {
         return new Condition.Exists(yours(filter));

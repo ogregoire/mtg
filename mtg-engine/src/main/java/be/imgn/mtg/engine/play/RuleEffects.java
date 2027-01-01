@@ -10,13 +10,17 @@ import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.value.Condition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +31,7 @@ import java.util.function.Function;
 @Singleton
 final class RuleEffects {
     private static final Set<CardType> SPELLS_ONLY = Set.of(CardType.INSTANT, CardType.SORCERY);
+    private static final TurnPeriod UNTAP_STEP = new TurnPeriod.Step(TurnPart.UNTAP);
 
     private final Queries queries;
 
@@ -136,6 +141,26 @@ final class RuleEffects {
                 .anyMatch(rule -> affected.apply(rule.effect())
                         .filter(filter -> queries.matches(filter, object, queries.context(board, rule.frame())))
                         .isPresent());
+    }
+
+    /**
+     * Returns whether an effect keeps a permanent from untapping during the untap step that is going on. Only effects
+     * that are about the untap step are implemented: another one would also stop the effects that untap.
+     */
+    @Rule("502.3")
+    boolean keepsFromUntapping(Board board, ObjectView permanent) {
+        return all(board).stream().anyMatch(rule -> {
+            if (!(rule.effect() instanceof Continuous.DoesntUntap effect)) {
+                return false;
+            }
+            if (!(effect.when() instanceof Condition.During during)
+                    || !during.part().equals(UNTAP_STEP)) {
+                throw new UnsupportedElementException(effect);
+            }
+            var context = queries.context(board, rule.frame());
+            return queries.matches(effect.affected(), permanent, context)
+                    && queries.holds(effect.when(), context.about(permanent.id()));
+        });
     }
 
     private record Key(ObjectId object, int ability, Continuous effect) {}

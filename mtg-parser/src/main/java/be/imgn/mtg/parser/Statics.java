@@ -21,6 +21,8 @@ import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -274,11 +276,14 @@ final class Statics {
             phrase("You have no maximum hand size").thenReturn(new Continuous.NoMaximumHandSize(new Selection.You()));
 
     @Rule("502.3")
-    static final Parser<Function<ObjectFilter, Continuous>> UNTAPPING = phrase(
-                    "don't untap during their controllers' untap steps",
-                    "doesn't untap during its controller's untap step",
-                    "doesn't untap during your untap step")
-            .thenReturn(Continuous.DoesntUntap::new);
+    static final Parser<Function<ObjectFilter, Continuous>> UNTAPPING = Parser.<Selection.OfPlayers>anyOf(
+                    phrase(
+                                    "don't untap during their controllers' untap steps",
+                                    "doesn't untap during its controller's untap step")
+                            .thenReturn(new Selection.ControllerOf(new Selection.Each.It())),
+                    phrase("doesn't untap during your untap step").thenReturn(new Selection.You()))
+            .map(player -> affected -> new Continuous.DoesntUntap(
+                    affected, new Condition.During(new TurnPeriod.Step(TurnPart.UNTAP), player)));
 
     @Rule({"101.2", "109.2b"})
     static final Parser<Continuous> COUNTERING =

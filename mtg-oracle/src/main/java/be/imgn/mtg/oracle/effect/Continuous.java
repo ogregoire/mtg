@@ -201,14 +201,16 @@ public sealed interface Continuous {
     }
 
     /**
-     * Permanents don't untap during the untap step of their controller.
+     * Permanents don't untap, as in "creatures don't untap during their controllers' untap steps".
      *
-     * @param permanents the permanents
+     * @param affected the permanents that this is said of
+     * @param when when they don't untap, in which "it" is the permanent: "during its controller's untap step"
      */
     @Rule("502.3")
-    record DoesntUntap(ObjectFilter permanents) implements Continuous {
+    record DoesntUntap(ObjectFilter affected, Condition when) implements Continuous {
         public DoesntUntap {
-            requireNonNull(permanents, "permanents");
+            requireNonNull(affected, "affected");
+            requireNonNull(when, "when");
         }
     }
 

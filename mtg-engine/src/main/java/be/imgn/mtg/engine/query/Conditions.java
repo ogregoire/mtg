@@ -5,6 +5,7 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 
@@ -47,8 +48,11 @@ final class Conditions {
     static ConditionHandler during() {
         return ConditionHandler.of(Condition.During.class, (condition, context) -> {
             var turn = context.board().state().turn();
-            return condition.parts().contains(turn.part())
-                    && context.queries().players(condition.player(), context).contains(turn.activePlayer());
+            var now = switch (condition.part()) {
+                case TurnPeriod.Step step -> turn.part() == step.step();
+                case TurnPeriod.Phase phase -> turn.part().phase() == phase.phase();
+            };
+            return now && context.queries().players(condition.player(), context).contains(turn.activePlayer());
         });
     }
 

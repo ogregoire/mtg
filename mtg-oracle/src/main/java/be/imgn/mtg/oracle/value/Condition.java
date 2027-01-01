@@ -1,16 +1,14 @@
 package be.imgn.mtg.oracle.value;
 
-import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
-import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.List;
-import java.util.Set;
 
 /** Something that is either true or false in the game. */
 public sealed interface Condition {
@@ -97,15 +95,15 @@ public sealed interface Condition {
     }
 
     /**
-     * A part of the turn of a certain player.
+     * A step or a phase of the turn of a certain player.
      *
-     * @param parts the parts of the turn
+     * @param part the step or the phase
      * @param player whose turn
      */
     @Rule("500.1")
-    record During(Set<TurnPart> parts, Selection.OfPlayers player) implements Condition {
+    record During(TurnPeriod part, Selection.OfPlayers player) implements Condition {
         public During {
-            parts = setCopy(parts);
+            requireNonNull(part, "part");
             requireNonNull(player, "player");
         }
     }

@@ -328,3 +328,8 @@ duration, with the first card that needs it.
 - `OnTop` and `OnBottom` say the order of several cards: `ANY`, which the owner chooses (rule 401.4), or `RANDOM`. `ANY`
   is also printed where the card names no order, because the rule makes it true there; there is no value for "not said".
   The parser does not read "in a random order" yet.
+- `DoesntUntap[affected, when]` says when the permanents don't untap, as the card does: "during its controller's untap
+  step" is `when=During[part=Step[step=UNTAP], player=ControllerOf[objects=It[]]]`, in which `It` is the permanent. The
+  engine implements only the untap step; another `when` would also stop the effects that untap, and fails explicitly.
+- `During` names one step or one phase: `part=Step[step=UPKEEP]` or `part=Phase[phase=COMBAT]`. A bare `UNTAP` did not
+  say which of the two it was.

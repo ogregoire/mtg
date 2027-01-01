@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
@@ -231,7 +232,11 @@ class TurnsTest {
                 ALICE,
                 enchantment(new Ability.Static(
                         new Condition.Always(),
-                        new Continuous.DoesntUntap(new ObjectFilter.OfSubtype(LandType.ISLAND)))));
+                        new Continuous.DoesntUntap(
+                                new ObjectFilter.OfSubtype(LandType.ISLAND),
+                                new Condition.During(
+                                        new TurnPeriod.Step(TurnPart.UNTAP),
+                                        new Selection.ControllerOf(new Selection.Each.It()))))));
         for (var land : List.of(kept, other)) {
             var object = scenario.state().object(land).orElseThrow();
             scenario.state().update(object.withStatus(object.status().withTapped(true)));
