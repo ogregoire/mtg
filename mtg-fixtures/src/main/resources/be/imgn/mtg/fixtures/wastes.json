@@ -1,0 +1,14 @@
+{
+  "oracleId": "05d24b0c-904a-46b6-b42a-96a4d91a0dd4",
+  "name": "Wastes",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wastes",
+      "manaCost": "",
+      "typeLine": "Basic Land",
+      "oracleText": "{T}: Add {C}.",
+      "colorIndicator": []
+    }
+  ]
+}

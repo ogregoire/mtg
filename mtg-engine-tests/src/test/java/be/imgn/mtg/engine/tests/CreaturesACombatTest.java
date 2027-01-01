@@ -4,6 +4,7 @@ import static be.imgn.mtg.engine.testing.Answers.accepting;
 import static be.imgn.mtg.engine.testing.Answers.assigning;
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.blocking;
+import static be.imgn.mtg.engine.testing.Answers.choosing;
 import static be.imgn.mtg.engine.testing.Answers.declining;
 import static be.imgn.mtg.engine.testing.Answers.ordering;
 import static be.imgn.mtg.engine.testing.Answers.paying;
@@ -255,6 +256,34 @@ class CreaturesACombatTest {
         game.resolveStack();
 
         assertThat(game.graveyard(BOB)).containsExactlyInAnyOrder("Horned Turtle", "Moss Monster");
+    }
+
+    @CardTest("Deathgazer")
+    @Rule({"603.7c", "400.7"})
+    void deathgazerDoesNotDestroyACreatureThatLeftAndReturned(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Deathgazer"))
+                .player(
+                        BOB,
+                        p -> p.battlefield("Horned Turtle", "Elvish Piper", "Island", "Forest")
+                                .hand("Unsummon"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.advanceTo(DECLARE_ATTACKERS, attacking("Deathgazer"));
+        game.advanceTo(DECLARE_BLOCKERS, blocking("Horned Turtle", "Deathgazer"));
+        game.resolve();
+        game.pass();
+        game.cast(BOB, "Unsummon", paying("Island"), targeting("Horned Turtle"));
+        game.resolve();
+        assertThat(game.hand(BOB)).containsExactly("Horned Turtle");
+        game.pass();
+        game.activate(BOB, "Elvish Piper", paying("Forest"));
+        game.resolve(accepting(), choosing("Horned Turtle"));
+        assertThat(game.permanent("Horned Turtle")).isNotInCombat();
+
+        game.advanceTo(POSTCOMBAT_MAIN);
+        assertThat(game.battlefield(BOB)).contains("Horned Turtle");
+        assertThat(game.graveyard(BOB)).containsExactly("Unsummon");
+        assertThat(game.events()).doesNotContain("Horned Turtle is destroyed");
     }
 
     @CardTest("Deathgazer")

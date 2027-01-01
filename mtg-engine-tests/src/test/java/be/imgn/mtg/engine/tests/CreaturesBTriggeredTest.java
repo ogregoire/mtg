@@ -420,6 +420,31 @@ class CreaturesBTriggeredTest {
     }
 
     @CardTest("Rukh Egg")
+    @Rule({"603.7", "400.7"})
+    void rukhEggHatchesEvenIfItLeftTheGraveyard(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield("Rukh Egg", "Swamp")
+                                .hand("Lightning Blast", "Raise Dead")
+                                .mana("{C}{C}{C}{R}"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Lightning Blast", targeting("Rukh Egg"));
+        game.resolve();
+        game.resolve();
+        game.cast(ALICE, "Raise Dead", paying("Swamp"), targeting("Rukh Egg"));
+        game.resolve();
+        assertThat(game.hand(ALICE)).containsExactly("Rukh Egg");
+        assertThat(game.graveyard(ALICE)).doesNotContain("Rukh Egg");
+
+        game.advanceTo(END);
+        game.resolve();
+        assertThat(game.battlefield(ALICE)).containsExactly("Swamp", "Bird Token");
+        assertThat(game.hand(ALICE)).containsExactly("Rukh Egg");
+    }
+
+    @CardTest("Rukh Egg")
     @Rule({"603.7e", "603.10a"})
     void rukhEggHatchesForItsLastController(Scenario scenario) {
         var game = scenario.player(

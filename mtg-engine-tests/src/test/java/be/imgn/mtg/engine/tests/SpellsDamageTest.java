@@ -2,6 +2,8 @@ package be.imgn.mtg.engine.tests;
 
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.blocking;
+import static be.imgn.mtg.engine.testing.Answers.by;
+import static be.imgn.mtg.engine.testing.Answers.choosing;
 import static be.imgn.mtg.engine.testing.Answers.discarding;
 import static be.imgn.mtg.engine.testing.Answers.dividing;
 import static be.imgn.mtg.engine.testing.Answers.modes;
@@ -395,6 +397,24 @@ class SpellsDamageTest {
         game.resolve();
 
         assertThat(game.graveyard(BOB)).containsExactly("Hill Giant");
+        assertThat(game.hand(ALICE)).containsExactly("Forest");
+    }
+
+    @CardTest("Guerrilla Tactics")
+    @Rule({"603.2", "701.9b"})
+    void guerrillaTacticsTriggersWhenTheOpponentChoosesIt(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.hand("Guerrilla Tactics", "Forest"))
+                .player(BOB, p -> p.hand("Coercion").battlefield("Hill Giant").mana("{B}{B}{B}"))
+                .startAt(BOB, PRECOMBAT_MAIN);
+
+        game.cast(BOB, "Coercion", targeting(ALICE));
+        game.resolve(by(BOB, choosing("Guerrilla Tactics")), targeting("Hill Giant"));
+        assertThat(game.graveyard(ALICE)).containsExactly("Guerrilla Tactics");
+        assertThat(game.stack()).containsExactly("ability of Guerrilla Tactics");
+        game.resolve();
+
+        assertThat(game.events()).contains("Guerrilla Tactics deals 4 damage to Hill Giant");
+        assertThat(game.graveyard(BOB)).containsExactlyInAnyOrder("Coercion", "Hill Giant");
         assertThat(game.hand(ALICE)).containsExactly("Forest");
     }
 

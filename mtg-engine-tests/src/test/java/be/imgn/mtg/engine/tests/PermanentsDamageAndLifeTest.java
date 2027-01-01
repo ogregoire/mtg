@@ -1,6 +1,7 @@
 package be.imgn.mtg.engine.tests;
 
 import static be.imgn.mtg.engine.testing.Answers.accepting;
+import static be.imgn.mtg.engine.testing.Answers.assigning;
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.blocking;
 import static be.imgn.mtg.engine.testing.Answers.by;
@@ -13,6 +14,7 @@ import static be.imgn.mtg.engine.testing.Answers.paying;
 import static be.imgn.mtg.engine.testing.Answers.sacrificing;
 import static be.imgn.mtg.engine.testing.Answers.spending;
 import static be.imgn.mtg.engine.testing.Answers.targeting;
+import static be.imgn.mtg.engine.testing.Answers.to;
 import static be.imgn.mtg.engine.testing.GameCardAssert.assertThat;
 import static be.imgn.mtg.engine.testing.Player.ALICE;
 import static be.imgn.mtg.engine.testing.Player.BOB;
@@ -312,6 +314,30 @@ class PermanentsDamageAndLifeTest {
         assertThat(game.life(ALICE)).isEqualTo(18);
     }
 
+    @CardTest("Story Circle")
+    @Rule({"609.7b", "615.9"})
+    void storyCircleFailsIfTheSourceChangesColor(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE, p -> p.hand("Story Circle").battlefield("Plains").mana("{W}{W}{W}"))
+                .player(BOB, p -> p.battlefield("Hill Giant", "Distorting Lens"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Story Circle");
+        game.resolve(choosing("red"));
+
+        game.advanceTo(BOB, PRECOMBAT_MAIN);
+        game.pass();
+        game.activate(ALICE, "Story Circle", paying("Plains"));
+        game.resolve(choosing("Hill Giant"));
+        game.activate(BOB, "Distorting Lens", targeting("Hill Giant"));
+        game.resolve(choosing("blue"));
+        assertThat(game.permanent("Hill Giant")).hasExactColors("blue");
+
+        game.advanceTo(COMBAT_DAMAGE, attacking("Hill Giant"));
+        assertThat(game.life(ALICE)).isEqualTo(17);
+        assertThat(game.events()).contains("Hill Giant deals 3 damage to Alice");
+    }
+
     @CardTest("Worship")
     @Rule({"614.6", "120.4b"})
     void worshipKeepsYouAtOneLife(Scenario scenario) {
@@ -461,6 +487,29 @@ class PermanentsDamageAndLifeTest {
         game.resolveStack();
         assertThat(game.life(ALICE)).isEqualTo(25);
         assertThat(game.life(BOB)).isEqualTo(18);
+    }
+
+    @CardTest("Noble Purpose")
+    @Rule({"510.2", "603.2c", "510.1c"})
+    void noblePurposeTriggersOnceForACreatureThatDamagesTwoBlockers(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Noble Purpose", "Craw Wurm"))
+                .player(BOB, p -> p.battlefield("Horned Turtle", "Grizzly Bears"))
+                .startAt(ALICE, BEGINNING_OF_COMBAT);
+
+        game.advanceTo(
+                COMBAT_DAMAGE,
+                attacking("Craw Wurm"),
+                blocking("Horned Turtle", "Craw Wurm"),
+                blocking("Grizzly Bears", "Craw Wurm"),
+                assigning("Craw Wurm", to("Horned Turtle", 3), to("Grizzly Bears", 3)));
+        assertThat(game.events())
+                .contains("Craw Wurm deals 3 damage to Horned Turtle", "Craw Wurm deals 3 damage to Grizzly Bears");
+        assertThat(game.stack()).containsExactly("ability of Noble Purpose");
+        assertThat(game.life(ALICE)).isEqualTo(20);
+        game.resolve();
+        assertThat(game.life(ALICE)).isEqualTo(26);
+        assertThat(game.life(BOB)).isEqualTo(20);
+        assertThat(game.stack()).isEmpty();
     }
 
     @CardTest("Noble Purpose")

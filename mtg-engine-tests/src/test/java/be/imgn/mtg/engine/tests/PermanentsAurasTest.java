@@ -505,6 +505,31 @@ class PermanentsAurasTest {
     }
 
     @CardTest("Regeneration")
+    @Rule({"701.19a", "608.2h", "611.2a"})
+    void regenerationShieldStaysOnTheCreatureAfterTheAuraLeaves(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.hand("Shock", "Demystify")
+                                .battlefield("Grizzly Bears", "Hill Giant")
+                                .attached("Regeneration", "Grizzly Bears")
+                                .battlefield("Forest", "Plains", "Mountain"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.activate(ALICE, "Regeneration", paying("Forest"));
+        game.resolve();
+        game.cast(ALICE, "Demystify", paying("Plains"), targeting("Regeneration"));
+        game.resolve();
+        assertThat(game.graveyard(ALICE)).containsExactlyInAnyOrder("Regeneration", "Demystify");
+
+        game.cast(ALICE, "Shock", paying("Mountain"), targeting("Grizzly Bears"));
+        game.resolve();
+        assertThat(game.permanent("Grizzly Bears")).isTapped().hasDamage(0);
+        assertThat(game.graveyard(ALICE)).doesNotContain("Grizzly Bears");
+        assertThat(game.permanent("Hill Giant")).isUntapped();
+    }
+
+    @CardTest("Regeneration")
     @Rule({"303.4e", "701.19c"})
     void regenerationBelongsToTheControllerOfTheAura(Scenario scenario) {
         var game = scenario.player(ALICE, p -> p.hand("Regeneration").mana("{G}{G}"))

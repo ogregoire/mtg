@@ -474,6 +474,76 @@ class PermanentsLandsTest {
         assertThat(game.permanent("Star Compass")).isTapped();
     }
 
+    @CardTest("Star Compass")
+    @Rule({"106.5", "106.7", "106.1a"})
+    void starCompassAddsNothingIfYourBasicLandProducesColorlessMana(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Star Compass", "Wastes"))
+                .player(BOB, p -> p.battlefield("Swamp"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.activate(ALICE, "Wastes");
+        assertThat(game.mana(ALICE)).isEqualTo("{C}");
+        game.activate(ALICE, "Star Compass");
+        assertThat(game.mana(ALICE)).isEqualTo("{C}");
+        assertThat(game.permanent("Star Compass")).isTapped();
+    }
+
+    @CardTest("Star Compass")
+    @Rule({"106.7", "106.1a"})
+    void starCompassIgnoresTheColorlessManaOfABasicLand(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Star Compass", "Wastes", "Forest", "Mountain"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.assertIllegal("cannot choose", () -> game.activate(ALICE, "Star Compass", producing("colorless")));
+        game.activate(ALICE, "Star Compass", producing("red"));
+        assertThat(game.mana(ALICE)).isEqualTo("{R}");
+    }
+
+    @CardTest(table = """
+            Mystic Gate | Plains | white | 1 | {W}{W}
+            Mystic Gate | Island | blue  | 2 | {W}{U}
+            Mystic Gate | Plains | white | 3 | {U}{U}
+            """)
+    @Rule({"605.1a", "605.3b", "107.4e"})
+    void filterLandAddsOneOfItsPairs(
+            Scenario scenario, String land, String payment, String paid, String choice, String mana) {
+        var game = scenario.player(ALICE, p -> p.battlefield(land, payment, "Forest"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.activate(ALICE, land + ": 2", paying(payment), producing(paid), producing(choice));
+        assertThat(game.mana(ALICE)).isEqualTo(mana);
+        assertThat(game.permanent(land)).isTapped();
+        assertThat(game.permanent(payment)).isTapped();
+        assertThat(game.permanent("Forest")).isUntapped();
+        assertThat(game.stack()).isEmpty();
+    }
+
+    @CardTest("Mystic Gate")
+    @Rule("107.4e")
+    void mysticGateNeedsWhiteOrBlueMana(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Mystic Gate", "Forest"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.assertIllegal("cannot pay", () -> game.activate(ALICE, "Mystic Gate: 2", paying("Forest")));
+        assertThat(game.permanent("Mystic Gate")).isUntapped();
+    }
+
+    @CardTest("Mystic Gate")
+    @Rule("605.1a")
+    void mysticGateAddsColorlessManaAlone(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Mystic Gate"))
+                .player(BOB)
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.assertIllegal("cannot pay", () -> game.activate(ALICE, "Mystic Gate: 2", producing("1")));
+        game.activate(ALICE, "Mystic Gate: 1");
+        assertThat(game.mana(ALICE)).isEqualTo("{C}");
+        assertThat(game.permanent("Mystic Gate")).isTapped();
+    }
+
     @CardTest("Sanctimony")
     @Rule({"106.12a", "605.5a"})
     void sanctimonyGainsLifeForAnOpponentsMountain(Scenario scenario) {

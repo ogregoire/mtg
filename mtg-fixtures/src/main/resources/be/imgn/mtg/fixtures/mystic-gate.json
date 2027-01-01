@@ -1,0 +1,14 @@
+{
+  "oracleId": "e9f5feb2-2c1a-46ce-885a-4f378d7d10af",
+  "name": "Mystic Gate",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mystic Gate",
+      "manaCost": "",
+      "typeLine": "Land",
+      "oracleText": "{T}: Add {C}.\n{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}.",
+      "colorIndicator": []
+    }
+  ]
+}

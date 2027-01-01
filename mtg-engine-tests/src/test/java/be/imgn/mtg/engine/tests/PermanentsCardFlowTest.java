@@ -669,6 +669,38 @@ class PermanentsCardFlowTest {
     }
 
     @CardTest("Zur's Weirding")
+    @Rule({"121.6a", "614.11", "614.5", "704.5b"})
+    void zursWeirdingReplacesADrawFromAnEmptyLibraryThatThenLoses(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Zur's Weirding"))
+                .player(BOB, p -> p.library())
+                .startAt(ALICE, END);
+
+        game.advanceTo(BOB, UPKEEP);
+        game.pass();
+        game.pass(by(ALICE, declining()));
+        assertThat(game.life(ALICE)).isEqualTo(20);
+        assertThat(game.winner()).contains(ALICE);
+    }
+
+    @CardTest("Zur's Weirding")
+    @Rule({"121.6a", "614.11", "614.6", "704.5b"})
+    void zursWeirdingSavesAPlayerWithAnEmptyLibraryIfAnotherPays(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Zur's Weirding"))
+                .player(BOB, p -> p.library())
+                .startAt(ALICE, END);
+
+        game.advanceTo(BOB, DRAW, by(ALICE, accepting()));
+        assertThat(game.life(ALICE)).isEqualTo(18);
+        assertThat(game.graveyard(BOB)).isEmpty();
+        assertThat(game.hand(BOB)).isEmpty();
+        assertThat(game.events()).doesNotContain("Bob draws a card");
+        assertThat(game.winner()).isEmpty();
+
+        game.advanceTo(BOB, PRECOMBAT_MAIN);
+        assertThat(game.winner()).isEmpty();
+    }
+
+    @CardTest("Zur's Weirding")
     @Rule({"101.4", "119.4", "608.2d"})
     void zursWeirdingAsksTheOtherPlayersInTurnOrder(Scenario scenario) {
         var game = scenario.player(ALICE, p -> p.battlefield("Zur's Weirding"))

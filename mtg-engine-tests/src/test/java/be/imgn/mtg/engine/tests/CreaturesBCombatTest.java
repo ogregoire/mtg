@@ -5,9 +5,11 @@ import static be.imgn.mtg.engine.testing.Answers.assigning;
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.blocking;
 import static be.imgn.mtg.engine.testing.Answers.by;
+import static be.imgn.mtg.engine.testing.Answers.choosing;
 import static be.imgn.mtg.engine.testing.Answers.declining;
 import static be.imgn.mtg.engine.testing.Answers.discarding;
 import static be.imgn.mtg.engine.testing.Answers.ordering;
+import static be.imgn.mtg.engine.testing.Answers.paying;
 import static be.imgn.mtg.engine.testing.Answers.targeting;
 import static be.imgn.mtg.engine.testing.Answers.to;
 import static be.imgn.mtg.engine.testing.GameCardAssert.assertThat;
@@ -206,6 +208,34 @@ class CreaturesBCombatTest {
         assertThat(game.battlefield(ALICE)).isEmpty();
         assertThat(game.graveyard(ALICE)).containsExactly("Cinder Wall");
         assertThat(game.events()).contains("Cinder Wall is destroyed");
+    }
+
+    @CardTest("Cinder Wall")
+    @Rule({"603.7c", "400.7"})
+    void cinderWallThatLeftAndReturnedIsNotDestroyed(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield("Cinder Wall", "Elvish Piper", "Island", "Forest")
+                                .hand("Unsummon"))
+                .player(BOB, p -> p.battlefield("Eager Cadet"))
+                .startAt(BOB, PRECOMBAT_MAIN);
+
+        game.advanceTo(DECLARE_ATTACKERS, attacking("Eager Cadet"));
+        game.advanceTo(DECLARE_BLOCKERS, blocking("Cinder Wall", "Eager Cadet"));
+        game.resolve();
+        game.pass();
+        game.cast(ALICE, "Unsummon", paying("Island"), targeting("Cinder Wall"));
+        game.resolve();
+        assertThat(game.hand(ALICE)).containsExactly("Cinder Wall");
+        game.pass();
+        game.activate(ALICE, "Elvish Piper", paying("Forest"));
+        game.resolve(accepting(), choosing("Cinder Wall"));
+        assertThat(game.permanent("Cinder Wall")).isNotInCombat();
+
+        game.advanceTo(POSTCOMBAT_MAIN);
+        assertThat(game.battlefield(ALICE)).contains("Cinder Wall");
+        assertThat(game.graveyard(ALICE)).containsExactly("Unsummon");
+        assertThat(game.events()).doesNotContain("Cinder Wall is destroyed");
     }
 
     @CardTest("Cinder Wall")

@@ -215,6 +215,81 @@ class PermanentsCreaturesTest {
         assertThat(game.stack()).isEmpty();
     }
 
+    @CardTest("Grave Pact")
+    @Rule({"603.2c", "603.3b", "704.5g"})
+    void gravePactTriggersForEachCreatureThatDiesAtTheSameTime(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield("Grave Pact", "2 Eager Cadet")
+                                .hand("Tremor")
+                                .mana("{R}"))
+                .player(BOB, p -> p.battlefield("Hill Giant", "Craw Wurm", "Horned Turtle"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Tremor");
+        game.resolve(ordering("Eager Cadet", "Eager Cadet"), ordering("Grave Pact: 1", "Grave Pact: 2"));
+        assertThat(game.graveyard(ALICE)).containsExactlyInAnyOrder("Eager Cadet", "Eager Cadet", "Tremor");
+        assertThat(game.stack()).containsExactly("ability of Grave Pact", "ability of Grave Pact");
+
+        game.resolve(by(BOB, sacrificing("Hill Giant")));
+        assertThat(game.battlefield(BOB)).containsExactly("Craw Wurm", "Horned Turtle");
+        game.resolve(by(BOB, sacrificing("Craw Wurm")));
+        assertThat(game.battlefield(BOB)).containsExactly("Horned Turtle");
+        assertThat(game.graveyard(BOB)).containsExactlyInAnyOrder("Hill Giant", "Craw Wurm");
+        assertThat(game.stack()).isEmpty();
+    }
+
+    @CardTest("Grave Pact")
+    @Rule({"603.2", "603.3b"})
+    void twoGravePactsEachTriggerForOneCreature(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield("Grave Pact#first", "Grave Pact#second", "Eager Cadet")
+                                .hand("Shock")
+                                .mana("{R}"))
+                .player(BOB, p -> p.battlefield("Hill Giant", "Craw Wurm", "Horned Turtle"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Shock", targeting("Eager Cadet"));
+        game.resolve(ordering("#first", "#second"));
+        assertThat(game.stack()).hasSize(2);
+
+        game.resolve(by(BOB, sacrificing("Horned Turtle")));
+        assertThat(game.battlefield(BOB)).containsExactly("Hill Giant", "Craw Wurm");
+        game.resolve(by(BOB, sacrificing("Hill Giant")));
+        assertThat(game.battlefield(BOB)).containsExactly("Craw Wurm");
+        assertThat(game.stack()).isEmpty();
+    }
+
+    @CardTest("Grave Pact")
+    @Rule({"603.2", "603.3"})
+    void gravePactsOfTwoPlayersAnswerEachOther(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.battlefield("Grave Pact#alice", "Eager Cadet", "Grizzly Bears")
+                                .hand("Shock")
+                                .mana("{R}"))
+                .player(BOB, p -> p.battlefield("Grave Pact#bob", "Hill Giant", "Craw Wurm"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Shock", targeting("Eager Cadet"));
+        game.resolve();
+        assertThat(game.stack()).containsExactly("ability of Grave Pact");
+        game.resolve(by(BOB, sacrificing("Hill Giant")));
+        assertThat(game.stack()).containsExactly("ability of Grave Pact");
+        game.resolve();
+        assertThat(game.graveyard(ALICE)).contains("Grizzly Bears");
+        assertThat(game.stack()).containsExactly("ability of Grave Pact");
+        game.resolve();
+        assertThat(game.graveyard(BOB)).containsExactlyInAnyOrder("Hill Giant", "Craw Wurm");
+        assertThat(game.stack()).containsExactly("ability of Grave Pact");
+        game.resolve();
+
+        assertThat(game.stack()).isEmpty();
+        assertThat(game.battlefield(ALICE)).containsExactly("Grave Pact#alice");
+        assertThat(game.battlefield(BOB)).containsExactly("Grave Pact#bob");
+    }
+
     @CardTest("Death Pit Offering")
     @Rule({"603.6a", "701.21a", "613.4c"})
     void deathPitOfferingSacrificesYourCreaturesOnce(Scenario scenario) {
