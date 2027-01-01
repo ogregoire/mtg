@@ -169,7 +169,7 @@ class ChoicesTest {
                 ALICE,
                 new Effect.ChooseSource(YOU, ANY),
                 chosenDamage(new EventPattern.DealsDamage(
-                        new ObjectFilter.Among(new Selection.ChosenSource()),
+                        ObjectFilter.among(new Selection.ChosenSource()),
                         new DamageRecipients.Players(YOU),
                         DamageKind.ANY)));
         resolve(ALICE, new Effect.DealDamage(new Selection.This(), Amount.of(3), YOU));
@@ -190,7 +190,7 @@ class ChoicesTest {
                 instant(
                         new Effect.ChooseSource(YOU, type(CardType.ARTIFACT)),
                         chosenDamage(new EventPattern.DealsDamage(
-                                new ObjectFilter.Among(new Selection.ChosenSource()),
+                                ObjectFilter.among(new Selection.ChosenSource()),
                                 new DamageRecipients.Players(YOU),
                                 DamageKind.ANY))));
         scenario.cast(ALICE, pinger);

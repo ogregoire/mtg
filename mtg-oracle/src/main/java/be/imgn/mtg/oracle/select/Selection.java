@@ -15,6 +15,25 @@ public sealed interface Selection extends Mention {
     /** A selection of objects. */
     sealed interface OfObjects extends Selection, Discarded, Sacrificable, ObjectSet {}
 
+    /**
+     * A reference to objects that are already known, such as "this creature", "enchanted creature" and "that card". It
+     * is also a description, which only those objects match.
+     */
+    @Rule("109.1")
+    sealed interface Reference extends OfObjects, ObjectFilter
+            permits Subject,
+                    FromEvent,
+                    Each.It,
+                    This,
+                    Attached,
+                    Found,
+                    Revealed,
+                    LookedAt,
+                    ChosenCards,
+                    Sacrificed,
+                    ChosenSource,
+                    MovedTo {}
+
     /** A selection of players. */
     sealed interface OfPlayers extends Selection {}
 
@@ -25,7 +44,7 @@ public sealed interface Selection extends Mention {
      * @param index the position of the subject, from 0
      */
     @Rule({"115.1", "608.2c"})
-    record Subject(int index) implements OfObjects, OfPlayers, DamageRecipients {}
+    record Subject(int index) implements Reference, OfPlayers, DamageRecipients {}
 
     /**
      * Something in the event that triggered the ability, as in "that creature".
@@ -33,7 +52,7 @@ public sealed interface Selection extends Mention {
      * @param role its part in the event
      */
     @Rule("608.2k")
-    record FromEvent(EventRole role) implements OfObjects, OfPlayers {
+    record FromEvent(EventRole role) implements Reference, OfPlayers {
         public FromEvent {
             requireNonNull(role, "role");
         }
@@ -54,7 +73,7 @@ public sealed interface Selection extends Mention {
 
         /** The one object that {@link Each} is at: "it", or "its" in "its owner". */
         @Rule("608.2f")
-        public record It() implements OfObjects {}
+        public record It() implements Reference {}
     }
 
     /**
@@ -74,11 +93,11 @@ public sealed interface Selection extends Mention {
 
     /** The object that has the ability. */
     @Rule("201.5")
-    record This() implements OfObjects {}
+    record This() implements Reference {}
 
     /** The object that this object is attached to, such as the enchanted creature. */
     @Rule({"303.4b", "301.5a"})
-    record Attached() implements OfObjects {}
+    record Attached() implements Reference {}
 
     /**
      * Every object of a kind.
@@ -154,19 +173,19 @@ public sealed interface Selection extends Mention {
 
     /** The cards that this spell or ability found in its last search. */
     @Rule({"608.2c", "701.23a"})
-    record Found() implements OfObjects {}
+    record Found() implements Reference {}
 
     /** The cards that this spell or ability last revealed. */
     @Rule({"608.2c", "701.20a"})
-    record Revealed() implements OfObjects {}
+    record Revealed() implements Reference {}
 
     /** The cards that this spell or ability last let a player look at. */
     @Rule({"608.2c", "701.20e"})
-    record LookedAt() implements OfObjects {}
+    record LookedAt() implements Reference {}
 
     /** The cards that this spell or ability last let a player choose. */
     @Rule({"608.2c", "608.2d"})
-    record ChosenCards() implements OfObjects {}
+    record ChosenCards() implements Reference {}
 
     /**
      * The cards on top of a library, or of the library of each player.
@@ -184,11 +203,11 @@ public sealed interface Selection extends Mention {
 
     /** What was sacrificed to pay for this spell or ability. */
     @Rule("608.2k")
-    record Sacrificed() implements OfObjects {}
+    record Sacrificed() implements Reference {}
 
     /** The source of damage that a player chose. */
     @Rule("609.7a")
-    record ChosenSource() implements OfObjects {}
+    record ChosenSource() implements Reference {}
 
     /** The player that this creature is attacking. */
     @Rule("508.5")
@@ -206,7 +225,7 @@ public sealed interface Selection extends Mention {
      * @param zone the zone
      */
     @Rule("608.2c")
-    record MovedTo(Zone zone) implements OfObjects {
+    record MovedTo(Zone zone) implements Reference {
         public MovedTo {
             requireNonNull(zone, "zone");
         }

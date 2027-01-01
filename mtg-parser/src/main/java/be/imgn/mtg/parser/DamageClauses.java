@@ -46,13 +46,13 @@ final class DamageClauses {
                             .map(objects -> objects.map(recipients -> preventing(
                                     new EventPattern.DealsDamage(
                                             new ObjectFilter.Any(),
-                                            new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(recipients)),
+                                            new Objects(Zone.BATTLEFIELD, ObjectFilter.among(recipients)),
                                             DamageKind.ANY),
                                     new Prevented.All())))));
 
     /** A source that a player chooses, as in "a red source of your choice". */
     @Rule({"609.7a", "615.9"})
-    static final ObjectFilter CHOSEN_SOURCE = new ObjectFilter.Among(new Selection.ChosenSource());
+    static final ObjectFilter CHOSEN_SOURCE = ObjectFilter.among(new Selection.ChosenSource());
 
     static final Parser<ObjectFilter> SOURCE_OF_CHOICE = phrase("a")
             .then(anyOf(
@@ -88,7 +88,7 @@ final class DamageClauses {
             (target, filter, recipient) -> scope -> {
                 var pattern = new EventPattern.DealsDamage(
                         CHOSEN_SOURCE,
-                        new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(target.in(scope))),
+                        new Objects(Zone.BATTLEFIELD, ObjectFilter.among(target.in(scope))),
                         DamageKind.ANY);
                 return List.of(
                         new Effect.ChooseSource(new Selection.You(), filter),

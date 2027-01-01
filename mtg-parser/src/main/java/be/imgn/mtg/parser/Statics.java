@@ -218,7 +218,7 @@ final class Statics {
     static final Parser<Continuous> LURE = phrase("All creatures able to block")
             .then(anyOf(References.THIS.thenReturn(new Selection.This()), References.ATTACHED))
             .followedBy(phrase("do so"))
-            .map(attacker -> new Continuous.MustBlock(ANY, new ObjectFilter.Among(attacker)));
+            .map(attacker -> new Continuous.MustBlock(ANY, ObjectFilter.among(attacker)));
 
     @Rule({"609.4", "702.3b"})
     static final Parser<Function<ObjectFilter, Continuous>> DESPITE_DEFENDER = phrase(
@@ -413,6 +413,6 @@ final class Statics {
     }
 
     private static ObjectFilter filter(Selection.OfObjects objects) {
-        return objects instanceof Selection.Every(var every) ? every.filter() : new ObjectFilter.Among(objects);
+        return objects instanceof Selection.Every(var every) ? every.filter() : ObjectFilter.among(objects);
     }
 }

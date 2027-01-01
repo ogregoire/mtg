@@ -452,7 +452,7 @@ final class EffectHandlers {
                 Effect.Regenerate.class,
                 (effect, resolution) -> resolution.follow(List.of(new Effect.Apply(
                         new Continuous.Replace(
-                                new EventPattern.Destruction(new ObjectFilter.Among(effect.objects())),
+                                new EventPattern.Destruction(ObjectFilter.among(effect.objects())),
                                 new Replacement.Regenerate(),
                                 Uses.ONCE),
                         Duration.Fixed.UNTIL_END_OF_TURN))));

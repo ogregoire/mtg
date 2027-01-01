@@ -1,5 +1,6 @@
 package be.imgn.mtg.oracle.select;
 
+import static be.imgn.gaia.core.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
@@ -19,14 +20,45 @@ import java.util.List;
 
 /** A description of objects. */
 @Rule("109.2")
-public sealed interface ObjectFilter {
+public sealed interface ObjectFilter
+        permits ObjectFilter.Any,
+                ObjectFilter.OfType,
+                ObjectFilter.OfSupertype,
+                ObjectFilter.OfSubtype,
+                ObjectFilter.OfColor,
+                ObjectFilter.WithKeyword,
+                ObjectFilter.WithName,
+                ObjectFilter.WithStat,
+                ObjectFilter.ControlledBy,
+                ObjectFilter.OwnedBy,
+                ObjectFilter.Among,
+                ObjectFilter.State,
+                ObjectFilter.Not,
+                ObjectFilter.AllOf,
+                ObjectFilter.AnyOf,
+                ObjectFilter.AttackingPlayers,
+                ObjectFilter.Did,
+                ObjectFilter.Other,
+                ObjectFilter.SharesWith,
+                ObjectFilter.WithSingleTarget,
+                Selection.Reference {
     /**
      * Matches only the object that has the ability.
      *
      * @return the filter
      */
     static ObjectFilter self() {
-        return new Among(new Selection.This());
+        return new Selection.This();
+    }
+
+    /**
+     * Matches only the selected objects. A reference is such a description by itself.
+     *
+     * @param objects the objects
+     * @return the filter
+     */
+    static ObjectFilter among(Selection.OfObjects objects) {
+        return objects instanceof Selection.Reference reference ? reference : new Among(objects);
     }
 
     /** Every object. */
@@ -146,13 +178,14 @@ public sealed interface ObjectFilter {
     }
 
     /**
-     * The selected objects themselves.
+     * The selected objects themselves, for a selection that is not a reference.
      *
      * @param objects the objects
      */
     record Among(Selection.OfObjects objects) implements ObjectFilter {
         public Among {
             requireNonNull(objects, "objects");
+            checkArgument(!(objects instanceof Selection.Reference), "%s is a description by itself", objects);
         }
     }
 

@@ -24,7 +24,7 @@ import java.util.function.Function;
 final class Events {
     static final Parser<ObjectFilter> SUBJECT = anyOf(
             References.THIS.thenReturn(ObjectFilter.self()),
-            References.ATTACHED.map(ObjectFilter.Among::new),
+            References.ATTACHED.map(ObjectFilter::among),
             phrase("a", "an").then(Nouns.PERMANENT),
             phrase("another").then(Nouns.PERMANENT).map(filter -> Nouns.allOf(List.of(other(), filter))));
 

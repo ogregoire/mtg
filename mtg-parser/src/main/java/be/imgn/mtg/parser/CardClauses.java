@@ -120,7 +120,7 @@ final class CardClauses {
                     phrase("revealed this way into your hand and the rest on the bottom of your library in any order"))
             .map(filter -> scope -> {
                 var library = new PlayerZone.Library(new Selection.You());
-                var revealed = new ObjectFilter.Among(scope.revealed());
+                var revealed = ObjectFilter.among(scope.revealed());
                 return List.of(
                         new Effect.Move(
                                 inYourLibrary(Nouns.allOf(List.of(filter, revealed))),

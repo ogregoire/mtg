@@ -53,9 +53,9 @@ says when: `Always[]`, `Unless[…]`, or any other `Condition`. Never a second e
 an "exception" that is usually empty.
 
 ```
-CantAttack[affected=Among[objects=This[]], when=Always[]]                               "This creature can't attack."
-CantAttack[affected=Among[objects=This[]], when=Unless[condition=Exists[objects=…]]]    "… can't attack unless defending player controls an Island."
-CantBlock[affected=Among[objects=This[]],  when=Unless[condition=Exists[objects=…]]]    "… can't block unless a creature with greater power also blocks."
+CantAttack[affected=This[], when=Always[]]                               "This creature can't attack."
+CantAttack[affected=This[], when=Unless[condition=Exists[objects=…]]]    "… can't attack unless defending player controls an Island."
+CantBlock[affected=This[],  when=Unless[condition=Exists[objects=…]]]    "… can't block unless a creature with greater power also blocks."
 ```
 
 ## 2. One sentence, one element
@@ -85,7 +85,7 @@ When the card says one thing, the model has one element for it, not a compositio
 |---|---|---|
 | "you control a creature" | `Exists[objects=…]` | `Compare[Count[…], AT_LEAST, Fixed[value=1]]` |
 | "untapped" | `UNTAPPED` | `Not[filter=TAPPED]` |
-| "other Elf creatures" | `Other[than=This[]]` | `Not[filter=Among[objects=This[]]]` |
+| "other Elf creatures" | `Other[than=This[]]` | `Not[filter=This[]]` |
 | "during your turn" | `DuringTurnOf[player=You[]]` | `During[parts=[every part], player=You[]]` |
 
 ## 5. Nothing that the card does not say

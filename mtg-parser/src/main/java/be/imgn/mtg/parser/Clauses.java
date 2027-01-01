@@ -129,7 +129,7 @@ final class Clauses {
     static final Parser<Function<Selection.OfObjects, Effect>> CANT_BLOCK = phrase("can't block")
             .followedBy(Words.THIS_TURN)
             .thenReturn(blockers -> new Effect.Apply(
-                    new Continuous.CantBlock(new ObjectFilter.Among(blockers)), Duration.Fixed.UNTIL_END_OF_TURN));
+                    new Continuous.CantBlock(ObjectFilter.among(blockers)), Duration.Fixed.UNTIL_END_OF_TURN));
 
     @Rule({"118.12a", "701.6a"})
     static final Parser<Phrase<Effect>> COUNTER_SPELL = sequence(

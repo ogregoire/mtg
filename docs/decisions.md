@@ -342,3 +342,7 @@ duration, with the first card that needs it.
 - The events "enters" and "dies" have their own words, as in rules 603.6a and 700.4: `Enters[objects]` and
   `Dies[objects]`. `ZoneChange[objects, from, to]` stays for the events whose card names the zones, such as "is put into
   a graveyard from the battlefield". The action stays `Move`.
+- A reference to objects that are already known (`This`, `Attached`, `Subject`, `FromEvent`, `It`, `Revealed`,
+  `ChosenSource`, …) is itself a description that only those objects match: `Enters[objects=This[]]`, not
+  `Enters[objects=Among[objects=This[]]]`. References to players are not. `Among` stays in the model for a selection
+  that is not a reference, which only the engine builds; no card prints it.

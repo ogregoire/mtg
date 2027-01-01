@@ -155,7 +155,7 @@ final class CostHandlers {
         var context = payment.context();
         var described = objects instanceof Selection.Chosen chosen
                 ? chosen.objects()
-                : new Objects(zone, new ObjectFilter.Among(objects));
+                : new Objects(zone, ObjectFilter.among(objects));
         return context.queries().members(described, context).stream();
     }
 

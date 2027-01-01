@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.Subtype;
@@ -141,6 +142,98 @@ final class Filters {
                 ObjectFilter.Among.class,
                 (filter, object, context) ->
                         context.queries().subjects(filter.objects(), context).contains(object.id()));
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Subject")
+    static FilterHandler subject() {
+        return reference(Selection.Subject.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "FromEvent")
+    static FilterHandler fromEvent() {
+        return reference(Selection.FromEvent.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "It")
+    static FilterHandler it() {
+        return reference(Selection.Each.It.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "This")
+    static FilterHandler thisObject() {
+        return reference(Selection.This.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Attached")
+    static FilterHandler attached() {
+        return reference(Selection.Attached.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Found")
+    static FilterHandler found() {
+        return reference(Selection.Found.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Revealed")
+    static FilterHandler revealed() {
+        return reference(Selection.Revealed.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "LookedAt")
+    static FilterHandler lookedAt() {
+        return reference(Selection.LookedAt.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "ChosenCards")
+    static FilterHandler chosenCards() {
+        return reference(Selection.ChosenCards.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Sacrificed")
+    static FilterHandler sacrificed() {
+        return reference(Selection.Sacrificed.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "ChosenSource")
+    static FilterHandler chosenSource() {
+        return reference(Selection.ChosenSource.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "MovedTo")
+    static FilterHandler movedTo() {
+        return reference(Selection.MovedTo.class);
+    }
+
+    /** A reference matches the objects that it refers to. */
+    private static <T extends Selection.Reference> FilterHandler reference(Class<T> type) {
+        return FilterHandler.of(
+                type,
+                (reference, object, context) ->
+                        context.queries().subjects(reference, context).contains(object.id()));
     }
 
     @Provides
