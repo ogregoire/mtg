@@ -4,7 +4,8 @@ How the model of a card is shaped. Every change to `mtg-oracle` follows these pa
 change that needs to break one is a question for the owner first. [`decisions.md`](decisions.md) says when and why each
 was decided.
 
-Add a pattern here when a review settles a shape that other elements will meet again.
+Add a pattern here when a review settles a shape that other elements will meet again. [`review.md`](review.md) says
+how the owner reads a model, which is the test that every pattern serves.
 
 ## 1. One verb, one element, with a sealed "what"
 
@@ -56,7 +57,22 @@ an "exception" that is usually empty.
 CantAttack[affected=This[], when=Always[]]                               "This creature can't attack."
 CantAttack[affected=This[], when=Unless[condition=Exists[objects=…]]]    "… can't attack unless defending player controls an Island."
 CantBlock[affected=This[],  when=Unless[condition=Exists[objects=…]]]    "… can't block unless a creature with greater power also blocks."
+DoesntUntap[affected=This[], when=During[part=Step[step=UNTAP], player=You[]]]   "… doesn't untap during your untap step."
 ```
+
+### Variant: a family is one element
+
+Elements whose names start the same way are one element, and a sealed value says the rest with the words of the card. A
+value can wrap another, as `Except` does here and `Unless` does for conditions.
+
+```
+CantBeBlocked[affected=This[], by=Anything[]]                                        "can't be blocked"
+CantBeBlocked[affected=This[], by=Matching[filter=OfSubtype[subtype=WALL]]]          "can't be blocked by Walls"
+CantBeBlocked[affected=This[], by=Except[blockers=Matching[filter=…]]]               "can't be blocked except by Walls"
+CantBeBlocked[affected=This[], by=Except[blockers=AtLeast[amount=Fixed[value=3]]]]   "… except by three or more creatures"
+```
+
+A name with a growing suffix, such as `CantBeBlockedExceptBy`, is a sign that the value is missing.
 
 ## 2. One sentence, one element
 
@@ -86,11 +102,22 @@ When the card says one thing, the model has one element for it, not a compositio
 | "you control a creature" | `Exists[objects=…]` | `Compare[Count[…], AT_LEAST, Fixed[value=1]]` |
 | "untapped" | `UNTAPPED` | `Not[filter=TAPPED]` |
 | "other Elf creatures" | `Other[than=This[]]` | `Not[filter=This[]]` |
-| "during your turn" | `DuringTurnOf[player=You[]]` | `During[parts=[every part], player=You[]]` |
+| "during your turn" | `DuringTurnOf[player=You[]]` | a `During` for every part of the turn |
+| "enters" | `Enters[objects=…]` | `ZoneChange[…, from=ANYWHERE, to=BATTLEFIELD]` |
+| "dies" | `Dies[objects=…]` | `ZoneChange[…, from=BATTLEFIELD, to=GRAVEYARD]` |
+| "the exiled cards" | `Exiled[]` | `MovedTo[zone=EXILE]` |
+| "you may have this creature assign …" | `MayAssignAsUnblocked[…]` | `AssignAsUnblocked[…]` |
+
+`ZoneChange[objects, from, to]` is for the events whose card names the zones: "is put into a graveyard from the
+battlefield".
 
 ## 5. Nothing that the card does not say
 
-- No default of the rules, and no value that is the same on every use.
+- No default of the rules, and no value that is the same on every use. When a second value appears, the first one is
+  printed too, and it must be true by the rules: `OnTop[zone=…, order=ANY]` also where the card names no order (rule
+  401.4), next to `order=RANDOM`. Never a value that means "the card does not say".
+- No wrapper that adds nothing. A reference to objects is itself a description of them: `Enters[objects=This[]]`,
+  `CantBeBlocked[affected=Attached[], …]`. References to players are not.
 - What a card may add goes in a list that is empty when it adds nothing: `Battlefield[entering=[]]` for "onto the
   battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped".
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
@@ -104,7 +131,11 @@ When the card says one thing, the model has one element for it, not a compositio
 ## 6. Name the thing itself
 
 - A zone is named with its player: `Library[player=You[]]`, `Hand[player=…]`, `Top[amount=…, zone=Library[…]]`.
-- An effect has the name of its verb in the rules: `Counter` (rule 701.6a), not `CounterSpell`.
+- An effect has the name of its verb in the rules: `Counter` (rule 701.6a), not `CounterSpell`. A continuous effect
+  is named after what it does: `RemoveMaximumHandSize`, not `NoMaximumHandSize`; `PlayWithRevealed[cards=…]`, not
+  `HandsRevealed`.
+- Two events have two names: `StepBegins[step=UPKEEP, …]` and `PhaseBegins[phase=COMBAT, …]`. A value that can be of
+  two kinds is wrapped in its kind: `During[part=Step[step=UNTAP], …]`, `During[part=Phase[phase=COMBAT], …]`.
 - A reference has the name of the words that it stands for: `Found[]`, `Revealed[]`, `LookedAt[]`, `ChosenCards[]`.
 - Two different things never share a name: `EventAmount[]` is a number, `FromEvent[role=…]` is an object or a player.
 
@@ -186,7 +217,9 @@ ChooseCardName[player=…]          …  WithName[name=ChosenCardName[]]
 ## 9. "As … enters" is a replacement
 
 "As this enters, choose …" replaces entering with entering and something more (rule 614.1c):
-`Replace[event=…enters…, replacement=DoAlso[effects=[ChooseCreatureType[player=You[]]]]]`.
+`Replace[event=Enters[objects=This[]], replacement=DoAlso[effects=[ChooseCreatureType[player=You[]]]]]`.
+
+Prevention is not replacement: it has its own element, `Prevent[damage, amount, uses]` (rules 615.1 and 614.1).
 
 ## 10. Booleans
 

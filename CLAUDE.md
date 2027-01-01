@@ -4,8 +4,8 @@ A Magic: The Gathering game in Java 25. Every card is parsed from its English or
 plays every element of that model exactly as the Comprehensive Rules say. The scope is the cards that are legal in Modern,
 not the banned ones, one set at a time. [`docs/requirements.md`](docs/requirements.md) is the reference for what the
 project must do, [`docs/decisions.md`](docs/decisions.md) says why it is built this way,
-[`docs/patterns.md`](docs/patterns.md) says how the model is shaped, and [`docs/sets.md`](docs/sets.md) lists the sets in
-order.
+[`docs/patterns.md`](docs/patterns.md) says how the model is shaped, [`docs/review.md`](docs/review.md) says how the
+owner reads a model, and [`docs/sets.md`](docs/sets.md) lists the sets in order.
 
 ## Starting a session
 
@@ -60,13 +60,14 @@ the tests that failed.
   if a cited rule does not exist. If a card contradicts the rules, the card wins, for that situation only: rule 101.1.
 - **Ground everything** in the rules and in the current code. Read both, in this session, before acting.
 - **A rule that is not implemented fails explicitly.** Never approximate one because it is rare or inconvenient.
-- **Every element of the model follows [`docs/patterns.md`](docs/patterns.md).** Read it before changing or reviewing
-  the model, and add to it when a review settles a new shape.
+- **Every element of the model follows [`docs/patterns.md`](docs/patterns.md) and passes the tests of
+  [`docs/review.md`](docs/review.md).** Read both before changing or reviewing the model, and add to them when a review
+  settles a new shape. A new shape or a rename is proposed to the user first, as `docs/review.md` says.
 - The model contains no `null`, and no text except the name in `Named`. Before changing it, look for something to
   reuse or generalise. Refactoring an element that proves too specific is mandatory.
 - **The model says exactly what the card says.** A text that is only nearly understood must fail.
-- Keep booleans positive, such as `canBeRegenerated`, and give the usual value as a default, such as with a second
-  constructor.
+- Prefer an element to a boolean. Keep the booleans that stay positive, and give the usual value as a default, such
+  as with a second constructor.
 - No "unknown" nodes, special cases for single cards, skipped tests or approximations.
 - Never assume two players, and never keep the state of a game in a singleton.
 - Never weaken a quality gate to make the build pass.

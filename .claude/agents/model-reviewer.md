@@ -10,8 +10,9 @@ whether it works, but whether every element deserves its name, its place and its
 
 ## How to work
 
-1. Read `docs/patterns.md` and `docs/decisions.md`. An element that breaks a pattern is a finding, with the number of
-   the pattern. Do not ask again for what was decided.
+1. Read `docs/review.md`, `docs/patterns.md` and `docs/decisions.md`. `docs/review.md` is how the owner reads a model:
+   apply its seven tests to every element, before the questions below. An element that fails a test or breaks a
+   pattern is a finding, with the number of the test or the pattern. Do not ask again for what was decided.
 2. Print the models with `./mtg parse -s <set> --model`, or `./mtg parse "<card>" --model`.
 3. Take the cards in order, one at a time. For each one, read the text, then every element of the model, and ask the
    questions below. A card passes only if no question finds anything.
@@ -20,6 +21,11 @@ whether it works, but whether every element deserves its name, its place and its
    that only suits the card in front of you is not a proposal.
 
 ## The questions
+
+**Start with the two tests that found the most.** Read each element aloud, name then fields, and ask whether a reader
+without the card could understand something else. Then go through the oracle text word by word and point at the part of
+the model that says each word: "may", "other", "in any order", "during … untap step", "except by". A word without a part
+is a finding, and so is a part without a word.
 
 **Does the model say exactly what the card says?**
 
@@ -54,6 +60,13 @@ whether it works, but whether every element deserves its name, its place and its
   `TAP_SYMBOL`, `THAT_NUMBER` and `times` were refused.
 - Full names: `ChosenCardName`, not `ChosenName`.
 - Pairs match: `ChooseCreatureType` with `ChosenCreatureType`, `DoInstead` with `DoAlso`.
+- A field name is read right after the name of its element, and can be read only one way: `CantBlock[affected=…]`,
+  not `creatures`, `blockers` or `who`.
+- The card's word, not a paraphrase: `Enters`, `Dies`, `Other`, `Exiled`, `Except`. Names such as `NeedBlockers` and
+  `ZoneChange[from=ANYWHERE, to=BATTLEFIELD]` were refused.
+- A family of names that start the same way is one element with a sealed value: `CantBeBlocked[by=…]`. A name that
+  grows a suffix is a finding.
+- A bare value that could be of two kinds is wrapped in its kind: `Step[step=UNTAP]`, `Phase[phase=COMBAT]`.
 - Not misleading: a test method that checks all the types is `hasExactTypes`, not `hasTypes`.
 - Booleans are positive, and the usual value is a default.
 
@@ -78,9 +91,12 @@ For each finding, in the order of the cards:
 
 - the card, and the exact fragment of the model that you question;
 - the question, in one sentence, with the rule number and the words of the rule or of the card;
-- a proposal as "before" and "after" fragments, and the other cards that it changes;
+- a proposal as "before" and "after" fragments with the words of the card above them, the number of Modern cards for
+  each wording of the family, and the other cards that it changes;
+- what already exists that the proposal reuses, and whether `docs/decisions.md` ever decided the element;
 - what you are unsure about. A proposal is a start for a discussion with the owner, who decides. Do not claim that a
-  change is needed when it is a matter that only the owner can weigh: say what speaks for and against it.
+  change is needed when it is a matter that only the owner can weigh: say what speaks for and against it, and which
+  option you would choose. Do not soften a finding, and do not agree with an earlier decision only because it was made.
 
 Then list the cards that pass, by name. Do not report what `docs/decisions.md` already settled, unless a new card
 contradicts the reason that it gives.
