@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.Announcement;
+import be.imgn.mtg.engine.state.ChosenMode;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
@@ -16,6 +17,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.ability.AdditionalCost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.card.PrintedCost;
@@ -132,9 +134,24 @@ final class Casting {
         if (!(table.current().known(spell).characteristics().cost() instanceof PrintedCost.Mana mana)) {
             throw new IllegalActionException(action + " has a cost that cannot be paid");
         }
-        propose(spell, List.of(new CostComponent.Mana(mana.cost())));
+        propose(
+                spell,
+                withAdditionalCosts(
+                        new CostComponent.Mana(mana.cost()), table.current().known(spell)));
         announceTargets(spell);
         performer.announce(List.of(new GameEvent.SpellCast(table.current().known(spell))));
+    }
+
+    /** Returns the mana cost of a spell with the costs that its text adds, which are not optional. */
+    @Rule({"118.8", "601.2f"})
+    private static List<CostComponent> withAdditionalCosts(CostComponent mana, ObjectView spell) {
+        return Stream.concat(
+                        Stream.of(mana),
+                        spell.characteristics().abilities().stream()
+                                .flatMap(held -> held.written() instanceof AdditionalCost additional
+                                        ? additional.cost().components().stream()
+                                        : Stream.empty()))
+                .toList();
     }
 
     @Rule({"602.2", "602.2a", "602.2b"})
@@ -164,8 +181,10 @@ final class Casting {
 
     /** Makes the choices for a spell or activated ability, and pays its cost. */
     @Rule({"601.2b", "601.2c", "601.2f", "601.2g", "601.2h"})
-    private void propose(ObjectId onStack, List<CostComponent> costs) {
+    private void propose(ObjectId onStack, List<CostComponent> printed) {
         var player = table.current().known(onStack).controller();
+        var costs = payments.announce(
+                player, printed, Announcer.frame(table.current().known(onStack), List.of(), List.of()));
         if (Payments.hasX(costs)) {
             var x = asker.number(player, Question.X);
             update(onStack, announcement -> announcement.withX(x));
@@ -178,13 +197,26 @@ final class Casting {
         var proposed = table.current().known(onStack);
         var total = proposed.object().nature() instanceof Nature.StackAbility
                 ? costs
-                : SpellCosts.total(proposed, costs, table);
+                : SpellCosts.total(proposed, withEntwine(costs, proposed, modes, player), table);
         var paid = payments.pay(player, total, frame);
         update(
                 onStack,
                 announcement -> announcement
                         .withMoved(paid.moved())
                         .with(announcement.memory().with(Memory.SACRIFICED, paid.sacrificed())));
+    }
+
+    /** Adds the entwine cost of a spell for which the player chose all modes instead of the number specified. */
+    @Rule({"601.2b", "601.2f", "702.42a"})
+    private List<CostComponent> withEntwine(
+            List<CostComponent> costs, ObjectView spell, List<ChosenMode> modes, PlayerId player) {
+        if (!announcer.isEntwined(spell, modes)) {
+            return costs;
+        }
+        var entwine = announcer.entwine(spell).orElseThrow().cost().components();
+        var frame = Announcer.frame(spell, List.of(), List.of());
+        return Stream.concat(costs.stream(), payments.announce(player, entwine, frame).stream())
+                .toList();
     }
 
     /** Announces what became a target, once for each spell or ability. */

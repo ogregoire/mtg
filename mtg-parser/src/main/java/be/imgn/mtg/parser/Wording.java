@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.Subtype;
@@ -25,15 +26,17 @@ import java.util.stream.Stream;
  * Compares the words that add nothing to the model with the rest of the card, such as "creature" in "enchanted
  * creature", because a card that contradicts itself is not understood.
  */
-@Rule({"109.2", "201.5", "303.4b"})
+@Rule({"109.2", "201.5", "301.5a", "303.4b"})
 final class Wording {
     private static final Parser<Optional<Mention>> MENTION = anyOf(
                     opening("this")
                             .then(anyOf(
                                     Nouns.TYPE.map(Mention.This::new),
                                     phrase("Aura").thenReturn(new Mention.ThisAura()),
+                                    phrase("Equipment").thenReturn(new Mention.ThisEquipment()),
                                     phrase("permanent").thenReturn(new Mention.ThisPermanent()))),
                     opening("enchanted").then(Nouns.TYPE).map(Mention.Enchanted::new),
+                    opening("equipped").then(phrase("creature")).thenReturn(new Mention.Equipped()),
                     opening("all").then(Nouns.TYPE).map(Mention.All::new),
                     anyOf(phrase("that's still a", "that's still an"), phrase("They're still"))
                             .then(Nouns.TYPE)
@@ -66,6 +69,8 @@ final class Wording {
             var agrees = switch (mention) {
                 case Mention.This(var type) -> types.cardTypes().contains(type);
                 case Mention.ThisAura _ -> types.subtypes().contains(EnchantmentType.AURA);
+                case Mention.ThisEquipment _, Mention.Equipped _ ->
+                    types.subtypes().contains(ArtifactType.EQUIPMENT);
                 case Mention.ThisPermanent _ -> types.cardTypes().stream().allMatch(Wording::isPermanentType);
                 case Mention.Enchanted(var type) -> enchanted(abilities).contains(type);
                 case Mention.All _ -> true;
@@ -115,6 +120,12 @@ final class Wording {
 
         /** The object with the ability, as in "this Aura". */
         record ThisAura() implements Mention {}
+
+        /** The object with the ability, as in "this Equipment". */
+        record ThisEquipment() implements Mention {}
+
+        /** What an Equipment is attached to: "equipped creature". */
+        record Equipped() implements Mention {}
 
         /** The object with the ability, as in "this permanent". */
         record ThisPermanent() implements Mention {}

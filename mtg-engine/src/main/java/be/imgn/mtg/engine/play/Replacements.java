@@ -189,6 +189,7 @@ final class Replacements {
             case Action.Untap untap -> isPermanent(untap.permanent()) && isTapped(untap.permanent());
             case Action.Regenerate regenerate -> isPermanent(regenerate.permanent());
             case Action.Discard discard -> isInHand(discard.card());
+            case Action.Attach attach -> isPermanent(attach.permanent());
             default -> true;
         };
     }
@@ -288,7 +289,8 @@ final class Replacements {
                                 state.player(loss.player()).life() - loss.earlier() - loss.amount()));
             case Action.Draw draw -> during(board, new GameEvent.CardDraw(draw.player()));
             case Action.Tap tap -> during(board, new GameEvent.BecameTapped(board.known(tap.permanent())));
-            case Action.Untap _, Action.PutCounters _, Action.Regenerate _, Action.Instead _ -> Optional.empty();
+            case Action.Untap _, Action.PutCounters _, Action.Regenerate _, Action.Instead _, Action.Attach _ ->
+                Optional.empty();
         };
     }
 

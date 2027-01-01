@@ -1,6 +1,7 @@
 package be.imgn.mtg.engine.play;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
@@ -9,6 +10,9 @@ import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.support.Handlers;
+import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,16 +28,25 @@ public final class Payment {
     private final Queries queries;
     private final Performer performer;
     private final Asker asker;
+    private final Handlers<CostHandler> handlers;
     private final Map<ObjectId, ObjectId> moved = new LinkedHashMap<>();
     private final List<ObjectId> sacrificed = new ArrayList<>();
 
-    Payment(PlayerId player, Frame frame, Table table, Queries queries, Performer performer, Asker asker) {
+    Payment(
+            PlayerId player,
+            Frame frame,
+            Table table,
+            Queries queries,
+            Performer performer,
+            Asker asker,
+            Handlers<CostHandler> handlers) {
         this.player = player;
         this.frame = frame;
         this.table = table;
         this.queries = queries;
         this.performer = performer;
         this.asker = asker;
+        this.handlers = handlers;
     }
 
     PlayerId player() {
@@ -66,6 +79,24 @@ public final class Payment {
             given.stream().map(ObjectView::id).forEach(sacrificed::add);
         }
         perform(given.stream().map(action).toList());
+    }
+
+    /** Lets the player choose one of several costs, among those that the player has what they ask for. */
+    @Rule({"118.3", "601.2b"})
+    Cost chooseOneOf(CostComponent.Either either) {
+        var possible = either.costs().stream()
+                .filter(cost -> cost.components().stream().allMatch(part -> CostHandlers.isPossible(part, this)))
+                .toList();
+        if (possible.isEmpty()) {
+            throw new IllegalActionException("%s cannot pay any of %s".formatted(player, either.costs()));
+        }
+        return asker.chooseOne(player, Question.COST, possible);
+    }
+
+    /** Pays every part of a cost that is a part of another one. */
+    @Rule("601.2h")
+    void pay(Cost cost) {
+        cost.components().forEach(component -> handlers.of(component).pay(component, this));
     }
 
     Paid paid() {

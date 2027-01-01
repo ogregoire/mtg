@@ -18,6 +18,7 @@ import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.type.CardType;
 import java.util.List;
 import java.util.Set;
@@ -112,6 +113,24 @@ final class Targeting {
                 .filter(subject ->
                         !(subject instanceof ObjectId object) || !isProtected(board.known(object), aura, board))
                 .toList();
+    }
+
+    /**
+     * Returns whether an Equipment can equip something: a creature on the battlefield that is not the Equipment itself
+     * and that has no protection from it. An Equipment that is also a creature can equip nothing; reconfigure is not
+     * implemented.
+     */
+    @Rule({"301.5", "301.5c", "702.16d"})
+    boolean canEquip(ObjectView equipment, Subject equipped, Board board) {
+        return equipment.characteristics().types().subtypes().contains(ArtifactType.EQUIPMENT)
+                && !equipment.characteristics().is(CardType.CREATURE)
+                && equipped instanceof ObjectId id
+                && !id.equals(equipment.id())
+                && board.current(id)
+                        .filter(object -> object.object().isPermanent()
+                                && object.characteristics().is(CardType.CREATURE)
+                                && !isProtected(object, equipment, board))
+                        .isPresent();
     }
 
     private static List<Subject> common(List<Subject> first, List<Subject> second) {

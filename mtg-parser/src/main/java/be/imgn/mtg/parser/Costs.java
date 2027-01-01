@@ -4,6 +4,7 @@ import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
+import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
@@ -55,6 +56,11 @@ final class Costs {
             COMPONENT.atLeastOnceDelimitedBy(",").map(parts -> Phrase.all(parts).map(Cost::new));
 
     static final Parser<Cost> MANA = Symbols.MANA_COST.map(cost -> new Cost(List.of(new CostComponent.Mana(cost))));
+
+    /** The cost of a keyword: mana, or after a dash anything else, which then ends with a period. */
+    @Rule("702.1")
+    static final Parser<Cost> OF_KEYWORD =
+            anyOf(MANA, string("—").then(COST).followedBy(".").map(cost -> cost.in(new Scope())));
 
     private Costs() {}
 

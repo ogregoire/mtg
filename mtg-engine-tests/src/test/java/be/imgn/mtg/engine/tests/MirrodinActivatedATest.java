@@ -1219,7 +1219,7 @@ class MirrodinActivatedATest {
         var game = scenario.player(ALICE, p -> p.battlefield(card).mana(mana))
                 .player(BOB, p -> p.battlefield("Rod of Ruin", "Glorious Anthem"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
-        var target = card.equals("Elf Replica") ? "Glorious Anthem" : "Rod of Ruin";
+        var target = "Elf Replica".equals(card) ? "Glorious Anthem" : "Rod of Ruin";
 
         game.assertIllegal("cannot pay", () -> game.activate(ALICE, card, targeting(target)));
         assertThat(game.battlefield(ALICE)).containsExactly(card);
@@ -1234,7 +1234,7 @@ class MirrodinActivatedATest {
         var game = scenario.player(ALICE, p -> p.hand(card).mana("{C}{C}{C}").battlefield(lands))
                 .player(BOB, p -> p.battlefield("Rod of Ruin", "Glorious Anthem"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
-        var target = card.equals("Elf Replica") ? "Glorious Anthem" : "Rod of Ruin";
+        var target = "Elf Replica".equals(card) ? "Glorious Anthem" : "Rod of Ruin";
 
         game.cast(ALICE, card);
         game.resolve();

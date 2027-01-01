@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
+import java.util.List;
 
 /** One thing to do to pay a cost. */
 @Rule("118.1")
@@ -68,6 +69,19 @@ public sealed interface CostComponent {
     record Tap(Selection.OfObjects objects) implements CostComponent {
         public Tap {
             requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * One of several costs, which the player chooses while announcing the spell or ability, as in "{3}, {T} or {R},
+     * {T}".
+     *
+     * @param costs the costs to choose from, in printed order
+     */
+    @Rule({"601.2b", "602.2b"})
+    record Either(List<Cost> costs) implements CostComponent {
+        public Either {
+            costs = List.copyOf(costs);
         }
     }
 }

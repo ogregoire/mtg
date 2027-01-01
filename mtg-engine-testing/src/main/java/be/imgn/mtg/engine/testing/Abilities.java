@@ -25,11 +25,14 @@ final class Abilities {
                 .toList();
     }
 
-    @Rule({"702.14a", "702.16a"})
+    @Rule({"702.6a", "702.14a", "702.16a", "702.41a", "702.42a"})
     private static String describe(KeywordAbility keyword) {
         return switch (keyword) {
             case KeywordAbility.Simple simple -> Labels.word(simple);
             case KeywordAbility.Enchant _ -> "enchant";
+            case KeywordAbility.Equip _ -> "equip";
+            case KeywordAbility.Affinity _ -> "affinity";
+            case KeywordAbility.Entwine _ -> "entwine";
             case KeywordAbility.Landwalk(ObjectFilter.OfSubtype(LandType land)) -> Labels.word(land) + "walk";
             case KeywordAbility.Landwalk _ -> "landwalk";
             case KeywordAbility.Protection(ObjectFilter.OfColor(Color color)) ->

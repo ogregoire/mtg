@@ -98,6 +98,14 @@ final class Scope {
                 "that object"));
     }
 
+    /** Returns what "both creatures" are: the two objects mentioned. */
+    Selection.OfObjects both() {
+        if (objects.size() != 2) {
+            throw new UnclearTextException("\"both\" can refer to %d things: %s".formatted(objects.size(), objects));
+        }
+        return new Selection.Together(List.copyOf(objects));
+    }
+
     /** Returns the cards that were last found, revealed, looked at or chosen, such as "that card" after a search. */
     Selection.OfObjects cards() {
         return objects.stream()

@@ -130,4 +130,16 @@ public sealed interface Condition {
             requireNonNull(side, "side");
         }
     }
+
+    /**
+     * An object is equipped: at least one Equipment is attached to it.
+     *
+     * @param object the object
+     */
+    @Rule("301.5a")
+    record IsEquipped(Selection.OfObjects object) implements Condition {
+        public IsEquipped {
+            requireNonNull(object, "object");
+        }
+    }
 }

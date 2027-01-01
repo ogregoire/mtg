@@ -93,6 +93,15 @@ final class CostHandlers {
                         Question.TAP, component.objects(), component, payment, object -> new Action.Tap(object.id())));
     }
 
+    /** A choice that is still open when the cost is paid, as for a cost that an effect asks for, is made then. */
+    @Provides
+    @Rule({"118.12", "601.2b", "601.2h"})
+    @IntoMap(value = CostHandler.class, key = "Either")
+    static CostHandler either() {
+        return CostHandler.of(
+                CostComponent.Either.class, (component, payment) -> payment.pay(payment.chooseOneOf(component)));
+    }
+
     /** Returns whether the player has what a component asks for. Mana can still be produced, so it is possible. */
     @Rule("118.3")
     static boolean isPossible(CostComponent component, Payment payment) {
@@ -105,6 +114,9 @@ final class CostHandlers {
             case CostComponent.Sacrifice(var objects) -> hasEnough(objects, component, payment);
             case CostComponent.Discard(var objects) -> hasEnough(objects, component, payment);
             case CostComponent.Tap(var objects) -> hasEnough(objects, component, payment);
+            case CostComponent.Either either ->
+                either.costs().stream()
+                        .anyMatch(cost -> cost.components().stream().allMatch(part -> isPossible(part, payment)));
         };
     }
 
@@ -146,7 +158,7 @@ final class CostHandlers {
                         .filter(object -> object.controller().equals(player)
                                 && !object.object().status().tapped())
                         .toList();
-            case CostComponent.Mana _, CostComponent.PayLife _ ->
+            case CostComponent.Mana _, CostComponent.PayLife _, CostComponent.Either _ ->
                 throw new IllegalArgumentException(component + " does not ask for objects");
         };
     }

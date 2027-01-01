@@ -44,6 +44,7 @@ final class Conditions {
             References.THIS
                     .then(phrase("is tapped"))
                     .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED)),
+            References.THIS.then(phrase("is equipped")).thenReturn(new Condition.IsEquipped(new Selection.This())),
             phrase("you have")
                     .then(Amounts.NUMBER)
                     .followedBy(phrase("or less life"))

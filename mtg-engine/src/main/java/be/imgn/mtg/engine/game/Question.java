@@ -25,6 +25,9 @@ public enum Question {
     /** Which mana to spend. */
     @Rule("601.2h")
     MANA,
+    /** Which of several costs to pay. */
+    @Rule("601.2b")
+    COST,
     /** In what order to pay the parts of a cost. */
     @Rule("601.2h")
     COST_ORDER,

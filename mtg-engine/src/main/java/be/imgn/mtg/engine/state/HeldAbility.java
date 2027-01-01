@@ -4,6 +4,7 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.AdditionalCost;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import java.util.List;
@@ -25,11 +26,13 @@ public record HeldAbility(WrittenAbility written, long since) {
      *
      * @return the abilities
      */
-    @Rule({"113.3", "702.1"})
+    @Rule({"113.3", "118.8", "702.1"})
     public List<Ability> meaning() {
         return switch (written) {
             case Ability ability -> List.of(ability);
             case KeywordAbility keyword -> Keywords.meaning(keyword);
+            // Casting asks for the additional costs of a spell, and adds them to what it costs.
+            case AdditionalCost _ -> List.of();
         };
     }
 }

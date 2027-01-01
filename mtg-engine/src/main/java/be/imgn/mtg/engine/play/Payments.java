@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** Lets players pay costs, and activate mana abilities for that. */
 @GameScoped
@@ -73,14 +74,57 @@ final class Payments {
         if (components.size() > 1) {
             ordered = asker.order(player, Question.COST_ORDER, components);
         }
-        if (components.stream().anyMatch(CostComponent.Mana.class::isInstance)) {
+        if (hasMana(components)) {
             offerManaAbilities(player);
         }
-        var payment = new Payment(player, frame, table, queries, performer, asker);
+        var payment = payment(player, frame);
         for (var component : ordered) {
             handlers.of(component).pay(component, payment);
         }
         return payment.paid();
+    }
+
+    private Payment payment(PlayerId player, Frame frame) {
+        return new Payment(player, frame, table, queries, performer, asker, handlers);
+    }
+
+    /** Returns whether a cost can include mana, so that the player gets a chance to activate mana abilities. */
+    @Rule("601.2g")
+    private static boolean hasMana(List<CostComponent> components) {
+        return components.stream()
+                .anyMatch(component -> component instanceof CostComponent.Mana
+                        || (component instanceof CostComponent.Either either
+                                && either.costs().stream().anyMatch(cost -> hasMana(cost.components()))));
+    }
+
+    /**
+     * Lets a player choose, for each choice between costs, the one to pay, as the spell or ability is announced.
+     *
+     * @return the cost without choices
+     */
+    @Rule({"601.2b", "602.2b"})
+    List<CostComponent> announce(PlayerId player, List<CostComponent> components, Frame frame) {
+        var payment = payment(player, frame);
+        return components.stream()
+                .flatMap(component -> component instanceof CostComponent.Either either
+                        ? announce(player, payment.chooseOneOf(either).components(), frame).stream()
+                        : Stream.of(component))
+                .toList();
+    }
+
+    /**
+     * Returns whether a cost includes a component whichever way the player chooses to pay it.
+     *
+     * @param components the cost
+     * @param wanted the component
+     */
+    @Rule("601.2b")
+    static boolean requires(List<CostComponent> components, CostComponent wanted) {
+        return components.stream()
+                .anyMatch(component -> component.equals(wanted)
+                        || (component instanceof CostComponent.Either either
+                                && !either.costs().isEmpty()
+                                && either.costs().stream().allMatch(cost -> requires(cost.components(), wanted))));
     }
 
     @Rule({"605.3a", "605.3c"})
@@ -163,6 +207,7 @@ final class Payments {
             case CostComponent.Sacrifice(var objects) -> hasX(objects);
             case CostComponent.Discard(var objects) -> hasX(objects);
             case CostComponent.Tap(var objects) -> hasX(objects);
+            case CostComponent.Either either -> either.costs().stream().anyMatch(cost -> hasX(cost.components()));
         });
     }
 
@@ -173,7 +218,7 @@ final class Payments {
     /** Mana is always possible, because the player may still activate mana abilities. */
     @Rule({"118.3", "608.2d"})
     private boolean isPossible(PlayerId player, Cost cost, Frame frame) {
-        var payment = new Payment(player, frame, table, queries, performer, asker);
+        var payment = payment(player, frame);
         return cost.components().stream().allMatch(component -> CostHandlers.isPossible(component, payment));
     }
 

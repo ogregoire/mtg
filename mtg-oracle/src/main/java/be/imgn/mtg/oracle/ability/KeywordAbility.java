@@ -77,6 +77,19 @@ public sealed interface KeywordAbility extends WrittenAbility {
     }
 
     /**
+     * The activated ability of an Equipment that attaches it: "[Cost]: Attach this permanent to target creature you
+     * control. Activate only as a sorcery."
+     *
+     * @param cost the cost
+     */
+    @Rule("702.6a")
+    record Equip(Cost cost) implements KeywordAbility {
+        public Equip {
+            requireNonNull(cost, "cost");
+        }
+    }
+
+    /**
      * It cannot be blocked if the defending player controls a certain land.
      *
      * @param lands the lands
@@ -97,6 +110,31 @@ public sealed interface KeywordAbility extends WrittenAbility {
     record Protection(ObjectFilter quality) implements KeywordAbility {
         public Protection {
             requireNonNull(quality, "quality");
+        }
+    }
+
+    /**
+     * Affinity for permanents of a kind: "This spell costs {1} less to cast for each [text] you control."
+     *
+     * @param permanents the permanents, of which those that the controller of the spell controls count
+     */
+    @Rule("702.41a")
+    record Affinity(ObjectFilter permanents) implements KeywordAbility {
+        public Affinity {
+            requireNonNull(permanents, "permanents");
+        }
+    }
+
+    /**
+     * The player may choose all modes of this spell instead of just the number specified, and then pays an additional
+     * cost.
+     *
+     * @param cost the additional cost
+     */
+    @Rule({"702.42a", "702.42b"})
+    record Entwine(Cost cost) implements KeywordAbility {
+        public Entwine {
+            requireNonNull(cost, "cost");
         }
     }
 }

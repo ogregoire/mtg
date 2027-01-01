@@ -2,6 +2,7 @@ package be.imgn.mtg.engine.play;
 
 import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
@@ -15,6 +16,7 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -43,6 +45,11 @@ final class Announcer {
         this.queries = queries;
         this.targeting = targeting;
         this.asker = asker;
+    }
+
+    /** What can be a target, be enchanted or be equipped. */
+    Targeting targeting() {
+        return targeting;
     }
 
     /** Returns what the words of an object on the stack refer to. Inherited targets come before its own. */
@@ -83,9 +90,11 @@ final class Announcer {
                 .filter(index -> isPossible(object, text.modes().get(index)))
                 .boxed()
                 .toList();
+        var all = available.size() == text.modes().size();
         var chosen = text.choice()
-                .map(quantity -> chooseModes(object, quantity, available))
-                .orElse(available.size() == text.modes().size() ? Optional.of(available) : Optional.empty());
+                .map(quantity -> chooseModes(
+                        object, quantity, available, all && entwine(object).isPresent()))
+                .orElse(all ? Optional.of(available) : Optional.empty());
         return chosen.map(modes -> modes.stream()
                 .map(index -> {
                     var mode = text.modes().get(index);
@@ -95,16 +104,51 @@ final class Announcer {
                 .toList());
     }
 
-    private Optional<List<Integer>> chooseModes(ObjectView object, Quantity quantity, List<Integer> available) {
+    /**
+     * Lets the controller choose modes. With entwine, the player may choose all modes instead of the number specified.
+     * The modes are kept in printed order, which is the order in which they are followed.
+     */
+    @Rule({"601.2b", "700.2a", "702.42a", "702.42b"})
+    private Optional<List<Integer>> chooseModes(
+            ObjectView object, Quantity quantity, List<Integer> available, boolean canEntwine) {
         var context = queries.context(table.current(), frame(object, List.of(), List.of()));
         var minimum = Quantities.minimum(quantity, context);
-        var maximum = Math.min(available.size(), Quantities.maximum(quantity, context));
+        var specified = Math.min(available.size(), Quantities.maximum(quantity, context));
         if (available.isEmpty() || available.size() < minimum) {
             return Optional.empty();
         }
-        return Optional.of(asker.choose(object.controller(), Question.MODES, minimum, maximum, available).stream()
-                .sorted()
-                .toList());
+        var maximum = canEntwine ? available.size() : specified;
+        var chosen = asker.choose(object.controller(), Question.MODES, minimum, maximum, available);
+        if (chosen.size() > specified && chosen.size() < available.size()) {
+            throw new IllegalActionException(
+                    "%s must choose all modes to entwine, not %d".formatted(object.controller(), chosen.size()));
+        }
+        return Optional.of(chosen.stream().sorted().toList());
+    }
+
+    /** Returns the entwine ability of a spell, if it has one. Several of them are not implemented. */
+    @Rule("702.42a")
+    Optional<KeywordAbility.Entwine> entwine(ObjectView object) {
+        if (!(object.object().nature() instanceof Nature.Card)) {
+            return Optional.empty();
+        }
+        var entwines =
+                object.characteristics().keywords(KeywordAbility.Entwine.class).toList();
+        if (entwines.size() > 1) {
+            throw new UnsupportedElementException(entwines);
+        }
+        return entwines.stream().findFirst();
+    }
+
+    /** Returns whether more modes were chosen for a spell than the number specified, which entwine allows. */
+    @Rule("702.42a")
+    boolean isEntwined(ObjectView object, List<ChosenMode> modes) {
+        var context = queries.context(table.current(), frame(object, List.of(), List.of()));
+        return entwine(object).isPresent()
+                && StackText.of(object)
+                        .choice()
+                        .filter(quantity -> modes.size() > Quantities.maximum(quantity, context))
+                        .isPresent();
     }
 
     private boolean isPossible(ObjectView object, Instructions.Plain mode) {

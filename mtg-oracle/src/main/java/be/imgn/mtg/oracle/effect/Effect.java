@@ -556,4 +556,31 @@ public sealed interface Effect {
             effects = List.copyOf(effects);
         }
     }
+
+    /**
+     * Auras, Equipment or Fortifications are attached to an object: each is taken from where it is and put onto that
+     * object. One that can't be attached to it doesn't move.
+     *
+     * @param objects what is attached
+     * @param to the object that they are attached to
+     */
+    @Rule({"701.3a", "701.3b", "701.3c"})
+    record Attach(Selection.OfObjects objects, Selection.OfObjects to) implements Effect {
+        public Attach {
+            requireNonNull(objects, "objects");
+            requireNonNull(to, "to");
+        }
+    }
+
+    /**
+     * Equipment is unattached: it stays on the battlefield, and no longer equips anything.
+     *
+     * @param objects what is unattached
+     */
+    @Rule("701.3d")
+    record Unattach(Selection.OfObjects objects) implements Effect {
+        public Unattach {
+            requireNonNull(objects, "objects");
+        }
+    }
 }

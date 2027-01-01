@@ -353,3 +353,19 @@ duration, with the first card that needs it.
   still in exile, next to `Sacrificed[]` and `Revealed[]`. A subject was considered: the engine can follow it into
   exile, but the set must shrink as cards leave exile, which needs `In[zone=EXILE, objects=Subject[…]]` everywhere.
   `MovedTo[zone]` stays for the cards put into a library, until Teferi's Puzzle Box is reviewed.
+- The rules give each kind of attachment its word, and the model keeps it: `Enchanted[]` for what an Aura is attached
+  to (rule 303.4b), `Equipped[]` for what an Equipment is attached to (rule 301.5a). Each refers to whatever the
+  permanent is attached to, even when it is no longer an Aura or an Equipment (rules 303.4m and 301.5f). "Is
+  equipped" is a state, `IsEquipped[object]`, which only an Equipment gives; "attached to it" is the filter
+  `AttachedTo[object]`; "attach" and "unattach" are the effects `Attach[objects, to]` and `Unattach[objects]` (rule
+  701.3).
+- Equip, affinity and entwine are keywords with a parameter, as `Enchant` is: `Equip[cost]` (rule 702.6a),
+  `Affinity[permanents]` (rule 702.41a), `Entwine[cost]` (rule 702.42a). An activated ability or a `CostLess` would
+  say the same but lose the card's word.
+- "As an additional cost to cast this spell, …" is a written ability of its own, `AdditionalCost[cost]` (rule 118.8),
+  beside the abilities and the keywords. What was paid is referred to as usual: `Sacrificed[]`.
+- "{3}, {T} or {R}, {T}: …" is one ability with one cost, `Cost[components=[Either[costs=[…, …]]]]`. Two abilities
+  were refused: the card prints one, and a limit such as "activate only once each turn" would count wrongly.
+- "You may" governs every action that follows it in the same sentence without a subject of its own: "you may search
+  your library for a basic land card, put that card onto the battlefield tapped, then shuffle" is one `May` (rule
+  603.5). Anything else after "you may" in a sentence is unclear and fails.

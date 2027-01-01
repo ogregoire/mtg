@@ -6,6 +6,7 @@ import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.digits;
 import static com.google.common.labs.parse.Parser.sequence;
+import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -34,6 +35,14 @@ import java.util.stream.Stream;
 /** Descriptions of objects, such as "nonblack creature with flying you control". */
 @Rule("109.2")
 final class Nouns {
+    /** The object that has the ability. */
+    @Rule("201.5")
+    static final Parser<String> THIS = anyOf(
+            string("~"),
+            opening("this")
+                    .then(phrase(
+                            "artifact", "Aura", "creature", "enchantment", "Equipment", "land", "permanent", "spell")));
+
     static final Parser<Color> COLOR = anyOf(
             opening("white").thenReturn(Color.WHITE),
             opening("blue").thenReturn(Color.BLUE),
@@ -132,6 +141,7 @@ final class Nouns {
 
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
+            phrase("other than").then(THIS).thenReturn(new ObjectFilter.Other(new Selection.This())),
             phrase("that attacked this turn")
                     .thenReturn(
                             new ObjectFilter.Did(new EventPattern.Attack(new ObjectFilter.Any()), Period.THIS_TURN)),

@@ -41,6 +41,7 @@ public sealed interface ObjectFilter
                 ObjectFilter.Other,
                 ObjectFilter.SharesWith,
                 ObjectFilter.WithSingleTarget,
+                ObjectFilter.AttachedTo,
                 Selection.Reference {
     /**
      * Matches only the object that has the ability.
@@ -300,4 +301,16 @@ public sealed interface ObjectFilter
     /** Is a spell or ability with exactly one target. */
     @Rule({"115.1", "115.7"})
     record WithSingleTarget() implements ObjectFilter {}
+
+    /**
+     * Is attached to an object, as in "each Equipment attached to it".
+     *
+     * @param object the object that it is attached to
+     */
+    @Rule({"301.5a", "701.3a"})
+    record AttachedTo(Selection.OfObjects object) implements ObjectFilter {
+        public AttachedTo {
+            requireNonNull(object, "object");
+        }
+    }
 }

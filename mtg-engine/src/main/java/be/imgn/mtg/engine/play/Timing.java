@@ -74,7 +74,7 @@ final class Timing {
      */
     @Rule({"113.6", "113.6j", "113.6m"})
     private static Zone zone(Ability.Activated ability) {
-        if (ability.cost().components().contains(new CostComponent.Discard(new Selection.This()))) {
+        if (Payments.requires(ability.cost().components(), new CostComponent.Discard(new Selection.This()))) {
             return Zone.HAND;
         }
         return ability.instructions() instanceof Instructions.Plain plain
@@ -105,10 +105,10 @@ final class Timing {
         return taps(ability) && object.characteristics().is(CardType.CREATURE) && !isReady(object);
     }
 
-    /** Returns whether the cost contains the tap symbol. */
+    /** Returns whether the cost contains the tap symbol, whichever way the player chooses to pay it. */
     @Rule("107.5")
     static boolean taps(Ability.Activated ability) {
-        return ability.cost().components().contains(new CostComponent.Tap(new Selection.This()));
+        return Payments.requires(ability.cost().components(), new CostComponent.Tap(new Selection.This()));
     }
 
     /** Says why an ability cannot be activated. */
@@ -213,6 +213,8 @@ final class Timing {
                     Effect.CreateTokens _,
                     Effect.Apply _,
                     Effect.Regenerate _,
+                    Effect.Attach _,
+                    Effect.Unattach _,
                     Effect.Delay _ -> List.of();
         };
     }

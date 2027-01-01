@@ -11,6 +11,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
@@ -59,6 +60,10 @@ final class Events {
                     DEALS_DAMAGE.followedBy(phrase("to")),
                     PLAYER,
                     (kind, player) -> subject -> damage(subject, player, kind)),
+            sequence(
+                    DEALS_DAMAGE.followedBy(phrase("to")),
+                    phrase("a", "an").then(Nouns.PERMANENT),
+                    (kind, permanents) -> subject -> damageTo(subject, permanents, kind)),
             DEALS_DAMAGE.<Function<ObjectFilter, Phrase<EventPattern>>>map(kind -> subject ->
                     about(subject, new EventPattern.DealsDamage(subject, DamageRecipients.Anything.ANYTHING, kind))),
             phrase("is tapped for mana")
@@ -170,7 +175,7 @@ final class Events {
     @Rule({"509.3b", "509.3d"})
     private static Phrase<EventPattern> fights(ObjectFilter subject, ObjectFilter other) {
         return scope -> {
-            scope.mention(new Selection.This());
+            scope.mention(subject instanceof Selection.Reference reference ? reference : new Selection.This());
             scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OTHER_CREATURE));
             return new EventPattern.AnyOf(
                     List.of(new EventPattern.Block(subject, other), new EventPattern.Block(other, subject)));
@@ -195,6 +200,21 @@ final class Events {
             scope.mention(mentioned(subject, EventRole.SOURCE));
             scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.PLAYER));
             return new EventPattern.DealsDamage(subject, new DamageRecipients.Players(player), kind);
+        };
+    }
+
+    /**
+     * Damage to a permanent, which later words call "that creature". A source that the text names otherwise, such as
+     * "equipped creature", is not what those words mean; with any other source they are not clear.
+     */
+    @Rule("608.2k")
+    private static Phrase<EventPattern> damageTo(ObjectFilter subject, ObjectFilter permanents, DamageKind kind) {
+        return scope -> {
+            if (!(subject instanceof Selection.Reference)) {
+                scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.SOURCE));
+            }
+            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OBJECT));
+            return new EventPattern.DealsDamage(subject, new Objects(Zone.BATTLEFIELD, permanents), kind);
         };
     }
 

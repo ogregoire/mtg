@@ -4,7 +4,6 @@ import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
-import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Target;
@@ -25,14 +24,15 @@ import java.util.List;
 final class References {
     /** The object that has the ability. */
     @Rule("201.5")
-    static final Parser<String> THIS = anyOf(
-            string("~"),
-            opening("this").then(phrase("artifact", "Aura", "creature", "enchantment", "land", "permanent", "spell")));
+    static final Parser<String> THIS = Nouns.THIS;
 
+    /** What an Aura enchants, or the creature that an Equipment equips. */
     @Rule({"303.4b", "301.5a"})
-    static final Parser<Selection.OfObjects> ATTACHED = anyOf(opening("enchanted"), opening("equipped"))
-            .then(phrase("artifact", "creature", "enchantment", "land", "permanent"))
-            .thenReturn(new Selection.Enchanted());
+    static final Parser<Selection.OfObjects> ATTACHED = Parser.<Selection.OfObjects>anyOf(
+            opening("enchanted")
+                    .then(phrase("artifact", "creature", "enchantment", "land", "permanent"))
+                    .thenReturn(new Selection.Enchanted()),
+            opening("equipped").then(phrase("creature")).thenReturn(new Selection.Equipped()));
 
     static final Parser<Phrase<Selection.OfObjects>> THAT_OBJECT = opening("that")
             .then(phrase("artifact", "card", "creature", "enchantment", "land", "permanent"))

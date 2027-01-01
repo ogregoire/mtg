@@ -26,6 +26,7 @@ public sealed interface Selection extends Mention {
                     Each.It,
                     This,
                     Enchanted,
+                    Equipped,
                     Found,
                     Revealed,
                     LookedAt,
@@ -99,6 +100,13 @@ public sealed interface Selection extends Mention {
     /** What the Aura that has the ability is attached to, as in "enchanted creature". */
     @Rule("303.4b")
     record Enchanted() implements Reference {}
+
+    /**
+     * The creature that the permanent that has the ability is attached to, as in "equipped creature". A permanent that
+     * is attached to nothing refers to nothing.
+     */
+    @Rule({"301.5a", "301.5f"})
+    record Equipped() implements Reference {}
 
     /**
      * Every object of a kind.

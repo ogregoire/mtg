@@ -209,12 +209,8 @@ final class Performer {
                 update(tap.permanent(), status -> status.withTapped(true));
                 yield List.of(after -> new GameEvent.BecameTapped(after.known(tap.permanent())));
             }
-            case Action.Untap untap -> {
-                update(untap.permanent(), status -> status.withTapped(false));
-                yield List.of();
-            }
-            case Action.PutCounters put -> {
-                putCounters(put);
+            case Action.Untap _, Action.PutCounters _, Action.Attach _ -> {
+                change(action);
                 yield List.of();
             }
             case Action.Regenerate regenerate -> regenerate(regenerate.permanent());
@@ -289,6 +285,25 @@ final class Performer {
         var old = counters.getOrDefault(put.kind(), new Counters(0, 0)).count();
         counters.put(put.kind(), new Counters(old + put.count(), state.nextTimestamp()));
         state.update(object.withCounters(counters));
+    }
+
+    /** Does what no ability can trigger on. */
+    private void change(Action action) {
+        switch (action) {
+            case Action.Untap untap -> update(untap.permanent(), status -> status.withTapped(false));
+            case Action.PutCounters put -> putCounters(put);
+            case Action.Attach attach -> attach(attach);
+            default -> throw new IllegalArgumentException(action.toString());
+        }
+    }
+
+    /** What becomes attached to something gets a new timestamp. What becomes unattached keeps its timestamp. */
+    @Rule({"613.7e", "701.3c", "701.3d"})
+    private void attach(Action.Attach attach) {
+        state.object(attach.permanent()).ifPresent(found -> {
+            var moved = found.withStatus(found.status().withAttachedTo(attach.to()));
+            state.update(attach.to().isPresent() ? moved.withTimestamp(state.nextTimestamp()) : moved);
+        });
     }
 
     @Rule("701.19a")

@@ -2,9 +2,11 @@ package be.imgn.mtg.engine.play;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Context;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
@@ -13,8 +15,8 @@ import be.imgn.mtg.oracle.value.Condition;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What a spell costs in total. */
-@Rule("601.2f")
+/** What a spell costs in total: all the mana of its costs together, with what effects add to it and take from it. */
+@Rule({"601.2f", "118.7"})
 final class SpellCosts {
     private SpellCosts() {}
 
@@ -33,18 +35,38 @@ final class SpellCosts {
                 less += generic(change.mana());
             }
         }
+        less += affinity(spell, table);
         if (more == 0 && less == 0) {
             return costs;
         }
+        var mana = new ArrayList<ManaSymbol>();
         var total = new ArrayList<CostComponent>();
         for (var cost : costs) {
-            total.add(
-                    cost instanceof CostComponent.Mana mana
-                            ? new CostComponent.Mana(changed(
-                                    mana.cost(), spell.object().announcement().x(), more, less))
-                            : cost);
+            if (cost instanceof CostComponent.Mana part) {
+                mana.addAll(part.cost().symbols());
+            } else {
+                total.add(cost);
+            }
         }
+        total.addFirst(new CostComponent.Mana(
+                changed(new ManaCost(mana), spell.object().announcement().x(), more, less)));
         return total;
+    }
+
+    /** Each instance of affinity makes the spell cost {1} less for each such permanent that its controller controls. */
+    @Rule({"702.41a", "702.41b"})
+    private static int affinity(ObjectView spell, Table table) {
+        var board = table.current();
+        var queries = table.queries();
+        var context = queries.context(board, Frame.of(spell));
+        return spell.characteristics()
+                .keywords(KeywordAbility.Affinity.class)
+                .mapToInt(affinity -> (int) board.objects().stream()
+                        .filter(object -> object.object().isPermanent()
+                                && object.controller().equals(spell.controller())
+                                && queries.matches(affinity.permanents(), object, context))
+                        .count())
+                .sum();
     }
 
     /** The condition is about the spell that is cast: it is "it". */

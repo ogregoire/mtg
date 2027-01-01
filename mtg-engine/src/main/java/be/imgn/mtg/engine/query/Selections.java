@@ -89,11 +89,23 @@ final class Selections {
     }
 
     @Provides
-    @Rule({"303.4b", "301.5a"})
+    @Rule({"303.4b", "303.4m"})
     @IntoMap(value = SelectionHandler.class, key = "Enchanted")
     static SelectionHandler enchanted() {
         return SelectionHandler.of(
                 Selection.Enchanted.class,
+                (selection, context) ->
+                        context.frame().memory().get(Memory.ATTACHED).or(() -> attachedTo(context)).stream()
+                                .toList());
+    }
+
+    /** Whatever the permanent with the ability is attached to, even if it is not an Equipment. */
+    @Provides
+    @Rule({"301.5a", "301.5f"})
+    @IntoMap(value = SelectionHandler.class, key = "Equipped")
+    static SelectionHandler equipped() {
+        return SelectionHandler.of(
+                Selection.Equipped.class,
                 (selection, context) ->
                         context.frame().memory().get(Memory.ATTACHED).or(() -> attachedTo(context)).stream()
                                 .toList());
@@ -235,13 +247,26 @@ final class Selections {
                 (selection, context) -> List.copyOf(context.frame().memory().get(cards)));
     }
 
-    @Rule({"509.3b", "509.3d"})
+    /**
+     * The creature on the other side of a block. The side of the ability is its source, or the creature that its source
+     * is attached to.
+     */
+    @Rule({"301.5a", "509.3b", "509.3d"})
     private static Subject otherCreature(Context context) {
         if (!(context.event() instanceof GameEvent.Block block)) {
             throw new UnsupportedElementException(context.event());
         }
-        var blocks = block.blocker().id().equals(context.frame().source());
-        return (blocks ? block.attacker() : block.blocker()).id();
+        var source = context.frame().source();
+        var attached = context.frame().memory().get(Memory.ATTACHED).or(() -> attachedTo(context));
+        var blocker = block.blocker().id();
+        var attacker = block.attacker().id();
+        if (blocker.equals(source) || attached.filter(blocker::equals).isPresent()) {
+            return attacker;
+        }
+        if (attacker.equals(source) || attached.filter(attacker::equals).isPresent()) {
+            return blocker;
+        }
+        throw new UnsupportedElementException(context.event());
     }
 
     private static List<Subject> ids(List<ObjectView> objects) {

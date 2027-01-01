@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Lifetime;
@@ -38,7 +39,9 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
@@ -199,6 +202,69 @@ final class EffectHandlers {
                 (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
                         .map(object -> new Action.Untap(object.id()))
                         .toList()));
+    }
+
+    /**
+     * Attaches each Aura or Equipment to one object. One that can't be attached to it doesn't move, one that is already
+     * attached to it stays as it is, and nothing happens to anything else. Fortifications are not implemented.
+     */
+    @Provides
+    @Rule({"301.5b", "303.4j", "701.3a", "701.3b", "701.3c"})
+    @IntoMap(value = EffectHandler.class, key = "Attach")
+    static EffectHandler attach() {
+        return EffectHandler.of(Effect.Attach.class, (effect, resolution) -> {
+            var destinations = resolution.objects(effect.to());
+            if (destinations.size() > 1) {
+                throw new UnsupportedElementException(effect);
+            }
+            var board = resolution.context().board();
+            var targeting = resolution.resolver().announcer().targeting();
+            resolution.perform(destinations.stream()
+                    .filter(destination -> destination.object().isPermanent())
+                    .flatMap(destination -> resolution.objects(effect.objects()).stream()
+                            .filter(attached -> attached.object().isPermanent()
+                                    && !attached.object().status().attachedTo().equals(Optional.of(destination.id()))
+                                    && canBeAttached(attached, destination, targeting, board))
+                            .map(attached -> new Action.Attach(attached.id(), Optional.of(destination.id()))))
+                    .toList());
+        });
+    }
+
+    @Rule({"301.5", "301.6", "303.4j", "701.3b"})
+    private static boolean canBeAttached(
+            ObjectView attached, ObjectView destination, Targeting targeting, Board board) {
+        var subtypes = attached.characteristics().types().subtypes();
+        if (subtypes.contains(ArtifactType.FORTIFICATION)) {
+            throw new UnsupportedElementException(ArtifactType.FORTIFICATION);
+        }
+        if (subtypes.contains(ArtifactType.EQUIPMENT)) {
+            return targeting.canEquip(attached, destination.id(), board);
+        }
+        return subtypes.contains(EnchantmentType.AURA)
+                && targeting.enchantable(attached, board).contains(destination.id());
+    }
+
+    /** Only Equipment can be unattached. */
+    @Provides
+    @Rule("701.3d")
+    @IntoMap(value = EffectHandler.class, key = "Unattach")
+    static EffectHandler unattach() {
+        return EffectHandler.of(Effect.Unattach.class, (effect, resolution) -> {
+            var attached = resolution.objects(effect.objects()).stream()
+                    .filter(object -> object.object().isPermanent()
+                            && object.object().status().attachedTo().isPresent())
+                    .toList();
+            attached.stream()
+                    .filter(object ->
+                            !object.characteristics().types().subtypes().contains(ArtifactType.EQUIPMENT))
+                    .findFirst()
+                    .ifPresent(other -> {
+                        throw new UnsupportedElementException(effect);
+                    });
+            resolution.perform(attached.stream()
+                    .map(object -> new Action.Attach(object.id(), Optional.empty()))
+                    .toList());
+        });
     }
 
     @Provides

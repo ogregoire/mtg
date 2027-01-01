@@ -11,6 +11,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Something that is about to happen, and that replacement effects can still change. */
@@ -132,6 +133,20 @@ sealed interface Action {
     /** A permanent becomes untapped. */
     @Rule("701.26b")
     record Untap(ObjectId permanent) implements Action {
+        @Override
+        public Subject affected() {
+            return permanent;
+        }
+    }
+
+    /**
+     * An Aura, Equipment or Fortification on the battlefield is put onto an object or player, or becomes unattached.
+     *
+     * @param permanent what is attached
+     * @param to what it is attached to from now on, if anything
+     */
+    @Rule({"701.3a", "701.3c", "701.3d"})
+    record Attach(ObjectId permanent, Optional<Subject> to) implements Action {
         @Override
         public Subject affected() {
             return permanent;

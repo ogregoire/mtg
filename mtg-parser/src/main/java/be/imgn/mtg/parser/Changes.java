@@ -9,6 +9,10 @@ import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
@@ -46,6 +50,16 @@ final class Changes {
                             count -> size -> forEach(size, count))
                     .orElse(size -> size),
             (size, change) -> change.apply(size)));
+
+    /** A change that counts what is attached to the object that it changes: "for each Equipment attached to it". */
+    @Rule({"301.5a", "613.4c"})
+    static final Parser<Function<Selection.OfObjects, Modification>> GETS_FOR_ITS_OWN = GET.then(sequence(
+            SIZE,
+            phrase("for each").then(Nouns.PERMANENT).followedBy(phrase("attached to it")),
+            (size, filter) -> it -> forEach(
+                    size,
+                    new Amount.Count(new Objects(
+                            Zone.BATTLEFIELD, Nouns.allOf(List.of(filter, new ObjectFilter.AttachedTo(it))))))));
 
     @Rule("613.1f")
     static final Parser<List<Modification>> GAINS = GAIN.then(andList(Keywords.KEYWORD))

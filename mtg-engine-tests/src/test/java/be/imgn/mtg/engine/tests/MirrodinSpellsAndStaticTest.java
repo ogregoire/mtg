@@ -115,7 +115,7 @@ class MirrodinSpellsAndStaticTest {
             default -> game.cast(ALICE, card);
         }
 
-        if (!card.equals("Terror")) {
+        if (!"Terror".equals(card)) {
             assertThat(game.mana(ALICE)).isEmpty();
             assertThat(game.onStack(card)).hasExactColors(color).hasExactTypes(words(types));
         }
@@ -135,7 +135,7 @@ class MirrodinSpellsAndStaticTest {
         game.assertIllegal("attack", () -> game.advanceTo(DECLARE_ATTACKERS, attacking(card)));
 
         game.advanceTo(ALICE, UPKEEP);
-        var power = card.equals("Alpha Myr") ? 2 : 1;
+        var power = "Alpha Myr".equals(card) ? 2 : 1;
         game.advanceTo(DECLARE_ATTACKERS, attacking(card));
         assertThat(game.permanent(card)).isAttacking().isTapped();
         game.advanceTo(COMBAT_DAMAGE);

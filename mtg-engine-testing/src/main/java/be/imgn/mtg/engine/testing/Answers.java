@@ -141,8 +141,8 @@ public final class Answers {
     }
 
     /**
-     * Chooses anything else that an effect asks for: objects, a color, a creature type or another word. Options without
-     * a name have a number, from 1.
+     * Chooses anything else that is asked for: objects, a color, a creature type, another word, or one of several
+     * costs. Options without a name have a number, from 1.
      *
      * @param names what to choose
      * @return the answer
@@ -157,6 +157,7 @@ public final class Answers {
                         Question.WORD,
                         Question.SOURCE,
                         Question.OPTION,
+                        Question.COST,
                         Question.TRIGGER_EVENT,
                         Question.REPLACEMENT),
                 names);

@@ -7,14 +7,11 @@ import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.Counters;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.Nature;
-import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
-import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.select.Zone;
-import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.Supertype;
@@ -177,24 +174,12 @@ final class StateBasedActions {
                 .filter(object -> object.object()
                         .status()
                         .attachedTo()
-                        .filter(attached -> !isEquipping(object, attached, board))
+                        .filter(attached -> !targeting.canEquip(object, attached, board))
                         .isPresent())
                 .map(ObjectView::object)
                 .toList();
         illegal.forEach(object -> state.update(object.withStatus(object.status().withAttachedTo(Optional.empty()))));
         return !illegal.isEmpty();
-    }
-
-    @Rule({"301.5c", "702.16d"})
-    private boolean isEquipping(ObjectView equipment, Subject attached, Board board) {
-        return equipment.characteristics().types().subtypes().contains(ArtifactType.EQUIPMENT)
-                && !equipment.characteristics().is(CardType.CREATURE)
-                && attached instanceof ObjectId id
-                && board.current(id)
-                        .filter(object -> object.object().isPermanent()
-                                && object.characteristics().is(CardType.CREATURE)
-                                && !targeting.isProtected(object, equipment, board))
-                        .isPresent();
     }
 
     @Rule("704.5d")

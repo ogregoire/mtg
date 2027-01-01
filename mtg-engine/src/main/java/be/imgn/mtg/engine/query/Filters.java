@@ -181,6 +181,27 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Equipped")
+    static FilterHandler equipped() {
+        return reference(Selection.Equipped.class);
+    }
+
+    @Provides
+    @Rule({"301.5a", "701.3a"})
+    @IntoMap(value = FilterHandler.class, key = "AttachedTo")
+    static FilterHandler attachedTo() {
+        return FilterHandler.of(
+                ObjectFilter.AttachedTo.class,
+                (filter, object, context) -> object.object().isPermanent()
+                        && object.object()
+                                .status()
+                                .attachedTo()
+                                .filter(context.queries().subjects(filter.object(), context)::contains)
+                                .isPresent());
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "Found")
     static FilterHandler found() {
         return reference(Selection.Found.class);

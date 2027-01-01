@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 
@@ -113,5 +114,30 @@ final class Conditions {
                 Condition.AllFlipped.class,
                 (condition, context) -> context.frame().memory().get(Memory.COINS).values().stream()
                         .allMatch(condition.side()::equals));
+    }
+
+    /** A creature is equipped while an Equipment is attached to it. */
+    @Provides
+    @Rule("301.5a")
+    @IntoMap(value = ConditionHandler.class, key = "IsEquipped")
+    static ConditionHandler isEquipped() {
+        return ConditionHandler.of(Condition.IsEquipped.class, (condition, context) -> {
+            var objects = context.queries().subjects(condition.object(), context);
+            return !objects.isEmpty()
+                    && objects.stream()
+                            .allMatch(object -> context.board().objects().stream()
+                                    .anyMatch(equipment -> equipment.object().isPermanent()
+                                            && equipment
+                                                    .characteristics()
+                                                    .types()
+                                                    .subtypes()
+                                                    .contains(ArtifactType.EQUIPMENT)
+                                            && equipment
+                                                    .object()
+                                                    .status()
+                                                    .attachedTo()
+                                                    .filter(object::equals)
+                                                    .isPresent()));
+        });
     }
 }

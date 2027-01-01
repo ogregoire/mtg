@@ -45,6 +45,7 @@ import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** The effects of static abilities. */
 @Rule("113.3d")
@@ -125,6 +126,22 @@ final class Statics {
 
     static final Parser<Function<Selection.OfObjects, Continuous>> CHANGES =
             Changes.CHANGES.map(changes -> objects -> new Continuous.Modify(objects, changes));
+
+    /** A change that counts what is attached to each object that it changes. */
+    @Rule({"301.5a", "613.4c"})
+    static final Parser<Function<Selection.OfObjects, Continuous>> CHANGE_FOR_ITS_OWN = Changes.GETS_FOR_ITS_OWN.map(
+            change -> objects -> new Continuous.Modify(objects, List.of(change.apply(objects))));
+
+    /**
+     * An ability in full, between quotes, that objects have. In it, "this creature" is the object that has it. Its own
+     * period ends the sentence.
+     */
+    @Rule({"113.1a", "613.1f"})
+    static final Parser<Function<Selection.OfObjects, Continuous>> QUOTED_ABILITY = phrase("has", "have")
+            .then(string("\""))
+            .then(Activations.ACTIVATED)
+            .followedBy("\"")
+            .map(ability -> objects -> new Continuous.Modify(objects, List.of(new Modification.GainAbility(ability))));
 
     @Rule({"208.2a", "604.3"})
     static final Parser<Continuous> DEFINED_SIZE = string("'s")
@@ -210,6 +227,11 @@ final class Statics {
                     .followedBy(phrase("or more creatures"))
                     .map(minimum -> attackers -> new Continuous.CantBeBlocked(
                             attackers, new Blockers.Except(new Blockers.AtLeast(Amount.of(minimum))))),
+            phrase("can't be blocked by more than")
+                    .then(number())
+                    .followedBy(phrase("creatures", "creature"))
+                    .map(maximum -> attackers ->
+                            new Continuous.CantBeBlocked(attackers, new Blockers.MoreThan(Amount.of(maximum)))),
             phrase("can block an additional creature each combat")
                     .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Amount.of(1))),
             phrase("can block any number of creatures")
@@ -357,13 +379,23 @@ final class Statics {
             phrase("can't be countered").thenReturn(new Continuous.CantBeCountered(ObjectFilter.self())),
             COMBAT_WITH_EXCEPTION);
 
-    /** What is true for objects, after their description. */
+    /** What objects can't do, or must do. */
+    static final Parser<Function<ObjectFilter, Continuous>> RULE =
+            Parser.<Function<ObjectFilter, Continuous>>anyOf(UNTAPPING, DESPITE_DEFENDER, BLOCKING, COMBAT);
+
+    /** What is true for objects, after their description. A change can be followed by "and" and a rule for them. */
     static final Parser<Function<Selection.OfObjects, List<Continuous>>> ABOUT_OBJECTS = Parser.anyOf(
             TWO_RESTRICTIONS.map(restrictions -> objects -> restrictions.apply(filter(objects))),
-            Parser.<Function<Selection.OfObjects, Continuous>>anyOf(ANIMATION, CHOSEN_COLOR, CHANGES, LAND_TYPES)
-                    .map(change -> objects -> List.of(change.apply(objects))),
-            Parser.<Function<ObjectFilter, Continuous>>anyOf(UNTAPPING, DESPITE_DEFENDER, BLOCKING, COMBAT)
-                    .map(effect -> objects -> List.of(effect.apply(filter(objects)))));
+            Parser.<Function<Selection.OfObjects, Continuous>>anyOf(
+                            ANIMATION, CHOSEN_COLOR, CHANGE_FOR_ITS_OWN, CHANGES, LAND_TYPES)
+                    .<Function<Selection.OfObjects, List<Continuous>>>map(
+                            change -> objects -> List.of(change.apply(objects)))
+                    .optionallyFollowedBy(
+                            phrase("and").then(RULE),
+                            (change, rule) -> objects -> Stream.concat(
+                                            change.apply(objects).stream(), Stream.of(rule.apply(filter(objects))))
+                                    .toList()),
+            RULE.map(effect -> objects -> List.of(effect.apply(filter(objects)))));
 
     static final Parser<Continuous> OTHER_EFFECT = anyOf(
             LAND_PLAYS,
@@ -381,22 +413,45 @@ final class Statics {
             AS_UNBLOCKED,
             SPELL_COST);
 
-    static final Parser<List<Continuous>> EFFECTS = anyOf(
-            References.THIS.then(ABOUT_THIS).map(List::of),
-            sequence(SUBJECT, ABOUT_OBJECTS, (objects, effects) -> effects.apply(objects)),
-            OTHER_EFFECT.map(List::of));
+    /** One sentence of effects, with the period that ends it, which an ability between quotes has of its own. */
+    static final Parser<List<Continuous>> SENTENCE = anyOf(
+            References.THIS.then(ABOUT_THIS).map(List::of).followedBy("."),
+            sequence(
+                    SUBJECT,
+                    anyOf(
+                            QUOTED_ABILITY.map(effect -> objects -> List.of(effect.apply(objects))),
+                            ABOUT_OBJECTS.followedBy(".")),
+                    (objects, effects) -> effects.apply(objects)),
+            OTHER_EFFECT.map(List::of).followedBy("."));
+
+    /** After a condition about this object, "it" is this object. */
+    @Rule("201.5")
+    static final Parser<Function<Condition, List<Continuous>>> ABOUT_IT = phrase("it")
+            .then(ABOUT_OBJECTS)
+            .followedBy(".")
+            .map(effects -> condition -> {
+                if (!isAboutThis(condition)) {
+                    throw new UnclearTextException("It is not clear what \"it\" is after " + condition);
+                }
+                return effects.apply(new Selection.This());
+            });
 
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
-                    sequence(
-                            phrase("As long as", "If")
-                                    .then(Conditions.CONDITION)
-                                    .followedBy(","),
-                            EFFECTS,
-                            Ability.Static::new),
-                    EFFECTS.map(effects -> new Ability.Static(new Condition.Always(), effects)))
-            .followedBy(".");
+            sequence(
+                    phrase("As long as", "If").then(Conditions.CONDITION).followedBy(","),
+                    anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects)),
+                    (condition, effects) -> new Ability.Static(condition, effects.apply(condition))),
+            SENTENCE.map(effects -> new Ability.Static(new Condition.Always(), effects)));
 
     private Statics() {}
+
+    private static boolean isAboutThis(Condition condition) {
+        return switch (condition) {
+            case Condition.IsEquipped(Selection.This _) -> true;
+            case Condition.Matches(Selection.This _, var _) -> true;
+            default -> false;
+        };
+    }
 
     private static Condition unless(Condition condition) {
         return new Condition.Unless(condition);

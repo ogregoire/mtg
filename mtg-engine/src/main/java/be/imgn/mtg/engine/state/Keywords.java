@@ -5,9 +5,13 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.ability.ActivationLimit;
+import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -38,7 +42,7 @@ final class Keywords {
     private Keywords() {}
 
     /** Returns the abilities that a keyword stands for, in the categories that its rule gives them. */
-    @Rule({"113.3", "702.5a", "702.14a", "702.16b", "702.16e", "702.16f"})
+    @Rule({"113.3", "702.5a", "702.6a", "702.14a", "702.16b", "702.16e", "702.16f", "702.41a", "702.42a"})
     static List<Ability> meaning(KeywordAbility keyword) {
         return switch (keyword) {
             case KeywordAbility.Simple simple -> requireNonNull(SIMPLE.get(simple));
@@ -51,9 +55,29 @@ final class Keywords {
                                         protection.quality(), new Objects(Zone.BATTLEFIELD, SELF), DamageKind.ANY),
                                 new Prevented.All(),
                                 Uses.ALWAYS))));
-            // Targeting and blocking ask for these keywords, and apply them.
-            case KeywordAbility.Enchant _, KeywordAbility.Landwalk _ -> List.of(fixed(List.of()));
+            case KeywordAbility.Equip equip -> List.of(equip(equip));
+            // Targeting, blocking and casting ask for these keywords, and apply them.
+            case KeywordAbility.Enchant _,
+                    KeywordAbility.Landwalk _,
+                    KeywordAbility.Affinity _,
+                    KeywordAbility.Entwine _ -> List.of(fixed(List.of()));
         };
+    }
+
+    /** "[Cost]: Attach this permanent to target creature you control. Activate only as a sorcery." */
+    @Rule("702.6a")
+    private static Ability equip(KeywordAbility.Equip equip) {
+        var creature = new Objects(
+                Zone.BATTLEFIELD,
+                new ObjectFilter.AllOf(List.of(
+                        new ObjectFilter.OfType(CardType.CREATURE),
+                        new ObjectFilter.ControlledBy(new Selection.You()))));
+        return new Ability.Activated(
+                equip.cost(),
+                new Instructions.Plain(
+                        List.of(new Target(Amount.of(1), creature)),
+                        List.of(new Effect.Attach(new Selection.This(), new Selection.Subject(0)))),
+                List.of(new ActivationLimit.AsSorcery()));
     }
 
     private static Ability fixed(List<Continuous> effects) {
