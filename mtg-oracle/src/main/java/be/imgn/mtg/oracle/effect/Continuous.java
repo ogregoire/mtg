@@ -121,42 +121,26 @@ public sealed interface Continuous {
     }
 
     /**
-     * Creatures can't be blocked.
+     * Creatures can't be blocked, by anything or by what the card names: "can't be blocked by Walls", "can't be blocked
+     * except by three or more creatures".
      *
      * @param affected the creatures that this is said of
+     * @param by what can't block them
      */
-    @Rule("509.1b")
-    record CantBeBlocked(ObjectFilter affected) implements Continuous {
+    @Rule({"509.1b", "702.111b"})
+    record CantBeBlocked(ObjectFilter affected, Blockers by) implements Continuous {
         public CantBeBlocked {
             requireNonNull(affected, "affected");
+            requireNonNull(by, "by");
         }
-    }
 
-    /**
-     * Creatures can't be blocked by certain creatures, as in "can't be blocked by Walls".
-     *
-     * @param affected the creatures that this is said of
-     * @param blockers the creatures that can't block them
-     */
-    @Rule("509.1b")
-    record CantBeBlockedBy(ObjectFilter affected, ObjectFilter blockers) implements Continuous {
-        public CantBeBlockedBy {
-            requireNonNull(affected, "affected");
-            requireNonNull(blockers, "blockers");
-        }
-    }
-
-    /**
-     * Creatures can only be blocked by certain creatures, as in "can't be blocked except by Walls".
-     *
-     * @param affected the creatures that this is said of
-     * @param blockers the only creatures that can block them
-     */
-    @Rule("509.1b")
-    record CantBeBlockedExceptBy(ObjectFilter affected, ObjectFilter blockers) implements Continuous {
-        public CantBeBlockedExceptBy {
-            requireNonNull(affected, "affected");
-            requireNonNull(blockers, "blockers");
+        /**
+         * Creates an effect by which nothing can block the creatures.
+         *
+         * @param affected the creatures that this is said of
+         */
+        public CantBeBlocked(ObjectFilter affected) {
+            this(affected, new Blockers.Anything());
         }
     }
 
@@ -263,20 +247,6 @@ public sealed interface Continuous {
         public MustBlock {
             requireNonNull(blockers, "blockers");
             requireNonNull(attackers, "attackers");
-        }
-    }
-
-    /**
-     * Creatures can only be blocked by several creatures at once.
-     *
-     * @param attackers the creatures
-     * @param minimum how many creatures must block one of them
-     */
-    @Rule({"509.1b", "702.111b"})
-    record NeedBlockers(ObjectFilter attackers, Amount minimum) implements Continuous {
-        public NeedBlockers {
-            requireNonNull(attackers, "attackers");
-            requireNonNull(minimum, "minimum");
         }
     }
 

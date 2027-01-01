@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -44,7 +45,7 @@ final class Keywords {
             case KeywordAbility.Protection protection ->
                 List.of(fixed(List.of(
                         new Continuous.CantBeTargeted(SELF, protection.quality()),
-                        new Continuous.CantBeBlockedBy(SELF, protection.quality()),
+                        new Continuous.CantBeBlocked(SELF, new Blockers.Matching(protection.quality())),
                         new Continuous.Prevent(
                                 new EventPattern.DealsDamage(
                                         protection.quality(), new Objects(Zone.BATTLEFIELD, SELF), DamageKind.ANY),
@@ -66,7 +67,8 @@ final class Keywords {
     @Rule({"702.9b", "702.11b", "702.12b", "702.18a", "702.36b", "702.111b"})
     private static List<Continuous> effects(KeywordAbility.Simple keyword) {
         return switch (keyword) {
-            case MENACE -> List.of(new Continuous.NeedBlockers(SELF, Amount.of(2)));
+            case MENACE ->
+                List.of(new Continuous.CantBeBlocked(SELF, new Blockers.Except(new Blockers.AtLeast(Amount.of(2)))));
             case FLYING ->
                 List.of(onlyBlockedBy(
                         new ObjectFilter.WithKeyword(KeywordAbility.Simple.FLYING),
@@ -85,6 +87,7 @@ final class Keywords {
     }
 
     private static Continuous onlyBlockedBy(ObjectFilter... blockers) {
-        return new Continuous.CantBeBlockedExceptBy(SELF, new ObjectFilter.AnyOf(List.of(blockers)));
+        return new Continuous.CantBeBlocked(
+                SELF, new Blockers.Except(new Blockers.Matching(new ObjectFilter.AnyOf(List.of(blockers)))));
     }
 }

@@ -96,10 +96,7 @@ final class RuleEffects {
                     Continuous.AttackDespiteDefender _,
                     Continuous.CantBlock _,
                     Continuous.CantBeBlocked _,
-                    Continuous.CantBeBlockedBy _,
-                    Continuous.CantBeBlockedExceptBy _,
                     Continuous.MustBlock _,
-                    Continuous.NeedBlockers _,
                     Continuous.AdditionalBlocks _,
                     Continuous.MayAssignAsUnblocked _ -> true;
             // Targeting

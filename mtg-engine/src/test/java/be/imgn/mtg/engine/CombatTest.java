@@ -18,6 +18,7 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
+import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -210,6 +211,29 @@ class CombatTest {
         scenario.passUntil(TurnPart.END_OF_COMBAT);
         assertThat(scenario.isOnBattlefield(attacker)).isFalse();
         assertThat(scenario.battlefield(BOB)).hasSize(1);
+    }
+
+    @Test
+    @Rule("509.1b")
+    void twoCreaturesCannotBlockACreatureThatOnlyOneCanBlock() {
+        var lone = rule(new Continuous.CantBeBlocked(self(), new Blockers.MoreThan(Amount.of(1))));
+        var attacker = scenario.permanent(ALICE, creature(2, 2, lone));
+        scenario.attack(attacker, BOB);
+        scenario.block(scenario.permanent(BOB, creature(1, 1)), attacker);
+        var second = scenario.permanent(BOB, creature(1, 1));
+        scenario.block(second, attacker);
+        assertThatThrownBy(this::fight).isInstanceOf(IllegalActionException.class);
+    }
+
+    @Test
+    @Rule("509.1b")
+    void oneCreatureBlocksACreatureThatOnlyOneCanBlock() {
+        var lone = rule(new Continuous.CantBeBlocked(self(), new Blockers.MoreThan(Amount.of(1))));
+        var attacker = scenario.permanent(ALICE, creature(2, 2, lone));
+        scenario.attack(attacker, BOB);
+        scenario.block(scenario.permanent(BOB, creature(1, 1)), attacker);
+        fight();
+        assertThat(scenario.life(BOB)).isEqualTo(20);
     }
 
     @Test

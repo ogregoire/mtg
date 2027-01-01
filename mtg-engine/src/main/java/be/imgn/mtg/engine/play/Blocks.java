@@ -4,6 +4,7 @@ import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.ActiveRule;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.Frame;
@@ -11,6 +12,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Condition;
@@ -85,14 +87,38 @@ final class Blocks {
         return switch (rule.effect()) {
             case Continuous.CantBlock cant ->
                 queries.holds(cant.when(), context) && queries.matches(cant.affected(), blocker, context);
-            case Continuous.CantBeBlocked cant -> queries.matches(cant.affected(), attacker, context);
-            case Continuous.CantBeBlockedBy cant ->
-                queries.matches(cant.affected(), attacker, context)
-                        && queries.matches(cant.blockers(), blocker, context);
-            case Continuous.CantBeBlockedExceptBy cant ->
-                queries.matches(cant.affected(), attacker, context)
-                        && !queries.matches(cant.blockers(), blocker, context);
+            case Continuous.CantBeBlocked cant ->
+                queries.matches(cant.affected(), attacker, context) && isOneOf(cant.by(), blocker, context);
             default -> false;
+        };
+    }
+
+    private boolean isObeyedByEach(ActiveRule rule, Map<ObjectId, List<ObjectId>> blocks, Board declared) {
+        return blocks.entrySet().stream()
+                .noneMatch(block -> block.getValue().stream()
+                        .anyMatch(attacker ->
+                                forbids(rule, declared.known(block.getKey()), declared.known(attacker), declared)));
+    }
+
+    /** Returns whether a creature alone is one of the blockers that an effect names. A number names no creature. */
+    @Rule("509.1b")
+    private boolean isOneOf(Blockers blockers, ObjectView blocker, Context context) {
+        return switch (blockers) {
+            case Blockers.Anything _ -> true;
+            case Blockers.Matching matching -> queries.matches(matching.filter(), blocker, context);
+            case Blockers.Except(Blockers.Matching matching) -> !queries.matches(matching.filter(), blocker, context);
+            case Blockers.Except _, Blockers.AtLeast _, Blockers.MoreThan _ -> false;
+        };
+    }
+
+    /** Returns whether an effect allows this number of creatures to block one creature together. */
+    @Rule({"509.1b", "702.111b"})
+    private boolean allows(Blockers blockers, long count, Context context) {
+        return switch (blockers) {
+            case Blockers.Except(Blockers.AtLeast atLeast) -> count >= queries.count(atLeast.amount(), context);
+            case Blockers.AtLeast atLeast -> count < queries.count(atLeast.amount(), context);
+            case Blockers.MoreThan moreThan -> count <= queries.count(moreThan.amount(), context);
+            case Blockers.Except _, Blockers.Anything _, Blockers.Matching _ -> true;
         };
     }
 
@@ -165,22 +191,19 @@ final class Blocks {
     private boolean isObeyed(ActiveRule rule, Map<ObjectId, List<ObjectId>> blocks, Board declared) {
         var context = queries.context(declared, rule.frame());
         return switch (rule.effect()) {
-            case Continuous.CantBlock _,
-                    Continuous.CantBeBlocked _,
-                    Continuous.CantBeBlockedBy _,
-                    Continuous.CantBeBlockedExceptBy _ ->
-                blocks.entrySet().stream()
-                        .noneMatch(block -> block.getValue().stream()
-                                .anyMatch(attacker -> forbids(
-                                        rule, declared.known(block.getKey()), declared.known(attacker), declared)));
-            case Continuous.NeedBlockers need ->
-                blocks.values().stream().flatMap(List::stream).distinct().allMatch(attacker -> {
-                    var blockers = blocks.values().stream()
-                            .filter(attackers -> attackers.contains(attacker))
-                            .count();
-                    return blockers >= queries.count(need.minimum(), context)
-                            || !queries.matches(need.attackers(), declared.known(attacker), context);
-                });
+            case Continuous.CantBlock _ -> isObeyedByEach(rule, blocks, declared);
+            case Continuous.CantBeBlocked cant ->
+                isObeyedByEach(rule, blocks, declared)
+                        && blocks.values().stream()
+                                .flatMap(List::stream)
+                                .distinct()
+                                .allMatch(attacker -> {
+                                    var blockers = blocks.values().stream()
+                                            .filter(attackers -> attackers.contains(attacker))
+                                            .count();
+                                    return allows(cant.by(), blockers, context)
+                                            || !queries.matches(cant.affected(), declared.known(attacker), context);
+                                });
             default -> true;
         };
     }

@@ -335,3 +335,7 @@ duration, with the first card that needs it.
   say which of the two it was.
 - The beginning of a step and of a phase are two events: `StepBegins[step, player]` and `PhaseBegins[phase, player]`,
   in place of `TurnPartBegins`. The parser reads only steps for now.
+- One `CantBeBlocked[affected, by]` for every "can't be blocked": `by=Anything[]`, `Matching[filter]` ("by Walls"),
+  `AtLeast[amount]`, `MoreThan[amount]` ("by more than one creature", not read yet) and `Except[blockers]` around
+  `Matching` or `AtLeast` ("except by Walls", "except by three or more creatures", menace). It replaces `CantBeBlockedBy`,
+  `CantBeBlockedExceptBy` and `NeedBlockers`, whose name was not the card's.

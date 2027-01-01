@@ -12,6 +12,7 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -170,14 +171,17 @@ final class Statics {
     static final Parser<Function<ObjectFilter, Continuous>> COMBAT = Parser.<Function<ObjectFilter, Continuous>>anyOf(
             phrase("can't be blocked except by")
                     .then(Nouns.PERMANENT)
-                    .map(blockers -> creatures -> new Continuous.CantBeBlockedExceptBy(creatures, blockers)),
+                    .map(blockers -> creatures -> new Continuous.CantBeBlocked(
+                            creatures, new Blockers.Except(new Blockers.Matching(blockers)))),
             phrase("can't be blocked by")
                     .then(Nouns.PERMANENT)
-                    .map(blockers -> creatures -> new Continuous.CantBeBlockedBy(creatures, blockers)),
+                    .map(blockers ->
+                            creatures -> new Continuous.CantBeBlocked(creatures, new Blockers.Matching(blockers))),
             phrase("can't be blocked").thenReturn(Continuous.CantBeBlocked::new),
             phrase("can't block")
                     .then(Nouns.PERMANENT)
-                    .map(attackers -> blockers -> new Continuous.CantBeBlockedBy(attackers, blockers)),
+                    .map(attackers ->
+                            blockers -> new Continuous.CantBeBlocked(attackers, new Blockers.Matching(blockers))),
             phrase("can't block").thenReturn(Continuous.CantBlock::new),
             phrase("can't attack").thenReturn(Continuous.CantAttack::new),
             phrase("attacks each combat if able", "attack each combat if able").thenReturn(Continuous.MustAttack::new));
@@ -203,7 +207,8 @@ final class Statics {
             phrase("can't be blocked except by")
                     .then(number())
                     .followedBy(phrase("or more creatures"))
-                    .map(minimum -> attackers -> new Continuous.NeedBlockers(attackers, Amount.of(minimum))),
+                    .map(minimum -> attackers -> new Continuous.CantBeBlocked(
+                            attackers, new Blockers.Except(new Blockers.AtLeast(Amount.of(minimum))))),
             phrase("can block an additional creature each combat")
                     .thenReturn(blockers -> new Continuous.AdditionalBlocks(blockers, Amount.of(1))),
             phrase("can block any number of creatures")
@@ -340,8 +345,8 @@ final class Statics {
                     phrase("can't block or be blocked by")
                             .then(Nouns.PERMANENT)
                             .map(others -> creatures -> List.of(
-                                    new Continuous.CantBeBlockedBy(others, creatures),
-                                    new Continuous.CantBeBlockedBy(creatures, others))));
+                                    new Continuous.CantBeBlocked(others, new Blockers.Matching(creatures)),
+                                    new Continuous.CantBeBlocked(creatures, new Blockers.Matching(others)))));
 
     /** What only this object can say about itself, after its description. */
     static final Parser<Continuous> ABOUT_THIS = anyOf(
