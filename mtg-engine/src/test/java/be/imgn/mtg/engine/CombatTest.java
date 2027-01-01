@@ -237,6 +237,29 @@ class CombatTest {
     }
 
     @Test
+    @Rule("509.1b")
+    void aNumberOfCreaturesOrMoreCannotBlockTogether() {
+        var few = rule(new Continuous.CantBeBlocked(self(), new Blockers.AtLeast(Amount.of(2))));
+        var attacker = scenario.permanent(ALICE, creature(2, 2, few));
+        scenario.attack(attacker, BOB);
+        scenario.block(scenario.permanent(BOB, creature(1, 1)), attacker);
+        var second = scenario.permanent(BOB, creature(1, 1));
+        scenario.block(second, attacker);
+        assertThatThrownBy(this::fight).isInstanceOf(IllegalActionException.class);
+    }
+
+    @Test
+    @Rule("509.1b")
+    void fewerCreaturesThanTheNumberBlock() {
+        var few = rule(new Continuous.CantBeBlocked(self(), new Blockers.AtLeast(Amount.of(2))));
+        var attacker = scenario.permanent(ALICE, creature(2, 2, few));
+        scenario.attack(attacker, BOB);
+        scenario.block(scenario.permanent(BOB, creature(1, 1)), attacker);
+        fight();
+        assertThat(scenario.life(BOB)).isEqualTo(20);
+    }
+
+    @Test
     @Rule("702.14c")
     void landwalkNeedsALandOfTheDefender() {
         var attacker = attacker(2, 2, new KeywordAbility.Landwalk(new ObjectFilter.OfSubtype(LandType.FOREST)));

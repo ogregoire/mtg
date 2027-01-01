@@ -17,6 +17,7 @@ import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Turn;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.card.CardDefinition;
@@ -24,6 +25,7 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ManaType;
@@ -221,6 +223,62 @@ class TurnsTest {
         assertThat(scenario.state().turn().part()).isEqualTo(TurnPart.CLEANUP);
         scenario.passAll();
         assertThat(scenario.state().turn()).isEqualTo(new Turn(4, BOB, TurnPart.UPKEEP));
+    }
+
+    @Test
+    @Rule({"500.1", "603.2b"})
+    void aPhaseBeginsOnceWithItsFirstStep() {
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Triggered(
+                        new EventPattern.PhaseBegins(Phase.COMBAT, new Selection.You()),
+                        new Condition.Always(),
+                        Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))))));
+        scenario.passUntil(TurnPart.BEGINNING_OF_COMBAT);
+        assertThat(scenario.state().zone(Zone.STACK)).hasSize(1);
+        scenario.passAll();
+        assertThat(scenario.life(ALICE)).isEqualTo(21);
+
+        scenario.passUntil(TurnPart.POSTCOMBAT_MAIN);
+        assertThat(scenario.state().zone(Zone.STACK)).isEmpty();
+        assertThat(scenario.life(ALICE)).isEqualTo(21);
+    }
+
+    @Test
+    @Rule("500.1")
+    void aConditionHoldsDuringEveryStepOfAPhase() {
+        var bear = scenario.permanent(ALICE, creature(2, 2));
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Static(
+                        new Condition.During(new TurnPeriod.Phase(Phase.COMBAT), new Selection.You()),
+                        new Continuous.Modify(
+                                permanents(type(CardType.CREATURE)),
+                                List.of(new Modification.AddPowerAndToughness(new Size.Each(Amount.of(1))))))));
+        assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(2);
+
+        scenario.passUntil(TurnPart.BEGINNING_OF_COMBAT);
+        assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(3);
+        scenario.passUntil(TurnPart.END_OF_COMBAT);
+        assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(3);
+        scenario.passUntil(TurnPart.POSTCOMBAT_MAIN);
+        assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(2);
+    }
+
+    @Test
+    @Rule("502.3")
+    void aPermanentThatNeverUntapsIsNotImplemented() {
+        var land = scenario.permanent(BOB, basicLand(LandType.ISLAND));
+        scenario.permanent(
+                ALICE,
+                enchantment(new Ability.Static(
+                        new Condition.Always(),
+                        new Continuous.DoesntUntap(
+                                new ObjectFilter.OfSubtype(LandType.ISLAND), new Condition.Always()))));
+        var object = scenario.state().object(land).orElseThrow();
+        scenario.state().update(object.withStatus(object.status().withTapped(true)));
+
+        assertThatThrownBy(() -> scenario.passUntil(TurnPart.UPKEEP)).isInstanceOf(UnsupportedElementException.class);
     }
 
     @Test

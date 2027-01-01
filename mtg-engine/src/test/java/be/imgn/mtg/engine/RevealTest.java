@@ -72,6 +72,22 @@ class RevealTest {
     }
 
     @Test
+    @Rule({"400.2", "701.20a"})
+    void theTopCardOfALibraryIsPlayedRevealed() {
+        scenario.permanent(
+                BOB,
+                enchantment(new Ability.Static(
+                        new Condition.Always(),
+                        new Continuous.PlayWithRevealed(
+                                new Selection.Top(Amount.of(1), new PlayerZone.Library(new Selection.You()))))));
+        var top = topOf(BOB);
+        assertThat(viewers(top)).containsExactly(ALICE, BOB);
+        assertThat(scenario.state().zone(Zone.LIBRARY, BOB).stream().filter(card -> !card.equals(top)))
+                .allMatch(card -> viewers(card).isEmpty());
+        assertThat(viewers(topOf(ALICE))).isEmpty();
+    }
+
+    @Test
     @Rule("701.20c")
     void aRevealedCardCanBeRevealedAgain() {
         var card = scenario.hand(BOB, creature(1, 1));
