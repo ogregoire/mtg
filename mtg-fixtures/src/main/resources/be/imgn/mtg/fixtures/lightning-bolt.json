@@ -1,0 +1,14 @@
+{
+  "oracleId": "4457ed35-7c10-48c8-9776-456485fdf070",
+  "name": "Lightning Bolt",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lightning Bolt",
+      "manaCost": "{R}",
+      "typeLine": "Instant",
+      "oracleText": "Lightning Bolt deals 3 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -437,6 +437,39 @@ class SpellsDamageTest {
         assertThat(game.graveyard(BOB)).containsExactly("Grizzly Bears");
     }
 
+    /** The damage of a spell is not combat damage, before and after combat damage was prevented. */
+    @CardTest("Holy Day")
+    @Rule({"120.2a", "120.2b", "615.1"})
+    void holyDayDoesNotPreventTheDamageOfALightningBolt(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.hand("Holy Day", "2 Lightning Bolt")
+                                .mana("{W}{R}")
+                                .battlefield("Mountain", "Hill Giant"))
+                .player(BOB, p -> p.battlefield("Grizzly Bears", "Craw Wurm"))
+                .startAt(BOB, PRECOMBAT_MAIN);
+
+        game.pass();
+        game.cast(ALICE, "Holy Day");
+        game.resolve();
+        game.pass();
+        game.cast(ALICE, "Lightning Bolt", targeting(BOB));
+        game.resolve();
+        assertThat(game.life(BOB)).isEqualTo(17);
+
+        game.advanceTo(DECLARE_ATTACKERS, attacking("Grizzly Bears", "Craw Wurm"));
+        game.advanceTo(COMBAT_DAMAGE, blocking("Hill Giant", "Grizzly Bears"));
+        assertThat(game.life(ALICE)).isEqualTo(20);
+        assertThat(game.permanent("Hill Giant")).hasDamage(0);
+        assertThat(game.permanent("Grizzly Bears")).hasDamage(0);
+
+        game.pass();
+        game.cast(ALICE, "Lightning Bolt", paying("Mountain"), targeting("Grizzly Bears"));
+        game.resolve();
+        assertThat(game.graveyard(BOB)).containsExactly("Grizzly Bears");
+        assertThat(game.life(ALICE)).isEqualTo(20);
+    }
+
     @CardTest("Holy Day")
     @Rule("514.2")
     void holyDayLastsOneTurn(Scenario scenario) {
