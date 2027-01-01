@@ -101,7 +101,7 @@ final class RuleEffects {
                     Continuous.MustBlock _,
                     Continuous.NeedBlockers _,
                     Continuous.AdditionalBlocks _,
-                    Continuous.AssignAsUnblocked _ -> true;
+                    Continuous.MayAssignAsUnblocked _ -> true;
             // Targeting
             case Continuous.CantBeTargeted _, Continuous.PlayersHave _ -> true;
             // Casting

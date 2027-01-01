@@ -413,7 +413,7 @@ class CombatTest {
     @Test
     @Rule({"510.1b", "609.4"})
     void aBlockedCreatureAssignsItsDamageAsThoughUnblocked() {
-        var attacker = scenario.permanent(ALICE, creature(7, 7, rule(new Continuous.AssignAsUnblocked(self()))));
+        var attacker = scenario.permanent(ALICE, creature(7, 7, rule(new Continuous.MayAssignAsUnblocked(self()))));
         var blocker = scenario.permanent(BOB, creature(1, 1));
         scenario.attack(attacker, BOB);
         scenario.block(blocker, attacker);

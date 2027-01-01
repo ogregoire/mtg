@@ -312,8 +312,8 @@ public sealed interface Continuous {
      * @param affected the creatures that this is said of
      */
     @Rule({"510.1b", "609.4"})
-    record AssignAsUnblocked(ObjectFilter affected) implements Continuous {
-        public AssignAsUnblocked {
+    record MayAssignAsUnblocked(ObjectFilter affected) implements Continuous {
+        public MayAssignAsUnblocked {
             requireNonNull(affected, "affected");
         }
     }

@@ -224,7 +224,7 @@ final class Statics {
     static final Parser<Continuous> AS_UNBLOCKED = phrase("You may have")
             .then(References.THIS)
             .then(phrase("assign its combat damage as though it weren't blocked"))
-            .thenReturn(new Continuous.AssignAsUnblocked(ObjectFilter.self()));
+            .thenReturn(new Continuous.MayAssignAsUnblocked(ObjectFilter.self()));
 
     /** Whose turn it is, said of each object of a group: "its controller's turn". */
     @Rule("102.1")

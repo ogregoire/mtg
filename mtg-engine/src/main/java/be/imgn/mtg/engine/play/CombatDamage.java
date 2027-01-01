@@ -138,7 +138,7 @@ final class CombatDamage {
                         .apply(
                                 board,
                                 creature,
-                                effect -> effect instanceof Continuous.AssignAsUnblocked(var creatures)
+                                effect -> effect instanceof Continuous.MayAssignAsUnblocked(var creatures)
                                         ? Optional.of(creatures)
                                         : Optional.empty())
                 && decisions.confirm(creature.controller(), Question.ASSIGN_AS_UNBLOCKED, board);
