@@ -277,8 +277,8 @@ final class Statics {
             .thenReturn(new Continuous.AdditionalLandPlays(new Selection.You(), Amount.of(1)));
 
     @Rule("402.2")
-    static final Parser<Continuous> HAND_SIZE =
-            phrase("You have no maximum hand size").thenReturn(new Continuous.NoMaximumHandSize(new Selection.You()));
+    static final Parser<Continuous> HAND_SIZE = phrase("You have no maximum hand size")
+            .thenReturn(new Continuous.RemoveMaximumHandSize(new Selection.You()));
 
     @Rule("502.3")
     static final Parser<Function<ObjectFilter, Continuous>> UNTAPPING = Parser.<Selection.OfPlayers>anyOf(

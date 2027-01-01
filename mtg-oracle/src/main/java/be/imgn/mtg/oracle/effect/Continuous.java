@@ -204,8 +204,8 @@ public sealed interface Continuous {
      * @param players the players
      */
     @Rule("402.2")
-    record NoMaximumHandSize(Selection.OfPlayers players) implements Continuous {
-        public NoMaximumHandSize {
+    record RemoveMaximumHandSize(Selection.OfPlayers players) implements Continuous {
+        public RemoveMaximumHandSize {
             requireNonNull(players, "players");
         }
     }

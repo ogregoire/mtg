@@ -253,7 +253,7 @@ class TurnsTest {
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Static(
-                        new Condition.Always(), new Continuous.NoMaximumHandSize(new Selection.You()))));
+                        new Condition.Always(), new Continuous.RemoveMaximumHandSize(new Selection.You()))));
         for (var i = 0; i < 9; i++) {
             scenario.hand(ALICE, basicLand(LandType.ISLAND));
         }

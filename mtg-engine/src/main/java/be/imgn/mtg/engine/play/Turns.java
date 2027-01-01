@@ -196,7 +196,7 @@ final class Turns {
     private boolean hasMaximumHandSize(PlayerId player) {
         var board = table.current();
         return table.rules().all(board).stream()
-                .noneMatch(rule -> rule.effect() instanceof Continuous.NoMaximumHandSize(var players)
+                .noneMatch(rule -> rule.effect() instanceof Continuous.RemoveMaximumHandSize(var players)
                         && table.queries()
                                 .players(players, table.queries().context(board, rule.frame()))
                                 .contains(player));
