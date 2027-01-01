@@ -117,4 +117,15 @@ final class Amounts {
             };
         });
     }
+
+    @Provides
+    @Rule({"122.1", "608.2h"})
+    @IntoMap(value = AmountHandler.class, key = "CountersOn")
+    static AmountHandler countersOn() {
+        return AmountHandler.of(
+                Amount.CountersOn.class,
+                (amount, context) -> context.queries().objects(amount.objects(), context).stream()
+                        .mapToInt(object -> Queries.counters(amount.kind(), object))
+                        .sum());
+    }
 }

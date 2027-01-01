@@ -80,11 +80,14 @@ final class StateBasedActions {
         return changed || !losers.isEmpty();
     }
 
-    @Rule({"704.5a", "704.5b"})
+    /** A player who can't lose the game stays in it with 0 life, or after drawing from an empty library. */
+    @Rule({"101.2", "704.5a", "704.5b"})
     private List<PlayerId> losers() {
+        var board = table.current();
         return state.players().stream()
                 .filter(player ->
                         state.player(player).life() <= 0 || state.player(player).drewFromEmptyLibrary())
+                .filter(player -> !table.rules().cantLose(board, player))
                 .toList();
     }
 

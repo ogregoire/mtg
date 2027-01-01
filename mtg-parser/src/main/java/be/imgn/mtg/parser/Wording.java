@@ -20,6 +20,8 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -35,9 +37,10 @@ final class Wording {
                                     phrase("Aura").thenReturn(new Mention.ThisAura()),
                                     phrase("Equipment").thenReturn(new Mention.ThisEquipment()),
                                     phrase("permanent").thenReturn(new Mention.ThisPermanent()))),
-                    opening("enchanted").then(Nouns.TYPE).map(Mention.Enchanted::new),
+                    opening("enchanted").then(Nouns.TYPE.atLeastOnce()).map(Mention.Enchanted::new),
                     opening("equipped").then(phrase("creature")).thenReturn(new Mention.Equipped()),
                     opening("all").then(Nouns.TYPE).map(Mention.All::new),
+                    opening("target").then(Nouns.TYPE).map(Mention.All::new),
                     anyOf(phrase("that's still a", "that's still an"), phrase("They're still"))
                             .then(Nouns.TYPE)
                             .map(Mention.Still::new))
@@ -72,19 +75,26 @@ final class Wording {
                 case Mention.ThisEquipment _, Mention.Equipped _ ->
                     types.subtypes().contains(ArtifactType.EQUIPMENT);
                 case Mention.ThisPermanent _ -> types.cardTypes().stream().allMatch(Wording::isPermanentType);
-                case Mention.Enchanted(var type) -> enchanted(abilities).contains(type);
+                case Mention.Enchanted(var named) -> enchanted(abilities).equals(Set.copyOf(named));
                 case Mention.All _ -> true;
                 case Mention.Still(var type) -> subject.equals(Optional.of(type));
             };
             if (!agrees) {
                 throw new UnclearTextException("The rest of the card contradicts " + mention);
             }
-            subject = switch (mention) {
-                case Mention.Enchanted(var type) -> Optional.of(type);
-                case Mention.All(var type) -> Optional.of(type);
-                default -> subject;
-            };
+            var last = subject;
+            subject = named(mention).or(() -> last);
         }
+    }
+
+    /** Returns the type that a mention gives to the object that the next words are about. */
+    private static Optional<CardType> named(Mention mention) {
+        return switch (mention) {
+            case Mention.Enchanted(var named) -> Optional.of(named.getLast());
+            case Mention.All(var type) -> Optional.of(type);
+            case Mention.This(var type) -> Optional.of(type);
+            default -> Optional.empty();
+        };
     }
 
     @Rule("110.4a")
@@ -94,13 +104,13 @@ final class Wording {
 
     /** Returns the types that an Aura can enchant. */
     @Rule("702.5a")
-    private static List<CardType> enchanted(List<WrittenAbility> abilities) {
+    private static Set<CardType> enchanted(List<WrittenAbility> abilities) {
         return abilities.stream()
                 .flatMap(ability ->
                         ability instanceof KeywordAbility.Enchant enchant && enchant.target() instanceof Objects objects
                                 ? types(objects.filter())
                                 : Stream.empty())
-                .toList();
+                .collect(Collectors.toSet());
     }
 
     private static Stream<CardType> types(ObjectFilter filter) {
@@ -130,10 +140,10 @@ final class Wording {
         /** The object with the ability, as in "this permanent". */
         record ThisPermanent() implements Mention {}
 
-        /** What an Aura is attached to, as in "enchanted creature". */
-        record Enchanted(CardType type) implements Mention {}
+        /** What an Aura is attached to, as in "enchanted creature" and "enchanted artifact creature". */
+        record Enchanted(List<CardType> types) implements Mention {}
 
-        /** Every object of a type, as in "all lands". */
+        /** Objects of a type, as in "all lands" and "target land". */
         record All(CardType type) implements Mention {}
 
         /** A type that an object keeps, as in "that's still a land". */

@@ -11,9 +11,13 @@ import be.imgn.mtg.engine.query.ZoneChanges;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.ResolvedRule;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
+import be.imgn.mtg.oracle.effect.ActivatedAbilities;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.Spells;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
@@ -104,6 +108,11 @@ final class RuleEffects {
             case Continuous.CantBeTargeted _, Continuous.PlayersHave _ -> true;
             // Casting
             case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _ -> true;
+            // Casting and activating: see cantCast and cantBeActivated
+            case Continuous.CantCast _, Continuous.CantBeActivated _ -> true;
+            // Losing: see cantLose. No effect of the model makes a player win, and a player whose opponents all left
+            // wins whatever an effect says: rule 104.2a
+            case Continuous.CantLose _, Continuous.CantWin _ -> true;
             // Countering
             case Continuous.CantBeCountered _ -> true;
             // Turn-based actions
@@ -153,14 +162,85 @@ final class RuleEffects {
             if (!(rule.effect() instanceof Continuous.DoesntUntap effect)) {
                 return false;
             }
-            if (!(effect.when() instanceof Condition.During during)
-                    || !during.part().equals(UNTAP_STEP)) {
+            var part = switch (effect.when()) {
+                case Condition.During during -> during.part();
+                case Condition.DuringNext next -> next.part();
+                default -> throw new UnsupportedElementException(effect);
+            };
+            if (!part.equals(UNTAP_STEP)) {
                 throw new UnsupportedElementException(effect);
             }
             var context = queries.context(board, rule.frame());
             return queries.matches(effect.affected(), permanent, context)
                     && queries.holds(effect.when(), context.about(permanent.id()));
         });
+    }
+
+    /**
+     * Returns whether an effect keeps a player from casting a card.
+     *
+     * @param cast how many spells the player already cast this turn
+     */
+    @Rule({"101.2", "601.3"})
+    boolean cantCast(Board board, PlayerId player, ObjectView card, int cast) {
+        return all(board).stream().anyMatch(rule -> {
+            if (!(rule.effect() instanceof Continuous.CantCast cant)) {
+                return false;
+            }
+            var context = queries.context(board, rule.frame());
+            return queries.players(cant.players(), context).contains(player)
+                    && switch (cant.spells()) {
+                        case Spells.Matching matching -> queries.matches(matching.filter(), card, context);
+                        case Spells.MoreThanEachTurn more -> cast >= queries.count(more.amount(), context);
+                    };
+        });
+    }
+
+    /** Returns whether an effect keeps a player from losing the game. */
+    @Rule({"101.2", "104.3b"})
+    boolean cantLose(Board board, PlayerId player) {
+        return all(board).stream()
+                .anyMatch(rule -> rule.effect() instanceof Continuous.CantLose cant
+                        && queries.players(cant.players(), queries.context(board, rule.frame()))
+                                .contains(player));
+    }
+
+    /**
+     * Returns whether an effect keeps an activated ability of an object from being activated.
+     *
+     * @param mana whether it is a mana ability
+     */
+    @Rule({"101.2", "602.5", "605.1a"})
+    boolean cantBeActivated(Board board, ObjectView source, boolean mana) {
+        return all(board).stream()
+                .anyMatch(rule -> rule.effect() instanceof Continuous.CantBeActivated cant
+                        && includes(cant.abilities(), mana)
+                        && queries.matches(cant.sources(), source, queries.context(board, rule.frame())));
+    }
+
+    private static boolean includes(ActivatedAbilities abilities, boolean mana) {
+        return switch (abilities) {
+            case ActivatedAbilities.Any _ -> true;
+            case ActivatedAbilities.ManaAbilities _ -> mana;
+            case ActivatedAbilities.Except except -> !includes(except.abilities(), mana);
+        };
+    }
+
+    /**
+     * Returns whether an effect of a resolved spell or ability is about the next step or phase of a kind, and that one
+     * is going on: the effect ends with it.
+     */
+    @Rule({"500.1", "611.2a"})
+    boolean isAboutThisPart(ResolvedRule rule, Board board) {
+        var when = switch (rule.effect()) {
+            case Continuous.DoesntUntap effect -> Optional.of(effect.when());
+            case Continuous.CantAttack effect -> Optional.of(effect.when());
+            case Continuous.CantBlock effect -> Optional.of(effect.when());
+            default -> Optional.<Condition>empty();
+        };
+        return when.filter(condition -> condition instanceof Condition.DuringNext
+                        && queries.holds(condition, queries.context(board, rule.frame())))
+                .isPresent();
     }
 
     private record Key(ObjectId object, int ability, Continuous effect) {}

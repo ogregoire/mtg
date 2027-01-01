@@ -287,6 +287,37 @@ class EquipmentAndCostsTest {
         assertThat(scenario.isOnBattlefield(sledge)).isTrue();
     }
 
+    /** The second ability resolves after the equipped creature was destroyed, and still knows the other creature. */
+    @Test
+    @Rule({"509.3d", "608.2h", "609.3"})
+    void anAbilityStillKnowsTheOtherCreatureWhenTheEquippedCreatureIsGone() {
+        var sledge = scenario.permanent(
+                ALICE,
+                equipment(new Ability.Triggered(
+                        new EventPattern.AnyOf(List.of(
+                                new EventPattern.Block(new Selection.Equipped(), CREATURE),
+                                new EventPattern.Block(CREATURE, new Selection.Equipped()))),
+                        new Condition.Always(),
+                        Instructions.of(new Effect.Destroy(new Selection.Together(List.of(
+                                new Selection.Equipped(), new Selection.FromEvent(EventRole.OTHER_CREATURE))))))));
+        var attacker = scenario.permanent(ALICE, creature(2, 2));
+        var first = scenario.permanent(BOB, creature(6, 4));
+        var second = scenario.permanent(BOB, creature(3, 3));
+        var bystander = scenario.permanent(BOB, creature(1, 1));
+        attach(sledge, attacker);
+        scenario.attack(attacker, BOB);
+        scenario.block(first, attacker);
+        scenario.block(second, attacker);
+
+        scenario.passUntil(TurnPart.DECLARE_ATTACKERS);
+        scenario.passUntil(TurnPart.END_OF_COMBAT);
+        assertThat(scenario.isOnBattlefield(attacker)).isFalse();
+        assertThat(scenario.isOnBattlefield(first)).isFalse();
+        assertThat(scenario.isOnBattlefield(second)).isFalse();
+        assertThat(scenario.isOnBattlefield(bystander)).isTrue();
+        assertThat(scenario.isOnBattlefield(sledge)).isTrue();
+    }
+
     private static Nature frogmite(int instances) {
         var affinity = new KeywordAbility.Affinity(type(CardType.ARTIFACT));
         return card(

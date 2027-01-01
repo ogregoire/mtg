@@ -351,4 +351,56 @@ public sealed interface Continuous {
             requireNonNull(cards, "cards");
         }
     }
+
+    /**
+     * Players can't cast certain spells.
+     *
+     * @param players the players
+     * @param spells the spells that they can't cast
+     */
+    @Rule({"101.2", "601.3"})
+    record CantCast(Selection.OfPlayers players, Spells spells) implements Continuous {
+        public CantCast {
+            requireNonNull(players, "players");
+            requireNonNull(spells, "spells");
+        }
+    }
+
+    /**
+     * Players can't lose the game.
+     *
+     * @param players the players
+     */
+    @Rule({"101.2", "104.3b"})
+    record CantLose(Selection.OfPlayers players) implements Continuous {
+        public CantLose {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Players can't win the game.
+     *
+     * @param players the players
+     */
+    @Rule({"101.2", "104.2b"})
+    record CantWin(Selection.OfPlayers players) implements Continuous {
+        public CantWin {
+            requireNonNull(players, "players");
+        }
+    }
+
+    /**
+     * Activated abilities can't be activated.
+     *
+     * @param sources the objects whose abilities these are
+     * @param abilities which of their activated abilities
+     */
+    @Rule("602.5")
+    record CantBeActivated(ObjectFilter sources, ActivatedAbilities abilities) implements Continuous {
+        public CantBeActivated {
+            requireNonNull(sources, "sources");
+            requireNonNull(abilities, "abilities");
+        }
+    }
 }

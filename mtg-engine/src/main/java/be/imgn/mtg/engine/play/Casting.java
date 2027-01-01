@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.Supertype;
@@ -98,7 +99,7 @@ final class Casting {
     /**
      * Returns the cards that a player with priority can cast now, as far as it does not depend on costs and targets.
      */
-    @Rule({"117.1a", "205.4e", "304.1", "305.9", "601.3", "702.8a"})
+    @Rule({"101.2", "117.1a", "205.4e", "304.1", "305.9", "601.3", "702.8a"})
     List<PlayerAction.Cast> spells(PlayerId player) {
         return hand(player)
                 .filter(card -> !card.characteristics().is(CardType.LAND))
@@ -106,8 +107,17 @@ final class Casting {
                         || card.characteristics().has(KeywordAbility.Simple.FLASH)
                         || timing.isSorceryTime(player))
                 .filter(card -> !isLegendarySpell(card) || controlsLegend(player))
+                .filter(card -> !rules.cantCast(table.current(), player, card, spellsCastThisTurn(player)))
                 .map(card -> new PlayerAction.Cast(card.id()))
                 .toList();
+    }
+
+    @Rule("601.2i")
+    private int spellsCastThisTurn(PlayerId player) {
+        return (int) state.historyOf(Period.THIS_TURN)
+                .filter(event -> event instanceof GameEvent.SpellCast cast
+                        && cast.spell().controller().equals(player))
+                .count();
     }
 
     private static boolean isLegendarySpell(ObjectView card) {

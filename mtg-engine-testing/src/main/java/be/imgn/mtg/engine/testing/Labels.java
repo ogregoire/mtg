@@ -11,6 +11,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.mana.ManaType;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -131,6 +132,7 @@ final class Labels {
                 .map(object -> names.describe(object, choice.board()))
                 .orElseGet(() -> switch (option) {
                     case PlayerId player -> Player.of(player).toString();
+                    case CounterKind kind -> CounterNames.describe(kind);
                     case Enum<?> word -> word(word);
                     case ManaPayment payment -> mana(payment.mana());
                     case Integer index when choice.question() == Question.MODES -> Integer.toString(index + 1);

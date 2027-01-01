@@ -195,7 +195,7 @@ final class Performer {
             }
             case Action.Create create -> List.of(entered(Optional.empty(), zones.create(create)));
             case Action.Instead instead -> follow(instead);
-            case Action.Destroy _, Action.Discard _ -> {
+            case Action.Destroy _, Action.Discard _, Action.Counter _ -> {
                 var event = announcement(action, before);
                 yield List.of(_ -> event);
             }
@@ -209,7 +209,7 @@ final class Performer {
                 update(tap.permanent(), status -> status.withTapped(true));
                 yield List.of(after -> new GameEvent.BecameTapped(after.known(tap.permanent())));
             }
-            case Action.Untap _, Action.PutCounters _, Action.Attach _ -> {
+            case Action.Untap _, Action.PutCounters _, Action.RemoveCounters _, Action.Attach _ -> {
                 change(action);
                 yield List.of();
             }
@@ -223,6 +223,7 @@ final class Performer {
         return switch (action) {
             case Action.Destroy destroy -> new GameEvent.Destruction(before.known(destroy.permanent()));
             case Action.Discard discard -> new GameEvent.Discard(before.known(discard.card()), state.cause());
+            case Action.Counter counter -> new GameEvent.Countered(before.known(counter.spell()));
             default -> throw new IllegalArgumentException("not carried out by other actions: " + action);
         };
     }
@@ -287,11 +288,26 @@ final class Performer {
         state.update(object.withCounters(counters));
     }
 
+    /** The counters that are left keep their timestamp. */
+    @Rule("122.1")
+    private void removeCounters(Action.RemoveCounters remove) {
+        state.object(remove.object()).ifPresent(object -> {
+            var had = object.counters().get(remove.kind());
+            if (had != null) {
+                var counters = new LinkedHashMap<>(object.counters());
+                counters.put(remove.kind(), new Counters(Math.max(0, had.count() - remove.count()), had.timestamp()));
+                counters.values().removeIf(left -> left.count() == 0);
+                state.update(object.withCounters(counters));
+            }
+        });
+    }
+
     /** Does what no ability can trigger on. */
     private void change(Action action) {
         switch (action) {
             case Action.Untap untap -> update(untap.permanent(), status -> status.withTapped(false));
             case Action.PutCounters put -> putCounters(put);
+            case Action.RemoveCounters remove -> removeCounters(remove);
             case Action.Attach attach -> attach(attach);
             default -> throw new IllegalArgumentException(action.toString());
         }

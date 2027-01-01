@@ -207,6 +207,7 @@ final class Payments {
             case CostComponent.Sacrifice(var objects) -> hasX(objects);
             case CostComponent.Discard(var objects) -> hasX(objects);
             case CostComponent.Tap(var objects) -> hasX(objects);
+            case CostComponent.RemoveCounters remove -> hasX(remove.objects()) || remove.amount() instanceof Amount.X;
             case CostComponent.Either either -> either.costs().stream().anyMatch(cost -> hasX(cost.components()));
         });
     }
@@ -222,20 +223,20 @@ final class Payments {
         return cost.components().stream().allMatch(component -> CostHandlers.isPossible(component, payment));
     }
 
-    /** Lets a player decide whether to pay a cost while something resolves. */
-    @Rule({"118.3", "118.12a", "608.2d", "800.4f"})
+    /**
+     * Lets a player decide whether to pay a cost while something resolves. A player who lacks what the cost asks for
+     * besides mana is not asked. A player who says yes may still activate mana abilities, and must then pay: saying yes
+     * without producing the mana is an illegal action, which is refused.
+     *
+     * @throws IllegalActionException if the player said yes and cannot pay
+     */
+    @Rule({"118.3", "118.3c", "118.12a", "605.3a", "608.2d", "800.4f"})
     Optional<Paid> offer(PlayerId player, Cost cost, Frame frame) {
         if (!state.players().contains(player)
                 || !isPossible(player, cost, frame)
                 || !asker.confirm(player, Question.PAY)) {
             return Optional.empty();
         }
-        var snapshot = state.snapshot();
-        try {
-            return Optional.of(pay(player, cost.components(), frame));
-        } catch (IllegalActionException _) {
-            snapshot.restore();
-            return Optional.empty();
-        }
+        return Optional.of(pay(player, cost.components(), frame));
     }
 }

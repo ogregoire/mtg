@@ -256,6 +256,10 @@ final class Selections {
         if (!(context.event() instanceof GameEvent.Block block)) {
             throw new UnsupportedElementException(context.event());
         }
+        var known = context.frame().memory().get(Memory.OTHER_CREATURE);
+        if (known.isPresent()) {
+            return known.get();
+        }
         var source = context.frame().source();
         var attached = context.frame().memory().get(Memory.ATTACHED).or(() -> attachedTo(context));
         var blocker = block.blocker().id();
@@ -412,11 +416,37 @@ final class Selections {
         return SelectionHandler.of(Selection.MovedTo.class, (selection, context) -> putInto(selection.zone(), context));
     }
 
+    /** The cards that this spell or ability exiled, and those that the abilities of its source exiled before. */
     @Provides
-    @Rule({"400.7j", "608.2c"})
+    @Rule({"400.7j", "607.1c", "607.2a", "608.2c"})
     @IntoMap(value = SelectionHandler.class, key = "Exiled")
     static SelectionHandler exiled() {
-        return SelectionHandler.of(Selection.Exiled.class, (_, context) -> putInto(Zone.EXILE, context));
+        return SelectionHandler.of(
+                Selection.Exiled.class,
+                (_, context) -> Stream.concat(
+                                context
+                                        .board()
+                                        .state()
+                                        .exiledWith(context.frame().source())
+                                        .stream(),
+                                putInto(Zone.EXILE, context).stream())
+                        .distinct()
+                        .toList());
+    }
+
+    @Provides
+    @Rule({"607.2a", "607.2b"})
+    @IntoMap(value = SelectionHandler.class, key = "ExiledWith")
+    static SelectionHandler exiledWith() {
+        return SelectionHandler.of(
+                Selection.ExiledWith.class,
+                (selection, context) -> context.queries().subjects(selection.object(), context).stream()
+                        .flatMap(source -> source instanceof ObjectId id
+                                ? context.board().state().exiledWith(id).stream()
+                                : Stream.empty())
+                        .<Subject>map(card -> card)
+                        .distinct()
+                        .toList());
     }
 
     private static List<Subject> putInto(Zone zone, Context context) {

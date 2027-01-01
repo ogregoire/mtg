@@ -33,6 +33,7 @@ final class CounterNames {
             case CounterKind.PowerToughness(var power, var toughness) -> "%+d/%+d".formatted(power, toughness);
             case CounterKind.Keyword(var keyword) -> Labels.word(keyword);
             case CounterKind.Marker marker -> Labels.word(marker);
+            case CounterKind.AnyKind _ -> "any";
         };
     }
 }

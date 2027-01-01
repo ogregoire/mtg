@@ -1380,8 +1380,10 @@ class MirrodinEntwineTest {
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
         game.activate(ALICE, "Crystal Shard", choosing("1"), paying("3 Island"), targeting("Grizzly Bears"));
-        // Bob may want to pay, but a cost that cannot be paid is not paid.
-        game.resolve(by(BOB, accepting()));
+        // Bob may want to pay, but a cost that cannot be paid fully cannot be chosen.
+        game.assertIllegal("cannot pay", () -> game.resolve(by(BOB, accepting())));
+        assertThat(game.battlefield(BOB)).containsExactly("Grizzly Bears", "Forest");
+        game.resolve(by(BOB, declining()));
 
         assertThat(game.hand(BOB)).containsExactly("Grizzly Bears");
         assertThat(game.battlefield(BOB)).containsExactly("Forest");

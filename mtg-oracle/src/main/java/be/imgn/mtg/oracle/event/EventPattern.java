@@ -349,4 +349,16 @@ public sealed interface EventPattern {
             requireNonNull(below, "below");
         }
     }
+
+    /**
+     * A spell is countered.
+     *
+     * @param objects the spells
+     */
+    @Rule("701.6a")
+    record Countered(ObjectFilter objects) implements EventPattern {
+        public Countered {
+            requireNonNull(objects, "objects");
+        }
+    }
 }

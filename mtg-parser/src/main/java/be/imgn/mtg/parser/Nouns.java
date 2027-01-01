@@ -131,6 +131,8 @@ final class Nouns {
                             new Amount.Count(
                                     new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())))),
             sequence(stat(), digits(), comparison(), Nouns::withStat),
+            stat().followedBy(phrase("X"))
+                    .map(stat -> new ObjectFilter.WithStat(stat, Comparison.EQUAL, new Amount.X())),
             sequence(stat(), digits(), (stat, value) -> withStat(stat, value, Comparison.EQUAL)));
 
     @Rule("607.2d")
@@ -138,6 +140,11 @@ final class Nouns {
             phrase("of the chosen color").thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
             phrase("of the chosen type")
                     .thenReturn(new ObjectFilter.OfSubtype(new SubtypeChoice.ChosenCreatureType())));
+
+    /** A counter on the object that is described, as in "with a fate counter on it". */
+    @Rule("122.1")
+    static final Parser<ObjectFilter> COUNTER_ON_IT =
+            Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")).map(ObjectFilter.WithCounter::new);
 
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
@@ -147,12 +154,15 @@ final class Nouns {
                             new ObjectFilter.Did(new EventPattern.Attack(new ObjectFilter.Any()), Period.THIS_TURN)),
             phrase("attacking you").thenReturn(new ObjectFilter.AttackingPlayers(new Selection.You())),
             CHOSEN_VALUE,
+            phrase("with a").then(COUNTER_ON_IT),
+            phrase("without a").then(COUNTER_ON_IT).map(ObjectFilter.Not::new),
             phrase("with").then(anyOf(SIZE, Keywords.SIMPLE.map(ObjectFilter.WithKeyword::new))),
             phrase("without")
                     .then(Keywords.SIMPLE)
                     .map(ObjectFilter.WithKeyword::new)
                     .map(ObjectFilter.Not::new),
             phrase("you control").thenReturn(new ObjectFilter.ControlledBy(new Selection.You())),
+            phrase("you own").thenReturn(new ObjectFilter.OwnedBy(new Selection.You())),
             phrase("you don't control")
                     .thenReturn(new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.You()))),
             phrase("an opponent controls", "your opponents control")
@@ -164,6 +174,7 @@ final class Nouns {
             phrase("from your graveyard", "in your graveyard")
                     .thenReturn(new PlayerZone.Graveyard(new Selection.You())),
             phrase("from your hand", "in your hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
+            phrase("from your library", "in your library").thenReturn(new PlayerZone.Library(new Selection.You())),
             phrase("from a graveyard", "in all graveyards").thenReturn(Zone.GRAVEYARD));
 
     /** What comes before "card", "spell" or the qualities of permanents, so that it is read once for all of them. */

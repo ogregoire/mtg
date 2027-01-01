@@ -40,13 +40,19 @@ final class ManaClauses {
                     .map(symbols ->
                             amount -> new ProducedMana.AnyCombination(amount, new ProducedMana.Symbols(symbols))));
 
-    static final Parser<ProducedMana> PRODUCED = Parser.<ProducedMana>anyOf(
+    /** Mana that is added once, whatever follows it. */
+    static final Parser<ProducedMana> ONCE = Parser.<ProducedMana>anyOf(
             sequence(Amounts.NUMBER, OF_CHOICE, (amount, mana) -> mana.apply(amount)),
             sequence(
                     SYMBOLS,
                     Lists.orListTail(SYMBOLS).optional(),
                     (first, others) -> others.<ProducedMana>map(more -> new ProducedMana.OneOf(prepend(first, more)))
                             .orElse(first)));
+
+    /** Mana, which "for each" adds as many times as something is counted. */
+    @Rule("106.4")
+    static final Parser<ProducedMana> PRODUCED =
+            ONCE.optionallyFollowedBy(Amounts.FOR_EACH, (mana, count) -> new ProducedMana.ForEach(count, mana));
 
     static final Parser<Function<Selection.OfPlayers, List<Effect>>> MANA =
             PRODUCED.map(mana -> player -> List.of(new Effect.AddMana(player, mana)));

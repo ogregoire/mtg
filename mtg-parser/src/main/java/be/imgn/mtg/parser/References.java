@@ -30,12 +30,12 @@ final class References {
     @Rule({"303.4b", "301.5a"})
     static final Parser<Selection.OfObjects> ATTACHED = Parser.<Selection.OfObjects>anyOf(
             opening("enchanted")
-                    .then(phrase("artifact", "creature", "enchantment", "land", "permanent"))
+                    .then(phrase("artifact creature", "artifact", "creature", "enchantment", "land", "permanent"))
                     .thenReturn(new Selection.Enchanted()),
             opening("equipped").then(phrase("creature")).thenReturn(new Selection.Equipped()));
 
     static final Parser<Phrase<Selection.OfObjects>> THAT_OBJECT = opening("that")
-            .then(phrase("artifact", "card", "creature", "enchantment", "land", "permanent"))
+            .then(phrase("artifact", "card", "creature", "enchantment", "land", "permanent", "spell"))
             .thenReturn(Scope::that);
 
     static final Parser<Noun> SUBJECTS = Nouns.NOUN;
@@ -53,11 +53,30 @@ final class References {
             Amounts.NUMBER.followedBy(phrase("target")),
             opening("target").thenReturn(Amount.of(1)));
 
+    /** Whose objects, when the words before named a player: "target artifact that player controls". */
+    @Rule("109.4")
+    static final Parser<Phrase<ObjectFilter>> OF_THAT_PLAYER =
+            phrase("that player controls").thenReturn(scope -> new ObjectFilter.ControlledBy(scope.thatPlayer()));
+
     /** One or more target objects. */
     @Rule("115.1")
-    static final Parser<Phrase<Selection.OfObjects>> TARGET_OBJECT =
-            sequence(TARGET_QUANTITY, SUBJECTS, (quantity, noun) -> scope -> {
-                var target = scope.target(new Target(quantity, noun.objects()));
+    static final Parser<Phrase<Selection.OfObjects>> TARGET_OBJECT = sequence(
+                    TARGET_QUANTITY, SUBJECTS, (quantity, noun) -> new Targeted(quantity, Phrase.of(noun)))
+            .optionallyFollowedBy(OF_THAT_PLAYER, Targeted::of)
+            .map(words -> scope -> {
+                var target = scope.target(
+                        new Target(words.quantity(), words.noun().in(scope).objects()));
+                scope.mention((Selection.OfObjects) target);
+                return target;
+            });
+
+    /** A target that is not the object with the ability: "another target artifact card from your graveyard". */
+    @Rule({"109.2", "115.1"})
+    static final Parser<Phrase<Selection.OfObjects>> OTHER_TARGET = opening("another target")
+            .then(SUBJECTS)
+            .map(noun -> scope -> {
+                var other = noun.with(new ObjectFilter.Other(new Selection.This()));
+                var target = scope.target(new Target(Amount.of(1), other.objects()));
                 scope.mention((Selection.OfObjects) target);
                 return target;
             });
@@ -92,6 +111,12 @@ final class References {
             .flatMap(quantity -> Nouns.NOUN.map(
                     noun -> Phrase.of(new Selection.Chosen(new Selection.You(), quantity, noun.objects()))));
 
+    /** The cards in exile that the abilities of this object put there. */
+    @Rule({"607.2a", "607.2b"})
+    static final Parser<Selection.OfObjects> EXILED = Parser.<Selection.OfObjects>anyOf(
+            opening("all cards exiled with").then(THIS).thenReturn(new Selection.ExiledWith(new Selection.This())),
+            opening("the exiled").then(phrase("cards", "card")).thenReturn(new Selection.Exiled()));
+
     /** Any object or group of objects that an effect can act on. */
     static final Parser<Phrase<Selection.OfObjects>> OBJECTS = anyOf(
             TARGET_OBJECT,
@@ -102,13 +127,14 @@ final class References {
             }),
             THAT_OBJECT,
             opening("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::it),
+            EXILED.map(Phrase::of),
             EVERY);
 
     static final Parser<Phrase<Selection.OfPlayers>> CONTROLLER = anyOf(
             opening("its controller")
                     .<Phrase<Selection.OfPlayers>>thenReturn(scope -> new Selection.ControllerOf(scope.it())),
             opening("that")
-                    .then(phrase("creature's", "land's", "permanent's", "spell's"))
+                    .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
                     .then(phrase("controller"))
                     .thenReturn(scope -> new Selection.ControllerOf(scope.that())));
 
@@ -136,5 +162,12 @@ final class References {
 
     private static Phrase<Selection> widen(Phrase<? extends Selection> phrase) {
         return phrase::in;
+    }
+
+    /** The words of a target: how many, and what. */
+    private record Targeted(Quantity quantity, Phrase<Noun> noun) {
+        Targeted of(Phrase<ObjectFilter> whose) {
+            return new Targeted(quantity, scope -> noun.in(scope).with(whose.in(scope)));
+        }
     }
 }

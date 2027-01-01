@@ -51,6 +51,11 @@ final class Changes {
                     .orElse(size -> size),
             (size, change) -> change.apply(size)));
 
+    /** A change for this turn that counts something: "gets -1/-1 until end of turn for each artifact you control". */
+    @Rule("613.4c")
+    static final Parser<Modification> GETS_THIS_TURN_FOR_EACH =
+            GET.then(sequence(SIZE.followedBy(phrase("until end of turn")), Amounts.FOR_EACH, Changes::forEach));
+
     /** A change that counts what is attached to the object that it changes: "for each Equipment attached to it". */
     @Rule({"301.5a", "613.4c"})
     static final Parser<Function<Selection.OfObjects, Modification>> GETS_FOR_ITS_OWN = GET.then(sequence(
@@ -73,9 +78,13 @@ final class Changes {
             sequence(digits().map(Changes::fixed), string("/").then(digits()).map(Changes::fixed), Size::of)
                     .map(Modification.SetPowerAndToughness::new),
             Nouns.COLOR.zeroOrMore(),
-            Types.SUBTYPE.zeroOrMore().followedBy(phrase("creatures", "creature")),
-            (size, colors, subtypes) -> {
-                var types = new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.copyOf(subtypes));
+            Types.SUBTYPE.zeroOrMore(),
+            anyOf(
+                    phrase("artifact creatures", "artifact creature")
+                            .thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE)),
+                    phrase("creatures", "creature").thenReturn(Set.of(CardType.CREATURE))),
+            (size, colors, subtypes, cardTypes) -> {
+                var types = new TypeLine(Set.of(), cardTypes, Set.copyOf(subtypes));
                 return colors.isEmpty()
                         ? List.of(new Modification.AddTypes(types), size)
                         : List.of(

@@ -92,6 +92,17 @@ final class CardClauses {
 
     @Rule({"701.20a", "701.20e"})
     static final Parser<Phrase<Effect>> SHOW = Parser.anyOf(
+            opening("look at")
+                    .then(References.TARGET_PLAYERS)
+                    .followedBy("'s")
+                    .followedBy(phrase("hand"))
+                    .map(players -> scope -> {
+                        var owner = players.in(scope);
+                        scope.mention(new Selection.LookedAt());
+                        return new Effect.Look(
+                                new Selection.You(),
+                                new Selection.Every(new Objects(new PlayerZone.Hand(owner), new ObjectFilter.Any())));
+                    }),
             opening("look at").then(TOP).map(cards -> scope -> {
                 var shown = cards.in(scope);
                 scope.mention(new Selection.LookedAt());
@@ -131,7 +142,7 @@ final class CardClauses {
 
     @Rule("608.2c")
     static final Parser<Phrase<List<Effect>>> DEPENDING_ON_TYPE = sequence(
-            phrase("If it's a").then(Nouns.CARD).followedBy(","),
+            phrase("If it's a", "If it's an").then(Nouns.CARD).followedBy(","),
             FOUND_CARDS.followedBy("."),
             phrase("Otherwise").followedBy(",").then(FOUND_CARDS).followedBy("."),
             (filter, then, otherwise) -> scope -> List.of(new Effect.If(

@@ -88,10 +88,11 @@ final class Timing {
                 : Zone.BATTLEFIELD;
     }
 
-    @Rule({"302.6", "602.5a"})
+    @Rule({"302.6", "602.5", "602.5a"})
     private boolean isAllowed(ObjectView object, Ability.Activated ability) {
         return !isTooTired(object, ability)
                 && !isTooNew(object, ability)
+                && !table.rules().cantBeActivated(table.current(), object, isManaAbility(ability))
                 && ability.limits().stream().allMatch(limit -> isMet(limit, object, ability));
     }
 
@@ -193,10 +194,12 @@ final class Timing {
                     Effect.Untap _,
                     Effect.Counter _,
                     Effect.PutCounters _,
+                    Effect.RemoveCounters _,
                     Effect.Draw _,
                     Effect.Mill _,
                     Effect.Search _,
                     Effect.Shuffle _,
+                    Effect.ShuffleInto _,
                     Effect.Reveal _,
                     Effect.Look _,
                     Effect.ChooseCards _,

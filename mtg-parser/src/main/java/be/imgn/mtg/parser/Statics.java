@@ -12,12 +12,14 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.effect.ActivatedAbilities;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Spells;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
@@ -139,7 +141,7 @@ final class Statics {
     @Rule({"113.1a", "613.1f"})
     static final Parser<Function<Selection.OfObjects, Continuous>> QUOTED_ABILITY = phrase("has", "have")
             .then(string("\""))
-            .then(Activations.ACTIVATED)
+            .then(anyOf(Activations.ACTIVATED, Activations.TRIGGERED))
             .followedBy("\"")
             .map(ability -> objects -> new Continuous.Modify(objects, List.of(new Modification.GainAbility(ability))));
 
@@ -289,7 +291,7 @@ final class Statics {
     static final Parser<Continuous> ENTERS_WITH_COUNTERS = phrase("enters with")
             .then(sequence(
                     anyOf(phrase("a").thenReturn(Amount.of(1)), Amounts.NUMBER),
-                    Clauses.COUNTER.followedBy(phrase("counters on it", "counter on it")),
+                    Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
                     (amount, kind) -> new Continuous.Replace(
                             EventPattern.enters(ObjectFilter.self()),
                             new Replacement.EnterWithCounters(amount, kind),
@@ -325,27 +327,37 @@ final class Statics {
             .thenReturn(
                     new Ability.Static(new Condition.Always(), new Continuous.CantBeCountered(ObjectFilter.self())));
 
-    static final Parser<Continuous> DAMAGE_REPLACEMENT = phrase("If a source would deal damage to")
-            .then(Parser.<Continuous>anyOf(
+    /** What happens to damage that a source would deal, after the words that name the source. */
+    @Rule({"614.1a", "615.1a"})
+    static final Parser<Function<ObjectFilter, Continuous>> DAMAGE_TO =
+            Parser.<Function<ObjectFilter, Continuous>>anyOf(
                     phrase("you, prevent")
                             .then(Amounts.NUMBER)
                             .followedBy(phrase("of that damage"))
-                            .map(amount -> new Continuous.Prevent(
+                            .map(amount -> sources -> new Continuous.Prevent(
                                     new EventPattern.DealsDamage(
-                                            ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY),
+                                            sources, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY),
                                     new Prevented.Part(amount),
                                     Uses.ALWAYS)),
                     phrase("a permanent or player, it deals double that damage to that permanent or player instead")
-                            .thenReturn(new Continuous.Replace(
+                            .thenReturn(sources -> new Continuous.Replace(
                                     new EventPattern.DealsDamage(
-                                            ANY,
+                                            sources,
                                             new DamageRecipients.Either(List.of(
                                                     new Objects(Zone.BATTLEFIELD, ANY),
                                                     new DamageRecipients.Players(
                                                             new Selection.EachPlayer(PlayerGroup.ALL)))),
                                             DamageKind.ANY),
                                     new Replacement.MultiplyDamage(Amount.of(2)),
-                                    Uses.ALWAYS))));
+                                    Uses.ALWAYS)));
+
+    static final Parser<Continuous> DAMAGE_REPLACEMENT = sequence(
+            phrase("If")
+                    .then(anyOf(
+                            phrase("a source").thenReturn(ANY),
+                            phrase("a", "an").then(Nouns.PERMANENT))),
+            phrase("would deal damage to").then(DAMAGE_TO),
+            (sources, replacement) -> replacement.apply(sources));
 
     @Rule("305.7")
     static final Parser<Function<Selection.OfObjects, Continuous>> LAND_TYPES = phrase("are")
@@ -385,7 +397,16 @@ final class Statics {
 
     /** What is true for objects, after their description. A change can be followed by "and" and a rule for them. */
     static final Parser<Function<Selection.OfObjects, List<Continuous>>> ABOUT_OBJECTS = Parser.anyOf(
-            TWO_RESTRICTIONS.map(restrictions -> objects -> restrictions.apply(filter(objects))),
+            TWO_RESTRICTIONS
+                    .<Function<Selection.OfObjects, List<Continuous>>>map(
+                            restrictions -> objects -> restrictions.apply(filter(objects)))
+                    .optionallyFollowedBy(
+                            string(",").then(phrase("and its activated abilities can't be activated")),
+                            (restrictions, _) -> objects -> Stream.concat(
+                                            restrictions.apply(objects).stream(),
+                                            Stream.of(new Continuous.CantBeActivated(
+                                                    filter(objects), new ActivatedAbilities.Any())))
+                                    .toList()),
             Parser.<Function<Selection.OfObjects, Continuous>>anyOf(
                             ANIMATION, CHOSEN_COLOR, CHANGE_FOR_ITS_OWN, CHANGES, LAND_TYPES)
                     .<Function<Selection.OfObjects, List<Continuous>>>map(
@@ -397,7 +418,45 @@ final class Statics {
                                     .toList()),
             RULE.map(effect -> objects -> List.of(effect.apply(filter(objects)))));
 
+    @Rule({"101.2", "601.3"})
+    static final Parser<Continuous> CANT_CAST = sequence(
+            anyOf(
+                    phrase("You").<Selection.OfPlayers>thenReturn(new Selection.You()),
+                    phrase("Each player").thenReturn(new Selection.EachPlayer(PlayerGroup.ALL))),
+            phrase("can't cast")
+                    .then(Parser.<Spells>anyOf(
+                            phrase("more than")
+                                    .then(Amounts.NUMBER)
+                                    .followedBy(phrase("spell each turn", "spells each turn"))
+                                    .map(Spells.MoreThanEachTurn::new),
+                            Nouns.KIND_OF_SPELL.map(Spells.Matching::new))),
+            Continuous.CantCast::new);
+
+    /** Whether players can lose or win the game: "You can't lose the game and your opponents can't win the game". */
+    @Rule({"101.2", "104.2b", "104.3b"})
+    static final Parser<Continuous> RESULT = sequence(
+            anyOf(
+                    phrase("You").<Selection.OfPlayers>thenReturn(new Selection.You()),
+                    phrase("your opponents").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
+            Parser.<Function<Selection.OfPlayers, Continuous>>anyOf(
+                    phrase("can't lose the game").thenReturn(Continuous.CantLose::new),
+                    phrase("can't win the game").thenReturn(Continuous.CantWin::new)),
+            (players, rule) -> rule.apply(players));
+
+    static final Parser<List<Continuous>> RESULTS = Lists.andList(RESULT);
+
+    @Rule({"602.5", "605.1a"})
+    static final Parser<Continuous> CANT_BE_ACTIVATED = sequence(
+            phrase("Activated abilities of").then(Nouns.PERMANENT).followedBy(phrase("can't be activated")),
+            phrase("unless they're mana abilities")
+                    .<ActivatedAbilities>thenReturn(
+                            new ActivatedAbilities.Except(new ActivatedAbilities.ManaAbilities()))
+                    .orElse(new ActivatedAbilities.Any()),
+            Continuous.CantBeActivated::new);
+
     static final Parser<Continuous> OTHER_EFFECT = anyOf(
+            CANT_CAST,
+            CANT_BE_ACTIVATED,
             LAND_PLAYS,
             HAND_SIZE,
             DAMAGE_REPLACEMENT,
@@ -422,6 +481,7 @@ final class Statics {
                             QUOTED_ABILITY.map(effect -> objects -> List.of(effect.apply(objects))),
                             ABOUT_OBJECTS.followedBy(".")),
                     (objects, effects) -> effects.apply(objects)),
+            RESULTS.followedBy("."),
             OTHER_EFFECT.map(List::of).followedBy("."));
 
     /** After a condition about this object, "it" is this object. */
@@ -436,7 +496,15 @@ final class Statics {
                 return effects.apply(new Selection.This());
             });
 
+    /** What is true of this creature in combat only while a condition is, which comes after it. */
+    @Rule({"509.1b", "604.1"})
+    static final Parser<Ability> WHILE = sequence(
+                    References.THIS.then(COMBAT), phrase("as long as").then(Conditions.CONDITION), (rule, condition) ->
+                            (Ability) new Ability.Static(condition, rule.apply(ObjectFilter.self())))
+            .followedBy(".");
+
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
+            WHILE,
             sequence(
                     phrase("As long as", "If").then(Conditions.CONDITION).followedBy(","),
                     anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects)),

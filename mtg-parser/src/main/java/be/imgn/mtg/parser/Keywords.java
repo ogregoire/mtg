@@ -34,8 +34,8 @@ final class Keywords {
     @Rule({"702.16a", "702.16g"})
     static final Parser<List<KeywordAbility>> PROTECTION = opening("protection")
             .then(Lists.andList(phrase("from")
-                    .then(Nouns.COLOR)
-                    .map(ObjectFilter.OfColor::new)
+                    .then(Parser.<ObjectFilter>anyOf(
+                            Nouns.COLOR.map(ObjectFilter.OfColor::new), Nouns.TYPE.map(ObjectFilter.OfType::new)))
                     .map(KeywordAbility.Protection::new)));
 
     /** One keyword ability, or the several abilities that one use of the keyword stands for. */

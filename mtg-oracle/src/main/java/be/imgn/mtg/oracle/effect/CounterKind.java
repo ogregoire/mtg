@@ -39,6 +39,14 @@ public sealed interface CounterKind {
         @Rule("122.1g")
         DEFENSE,
         /** Charge. */
-        CHARGE
+        CHARGE,
+        /** Fate. */
+        FATE,
+        /** Flood. */
+        FLOOD
     }
+
+    /** A counter of any kind, for a card that names none, as in "remove a counter from a permanent you control". */
+    @Rule("122.1")
+    record AnyKind() implements CounterKind {}
 }

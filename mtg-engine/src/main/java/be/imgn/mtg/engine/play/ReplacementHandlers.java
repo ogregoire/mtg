@@ -54,6 +54,15 @@ final class ReplacementHandlers {
                                 replacement.zone(),
                                 Entry.under(move.entry().controller())),
                         1);
+            case Action.Counter counter -> {
+                var spell = proposal.context().board().known(counter.spell());
+                yield ReplacementHandler.Result.of(
+                        new Action.Move(
+                                spell.id(),
+                                replacement.zone(),
+                                Entry.under(spell.object().owner())),
+                        1);
+            }
             default -> throw new UnsupportedElementException(replacement);
         });
     }

@@ -61,6 +61,12 @@ public enum Question {
     /** What to tap to pay a cost. */
     @Rule("701.26a")
     TAP,
+    /** From what to remove counters to pay a cost. */
+    @Rule("118.3")
+    REMOVE_COUNTERS,
+    /** Which kind of counter to remove, when the cost names no kind. */
+    @Rule("122.1")
+    COUNTER_KIND,
     /** Whether a creature assigns its combat damage as though it weren't blocked. */
     @Rule("510.1b")
     ASSIGN_AS_UNBLOCKED,

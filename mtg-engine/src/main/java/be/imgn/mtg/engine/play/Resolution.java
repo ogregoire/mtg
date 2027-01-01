@@ -13,7 +13,9 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
@@ -173,7 +175,7 @@ public final class Resolution {
      * Puts objects into zones, and remembers which ones really arrived there. A card in a hidden zone can't be found
      * any more, so what is remembered is the object that it was before.
      */
-    @Rule({"400.7j", "608.2c"})
+    @Rule({"400.7j", "607.2a", "608.2c"})
     void move(List<Action.Move> moves) {
         var happened = perform(moves);
         var zones = new EnumMap<Zone, List<ObjectId>>(Zone.class);
@@ -181,6 +183,9 @@ public final class Resolution {
         for (var move : moves) {
             if (happened.zones().get(move.object()) == move.to()) {
                 var arrived = happened.moved().getOrDefault(move.object(), move.object());
+                if (move.to() == Zone.EXILE) {
+                    state().exiledWith(frame.source(), arrived);
+                }
                 zones.merge(
                         move.to(),
                         List.of(arrived),
@@ -208,8 +213,25 @@ public final class Resolution {
                 .flatMap(effect ->
                         effect instanceof Effect.CantBeRegenerated(var objects) ? Stream.of(objects) : Stream.empty())
                 .forEach(unregenerable::add);
-        effects.forEach(effect -> resolver.perform(effect, this));
+        var earlier = state().rules();
+        effects.stream().filter(Resolution::isAboutCountering).forEach(effect -> resolver.perform(effect, this));
+        effects.stream().filter(effect -> !isAboutCountering(effect)).forEach(effect -> resolver.perform(effect, this));
+        state().endRules(rule -> rule.effect() instanceof Continuous.Replace replace
+                && replace.event() instanceof EventPattern.Countered
+                && !earlier.contains(rule));
         unregenerable.subList(protectedBefore, unregenerable.size()).clear();
+    }
+
+    /**
+     * Returns whether an instruction says what happens instead when a spell is countered. It comes after the
+     * instruction that counters the spell, and must apply before it: "Counter target spell. If that spell is countered
+     * this way, exile it instead". It is only about that way of countering, so it ends with these instructions.
+     */
+    @Rule({"608.2c", "614.1a"})
+    private static boolean isAboutCountering(Effect effect) {
+        return effect instanceof Effect.Apply apply
+                && apply.effect() instanceof Continuous.Replace replace
+                && replace.event() instanceof EventPattern.Countered;
     }
 
     /** Returns whether regeneration can replace the destruction of a permanent by these instructions. */

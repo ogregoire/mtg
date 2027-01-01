@@ -61,6 +61,23 @@ public sealed interface GameEvent {
     }
 
     /**
+     * A spell or ability was countered.
+     *
+     * @param spell the spell or ability, just before that
+     */
+    @Rule("701.6a")
+    record Countered(ObjectView spell) implements GameEvent {
+        public Countered {
+            requireNonNull(spell, "spell");
+        }
+
+        @Override
+        public Subject subject() {
+            return spell.id();
+        }
+    }
+
+    /**
      * A permanent was destroyed.
      *
      * @param permanent the permanent, just before that

@@ -240,12 +240,17 @@ final class Replacements {
     }
 
     /** Returns the other actions that an action consists of, or has as its result. */
-    @Rule({"120.3a", "616.1g", "701.8a", "701.9a"})
+    @Rule({"120.3a", "616.1g", "701.6a", "701.8a", "701.9a"})
     private List<Action> consequences(Action action) {
         return switch (action) {
             case Action.Destroy destroy -> {
                 var object = table.current().known(destroy.permanent());
                 yield List.of(new Action.Move(object.id(), Zone.GRAVEYARD, Entry.under(object.controller())));
+            }
+            case Action.Counter counter -> {
+                var spell = table.current().known(counter.spell());
+                yield List.of(new Action.Move(
+                        spell.id(), Zone.GRAVEYARD, Entry.under(spell.object().owner())));
             }
             case Action.Discard discard -> {
                 var card = table.current().known(discard.card());
@@ -275,6 +280,7 @@ final class Replacements {
             }
             case Action.Create create -> entering(() -> Optional.of(zones.create(create)), Optional.empty());
             case Action.Destroy destroy -> during(board, new GameEvent.Destruction(board.known(destroy.permanent())));
+            case Action.Counter counter -> during(board, new GameEvent.Countered(board.known(counter.spell())));
             case Action.Discard discard ->
                 during(board, new GameEvent.Discard(board.known(discard.card()), state.cause()));
             case Action.Damage damage -> during(board, event(damage, board));
@@ -289,8 +295,12 @@ final class Replacements {
                                 state.player(loss.player()).life() - loss.earlier() - loss.amount()));
             case Action.Draw draw -> during(board, new GameEvent.CardDraw(draw.player()));
             case Action.Tap tap -> during(board, new GameEvent.BecameTapped(board.known(tap.permanent())));
-            case Action.Untap _, Action.PutCounters _, Action.Regenerate _, Action.Instead _, Action.Attach _ ->
-                Optional.empty();
+            case Action.Untap _,
+                    Action.PutCounters _,
+                    Action.RemoveCounters _,
+                    Action.Regenerate _,
+                    Action.Instead _,
+                    Action.Attach _ -> Optional.empty();
         };
     }
 

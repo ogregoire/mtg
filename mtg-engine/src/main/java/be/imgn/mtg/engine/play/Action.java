@@ -45,6 +45,15 @@ sealed interface Action {
         }
     }
 
+    /** A spell or ability is countered. */
+    @Rule("701.6a")
+    record Counter(ObjectId spell) implements Action {
+        @Override
+        public Subject affected() {
+            return spell;
+        }
+    }
+
     /** A permanent is destroyed. */
     @Rule({"701.8a", "701.19c"})
     record Destroy(ObjectId permanent, boolean canBeRegenerated) implements Action {
@@ -156,6 +165,20 @@ sealed interface Action {
     /** Counters are put on an object. */
     @Rule("122.1")
     record PutCounters(ObjectId object, CounterKind kind, int count) implements Action {
+        @Override
+        public Subject affected() {
+            return object;
+        }
+
+        @Override
+        public int size() {
+            return count;
+        }
+    }
+
+    /** Counters are removed from an object, as many as it has at most. */
+    @Rule("122.1")
+    record RemoveCounters(ObjectId object, CounterKind kind, int count) implements Action {
         @Override
         public Subject affected() {
             return object;

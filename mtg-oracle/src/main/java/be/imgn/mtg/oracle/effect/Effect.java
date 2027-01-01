@@ -152,6 +152,22 @@ public sealed interface Effect {
     }
 
     /**
+     * Counters are removed from objects. An object with fewer counters than the amount loses those that it has.
+     *
+     * @param objects the objects
+     * @param amount how many from each
+     * @param kind the kind of counter
+     */
+    @Rule("122.1")
+    record RemoveCounters(Selection.OfObjects objects, Removed amount, CounterKind kind) implements Effect {
+        public RemoveCounters {
+            requireNonNull(objects, "objects");
+            requireNonNull(amount, "amount");
+            requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
      * Players draw cards.
      *
      * @param players the players
@@ -339,6 +355,23 @@ public sealed interface Effect {
             requireNonNull(zone, "zone");
             requireNonNull(quantity, "quantity");
             requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * Players shuffle cards into a library. The library is shuffled even if no card is put into it.
+     *
+     * @param players the players who shuffle
+     * @param cards the cards that they shuffle into it
+     * @param library the library
+     */
+    @Rule({"701.24c", "701.24d"})
+    record ShuffleInto(Selection.OfPlayers players, Selection.OfObjects cards, PlayerZone.Library library)
+            implements Effect {
+        public ShuffleInto {
+            requireNonNull(players, "players");
+            requireNonNull(cards, "cards");
+            requireNonNull(library, "library");
         }
     }
 

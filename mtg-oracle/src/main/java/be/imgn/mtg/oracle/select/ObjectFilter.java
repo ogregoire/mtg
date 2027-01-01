@@ -6,6 +6,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.card.NameChoice;
+import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.ColorChoice;
@@ -42,6 +43,7 @@ public sealed interface ObjectFilter
                 ObjectFilter.SharesWith,
                 ObjectFilter.WithSingleTarget,
                 ObjectFilter.AttachedTo,
+                ObjectFilter.WithCounter,
                 Selection.Reference {
     /**
      * Matches only the object that has the ability.
@@ -311,6 +313,18 @@ public sealed interface ObjectFilter
     record AttachedTo(Selection.OfObjects object) implements ObjectFilter {
         public AttachedTo {
             requireNonNull(object, "object");
+        }
+    }
+
+    /**
+     * Has at least one counter of a kind on it, as in "with a fate counter on it".
+     *
+     * @param kind the kind of counter
+     */
+    @Rule("122.1")
+    record WithCounter(CounterKind kind) implements ObjectFilter {
+        public WithCounter {
+            requireNonNull(kind, "kind");
         }
     }
 }

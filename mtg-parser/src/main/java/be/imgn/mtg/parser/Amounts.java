@@ -7,11 +7,13 @@ import static com.google.common.labs.parse.Parser.anyOf;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.function.Function;
 
 /** Numbers in effects. */
 @Rule("107.1")
@@ -20,10 +22,25 @@ final class Amounts {
     static final Parser<Amount> NUMBER =
             Parser.<Amount>anyOf(phrase("X").thenReturn(new Amount.X()), number().map(Amount::of));
 
+    /** The counters of a kind on the object that has the ability, as in "charge counters on this artifact". */
+    @Rule({"122.1", "608.2h"})
+    static final Parser<Amount> COUNTERS_ON_THIS = Counters.KIND
+            .followedBy(Counters.WORD)
+            .followedBy(phrase("on"))
+            .followedBy(Nouns.THIS)
+            .map(kind -> new Amount.CountersOn(new Selection.This(), kind));
+
+    /** The counters of a kind on the object that the words before are about, as in "charge counters on it". */
+    @Rule({"122.1", "608.2h"})
+    static final Parser<Phrase<Amount>> COUNTERS_ON_IT = Counters.KIND
+            .followedBy(Counters.WORD)
+            .followedBy(phrase("on it"))
+            .map(kind -> scope -> new Amount.CountersOn(scope.it(), kind));
+
     /** As many as something that is counted, as in "the number of Forests you control". */
     @Rule("608.2h")
     static final Parser<Amount> THE_NUMBER_OF =
-            phrase("the number of").then(Nouns.NOUN).map(Amounts::count);
+            phrase("the number of").then(anyOf(COUNTERS_ON_THIS, Nouns.NOUN.map(Amounts::count)));
 
     /** What a player mentioned before has, as in "the number of Swamps they control". */
     static final Parser<Phrase<Amount>> NUMBER_OF_A_PLAYER = phrase("the number of")
@@ -38,7 +55,25 @@ final class Amounts {
                                     Zone.BATTLEFIELD)))));
 
     @Rule("608.2h")
-    static final Parser<Amount> FOR_EACH = phrase("for each").then(Nouns.NOUN).map(Amounts::count);
+    static final Parser<Amount> FOR_EACH =
+            phrase("for each").then(anyOf(COUNTERS_ON_THIS, Nouns.NOUN.map(Amounts::count)));
+
+    static final Parser<Stat> STAT = anyOf(
+            phrase("power").thenReturn(Stat.POWER),
+            phrase("toughness").thenReturn(Stat.TOUGHNESS),
+            phrase("mana value").thenReturn(Stat.MANA_VALUE));
+
+    /**
+     * A numeric characteristic of the object that the sentence is about, as in "its power", or of what was sacrificed
+     * to pay for the ability, as in "the sacrificed artifact's mana value".
+     */
+    @Rule({"608.2h", "608.2k"})
+    static final Parser<Function<Selection.OfObjects, Amount>> STAT_OF = anyOf(
+            phrase("its").then(STAT).map(stat -> its -> new Amount.StatOf(stat, its)),
+            phrase("the sacrificed")
+                    .then(phrase("artifact's", "creature's", "land's", "permanent's"))
+                    .then(STAT)
+                    .map(stat -> _ -> new Amount.StatOf(stat, new Selection.Sacrificed())));
 
     static final Parser<Stat> ITS_STAT = anyOf(
             phrase("its power").thenReturn(Stat.POWER),
@@ -46,8 +81,11 @@ final class Amounts {
             phrase("its mana value").thenReturn(Stat.MANA_VALUE));
 
     static final Parser<Phrase<Amount>> EQUAL_TO = phrase("equal to")
-            .then(anyOf(NUMBER_OF_A_PLAYER, THE_NUMBER_OF.map(Phrase::of), ITS_STAT.map(stat ->
-                    (Phrase<Amount>) scope -> new Amount.StatOf(stat, scope.it()))));
+            .then(anyOf(
+                    phrase("the number of").then(COUNTERS_ON_IT),
+                    NUMBER_OF_A_PLAYER,
+                    THE_NUMBER_OF.map(Phrase::of),
+                    ITS_STAT.map(stat -> (Phrase<Amount>) scope -> new Amount.StatOf(stat, scope.it()))));
 
     /** How many cards, as in "a card", "two cards" and "a card for each creature you control". */
     static final Parser<Amount> CARDS = anyOf(

@@ -3,6 +3,8 @@ package be.imgn.mtg.oracle.value;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.select.ObjectSet;
@@ -11,7 +13,7 @@ import java.util.List;
 
 /** A number that an effect or a cost uses. */
 @Rule("107.1")
-public sealed interface Amount extends Quantity {
+public sealed interface Amount extends Quantity, Removed {
     /**
      * Creates an amount that is a number.
      *
@@ -126,6 +128,21 @@ public sealed interface Amount extends Quantity {
         public Half {
             requireNonNull(amount, "amount");
             requireNonNull(rounding, "rounding");
+        }
+    }
+
+    /**
+     * The number of counters of a kind on objects, as in "for each charge counter on this artifact" and "the number of
+     * charge counters on it". The counters of several objects are added.
+     *
+     * @param objects the objects
+     * @param kind the kind of counter
+     */
+    @Rule({"122.1", "608.2h"})
+    record CountersOn(Selection.OfObjects objects, CounterKind kind) implements Amount {
+        public CountersOn {
+            requireNonNull(objects, "objects");
+            requireNonNull(kind, "kind");
         }
     }
 }

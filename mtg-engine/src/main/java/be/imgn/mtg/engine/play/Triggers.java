@@ -9,6 +9,7 @@ import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -93,11 +94,31 @@ final class Triggers {
                             List.of(),
                             Optional.of(event),
                             x(object, event),
-                            object.object().announcement().memory());
+                            object.object().announcement().memory().with(Memory.OTHER_CREATURE, other(object, event)));
                     triggerIfTrue(ability, event, frame, board);
                 }
             }
         }
+    }
+
+    /**
+     * Returns the creature that blocks or is blocked by an object, or by what the object is attached to, when the event
+     * happens. The ability still knows it when that object or the attachment is gone.
+     */
+    @Rule({"301.5a", "509.3b", "509.3d", "608.2h"})
+    private static Optional<ObjectId> other(ObjectView object, GameEvent event) {
+        if (!(event instanceof GameEvent.Block block)) {
+            return Optional.empty();
+        }
+        var attached = object.object().status().attachedTo();
+        var blocker = block.blocker().id();
+        var attacker = block.attacker().id();
+        if (blocker.equals(object.id()) || attached.filter(blocker::equals).isPresent()) {
+            return Optional.of(attacker);
+        }
+        return attacker.equals(object.id()) || attached.filter(attacker::equals).isPresent()
+                ? Optional.of(blocker)
+                : Optional.empty();
     }
 
     /** An ability with a condition triggers only if the condition is true. */

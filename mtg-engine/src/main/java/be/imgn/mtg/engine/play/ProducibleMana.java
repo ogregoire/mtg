@@ -52,11 +52,11 @@ final class ProducibleMana {
                 of(by.permanents(), context).stream()
                         .filter(type -> type != ManaType.COLORLESS)
                         .toList();
+            case ProducedMana.ForEach each -> types(each.mana(), context);
             case ProducedMana.OfColor _,
                     ProducedMana.DifferentColors _,
                     ProducedMana.AnyTypeProducibleBy _,
-                    ProducedMana.AnyTypeProducedBy _,
-                    ProducedMana.ForEach _ -> throw new UnsupportedElementException(mana);
+                    ProducedMana.AnyTypeProducedBy _ -> throw new UnsupportedElementException(mana);
         };
     }
 
@@ -68,11 +68,11 @@ final class ProducibleMana {
             case ProducedMana.AnyOneColor any -> queries.count(any.amount(), context) > 0;
             case ProducedMana.AnyCombination combination -> queries.count(combination.amount(), context) > 0;
             case ProducedMana.AnyColorProducibleBy by -> queries.count(by.amount(), context) > 0;
+            case ProducedMana.ForEach each -> queries.count(each.count(), context) > 0 && isSome(each.mana(), context);
             case ProducedMana.OfColor _,
                     ProducedMana.DifferentColors _,
                     ProducedMana.AnyTypeProducibleBy _,
-                    ProducedMana.AnyTypeProducedBy _,
-                    ProducedMana.ForEach _ -> throw new UnsupportedElementException(mana);
+                    ProducedMana.AnyTypeProducedBy _ -> throw new UnsupportedElementException(mana);
         };
     }
 

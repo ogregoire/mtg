@@ -32,11 +32,17 @@ final class ManaProduction {
                 }
                 yield added;
             }
+            case ProducedMana.ForEach each -> {
+                var added = new ArrayList<ManaType>();
+                for (var i = 0; i < resolution.count(each.count()); i++) {
+                    added.addAll(of(each.mana(), player, resolution));
+                }
+                yield added;
+            }
             case ProducedMana.OfColor _,
                     ProducedMana.DifferentColors _,
                     ProducedMana.AnyTypeProducibleBy _,
-                    ProducedMana.AnyTypeProducedBy _,
-                    ProducedMana.ForEach _ -> throw new UnsupportedElementException(mana);
+                    ProducedMana.AnyTypeProducedBy _ -> throw new UnsupportedElementException(mana);
         };
     }
 

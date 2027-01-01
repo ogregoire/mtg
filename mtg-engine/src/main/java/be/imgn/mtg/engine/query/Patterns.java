@@ -54,6 +54,16 @@ final class Patterns {
     }
 
     @Provides
+    @Rule("701.6a")
+    @IntoMap(value = PatternHandler.class, key = "Countered")
+    static PatternHandler countered() {
+        return PatternHandler.of(
+                EventPattern.Countered.class,
+                (pattern, event, context) -> event instanceof GameEvent.Countered countered
+                        && context.queries().matches(pattern.objects(), countered.spell(), context));
+    }
+
+    @Provides
     @Rule("701.8a")
     @IntoMap(value = PatternHandler.class, key = "Destruction")
     static PatternHandler destruction() {

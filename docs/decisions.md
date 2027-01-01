@@ -369,3 +369,42 @@ duration, with the first card that needs it.
 - "You may" governs every action that follows it in the same sentence without a subject of its own: "you may search
   your library for a basic land card, put that card onto the battlefield tapped, then shuffle" is one `May` (rule
   603.5). Anything else after "you may" in a sentence is unclear and fails.
+- Counters keep the name that the card prints: `CounterKind.Marker` lists LOYALTY, DEFENSE, CHARGE, FATE and FLOOD
+  (rule 122.1), and a +X/+Y counter stays `PowerToughness[power, toughness]`. "A counter" of any kind, in the cost of
+  Power Conduit, is `AnyKind[]`. A set of names was preferred to text, which the model forbids.
+- "Remove … counters from …" is `RemoveCounters[objects, amount, kind]`, as a cost and as an effect, the mirror of
+  `PutCounters`. Its amount is an `Amount` or `All[]`, the sealed `Removed`, as `Prevented` is for damage. "Put a
+  counter on it or remove one from it" is a `ChooseOne` of the two.
+- "The number of charge counters on this artifact" is the amount `CountersOn[objects, kind]`; "five or more" is a
+  `Compare` of it. "With a fate counter on it" is the filter `WithCounter[kind]`, and "without" is `Not` of it.
+- `Exiled[]` also means the cards that the other abilities of the same object exiled, which rule 607.2a links, and
+  "cards exiled with this artifact" is `ExiledWith[object=This[]]`. The engine remembers for each object the cards
+  that its abilities exiled, until they leave exile or the object becomes a new object (rule 400.7).
+- A player who says yes to "you may pay" must pay: the engine refuses the answer as an illegal action when the cost
+  can't be paid (rule 118.3), instead of accepting it and doing nothing. Mana abilities can still be activated while
+  paying (rules 118.3c and 605.3a), so an empty mana pool does not forbid saying yes.
+- What players can't do is said with the card's verb, each with a sealed "what" (pattern 1):
+  `CantCast[players, spells]`, whose spells are `Matching[filter]` or `MoreThanEachTurn[amount]`;
+  `CantLose[players]` and `CantWin[players]` (rules 104.2b and 104.3b); `CantBeActivated[sources, abilities]`, whose
+  abilities are `Any[]`, `ManaAbilities[]` or `Except[abilities]` (rule 602.5). One `Cant[action]` was refused: each
+  has its own parameters. `CantWin` changes nothing in the engine yet, because no effect of the model makes a player
+  win and rule 104.2a overrides it when the opponents have left.
+- "If that spell is countered this way, exile it instead of putting it into its owner's graveyard" is an
+  `Apply[Replace[event=Countered[objects], replacement=MoveTo[zone=EXILE], uses=ONCE], duration=None[]]` after the
+  `Counter`. The engine applies it before the countering and ends it with the instructions, as rule 608.2c says of
+  later text that modifies earlier text. A destination in `Counter` was refused: the card says "instead".
+- "Shuffle their hand and graveyard into their library" is `ShuffleInto[players, cards, library]` (rules 701.24c and
+  701.24d). A `Move` followed by a `Shuffle` was refused: the library is shuffled even when no card is put into it,
+  and the card uses one verb.
+- "During target player's next untap step" is the condition `DuringNext[part, player]`, the sibling of `During`. The
+  effect that holds it has no duration, `None[]`, and the engine ends it when that step or phase ends.
+- Smaller words of Mirrodin reuse what exists. "Your first main phase" is `PhaseBegins[phase=PRECOMBAT_MAIN]` (rule
+  505.1a). "Add {B} for each …" is `ProducedMana.ForEach`. "Protection from artifacts" is
+  `Protection[quality=OfType[…]]` (rule 702.16a). "Becomes blocked by an artifact creature" is `Block[blockers,
+  attackers]` (rule 509.3d), and "that creature" is `FromEvent[role=OTHER_CREATURE]`, which the ability knows from the
+  moment it triggers. "This creature or another artifact" is `AnyOf[This[], AllOf[Other[than=This[]], …]]`. "Becomes
+  a 3/3 creature that's still a land" without a duration is an `Apply` with `INDEFINITE` (rule 611.2a). "Where X is
+  this creature's power" puts the `StatOf` where X was. "You may have target opponent lose 1 life" is a `May` of
+  "you" around what the opponent does.
+- "At the beginning of each upkeep" is not read yet: it means the same as "each player's upkeep", and `ExactnessTest`
+  then reports the word "player's" of three cards as ignored. Whether that word is redundant is for the owner.

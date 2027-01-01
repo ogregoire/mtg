@@ -11,10 +11,8 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.AdditionalCost;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
-import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Zone;
-import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 
@@ -34,7 +32,7 @@ final class Paragraphs {
             .map(filter -> new KeywordAbility.Enchant(new Objects(Zone.BATTLEFIELD, filter)));
 
     @Rule("603.1")
-    static final Parser<Ability> TRIGGERED = triggered(Events.TRIGGER);
+    static final Parser<Ability> TRIGGERED = Activations.TRIGGERED;
 
     @Rule("602.1")
     static final Parser<Ability> ACTIVATED = Activations.ACTIVATED;
@@ -65,7 +63,7 @@ final class Paragraphs {
                     AFFINITY,
                     ENTWINE,
                     ACTIVATED,
-                    triggered(Events.IN_HAND),
+                    Activations.triggered(Events.IN_HAND),
                     Activations.INSTRUCTIONS.map(instructions -> ability(instructions.map(Ability.Spell::new))))
             .map(List::of);
 
@@ -82,16 +80,6 @@ final class Paragraphs {
     static final Parser<List<Paragraph>> PERMANENT = paragraphs(OF_PERMANENT);
 
     private Paragraphs() {}
-
-    private static Parser<Ability> triggered(Parser<Phrase<EventPattern>> trigger) {
-        return sequence(
-                        trigger.followedBy(","),
-                        phrase("if").then(Conditions.CONDITION).followedBy(",").orElse(new Condition.Always()),
-                        Activations.INSTRUCTIONS,
-                        (event, condition, instructions) -> (Phrase<Ability>)
-                                scope -> new Ability.Triggered(event.in(scope), condition, instructions.in(scope)))
-                .map(Paragraphs::ability);
-    }
 
     private static Ability ability(Phrase<? extends Ability> phrase) {
         return phrase.in(new Scope());

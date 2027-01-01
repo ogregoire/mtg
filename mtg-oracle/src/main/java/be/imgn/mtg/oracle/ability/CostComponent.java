@@ -3,6 +3,8 @@ package be.imgn.mtg.oracle.ability;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
@@ -82,6 +84,22 @@ public sealed interface CostComponent {
     record Either(List<Cost> costs) implements CostComponent {
         public Either {
             costs = List.copyOf(costs);
+        }
+    }
+
+    /**
+     * Counters to remove from permanents, as in "Remove a +1/+1 counter from this creature".
+     *
+     * @param objects the permanents: this one, or others that the player chooses
+     * @param amount how many from each
+     * @param kind the kind of counter
+     */
+    @Rule({"118.3", "122.1"})
+    record RemoveCounters(Selection.OfObjects objects, Removed amount, CounterKind kind) implements CostComponent {
+        public RemoveCounters {
+            requireNonNull(objects, "objects");
+            requireNonNull(amount, "amount");
+            requireNonNull(kind, "kind");
         }
     }
 }

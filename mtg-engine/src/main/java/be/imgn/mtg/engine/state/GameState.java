@@ -41,6 +41,7 @@ public final class GameState {
     private final Map<Object, Integer> activations = new LinkedHashMap<>();
     private final List<Skip> skips = new ArrayList<>();
     private final List<Showing> showings = new ArrayList<>();
+    private final Map<ObjectId, List<ObjectId>> exiledWith = new LinkedHashMap<>();
     private Set<ObjectId> firstStrikers = Set.of();
     private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
@@ -353,10 +354,44 @@ public final class GameState {
         order(last.object().zone()).remove(last.id());
         controllers.remove(last.id());
         steady.remove(last.id());
+        exiledWith.remove(last.id());
         showings.removeIf(
                 showing -> showing.card().equals(last.id()) || showing.until().equals(Optional.of(last.id())));
         lastKnown.put(last.id(), last);
         changed();
+    }
+
+    /**
+     * Remembers that the abilities of an object exiled a card. It is forgotten when the object becomes a new object.
+     *
+     * @param source the object, which still exists
+     * @param card the card in exile
+     */
+    @Rule({"400.7", "607.2a"})
+    public void exiledWith(ObjectId source, ObjectId card) {
+        if (objects.containsKey(source)) {
+            exiledWith.merge(
+                    source,
+                    List.of(card),
+                    (before, added) ->
+                            Stream.concat(before.stream(), added.stream()).toList());
+            changed();
+        }
+    }
+
+    /**
+     * Returns the cards that the abilities of an object exiled and that are still in exile, in the order in which they
+     * were exiled. A card that left exile became a new object.
+     *
+     * @param source the object
+     * @return the cards
+     */
+    @Rule({"400.7", "607.2a"})
+    public List<ObjectId> exiledWith(ObjectId source) {
+        return exiledWith.getOrDefault(source, List.of()).stream()
+                .filter(card ->
+                        object(card).filter(found -> found.zone() == Zone.EXILE).isPresent())
+                .toList();
     }
 
     /**
@@ -428,6 +463,18 @@ public final class GameState {
         var changed = effects.removeIf(effect -> ended.test(effect.lifetime()));
         changed |= rules.removeIf(rule -> ended.test(rule.lifetime()));
         if (changed) {
+            changed();
+        }
+    }
+
+    /**
+     * Ends continuous effects that change the rules of the game.
+     *
+     * @param ended decides whether an effect ends
+     */
+    @Rule("611.2a")
+    public void endRules(Predicate<ResolvedRule> ended) {
+        if (rules.removeIf(ended)) {
             changed();
         }
     }
@@ -804,6 +851,7 @@ public final class GameState {
         restores.add(saved(steady));
         restores.add(saved(skips));
         restores.add(saved(showings));
+        restores.add(saved(exiledWith));
         var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;

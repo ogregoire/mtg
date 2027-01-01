@@ -109,6 +109,21 @@ public sealed interface Condition {
     }
 
     /**
+     * The next step or phase of a kind in a turn of a certain player, after the effect that says so begins: "during
+     * target player's next untap step".
+     *
+     * @param part the step or the phase
+     * @param player whose turn
+     */
+    @Rule({"500.1", "611.2a"})
+    record DuringNext(TurnPeriod part, Selection.OfPlayers player) implements Condition {
+        public DuringNext {
+            requireNonNull(part, "part");
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
      * Several conditions together.
      *
      * @param conditions the conditions

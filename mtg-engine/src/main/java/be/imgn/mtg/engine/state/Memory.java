@@ -87,6 +87,13 @@ public record Memory(Map<Key<?>, Object> values) {
     @Rule({"611.2c", "701.19a"})
     public static final Key<Optional<Subject>> ATTACHED = new Key<>("attached", Optional.empty());
 
+    /**
+     * For an ability that triggered when a creature blocked, the creature on the other side of the block than the
+     * source of the ability, or than what the source was attached to, as it was when the ability triggered.
+     */
+    @Rule({"509.3d", "608.2h"})
+    public static final Key<Optional<ObjectId>> OTHER_CREATURE = new Key<>("other creature", Optional.empty());
+
     /** What was put into each zone. */
     public static final Key<Map<Zone, List<ObjectId>>> MOVED = new Key<>("moved", Map.of());
 

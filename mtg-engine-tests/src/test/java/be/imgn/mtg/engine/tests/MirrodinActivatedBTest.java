@@ -523,10 +523,14 @@ class MirrodinActivatedBTest {
         game.cast(BOB, "Grizzly Bears");
         game.pass();
         game.activate(ALICE, "Wizard Replica", paying("Island"), targeting("Grizzly Bears"));
-        game.resolve(accepting(), paying("Forest"));
+        game.assertIllegal("cannot pay", () -> game.resolve(by(BOB, accepting()), by(BOB, paying("Forest"))));
+        assertThat(game.stack()).containsExactly("ability of Wizard Replica", "Grizzly Bears");
+        assertThat(game.permanent("Forest")).isUntapped();
+        game.resolve(by(BOB, declining()));
 
         assertThat(game.stack()).isEmpty();
         assertThat(game.graveyard(BOB)).containsExactly("Grizzly Bears");
+        assertThat(game.permanent("Forest")).isUntapped();
     }
 
     @CardTest("Wizard Replica")

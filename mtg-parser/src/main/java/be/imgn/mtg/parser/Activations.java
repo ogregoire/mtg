@@ -2,6 +2,7 @@ package be.imgn.mtg.parser;
 
 import static be.imgn.mtg.parser.Words.number;
 import static be.imgn.mtg.parser.Words.opening;
+import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
@@ -12,7 +13,9 @@ import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 
@@ -45,7 +48,22 @@ final class Activations {
                             scope -> new Ability.Activated(cost.in(scope), instructions.in(scope), limits))
             .map(ability -> ability.in(new Scope()));
 
+    @Rule("603.1")
+    static final Parser<Ability> TRIGGERED = triggered(Events.TRIGGER);
+
     private Activations() {}
+
+    /** A triggered ability: its event, a condition that must be true for it to trigger and to resolve, and the rest. */
+    @Rule({"603.1", "603.4"})
+    static Parser<Ability> triggered(Parser<Phrase<EventPattern>> trigger) {
+        return sequence(
+                        trigger.followedBy(","),
+                        phrase("if").then(Conditions.CONDITION).followedBy(",").orElse(new Condition.Always()),
+                        INSTRUCTIONS,
+                        (event, condition, instructions) -> (Phrase<Ability>)
+                                scope -> new Ability.Triggered(event.in(scope), condition, instructions.in(scope)))
+                .map(ability -> ability.in(new Scope()));
+    }
 
     private static Cost oneOf(List<Cost> costs) {
         return costs.size() == 1 ? costs.getFirst() : new Cost(List.of(new CostComponent.Either(costs)));

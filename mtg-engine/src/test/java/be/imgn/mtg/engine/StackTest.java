@@ -397,6 +397,21 @@ class StackTest {
         assertThat(scenario.battlefield(BOB).getFirst().object().status().tapped())
                 .isTrue();
 
+        var again = scenario.hand(ALICE, tax);
+        scenario.cast(ALICE, again);
+        assertThatThrownBy(scenario::resolveStack).isInstanceOf(IllegalActionException.class);
+        assertThat(scenario.life(BOB)).isEqualTo(20);
+    }
+
+    @Test
+    @Rule("118.12a")
+    void aPlayerWhoDoesNotPayDoesNotAvoidTheEffect() {
+        var tax = instant(new Effect.If(
+                new Condition.Unless(new Condition.Pays(
+                        new Selection.EachPlayer(PlayerGroup.OPPONENTS),
+                        new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1)))))))),
+                List.of(new Effect.LoseLife(new Selection.EachPlayer(PlayerGroup.OPPONENTS), Amount.of(3))),
+                List.of()));
         scenario.resolve(ALICE, scenario.hand(ALICE, tax));
         assertThat(scenario.life(BOB)).isEqualTo(17);
     }
@@ -415,8 +430,59 @@ class StackTest {
         scenario.resolve(ALICE, scenario.hand(ALICE, offer));
         assertThat(scenario.life(ALICE)).isEqualTo(23);
 
+        var again = scenario.hand(ALICE, offer);
+        scenario.cast(ALICE, again);
+        assertThatThrownBy(scenario::resolveStack).isInstanceOf(IllegalActionException.class);
+        assertThat(scenario.life(ALICE)).isEqualTo(23);
+        assertThat(scenario.state().zone(Zone.STACK)).hasSize(1);
+    }
+
+    @Test
+    @Rule({"118.3", "118.3c", "605.3a"})
+    void aPlayerWithAnEmptyPoolCanSayYesAndThenProduceTheMana() {
+        scenario.permanent(ALICE, basicLand(LandType.ISLAND));
+        var offer = instant(new Effect.If(
+                new Condition.Pays(
+                        new Selection.You(),
+                        new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))))),
+                List.of(new Effect.GainLife(new Selection.You(), Amount.of(3))),
+                List.of()));
+        scenario.agree(Question.PAY);
+        assertThat(scenario.state().player(ALICE).mana().values().stream()
+                        .mapToInt(Integer::intValue)
+                        .sum())
+                .isZero();
         scenario.resolve(ALICE, scenario.hand(ALICE, offer));
         assertThat(scenario.life(ALICE)).isEqualTo(23);
+        assertThat(scenario.asked()).contains(Question.PAY, Question.MANA_ABILITY);
+    }
+
+    @Test
+    @Rule("118.3")
+    void aPlayerWhoLacksWhatACostAsksForBesidesManaIsNotAsked() {
+        var offer = instant(new Effect.If(
+                new Condition.Pays(new Selection.You(), new Cost(List.of(new CostComponent.PayLife(Amount.of(25))))),
+                List.of(new Effect.Draw(new Selection.You(), Amount.of(1))),
+                List.of()));
+        scenario.agree(Question.PAY);
+        scenario.resolve(ALICE, scenario.hand(ALICE, offer));
+        assertThat(scenario.asked()).doesNotContain(Question.PAY);
+        assertThat(scenario.size(Zone.HAND, ALICE)).isZero();
+    }
+
+    @Test
+    @Rule("118.3")
+    void aPlayerWhoSaysNoPaysNothing() {
+        scenario.permanent(ALICE, basicLand(LandType.ISLAND));
+        var offer = instant(new Effect.If(
+                new Condition.Pays(
+                        new Selection.You(),
+                        new Cost(List.of(new CostComponent.Mana(new ManaCost(List.of(new ManaSymbol.Generic(1))))))),
+                List.of(new Effect.GainLife(new Selection.You(), Amount.of(3))),
+                List.of()));
+        scenario.resolve(ALICE, scenario.hand(ALICE, offer));
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+        assertThat(scenario.asked()).contains(Question.PAY);
     }
 
     @Test

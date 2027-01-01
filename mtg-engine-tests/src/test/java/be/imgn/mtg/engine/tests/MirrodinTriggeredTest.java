@@ -307,9 +307,37 @@ class MirrodinTriggeredTest {
                 .startAt(BOB, END);
 
         game.advanceTo(ALICE, UPKEEP);
-        game.resolve(accepting(), paying(lands));
+        // A cost that cannot be paid fully cannot be chosen, and nothing is paid in part.
+        game.assertIllegal("cannot pay", () -> game.resolve(accepting(), paying(lands)));
+        assertThat(game.stack()).containsExactly("ability of " + card);
+        assertThat(game.permanent("Mountain")).isUntapped();
+        game.resolve(declining());
 
         assertThat(game.permanent(card)).isTapped();
+        assertThat(game.permanent("Mountain")).isUntapped();
+        assertThat(game.mana(ALICE)).isEmpty();
+        assertThat(game.stack()).isEmpty();
+    }
+
+    @CardTest(table = """
+            Goblin Dirigible | 4 Mountain
+            Goblin War Wagon | 2 Mountain
+            """)
+    @Rule({"118.3c", "605.3a", "118.12"})
+    void isUntappedByTappingLandsWhileTheManaPoolIsEmpty(Scenario scenario, String card, String lands) {
+        var game = scenario.player(ALICE, p -> p.tapped(card).battlefield(lands))
+                .player(BOB)
+                .startAt(BOB, END);
+
+        game.advanceTo(ALICE, UPKEEP);
+        // The pool is empty, but mana abilities may be activated when the effect asks for the payment.
+        assertThat(game.mana(ALICE)).isEmpty();
+        game.resolve(accepting(), paying(lands));
+
+        assertThat(game.permanent(card)).isUntapped();
+        assertThat(game.permanent("Mountain")).isTapped();
+        assertThat(game.mana(ALICE)).isEmpty();
+        assertThat(game.stack()).isEmpty();
     }
 
     @CardTest(table = """
@@ -668,10 +696,47 @@ class MirrodinTriggeredTest {
 
         game.advanceTo(BOB, DRAW);
         assertThat(game.stack()).containsExactly("ability of Mind's Eye");
-        game.resolve(accepting());
+        game.assertIllegal("cannot pay", () -> game.resolve(accepting()));
+        assertThat(game.stack()).containsExactly("ability of Mind's Eye");
+        assertThat(game.hand(ALICE)).isEmpty();
+        game.resolve(declining());
 
         assertThat(game.hand(ALICE)).isEmpty();
         assertThat(game.library(ALICE)).hasSize(20);
+        assertThat(game.stack()).isEmpty();
+    }
+
+    @CardTest("Mind's Eye")
+    @Rule({"118.3c", "605.3a", "118.12"})
+    void mindsEyeIsPaidByTappingALandWhileTheManaPoolIsEmpty(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Mind's Eye", "Mountain"))
+                .player(BOB)
+                .startAt(ALICE, END);
+
+        game.advanceTo(BOB, DRAW);
+        assertThat(game.mana(ALICE)).isEmpty();
+        assertThat(game.permanent("Mountain")).isUntapped();
+        game.resolve(accepting(), paying("Mountain"));
+
+        assertThat(game.permanent("Mountain")).isTapped();
+        assertThat(game.mana(ALICE)).isEmpty();
+        assertThat(game.hand(ALICE)).containsExactly("Plains");
+        assertThat(game.library(ALICE)).hasSize(19);
+    }
+
+    @CardTest("Mind's Eye")
+    @Rule("118.3")
+    void mindsEyeCannotBePaidWithATappedLand(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.battlefield("Mind's Eye").tapped("Mountain"))
+                .player(BOB)
+                .startAt(ALICE, END);
+
+        game.advanceTo(BOB, DRAW);
+        game.assertIllegal("cannot pay", () -> game.resolve(accepting(), paying("Mountain")));
+        game.resolve(declining());
+
+        assertThat(game.hand(ALICE)).isEmpty();
+        assertThat(game.permanent("Mountain")).isTapped();
     }
 
     @CardTest("Mind's Eye")

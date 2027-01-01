@@ -57,6 +57,20 @@ final class Conditions {
         });
     }
 
+    /**
+     * The step or phase is going on. An effect of a resolved spell or ability that is about the next one ends with it,
+     * so this can only be the next one.
+     */
+    @Provides
+    @Rule({"500.1", "611.2a"})
+    @IntoMap(value = ConditionHandler.class, key = "DuringNext")
+    static ConditionHandler duringNext() {
+        return ConditionHandler.of(
+                Condition.DuringNext.class,
+                (condition, context) ->
+                        context.queries().holds(new Condition.During(condition.part(), condition.player()), context));
+    }
+
     @Provides
     @Rule("500.1")
     @IntoMap(value = ConditionHandler.class, key = "DuringTurnOf")

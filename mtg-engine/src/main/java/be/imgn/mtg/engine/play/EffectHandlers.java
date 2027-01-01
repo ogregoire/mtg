@@ -5,6 +5,7 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Lifetime;
@@ -19,6 +20,7 @@ import be.imgn.mtg.engine.state.Showing;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -26,6 +28,7 @@ import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.LibraryOrder;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
+import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -276,7 +279,7 @@ final class EffectHandlers {
                 (effect, resolution) -> resolution.perform(resolution.objects(effect.objects()).stream()
                         .filter(object -> object.object().zone() == Zone.STACK)
                         .filter(object -> canBeCountered(object, resolution))
-                        .map(EffectHandlers::toGraveyard)
+                        .map(object -> new Action.Counter(object.id()))
                         .toList()));
     }
 
@@ -288,6 +291,28 @@ final class EffectHandlers {
             var count = resolution.count(effect.amount());
             resolution.perform(resolution.objects(effect.objects()).stream()
                     .map(object -> new Action.PutCounters(object.id(), effect.kind(), count))
+                    .toList());
+        });
+    }
+
+    /** An object loses at most the counters that it has. Nothing says who would choose a kind that is not named. */
+    @Provides
+    @Rule("122.1")
+    @IntoMap(value = EffectHandler.class, key = "RemoveCounters")
+    static EffectHandler removeCounters() {
+        return EffectHandler.of(Effect.RemoveCounters.class, (effect, resolution) -> {
+            if (effect.kind() instanceof CounterKind.AnyKind) {
+                throw new UnsupportedElementException(effect);
+            }
+            resolution.perform(resolution.objects(effect.objects()).stream()
+                    .map(object -> new Action.RemoveCounters(
+                            object.id(),
+                            effect.kind(),
+                            switch (effect.amount()) {
+                                case Removed.All _ -> Queries.counters(effect.kind(), object);
+                                case Amount amount -> resolution.count(amount);
+                            }))
+                    .filter(removal -> removal.count() > 0)
                     .toList());
         });
     }
@@ -589,6 +614,34 @@ final class EffectHandlers {
                         .forEach(found::add);
             }
             resolution.remember(resolution.memory().with(Memory.FOUND, found));
+        });
+    }
+
+    /** Players shuffle cards into their own library, which is shuffled even if no card is put into it. */
+    @Provides
+    @Rule({"400.3", "701.24c", "701.24d"})
+    @IntoMap(value = EffectHandler.class, key = "ShuffleInto")
+    static EffectHandler shuffleInto() {
+        return EffectHandler.of(Effect.ShuffleInto.class, (effect, resolution) -> {
+            var players = resolution.players(effect.players());
+            if (!players.equals(resolution.players(effect.library().player()))) {
+                throw new UnsupportedElementException(effect);
+            }
+            var cards = resolution.objects(effect.cards());
+            if (cards.stream().anyMatch(card -> !players.contains(card.object().owner()))) {
+                throw new UnsupportedElementException(effect);
+            }
+            resolution.perform(cards.stream()
+                    .map(card -> new Action.Move(
+                            card.id(), Zone.LIBRARY, Entry.under(card.object().owner())))
+                    .toList());
+            players.forEach(player -> shuffle(player, resolution));
+            resolution
+                    .resolver()
+                    .performer()
+                    .announce(players.stream()
+                            .<GameEvent>map(GameEvent.Shuffle::new)
+                            .toList());
         });
     }
 

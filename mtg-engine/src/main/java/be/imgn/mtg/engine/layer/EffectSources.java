@@ -229,6 +229,7 @@ final class EffectSources {
             case CounterKind.Keyword keyword ->
                 List.of(new Change.GainAbility(new HeldAbility(keyword.keyword(), counters.timestamp())));
             case CounterKind.Marker _ -> List.of();
+            case CounterKind.AnyKind _ -> throw new IllegalArgumentException("A counter on an object has a kind");
         };
     }
 

@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.query;
 import be.imgn.inject.Inject;
 import be.imgn.inject.Singleton;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.Counters;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectId;
@@ -11,6 +12,7 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.oracle.card.PrintedCost;
+import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
@@ -274,6 +276,22 @@ public final class Queries {
             case TOUGHNESS -> object.characteristics().toughness();
             case MANA_VALUE -> OptionalInt.of(manaValue(object));
         };
+    }
+
+    /**
+     * Returns how many counters of a kind an object has.
+     *
+     * @param kind the kind, or any kind
+     * @param object the object
+     * @return the number of counters
+     */
+    @Rule("122.1")
+    public static int counters(CounterKind kind, ObjectView object) {
+        var counters = object.object().counters();
+        if (kind instanceof CounterKind.AnyKind) {
+            return counters.values().stream().mapToInt(Counters::count).sum();
+        }
+        return counters.containsKey(kind) ? counters.get(kind).count() : 0;
     }
 
     @Rule({"202.3", "202.3a", "202.3e", "202.3f", "202.3g"})

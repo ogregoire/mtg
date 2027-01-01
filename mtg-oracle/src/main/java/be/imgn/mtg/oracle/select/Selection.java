@@ -34,6 +34,7 @@ public sealed interface Selection extends Mention {
                     Sacrificed,
                     ChosenSource,
                     Exiled,
+                    ExiledWith,
                     MovedTo {}
 
     /** A selection of players. */
@@ -228,9 +229,26 @@ public sealed interface Selection extends Mention {
     @Rule("608.2f")
     record CurrentPlayer() implements OfPlayers {}
 
-    /** The cards that this spell or ability has exiled and that are still in exile, as in "the exiled cards". */
-    @Rule({"400.7j", "608.2c"})
+    /**
+     * The cards that are still in exile and that an ability linked to this one exiled, as in "the exiled cards". An
+     * ability is linked to itself, so these are the cards that this spell or ability has exiled; they are also those
+     * that another ability printed on the same object exiled.
+     */
+    @Rule({"400.7j", "607.1c", "607.2a", "608.2c"})
     record Exiled() implements Reference {}
+
+    /**
+     * The cards that are still in exile and that the abilities printed on an object exiled, as in "cards exiled with
+     * this artifact".
+     *
+     * @param object the object whose abilities exiled them
+     */
+    @Rule({"607.2a", "607.2b"})
+    record ExiledWith(OfObjects object) implements Reference {
+        public ExiledWith {
+            requireNonNull(object, "object");
+        }
+    }
 
     /**
      * The objects that this spell or ability has put into a zone and that are still there, as in "that many cards"

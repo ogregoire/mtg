@@ -38,6 +38,12 @@ final class Conditions {
                     phrase("and an").then(URZAS),
                     (first, second) -> new Condition.AllOf(List.of(controlled(first), controlled(second)))),
             phrase("you control an", "you control a").then(Nouns.PERMANENT).map(Conditions::controlled),
+            phrase("defending player controls an", "defending player controls a")
+                    .then(Nouns.PERMANENT)
+                    .map(filter -> new Condition.Exists(new Objects(
+                            Zone.BATTLEFIELD,
+                            Nouns.allOf(
+                                    List.of(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer())))))),
             References.THIS
                     .then(phrase("is untapped"))
                     .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),

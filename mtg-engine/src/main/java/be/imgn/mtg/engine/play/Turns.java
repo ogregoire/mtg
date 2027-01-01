@@ -127,11 +127,13 @@ final class Turns {
         return turn.before(coming).in(part);
     }
 
-    @Rule({"106.4", "500.5", "511.3"})
+    @Rule({"106.4", "500.5", "511.3", "611.2a"})
     private void end() {
         if (state.turn().part() == TurnPart.END_OF_COMBAT) {
             combat.end();
         }
+        var board = table.current();
+        state.endRules(rule -> table.rules().isAboutThisPart(rule, board));
         for (var player : state.players()) {
             if (!state.player(player).mana().isEmpty()) {
                 state.updatePlayer(player, unspent -> unspent.withMana(Map.of()));

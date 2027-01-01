@@ -251,6 +251,23 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "ExiledWith")
+    static FilterHandler exiledWith() {
+        return reference(Selection.ExiledWith.class);
+    }
+
+    /** A card that names no kind means a counter of any kind. */
+    @Provides
+    @Rule("122.1")
+    @IntoMap(value = FilterHandler.class, key = "WithCounter")
+    static FilterHandler withCounter() {
+        return FilterHandler.of(
+                ObjectFilter.WithCounter.class,
+                (filter, object, context) -> Queries.counters(filter.kind(), object) > 0);
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "MovedTo")
     static FilterHandler movedTo() {
         return reference(Selection.MovedTo.class);

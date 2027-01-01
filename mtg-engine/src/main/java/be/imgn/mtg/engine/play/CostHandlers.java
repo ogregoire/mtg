@@ -5,9 +5,12 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
@@ -93,6 +96,54 @@ final class CostHandlers {
                         Question.TAP, component.objects(), component, payment, object -> new Action.Tap(object.id())));
     }
 
+    /** The player chooses the kind of counter when the cost names none. */
+    @Provides
+    @Rule({"118.3", "122.1"})
+    @IntoMap(value = CostHandler.class, key = "RemoveCounters")
+    static CostHandler removeCounters() {
+        return CostHandler.of(
+                CostComponent.RemoveCounters.class,
+                (component, payment) -> give(
+                        Question.REMOVE_COUNTERS,
+                        component.objects(),
+                        component,
+                        payment,
+                        object -> removal(component, object, payment)));
+    }
+
+    @Rule("122.1")
+    private static Action removal(CostComponent.RemoveCounters component, ObjectView object, Payment payment) {
+        var kind = component.kind() instanceof CounterKind.AnyKind
+                ? payment.asker()
+                        .chooseOne(
+                                payment.player(),
+                                Question.COUNTER_KIND,
+                                List.copyOf(object.object().counters().keySet()))
+                : component.kind();
+        var count = switch (component.amount()) {
+            case Removed.All _ -> Queries.counters(kind, object);
+            case Amount amount -> payment.context().queries().count(amount, payment.context());
+        };
+        return new Action.RemoveCounters(object.id(), kind, count);
+    }
+
+    /** Returns whether a permanent has the counters that a cost removes. All of them can be none. */
+    @Rule({"118.3", "122.1"})
+    private static boolean hasCounters(CostComponent.RemoveCounters component, ObjectView object, Payment payment) {
+        return switch (component.amount()) {
+            case Removed.All _
+            when component.kind() instanceof CounterKind.AnyKind -> throw new UnsupportedElementException(component);
+            case Removed.All _ -> true;
+            case Amount amount -> {
+                var count = payment.context().queries().count(amount, payment.context());
+                if (component.kind() instanceof CounterKind.AnyKind && count != 1) {
+                    throw new UnsupportedElementException(component);
+                }
+                yield Queries.counters(component.kind(), object) >= Math.max(count, 1);
+            }
+        };
+    }
+
     /** A choice that is still open when the cost is paid, as for a cost that an effect asks for, is made then. */
     @Provides
     @Rule({"118.12", "601.2b", "601.2h"})
@@ -114,6 +165,7 @@ final class CostHandlers {
             case CostComponent.Sacrifice(var objects) -> hasEnough(objects, component, payment);
             case CostComponent.Discard(var objects) -> hasEnough(objects, component, payment);
             case CostComponent.Tap(var objects) -> hasEnough(objects, component, payment);
+            case CostComponent.RemoveCounters remove -> hasEnough(remove.objects(), component, payment);
             case CostComponent.Either either ->
                 either.costs().stream()
                         .anyMatch(cost -> cost.components().stream().allMatch(part -> isPossible(part, payment)));
@@ -157,6 +209,10 @@ final class CostHandlers {
                 among(objects, Zone.BATTLEFIELD, payment)
                         .filter(object -> object.controller().equals(player)
                                 && !object.object().status().tapped())
+                        .toList();
+            case CostComponent.RemoveCounters remove ->
+                among(remove.objects(), Zone.BATTLEFIELD, payment)
+                        .filter(object -> hasCounters(remove, object, payment))
                         .toList();
             case CostComponent.Mana _, CostComponent.PayLife _, CostComponent.Either _ ->
                 throw new IllegalArgumentException(component + " does not ask for objects");

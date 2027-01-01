@@ -8,6 +8,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -16,6 +17,8 @@ import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.function.Function;
@@ -24,8 +27,14 @@ import java.util.function.Function;
 @Rule("603.1")
 final class Events {
     static final Parser<ObjectFilter> SUBJECT = anyOf(
+            References.THIS
+                    .then(phrase("or another"))
+                    .then(Nouns.PERMANENT)
+                    .map(filter -> Nouns.oneOf(List.of(ObjectFilter.self(), Nouns.allOf(List.of(other(), filter))))),
             References.THIS.thenReturn(ObjectFilter.self()),
             References.ATTACHED.map(ObjectFilter::among),
+            phrase("a source an opponent controls")
+                    .thenReturn(new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
             phrase("a", "an").then(Nouns.PERMANENT),
             phrase("another").then(Nouns.PERMANENT).map(filter -> Nouns.allOf(List.of(other(), filter))));
 
@@ -55,6 +64,9 @@ final class Events {
             phrase("is returned to a player's hand").thenReturn(Events::returned),
             phrase("attacks").thenReturn(subject -> about(subject, new EventPattern.Attack(subject))),
             phrase("blocks").thenReturn(Events::blocks),
+            phrase("becomes blocked by a", "becomes blocked by an")
+                    .then(Nouns.PERMANENT)
+                    .map(blockers -> subject -> blockedBy(subject, blockers)),
             phrase("becomes blocked").thenReturn(subject -> about(subject, new EventPattern.BecomesBlocked(subject))),
             sequence(
                     DEALS_DAMAGE.followedBy(phrase("to")),
@@ -78,7 +90,14 @@ final class Events {
     static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> OF_PLAYERS = anyOf(
             phrase("casts", "cast")
                     .then(phrase("a", "an"))
-                    .then(Nouns.KIND_OF_SPELL)
+                    .then(sequence(
+                            Nouns.KIND_OF_SPELL,
+                            phrase("with mana value equal to")
+                                    .then(Amounts.THE_NUMBER_OF)
+                                    .<ObjectFilter>map(value ->
+                                            new ObjectFilter.WithStat(Stat.MANA_VALUE, Comparison.EQUAL, value))
+                                    .orElse(new ObjectFilter.Any()),
+                            (spells, value) -> Nouns.allOf(List.of(spells, value))))
                     .map(spells -> player -> cast(spells, player)),
             phrase("discards", "discard")
                     .then(phrase("a", "an"))
@@ -122,10 +141,14 @@ final class Events {
             phrase("draw step").thenReturn(TurnPart.DRAW),
             phrase("end step").thenReturn(TurnPart.END));
 
-    @Rule("603.2b")
+    @Rule({"505.1a", "603.2b"})
     static final Parser<Phrase<EventPattern>> BEGINNING = phrase("the beginning of")
             .then(anyOf(
                     phrase("your").then(STEP).map(part -> begins(part, new Selection.You())),
+                    phrase("your first main phase")
+                            .thenReturn(player(
+                                    new EventPattern.PhaseBegins(Phase.PRECOMBAT_MAIN, new Selection.You()),
+                                    new Selection.FromEvent(EventRole.PLAYER))),
                     phrase("each player's")
                             .then(STEP)
                             .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.ALL))),
@@ -182,6 +205,16 @@ final class Events {
         };
     }
 
+    /** A creature becomes blocked by a creature of a kind, which later words call "that creature". */
+    @Rule({"509.3c", "509.3d"})
+    private static Phrase<EventPattern> blockedBy(ObjectFilter subject, ObjectFilter blockers) {
+        return scope -> {
+            scope.mention(subject instanceof Selection.Reference reference ? reference : new Selection.This());
+            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OTHER_CREATURE));
+            return new EventPattern.Block(blockers, subject);
+        };
+    }
+
     private static Phrase<EventPattern> returned(ObjectFilter subject) {
         return scope -> {
             var object = mentioned(subject, EventRole.OBJECT);
@@ -218,8 +251,14 @@ final class Events {
         };
     }
 
+    /** A spell that is cast, which later words call "that spell", and the player who casts it. */
+    @Rule("608.2k")
     private static Phrase<EventPattern> cast(ObjectFilter spells, Selection.OfPlayers player) {
-        return player(new EventPattern.SpellCast(spells, player), new Selection.FromEvent(EventRole.PLAYER));
+        return scope -> {
+            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OBJECT));
+            scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.PLAYER));
+            return new EventPattern.SpellCast(spells, player);
+        };
     }
 
     private static Phrase<EventPattern> begins(TurnPart part, Selection.OfPlayers player) {

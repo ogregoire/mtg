@@ -38,8 +38,12 @@ final class TokenTexts {
     static final Parser<TokenDefinition> CREATURE = sequence(
                     SIZE,
                     COLORS,
-                    Types.SUBTYPE.atLeastOnce().followedBy(phrase("creature tokens", "creature token")),
-                    (size, colors, subtypes) -> token(size, colors, subtypes, List.of()))
+                    Types.SUBTYPE.atLeastOnce(),
+                    Parser.anyOf(
+                            phrase("artifact creature tokens", "artifact creature token")
+                                    .thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE)),
+                            phrase("creature tokens", "creature token").thenReturn(Set.of(CardType.CREATURE))),
+                    (size, colors, subtypes, types) -> token(size, colors, types, subtypes))
             .optionallyFollowedBy(
                     KEYWORDS,
                     (token, abilities) ->
@@ -52,13 +56,12 @@ final class TokenTexts {
     }
 
     @Rule("111.4")
-    private static TokenDefinition token(
-            Stats size, Set<Color> colors, List<Subtype> subtypes, List<WrittenAbility> abilities) {
+    private static TokenDefinition token(Stats size, Set<Color> colors, Set<CardType> types, List<Subtype> subtypes) {
         return new TokenDefinition(
                 new TokenName.FromSubtypes(),
                 colors,
-                new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.copyOf(subtypes)),
+                new TypeLine(Set.of(), types, Set.copyOf(subtypes)),
                 size,
-                abilities);
+                List.of());
     }
 }

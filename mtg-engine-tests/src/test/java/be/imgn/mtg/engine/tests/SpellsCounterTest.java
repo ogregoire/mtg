@@ -284,10 +284,13 @@ class SpellsCounterTest {
         game.cast(BOB, "Grizzly Bears");
         game.pass();
         game.cast(ALICE, "Mana Leak", targeting("Grizzly Bears"));
-        game.resolve(accepting(), paying("2 Forest"));
+        game.assertIllegal("cannot pay", () -> game.resolve(by(BOB, accepting()), by(BOB, paying("2 Forest"))));
+        assertThat(game.stack()).containsExactly("Mana Leak", "Grizzly Bears");
+        game.resolve(by(BOB, declining()));
 
         assertThat(game.stack()).isEmpty();
         assertThat(game.graveyard(BOB)).containsExactly("Grizzly Bears");
+        assertThat(game.battlefield(BOB)).containsExactly("Forest", "Forest");
     }
 
     @CardTest("Deflection")

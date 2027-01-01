@@ -9,6 +9,8 @@ import static com.google.common.labs.parse.Parser.string;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.select.Location;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -47,8 +49,26 @@ final class Costs {
                             new Amount.Half(new Amount.LifeTotal(new Selection.You()), Rounding.UP))),
             opening("pay").then(Amounts.NUMBER).followedBy(phrase("life")).map(CostComponent.PayLife::new));
 
+    /** Counters to remove, of a kind or, as in "remove a counter from a permanent you control", of any kind. */
+    @Rule({"118.3", "122.1"})
+    static final Parser<Phrase<CostComponent>> REMOVE_COUNTERS = sequence(
+            opening("remove")
+                    .then(Parser.<Removed>anyOf(
+                            phrase("all").thenReturn(new Removed.All()),
+                            phrase("a").thenReturn(Amount.of(1)),
+                            Amounts.NUMBER)),
+            Counters.KIND
+                    .orElse(new CounterKind.AnyKind())
+                    .followedBy(Counters.WORD)
+                    .followedBy(phrase("from")),
+            anyOf(
+                    References.THIS_OBJECT,
+                    chosen(Nouns.PERMANENT, Zone.BATTLEFIELD).map(Phrase::of)),
+            (amount, kind, objects) -> objects.map(from -> new CostComponent.RemoveCounters(from, amount, kind)));
+
     /** What a player does to pay, described with a verb. */
-    static final Parser<Phrase<CostComponent>> ACTION = anyOf(SACRIFICE_THIS, OTHER_ACTIONS.map(Phrase::of));
+    static final Parser<Phrase<CostComponent>> ACTION =
+            anyOf(SACRIFICE_THIS, REMOVE_COUNTERS, OTHER_ACTIONS.map(Phrase::of));
 
     static final Parser<Phrase<CostComponent>> COMPONENT = anyOf(ACTION, SYMBOLS.map(Phrase::of));
 
