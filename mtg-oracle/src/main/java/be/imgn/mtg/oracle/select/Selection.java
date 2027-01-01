@@ -32,6 +32,7 @@ public sealed interface Selection extends Mention {
                     ChosenCards,
                     Sacrificed,
                     ChosenSource,
+                    Exiled,
                     MovedTo {}
 
     /** A selection of players. */
@@ -219,8 +220,13 @@ public sealed interface Selection extends Mention {
     @Rule("608.2f")
     record CurrentPlayer() implements OfPlayers {}
 
+    /** The cards that this spell or ability has exiled and that are still in exile, as in "the exiled cards". */
+    @Rule({"400.7j", "608.2c"})
+    record Exiled() implements Reference {}
+
     /**
-     * The objects that this spell or ability has put into a zone and that are still there, as in "the exiled cards".
+     * The objects that this spell or ability has put into a zone and that are still there, as in "that many cards"
+     * after cards were put into a library.
      *
      * @param zone the zone
      */

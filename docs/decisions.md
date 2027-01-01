@@ -349,3 +349,7 @@ duration, with the first card that needs it.
 - "Play with … revealed" is `PlayWithRevealed[cards]`, which names the cards as `Reveal[player, cards]` does: the hands
   of Telepathy are `Every[Objects[zone=Hand[player=EachPlayer[group=OPPONENTS]], …]]`, and the top card of a library
   will be a `Top[…]`. It replaces `HandsRevealed[players]`. The name is accepted for now.
+- "The exiled cards" and "cards exiled this way" are `Exiled[]`: the cards that this spell or ability exiled and that are
+  still in exile, next to `Sacrificed[]` and `Revealed[]`. A subject was considered: the engine can follow it into
+  exile, but the set must shrink as cards leave exile, which needs `In[zone=EXILE, objects=Subject[…]]` everywhere.
+  `MovedTo[zone]` stays for the cards put into a library, until Teferi's Puzzle Box is reviewed.

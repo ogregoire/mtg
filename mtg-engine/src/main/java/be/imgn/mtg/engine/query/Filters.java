@@ -223,6 +223,13 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Exiled")
+    static FilterHandler exiled() {
+        return reference(Selection.Exiled.class);
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "MovedTo")
     static FilterHandler movedTo() {
         return reference(Selection.MovedTo.class);

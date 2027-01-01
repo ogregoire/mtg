@@ -384,13 +384,21 @@ final class Selections {
     @Rule("608.2c")
     @IntoMap(value = SelectionHandler.class, key = "MovedTo")
     static SelectionHandler moved() {
-        return SelectionHandler.of(
-                Selection.MovedTo.class,
-                (selection, context) ->
-                        context.frame().memory().get(Memory.MOVED).getOrDefault(selection.zone(), List.of()).stream()
-                                .filter(moved -> isStillIn(selection.zone(), moved, context))
-                                .<Subject>map(moved -> moved)
-                                .toList());
+        return SelectionHandler.of(Selection.MovedTo.class, (selection, context) -> putInto(selection.zone(), context));
+    }
+
+    @Provides
+    @Rule({"400.7j", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "Exiled")
+    static SelectionHandler exiled() {
+        return SelectionHandler.of(Selection.Exiled.class, (_, context) -> putInto(Zone.EXILE, context));
+    }
+
+    private static List<Subject> putInto(Zone zone, Context context) {
+        return context.frame().memory().get(Memory.MOVED).getOrDefault(zone, List.of()).stream()
+                .filter(moved -> isStillIn(zone, moved, context))
+                .<Subject>map(moved -> moved)
+                .toList();
     }
 
     /** A card in a hidden zone is remembered as the object that it was before, which can't be found any more. */
