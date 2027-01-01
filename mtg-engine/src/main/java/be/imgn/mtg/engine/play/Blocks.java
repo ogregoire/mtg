@@ -84,13 +84,13 @@ final class Blocks {
         var context = queries.context(board, rule.frame());
         return switch (rule.effect()) {
             case Continuous.CantBlock cant ->
-                queries.holds(cant.when(), context) && queries.matches(cant.creatures(), blocker, context);
-            case Continuous.CantBeBlocked cant -> queries.matches(cant.creatures(), attacker, context);
+                queries.holds(cant.when(), context) && queries.matches(cant.affected(), blocker, context);
+            case Continuous.CantBeBlocked cant -> queries.matches(cant.affected(), attacker, context);
             case Continuous.CantBeBlockedBy cant ->
-                queries.matches(cant.creatures(), attacker, context)
+                queries.matches(cant.affected(), attacker, context)
                         && queries.matches(cant.blockers(), blocker, context);
             case Continuous.CantBeBlockedExceptBy cant ->
-                queries.matches(cant.creatures(), attacker, context)
+                queries.matches(cant.affected(), attacker, context)
                         && !queries.matches(cant.blockers(), blocker, context);
             default -> false;
         };

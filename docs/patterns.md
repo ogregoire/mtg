@@ -46,9 +46,9 @@ says when: `Always[]`, `Unless[…]`, or any other `Condition`. Never a second e
 an "exception" that is usually empty.
 
 ```
-CantAttack[creatures=Among[objects=This[]], when=Always[]]                               "This creature can't attack."
-CantAttack[creatures=Among[objects=This[]], when=Unless[condition=Exists[objects=…]]]    "… can't attack unless defending player controls an Island."
-CantBlock[creatures=Among[objects=This[]],  when=Unless[condition=Exists[objects=…]]]    "… can't block unless a creature with greater power also blocks."
+CantAttack[affected=Among[objects=This[]], when=Always[]]                               "This creature can't attack."
+CantAttack[affected=Among[objects=This[]], when=Unless[condition=Exists[objects=…]]]    "… can't attack unless defending player controls an Island."
+CantBlock[affected=Among[objects=This[]],  when=Unless[condition=Exists[objects=…]]]    "… can't block unless a creature with greater power also blocks."
 ```
 
 ## 2. One sentence, one element
@@ -104,6 +104,10 @@ When the card says one thing, the model has one element for it, not a compositio
 - A number is always an `Amount`: `NeedBlockers[attackers=…, minimum=Fixed[value=3]]`, never a bare `3`.
 - "That player" is the player of the event, `FromEvent[role=PLAYER]`, so the event names its player:
   `Discard[player=EachPlayer[group=OPPONENTS], cards=Any[]]`.
+
+- A field is named so that it can be read only one way after the name of its element. The creatures that a restriction
+  is said of are `affected`, the word of rule 611.2c: `CantBlock[affected=…]`. Not `creatures`, which could be the
+  creatures that they can't block, and not `blockers`, which they are not.
 
 ## 7. What is referred back to is a subject
 

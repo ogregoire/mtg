@@ -68,7 +68,7 @@ final class Attacks {
         return rules.all(board).stream()
                 .anyMatch(rule -> rule.effect() instanceof Continuous.CantAttack cant
                         && cant.when() instanceof Condition.Always
-                        && queries.matches(cant.creatures(), creature, queries.context(board, rule.frame())));
+                        && queries.matches(cant.affected(), creature, queries.context(board, rule.frame())));
     }
 
     /** Fails if a declaration disobeys a restriction, or obeys fewer requirements than it could. */
@@ -102,7 +102,7 @@ final class Attacks {
                 : (int) active.stream()
                         .filter(rule -> rule.effect() instanceof Continuous.MustAttack must
                                 && queries.matches(
-                                        must.creatures(), board.known(creature), queries.context(board, rule.frame())))
+                                        must.affected(), board.known(creature), queries.context(board, rule.frame())))
                         .count();
     }
 
@@ -120,7 +120,7 @@ final class Attacks {
             if (rule.effect() instanceof Continuous.CantAttack cant && queries.holds(cant.when(), context)) {
                 for (var attack : attacks.entrySet()) {
                     if (!attack.getValue().isEmpty()
-                            && queries.matches(cant.creatures(), declared.known(attack.getKey()), context)) {
+                            && queries.matches(cant.affected(), declared.known(attack.getKey()), context)) {
                         return false;
                     }
                 }

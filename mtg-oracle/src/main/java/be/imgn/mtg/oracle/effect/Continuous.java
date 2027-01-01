@@ -49,83 +49,83 @@ public sealed interface Continuous {
     /**
      * Creatures can't attack. The condition is checked as if the chosen creatures already attacked.
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      * @param when when they can't: always, or as in "unless defending player controls an Island"
      */
     @Rule("508.1c")
-    record CantAttack(ObjectFilter creatures, Condition when) implements Continuous {
+    record CantAttack(ObjectFilter affected, Condition when) implements Continuous {
         public CantAttack {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
             requireNonNull(when, "when");
         }
 
         /**
          * Creates an effect that always applies.
          *
-         * @param creatures the creatures
+         * @param affected the creatures that this is said of
          */
-        public CantAttack(ObjectFilter creatures) {
-            this(creatures, new Condition.Always());
+        public CantAttack(ObjectFilter affected) {
+            this(affected, new Condition.Always());
         }
     }
 
     /**
      * Creatures attack each combat if able.
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      */
     @Rule("508.1d")
-    record MustAttack(ObjectFilter creatures) implements Continuous {
+    record MustAttack(ObjectFilter affected) implements Continuous {
         public MustAttack {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
         }
     }
 
     /**
      * Creatures can't block. The condition is checked as if the chosen creatures already blocked.
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      * @param when when they can't: always, or as in "unless a creature with greater power also blocks"
      */
     @Rule("509.1b")
-    record CantBlock(ObjectFilter creatures, Condition when) implements Continuous {
+    record CantBlock(ObjectFilter affected, Condition when) implements Continuous {
         public CantBlock {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
             requireNonNull(when, "when");
         }
 
         /**
          * Creates an effect that always applies.
          *
-         * @param creatures the creatures
+         * @param affected the creatures that this is said of
          */
-        public CantBlock(ObjectFilter creatures) {
-            this(creatures, new Condition.Always());
+        public CantBlock(ObjectFilter affected) {
+            this(affected, new Condition.Always());
         }
     }
 
     /**
      * Creatures can't be blocked.
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      */
     @Rule("509.1b")
-    record CantBeBlocked(ObjectFilter creatures) implements Continuous {
+    record CantBeBlocked(ObjectFilter affected) implements Continuous {
         public CantBeBlocked {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
         }
     }
 
     /**
      * Creatures can't be blocked by certain creatures, as in "can't be blocked by Walls".
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      * @param blockers the creatures that can't block them
      */
     @Rule("509.1b")
-    record CantBeBlockedBy(ObjectFilter creatures, ObjectFilter blockers) implements Continuous {
+    record CantBeBlockedBy(ObjectFilter affected, ObjectFilter blockers) implements Continuous {
         public CantBeBlockedBy {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
             requireNonNull(blockers, "blockers");
         }
     }
@@ -133,13 +133,13 @@ public sealed interface Continuous {
     /**
      * Creatures can only be blocked by certain creatures, as in "can't be blocked except by Walls".
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      * @param blockers the only creatures that can block them
      */
     @Rule("509.1b")
-    record CantBeBlockedExceptBy(ObjectFilter creatures, ObjectFilter blockers) implements Continuous {
+    record CantBeBlockedExceptBy(ObjectFilter affected, ObjectFilter blockers) implements Continuous {
         public CantBeBlockedExceptBy {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
             requireNonNull(blockers, "blockers");
         }
     }
@@ -279,24 +279,24 @@ public sealed interface Continuous {
     /**
      * Creatures can attack as though they didn't have defender.
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      */
     @Rule({"609.4", "702.3b"})
-    record AttackDespiteDefender(ObjectFilter creatures) implements Continuous {
+    record AttackDespiteDefender(ObjectFilter affected) implements Continuous {
         public AttackDespiteDefender {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
         }
     }
 
     /**
      * The controllers of creatures may have them assign their combat damage as though they weren't blocked.
      *
-     * @param creatures the creatures
+     * @param affected the creatures that this is said of
      */
     @Rule({"510.1b", "609.4"})
-    record AssignAsUnblocked(ObjectFilter creatures) implements Continuous {
+    record AssignAsUnblocked(ObjectFilter affected) implements Continuous {
         public AssignAsUnblocked {
-            requireNonNull(creatures, "creatures");
+            requireNonNull(affected, "affected");
         }
     }
 
