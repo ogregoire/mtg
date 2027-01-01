@@ -322,3 +322,6 @@ duration, with the first card that needs it.
   number. The amount beside a type of mana is gone: it counted symbols that the card prints. `OfColor`,
   `DifferentColors`, `AnyTypeProducibleBy`, `AnyTypeProducedBy` and `ForEach` exist for wordings of later sets; the
   parser does not read them yet and the engine fails explicitly on them.
+- Prevention is `Prevent[damage, amount, uses]`, its own continuous effect as in rule 615.1, and no longer a kind of
+  `Replace`. `damage` is the damage that it watches for and `amount` is how much of that damage: `All`, `Part` or
+  `Total`. `Replace[…, replacement=PreventDamage[damage=All[]]]` read as if all damage were prevented.

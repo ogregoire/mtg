@@ -297,10 +297,10 @@ final class Statics {
                     phrase("you, prevent")
                             .then(Amounts.NUMBER)
                             .followedBy(phrase("of that damage"))
-                            .map(amount -> new Continuous.Replace(
+                            .map(amount -> new Continuous.Prevent(
                                     new EventPattern.DealsDamage(
                                             ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY),
-                                    new Replacement.PreventDamage(new Prevented.Part(amount)),
+                                    new Prevented.Part(amount),
                                     Uses.ALWAYS)),
                     phrase("a permanent or player, it deals double that damage to that permanent or player instead")
                             .thenReturn(new Continuous.Replace(

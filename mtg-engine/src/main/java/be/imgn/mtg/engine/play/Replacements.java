@@ -158,13 +158,14 @@ final class Replacements {
     }
 
     private ReplacementHandler.Result result(ActiveRule rule, Action action, Board board) {
-        if (!(rule.effect() instanceof Continuous.Replace replace)) {
-            throw new IllegalArgumentException("not a replacement effect: " + rule);
-        }
         var remaining = rule.resolved().map(ResolvedRule::remaining).orElse(ResolvedRule.UNLIMITED);
-        var context = queries.context(board, rule.frame());
-        return handlers.of(replace.replacement())
-                .replace(replace.replacement(), new ReplacementHandler.Proposal(action, context, remaining, asker));
+        var proposal = new ReplacementHandler.Proposal(action, queries.context(board, rule.frame()), remaining, asker);
+        return switch (rule.effect()) {
+            case Continuous.Prevent prevention -> ReplacementHandlers.prevent(prevention, proposal);
+            case Continuous.Replace replace ->
+                handlers.of(replace.replacement()).replace(replace.replacement(), proposal);
+            default -> throw new IllegalArgumentException("not a replacement or prevention effect: " + rule);
+        };
     }
 
     /** Returns whether an action happens at all. */
@@ -334,11 +335,22 @@ final class Replacements {
                         .forEach(candidates::add));
         return candidates.stream()
                 .filter(rule -> !applied.contains(rule.key()))
-                .filter(rule -> rule.effect() instanceof Continuous.Replace replace
-                        && descriptions(prospect.event())
+                .filter(rule -> watched(rule.effect())
+                        .filter(pattern -> descriptions(prospect.event())
                                 .anyMatch(event -> queries.matches(
-                                        replace.event(), event, queries.context(prospect.board(), rule.frame()))))
+                                        pattern, event, queries.context(prospect.board(), rule.frame()))))
+                        .isPresent())
                 .toList();
+    }
+
+    /** The events that a replacement or prevention effect watches for. */
+    @Rule({"614.1", "615.1"})
+    private static Optional<EventPattern> watched(Continuous effect) {
+        return switch (effect) {
+            case Continuous.Replace replace -> Optional.of(replace.event());
+            case Continuous.Prevent prevention -> Optional.of(prevention.damage());
+            default -> Optional.empty();
+        };
     }
 
     /** Describes damage to one recipient also as damage that a source deals, for texts that name no recipient. */
@@ -378,8 +390,8 @@ final class Replacements {
         return damage.stream()
                 .flatMap(action -> prospect(action).stream())
                 .flatMap(prospect -> applicable(prospect, inherited).stream())
-                .anyMatch(rule -> rule.effect() instanceof Continuous.Replace replace
-                        && replace.replacement() instanceof Replacement.PreventDamage(Prevented.Total _));
+                .anyMatch(rule -> rule.effect() instanceof Continuous.Prevent prevention
+                        && prevention.amount() instanceof Prevented.Total);
     }
 
     /** An event that would happen, with the board to look at and the object that would enter a zone, if any. */

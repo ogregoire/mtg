@@ -33,15 +33,14 @@ final class DamageClauses {
                             phrase("the next").then(Amounts.NUMBER).followedBy(phrase("damage that would be dealt to")),
                             References.ANY_TARGET.followedBy(Words.THIS_TURN),
                             (amount, target) -> target.map(protectedTarget -> preventing(
-                                    dealtTo((Selection.Subject) protectedTarget),
-                                    new Replacement.PreventDamage(new Prevented.Total(amount))))),
+                                    dealtTo((Selection.Subject) protectedTarget), new Prevented.Total(amount)))),
                     phrase("all combat damage that would be dealt this turn")
                             .thenReturn(Phrase.of(preventing(
                                     new EventPattern.DealsDamage(
                                             new ObjectFilter.Any(),
                                             DamageRecipients.Anything.ANYTHING,
                                             DamageKind.COMBAT),
-                                    new Replacement.PreventDamage()))),
+                                    new Prevented.All()))),
                     phrase("all damage that would be dealt this turn to")
                             .then(References.OBJECTS)
                             .map(objects -> objects.map(recipients -> preventing(
@@ -49,7 +48,7 @@ final class DamageClauses {
                                             new ObjectFilter.Any(),
                                             new Objects(Zone.BATTLEFIELD, new ObjectFilter.Among(recipients)),
                                             DamageKind.ANY),
-                                    new Replacement.PreventDamage())))));
+                                    new Prevented.All())))));
 
     /** A source that a player chooses, as in "a red source of your choice". */
     @Rule({"609.7a", "615.9"})
@@ -70,12 +69,12 @@ final class DamageClauses {
             .map(filter -> Phrase.of(List.of(
                     new Effect.ChooseSource(new Selection.You(), filter),
                     new Effect.Apply(
-                            new Continuous.Replace(
+                            new Continuous.Prevent(
                                     new EventPattern.DealsDamage(
                                             CHOSEN_SOURCE,
                                             new DamageRecipients.Players(new Selection.You()),
                                             DamageKind.ANY),
-                                    new Replacement.PreventDamage(),
+                                    new Prevented.All(),
                                     Uses.ONCE),
                             Duration.Fixed.UNTIL_END_OF_TURN))));
 
@@ -93,7 +92,10 @@ final class DamageClauses {
                         DamageKind.ANY);
                 return List.of(
                         new Effect.ChooseSource(new Selection.You(), filter),
-                        preventing(pattern, new Replacement.RedirectDamage(recipient.in(scope))));
+                        new Effect.Apply(
+                                new Continuous.Replace(
+                                        pattern, new Replacement.RedirectDamage(recipient.in(scope)), Uses.ALWAYS),
+                                Duration.Fixed.UNTIL_END_OF_TURN));
             });
 
     private DamageClauses() {}
@@ -104,8 +106,7 @@ final class DamageClauses {
         return new EventPattern.DealsDamage(new ObjectFilter.Any(), target, DamageKind.ANY);
     }
 
-    private static Effect preventing(EventPattern damage, Replacement prevention) {
-        return new Effect.Apply(
-                new Continuous.Replace(damage, prevention, Uses.ALWAYS), Duration.Fixed.UNTIL_END_OF_TURN);
+    private static Effect preventing(EventPattern damage, Prevented amount) {
+        return new Effect.Apply(new Continuous.Prevent(damage, amount, Uses.ALWAYS), Duration.Fixed.UNTIL_END_OF_TURN);
     }
 }

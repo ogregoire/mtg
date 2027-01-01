@@ -61,6 +61,10 @@ class ReplacementsTest {
                 new Continuous.Replace(event, replacement, Uses.ONCE), Duration.Fixed.UNTIL_END_OF_TURN);
     }
 
+    private static Effect prevention(EventPattern damage, Prevented amount) {
+        return new Effect.Apply(new Continuous.Prevent(damage, amount, Uses.ALWAYS), Duration.Fixed.UNTIL_END_OF_TURN);
+    }
+
     private static Effect damage(int amount) {
         return new Effect.DealDamage(new Selection.This(), Amount.of(amount), CREATURES);
     }
@@ -158,10 +162,10 @@ class ReplacementsTest {
     @Rule({"615.7", "615.6"})
     void aShieldPreventsACertainAmountOfDamage() {
         var bear = scenario.permanent(ALICE, creature(2, 9));
-        resolve(shield(
+        resolve(prevention(
                 new EventPattern.DealsDamage(
                         ANY, new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)), DamageKind.ANY),
-                new Replacement.PreventDamage(new Prevented.Total(Amount.of(3)))));
+                new Prevented.Total(Amount.of(3))));
         resolve(damage(2));
         assertThat(scenario.find(bear).orElseThrow().object().status().damage()).isZero();
         resolve(damage(2));
@@ -197,13 +201,13 @@ class ReplacementsTest {
     void aShieldProtectsAPlayer() {
         var players = new Selection.EachPlayer(PlayerGroup.OPPONENTS);
         resolve(new Effect.Apply(
-                new Continuous.Replace(
+                new Continuous.Prevent(
                         new EventPattern.DealsDamage(
                                 ANY,
                                 new DamageRecipients.Either(List.of(
                                         new Objects(Zone.BATTLEFIELD, ANY), new DamageRecipients.Players(players))),
                                 DamageKind.ANY),
-                        new Replacement.PreventDamage(new Prevented.Total(Amount.of(3))),
+                        new Prevented.Total(Amount.of(3)),
                         Uses.ALWAYS),
                 Duration.Fixed.UNTIL_END_OF_TURN));
         var two = new Effect.DealDamage(new Selection.This(), Amount.of(2), players);
@@ -221,7 +225,10 @@ class ReplacementsTest {
         var toBob =
                 new EventPattern.DealsDamage(ANY, new DamageRecipients.Players(new Selection.You()), DamageKind.ANY);
         scenario.permanent(
-                BOB, enchantment(replace(toBob, new Replacement.PreventDamage(new Prevented.Part(Amount.of(1))))));
+                BOB,
+                enchantment(new Ability.Static(
+                        new Condition.Always(),
+                        new Continuous.Prevent(toBob, new Prevented.Part(Amount.of(1)), Uses.ALWAYS))));
         var one = new Effect.DealDamage(
                 new Selection.This(), Amount.of(1), new Selection.EachPlayer(PlayerGroup.OPPONENTS));
         resolve(one);

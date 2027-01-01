@@ -31,13 +31,29 @@ public sealed interface Continuous {
     }
 
     /**
-     * It replaces events, or prevents damage.
+     * It prevents damage that would be dealt, as in "prevent all combat damage that would be dealt this turn".
+     *
+     * @param damage the damage that it watches for
+     * @param amount how much of that damage it prevents
+     * @param uses how often
+     */
+    @Rule({"615.1", "615.1a"})
+    record Prevent(EventPattern damage, Prevented amount, Uses uses) implements Continuous {
+        public Prevent {
+            requireNonNull(damage, "damage");
+            requireNonNull(amount, "amount");
+            requireNonNull(uses, "uses");
+        }
+    }
+
+    /**
+     * It replaces events.
      *
      * @param event the events to replace
      * @param replacement what happens instead
      * @param uses how often
      */
-    @Rule({"614.1", "615.1"})
+    @Rule("614.1")
     record Replace(EventPattern event, Replacement replacement, Uses uses) implements Continuous {
         public Replace {
             requireNonNull(event, "event");

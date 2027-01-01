@@ -32,6 +32,7 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -91,9 +92,9 @@ class ChoicesTest {
         return new Ability.Activated(new Cost(List.of(cost)), Instructions.of(effect), List.of());
     }
 
-    private static Effect chosenDamage(EventPattern event, Replacement replacement) {
+    private static Effect chosenDamage(EventPattern event) {
         return new Effect.Apply(
-                new Continuous.Replace(event, replacement, Uses.ONCE), Duration.Fixed.UNTIL_END_OF_TURN);
+                new Continuous.Prevent(event, new Prevented.All(), Uses.ONCE), Duration.Fixed.UNTIL_END_OF_TURN);
     }
 
     private ObjectView view(ObjectId id) {
@@ -167,12 +168,10 @@ class ChoicesTest {
         resolve(
                 ALICE,
                 new Effect.ChooseSource(YOU, ANY),
-                chosenDamage(
-                        new EventPattern.DealsDamage(
-                                new ObjectFilter.Among(new Selection.ChosenSource()),
-                                new DamageRecipients.Players(YOU),
-                                DamageKind.ANY),
-                        new Replacement.PreventDamage()));
+                chosenDamage(new EventPattern.DealsDamage(
+                        new ObjectFilter.Among(new Selection.ChosenSource()),
+                        new DamageRecipients.Players(YOU),
+                        DamageKind.ANY)));
         resolve(ALICE, new Effect.DealDamage(new Selection.This(), Amount.of(3), YOU));
         assertThat(scenario.life(ALICE)).isEqualTo(17);
     }
@@ -190,12 +189,10 @@ class ChoicesTest {
                 ALICE,
                 instant(
                         new Effect.ChooseSource(YOU, type(CardType.ARTIFACT)),
-                        chosenDamage(
-                                new EventPattern.DealsDamage(
-                                        new ObjectFilter.Among(new Selection.ChosenSource()),
-                                        new DamageRecipients.Players(YOU),
-                                        DamageKind.ANY),
-                                new Replacement.PreventDamage())));
+                        chosenDamage(new EventPattern.DealsDamage(
+                                new ObjectFilter.Among(new Selection.ChosenSource()),
+                                new DamageRecipients.Players(YOU),
+                                DamageKind.ANY))));
         scenario.cast(ALICE, pinger);
         scenario.resolve(ALICE, shield);
         assertThat(scenario.battlefield(ALICE)).hasSize(1);

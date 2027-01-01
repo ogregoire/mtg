@@ -84,7 +84,7 @@ final class RuleEffects {
         return switch (effect) {
             case Continuous.Modify _ -> false;
             // Replacements
-            case Continuous.Replace _, Continuous.CantBeDestroyed _ -> true;
+            case Continuous.Replace _, Continuous.Prevent _, Continuous.CantBeDestroyed _ -> true;
             // Combat
             case Continuous.CantAttack _,
                     Continuous.MustAttack _,

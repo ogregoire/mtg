@@ -5,6 +5,7 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -57,24 +58,20 @@ final class ReplacementHandlers {
         });
     }
 
-    @Provides
+    /** Prevents damage: all of it, a part each time, or until an amount was prevented in total. */
     @Rule({"615.1a", "615.7", "615.10"})
-    @IntoMap(value = ReplacementHandler.class, key = "PreventDamage")
-    static ReplacementHandler preventDamage() {
-        return ReplacementHandler.of(Replacement.PreventDamage.class, (replacement, proposal) -> {
-            if (!(proposal.action() instanceof Action.Damage damage)) {
-                throw new UnsupportedElementException(replacement);
+    static ReplacementHandler.Result prevent(Continuous.Prevent prevention, ReplacementHandler.Proposal proposal) {
+        if (!(proposal.action() instanceof Action.Damage damage)) {
+            throw new UnsupportedElementException(prevention);
+        }
+        return switch (prevention.amount()) {
+            case Prevented.All _ -> ReplacementHandler.Result.nothing(1);
+            case Prevented.Part part -> ReplacementHandler.Result.of(less(damage, count(part.amount(), proposal)), 1);
+            case Prevented.Total _ -> {
+                var prevented = Math.min(damage.amount(), proposal.remaining());
+                yield ReplacementHandler.Result.of(less(damage, prevented), prevented);
             }
-            return switch (replacement.damage()) {
-                case Prevented.All _ -> ReplacementHandler.Result.nothing(1);
-                case Prevented.Part part ->
-                    ReplacementHandler.Result.of(less(damage, count(part.amount(), proposal)), 1);
-                case Prevented.Total _ -> {
-                    var prevented = Math.min(damage.amount(), proposal.remaining());
-                    yield ReplacementHandler.Result.of(less(damage, prevented), prevented);
-                }
-            };
-        });
+        };
     }
 
     private static Action.Damage less(Action.Damage damage, int prevented) {

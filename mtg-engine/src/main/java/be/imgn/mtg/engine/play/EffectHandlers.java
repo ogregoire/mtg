@@ -368,7 +368,9 @@ final class EffectHandlers {
             var lifetime = new Lifetime(effect.duration(), resolution.lasting());
             switch (effect.effect()) {
                 case Continuous.Modify modify -> start(modify, lifetime, resolution);
-                case Continuous.Replace replace -> start(replace, remaining(replace, resolution), lifetime, resolution);
+                case Continuous.Replace replace -> start(replace, remaining(replace.uses()), lifetime, resolution);
+                case Continuous.Prevent prevention ->
+                    start(prevention, remaining(prevention, resolution), lifetime, resolution);
                 default -> start(effect.effect(), ResolvedRule.UNLIMITED, lifetime, resolution);
             }
             resolution.resolver().performer().settle();
@@ -867,11 +869,14 @@ final class EffectHandlers {
 
     /** Returns how much damage a shield prevents, or how often another effect applies. */
     @Rule({"614.3", "615.7"})
-    private static int remaining(Continuous.Replace replace, Resolution resolution) {
-        if (replace.replacement() instanceof Replacement.PreventDamage(Prevented.Total(var amount))) {
-            return resolution.count(amount);
-        }
-        return replace.uses() == Uses.ONCE ? 1 : ResolvedRule.UNLIMITED;
+    private static int remaining(Continuous.Prevent prevention, Resolution resolution) {
+        return prevention.amount() instanceof Prevented.Total(var amount)
+                ? resolution.count(amount)
+                : remaining(prevention.uses());
+    }
+
+    private static int remaining(Uses uses) {
+        return uses == Uses.ONCE ? 1 : ResolvedRule.UNLIMITED;
     }
 
     @Provides

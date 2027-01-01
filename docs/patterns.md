@@ -39,6 +39,13 @@ AddMana[player=You[], mana=AnyCombination[amount=Fixed[value=2], of=AnyColor[]]]
 
 Printed symbols stay symbols, in their order. A count of them is a translation.
 
+```
+"Prevent all combat damage that would be dealt this turn."
+Prevent[damage=DealsDamage[sources=Any[], recipients=ANYTHING, kind=COMBAT], amount=All[], uses=ALWAYS]
+```
+
+What is prevented is said once, and the amount is an amount of it.
+
 ### Variant: a restriction with a `when`
 
 When something can't be done, sometimes only under a condition, there is one element for what can't be done, and `when`

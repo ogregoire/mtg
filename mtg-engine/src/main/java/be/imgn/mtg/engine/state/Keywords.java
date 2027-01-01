@@ -7,7 +7,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -45,10 +45,10 @@ final class Keywords {
                 List.of(fixed(List.of(
                         new Continuous.CantBeTargeted(SELF, protection.quality()),
                         new Continuous.CantBeBlockedBy(SELF, protection.quality()),
-                        new Continuous.Replace(
+                        new Continuous.Prevent(
                                 new EventPattern.DealsDamage(
                                         protection.quality(), new Objects(Zone.BATTLEFIELD, SELF), DamageKind.ANY),
-                                new Replacement.PreventDamage(),
+                                new Prevented.All(),
                                 Uses.ALWAYS))));
             // Targeting and blocking ask for these keywords, and apply them.
             case KeywordAbility.Enchant _, KeywordAbility.Landwalk _ -> List.of(fixed(List.of()));
