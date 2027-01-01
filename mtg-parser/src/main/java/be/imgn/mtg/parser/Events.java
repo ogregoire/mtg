@@ -201,7 +201,7 @@ final class Events {
     }
 
     private static Phrase<EventPattern> begins(TurnPart part, Selection.OfPlayers player) {
-        return player(new EventPattern.TurnPartBegins(part, player), new Selection.FromEvent(EventRole.PLAYER));
+        return player(new EventPattern.StepBegins(part, player), new Selection.FromEvent(EventRole.PLAYER));
     }
 
     private static Phrase<EventPattern> player(EventPattern event, Selection.OfPlayers player) {

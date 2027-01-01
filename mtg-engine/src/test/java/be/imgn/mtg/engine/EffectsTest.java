@@ -398,7 +398,7 @@ class EffectsTest {
                                 List.of(died),
                                 List.of(new Effect.Delay(
                                         new Ability.Triggered(
-                                                new EventPattern.TurnPartBegins(TurnPart.END, EVERYONE),
+                                                new EventPattern.StepBegins(TurnPart.END, EVERYONE),
                                                 new Condition.Always(),
                                                 Instructions.of(bury)),
                                         new Duration.None()))))));

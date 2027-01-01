@@ -189,7 +189,7 @@ class TurnsTest {
         scenario.permanent(
                 BOB,
                 enchantment(new Ability.Triggered(
-                        new EventPattern.TurnPartBegins(TurnPart.UPKEEP, new Selection.You()),
+                        new EventPattern.StepBegins(TurnPart.UPKEEP, new Selection.You()),
                         new Condition.Always(),
                         Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))))));
         scenario.passUntil(TurnPart.UPKEEP);

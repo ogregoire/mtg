@@ -333,3 +333,5 @@ duration, with the first card that needs it.
   engine implements only the untap step; another `when` would also stop the effects that untap, and fails explicitly.
 - `During` names one step or one phase: `part=Step[step=UPKEEP]` or `part=Phase[phase=COMBAT]`. A bare `UNTAP` did not
   say which of the two it was.
+- The beginning of a step and of a phase are two events: `StepBegins[step, player]` and `PhaseBegins[phase, player]`,
+  in place of `TurnPartBegins`. The parser reads only steps for now.

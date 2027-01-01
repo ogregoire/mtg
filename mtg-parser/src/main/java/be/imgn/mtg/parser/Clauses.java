@@ -357,7 +357,7 @@ final class Clauses {
         var delayed = effects.in(scope.later());
         return List.of(new Effect.Delay(
                 new Ability.Triggered(
-                        new EventPattern.TurnPartBegins(part, new Selection.EachPlayer(PlayerGroup.ALL)),
+                        new EventPattern.StepBegins(part, new Selection.EachPlayer(PlayerGroup.ALL)),
                         new Condition.Always(),
                         new Instructions.Plain(List.of(), delayed)),
                 new Duration.None()));

@@ -1,5 +1,6 @@
 package be.imgn.mtg.oracle.event;
 
+import static be.imgn.gaia.core.base.Preconditions.checkArgument;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
@@ -81,15 +82,31 @@ public sealed interface EventPattern {
     }
 
     /**
-     * A step or phase begins.
+     * A step begins, as in "at the beginning of your upkeep".
      *
-     * @param part the step or phase
+     * @param step the step, which is not a main phase
      * @param player during whose turn
      */
     @Rule("603.2b")
-    record TurnPartBegins(TurnPart part, Selection.OfPlayers player) implements EventPattern {
-        public TurnPartBegins {
-            requireNonNull(part, "part");
+    record StepBegins(TurnPart step, Selection.OfPlayers player) implements EventPattern {
+        public StepBegins {
+            requireNonNull(step, "step");
+            requireNonNull(player, "player");
+            checkArgument(
+                    step != TurnPart.PRECOMBAT_MAIN && step != TurnPart.POSTCOMBAT_MAIN, "%s is not a step", step);
+        }
+    }
+
+    /**
+     * A phase begins, as in "at the beginning of combat on your turn" said of the combat phase.
+     *
+     * @param phase the phase
+     * @param player during whose turn
+     */
+    @Rule("603.2b")
+    record PhaseBegins(Phase phase, Selection.OfPlayers player) implements EventPattern {
+        public PhaseBegins {
+            requireNonNull(phase, "phase");
             requireNonNull(player, "player");
         }
     }

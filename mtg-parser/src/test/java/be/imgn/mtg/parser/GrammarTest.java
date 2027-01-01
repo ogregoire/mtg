@@ -175,7 +175,7 @@ class GrammarTest {
         assertThat(parse(Events.TRIGGER, "Whenever a creature you control dies").in(new Scope()))
                 .isEqualTo(EventPattern.dies(all(CREATURE, new ObjectFilter.ControlledBy(new Selection.You()))));
         assertThat(parse(Events.TRIGGER, "At the beginning of your upkeep").in(new Scope()))
-                .isEqualTo(new EventPattern.TurnPartBegins(TurnPart.UPKEEP, new Selection.You()));
+                .isEqualTo(new EventPattern.StepBegins(TurnPart.UPKEEP, new Selection.You()));
     }
 
     @Test

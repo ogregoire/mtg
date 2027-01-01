@@ -389,7 +389,7 @@ class CardParserTest {
                                         List.of(new Selection.FromEvent(EventRole.OTHER_CREATURE)),
                                         List.of(new Effect.Delay(
                                                 new Ability.Triggered(
-                                                        new EventPattern.TurnPartBegins(
+                                                        new EventPattern.StepBegins(
                                                                 TurnPart.END_OF_COMBAT,
                                                                 new Selection.EachPlayer(PlayerGroup.ALL)),
                                                         ALWAYS,

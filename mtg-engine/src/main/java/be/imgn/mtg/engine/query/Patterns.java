@@ -10,10 +10,12 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
+import java.util.Arrays;
 import java.util.Optional;
 
 /** Which events each pattern matches. */
@@ -89,12 +91,28 @@ final class Patterns {
 
     @Provides
     @Rule("603.2b")
-    @IntoMap(value = PatternHandler.class, key = "TurnPartBegins")
-    static PatternHandler turnPartBegins() {
+    @IntoMap(value = PatternHandler.class, key = "StepBegins")
+    static PatternHandler stepBegins() {
         return PatternHandler.of(
-                EventPattern.TurnPartBegins.class,
+                EventPattern.StepBegins.class,
                 (pattern, event, context) -> event instanceof GameEvent.TurnPartBegan part
-                        && part.part() == pattern.part()
+                        && part.part() == pattern.step()
+                        && isOneOf(part.player(), pattern.player(), context));
+    }
+
+    /** A phase begins when the first of its steps begins, or when it begins itself if it has no steps. */
+    @Provides
+    @Rule({"500.1", "603.2b"})
+    @IntoMap(value = PatternHandler.class, key = "PhaseBegins")
+    static PatternHandler phaseBegins() {
+        return PatternHandler.of(
+                EventPattern.PhaseBegins.class,
+                (pattern, event, context) -> event instanceof GameEvent.TurnPartBegan part
+                        && Arrays.stream(TurnPart.values())
+                                .filter(first -> first.phase() == pattern.phase())
+                                .findFirst()
+                                .filter(first -> first == part.part())
+                                .isPresent()
                         && isOneOf(part.player(), pattern.player(), context));
     }
 

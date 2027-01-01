@@ -309,7 +309,7 @@ class StackTest {
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(
-                        new EventPattern.TurnPartBegins(TurnPart.BEGINNING_OF_COMBAT, new Selection.You()),
+                        new EventPattern.StepBegins(TurnPart.BEGINNING_OF_COMBAT, new Selection.You()),
                         condition,
                         Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))))));
         scenario.permanent(BOB, creature(2, 2));
@@ -360,7 +360,7 @@ class StackTest {
                         new Effect.Move(TARGET, new Destination.Exile()),
                         new Effect.Delay(
                                 new Ability.Triggered(
-                                        new EventPattern.TurnPartBegins(
+                                        new EventPattern.StepBegins(
                                                 TurnPart.END, new Selection.EachPlayer(PlayerGroup.ALL)),
                                         new Condition.Always(),
                                         Instructions.of(new Effect.Move(
