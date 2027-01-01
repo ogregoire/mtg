@@ -77,7 +77,10 @@ class RevealTest {
         var card = scenario.hand(BOB, creature(1, 1));
         scenario.permanent(
                 ALICE,
-                enchantment(new Ability.Static(new Condition.Always(), new Continuous.HandsRevealed(OPPONENTS))));
+                enchantment(new Ability.Static(
+                        new Condition.Always(),
+                        new Continuous.PlayWithRevealed(new Selection.Every(
+                                new Objects(new PlayerZone.Hand(OPPONENTS), new ObjectFilter.Any()))))));
         assertThat(viewers(card)).containsExactly(ALICE, BOB);
         resolve(new Effect.Reveal(new Selection.You(), THEIR_HAND), new Effect.Reveal(new Selection.You(), THEIR_HAND));
         assertThat(scenario.state().history())

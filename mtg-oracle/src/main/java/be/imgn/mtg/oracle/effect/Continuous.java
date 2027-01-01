@@ -341,14 +341,14 @@ public sealed interface Continuous {
     }
 
     /**
-     * Players play with their hands revealed.
+     * Cards stay revealed for as long as the effect lasts, as in "your opponents play with their hands revealed".
      *
-     * @param players the players
+     * @param cards the cards
      */
     @Rule({"400.2", "701.20a"})
-    record HandsRevealed(Selection.OfPlayers players) implements Continuous {
-        public HandsRevealed {
-            requireNonNull(players, "players");
+    record PlayWithRevealed(Selection.OfObjects cards) implements Continuous {
+        public PlayWithRevealed {
+            requireNonNull(cards, "cards");
         }
     }
 }

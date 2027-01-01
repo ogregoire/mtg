@@ -159,8 +159,8 @@ final class RunningGame implements Game {
     private boolean isVisible(ObjectView object, PlayerId viewer, Board board) {
         var owner = object.object().owner();
         return switch (object.object().zone()) {
-            case LIBRARY -> isShown(object.id(), viewer);
-            case HAND -> viewer.equals(owner) || isShown(object.id(), viewer) || isHandRevealed(owner, board);
+            case LIBRARY -> isShown(object.id(), viewer) || isPlayedRevealed(object.id(), board);
+            case HAND -> viewer.equals(owner) || isShown(object.id(), viewer) || isPlayedRevealed(object.id(), board);
             case BATTLEFIELD, GRAVEYARD, STACK, EXILE, COMMAND -> true;
         };
     }
@@ -173,11 +173,11 @@ final class RunningGame implements Game {
     }
 
     @Rule("701.20a")
-    private boolean isHandRevealed(PlayerId player, Board board) {
+    private boolean isPlayedRevealed(ObjectId card, Board board) {
         return table.rules().all(board).stream()
-                .anyMatch(rule -> rule.effect() instanceof Continuous.HandsRevealed(var players)
+                .anyMatch(rule -> rule.effect() instanceof Continuous.PlayWithRevealed(var cards)
                         && table.queries()
-                                .players(players, table.queries().context(board, rule.frame()))
-                                .contains(player));
+                                .subjects(cards, table.queries().context(board, rule.frame()))
+                                .contains(card));
     }
 }

@@ -253,7 +253,9 @@ class ReferencesTest {
                 ALICE,
                 enchantment(new Ability.Static(
                         new Condition.Always(),
-                        new Continuous.HandsRevealed(new Selection.EachPlayer(PlayerGroup.OPPONENTS)))));
+                        new Continuous.PlayWithRevealed(new Selection.Every(new Objects(
+                                new PlayerZone.Hand(new Selection.EachPlayer(PlayerGroup.OPPONENTS)),
+                                new ObjectFilter.Any()))))));
         assertThat(scenario.game().canSee(ALICE, card)).isTrue();
         assertThat(scenario.game().canSee(BOB, own)).isFalse();
         assertThat(scenario.game().canSee(BOB, telepathy)).isTrue();

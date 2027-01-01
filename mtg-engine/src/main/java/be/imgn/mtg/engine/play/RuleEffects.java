@@ -109,7 +109,7 @@ final class RuleEffects {
             // Turn-based actions
             case Continuous.DoesntUntap _, Continuous.RemoveMaximumHandSize _ -> true;
             // Hidden information
-            case Continuous.HandsRevealed _ -> true;
+            case Continuous.PlayWithRevealed _ -> true;
         };
     }
 

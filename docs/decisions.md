@@ -346,3 +346,6 @@ duration, with the first card that needs it.
   `ChosenSource`, …) is itself a description that only those objects match: `Enters[objects=This[]]`, not
   `Enters[objects=Among[objects=This[]]]`. References to players are not. `Among` stays in the model for a selection
   that is not a reference, which only the engine builds; no card prints it.
+- "Play with … revealed" is `PlayWithRevealed[cards]`, which names the cards as `Reveal[player, cards]` does: the hands
+  of Telepathy are `Every[Objects[zone=Hand[player=EachPlayer[group=OPPONENTS]], …]]`, and the top card of a library
+  will be a `Top[…]`. It replaces `HandsRevealed[players]`. The name is accepted for now.

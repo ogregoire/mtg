@@ -91,7 +91,8 @@ final class Statics {
                     phrase("Your opponents").thenReturn(PlayerGroup.OPPONENTS),
                     phrase("Players").thenReturn(PlayerGroup.ALL))
             .followedBy(phrase("play with their hands revealed"))
-            .map(group -> new Continuous.HandsRevealed(new Selection.EachPlayer(group)));
+            .map(group -> new Continuous.PlayWithRevealed(new Selection.Every(
+                    new Objects(new PlayerZone.Hand(new Selection.EachPlayer(group)), new ObjectFilter.Any()))));
 
     /** A draw that others can prevent by paying life. */
     @Rule({"121.6", "614.1a"})
