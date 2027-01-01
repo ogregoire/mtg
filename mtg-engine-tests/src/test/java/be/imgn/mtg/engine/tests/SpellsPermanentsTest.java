@@ -387,6 +387,23 @@ class SpellsPermanentsTest {
         assertThat(game.hand(BOB)).containsExactly("Hill Giant");
     }
 
+    /** An ability that another permanent grants is not in the text of the permanent that has it. */
+    @CardTest("Mind Bend")
+    @Rule({"612.3", "613.1c", "613.1f"})
+    void mindBendDoesNotChangeAGrantedAbility(Scenario scenario) {
+        var game = scenario.player(ALICE, p -> p.hand("2 Mind Bend").mana("{U}{U}"))
+                .player(BOB, p -> p.battlefield("Goblin King", "Raging Goblin"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.cast(ALICE, "Mind Bend", targeting("Raging Goblin"));
+        game.resolve(choosing("mountain"), choosing("island"));
+        assertThat(game.permanent("Raging Goblin")).has("mountainwalk").doesNotHave("islandwalk");
+
+        game.cast(ALICE, "Mind Bend", targeting("Goblin King"));
+        game.resolve(choosing("mountain"), choosing("island"));
+        assertThat(game.permanent("Raging Goblin")).has("islandwalk").doesNotHave("mountainwalk");
+    }
+
     @CardTest("Mind Bend")
     @Rule({"612.1", "612.2"})
     void mindBendChangesAColorWord(Scenario scenario) {
