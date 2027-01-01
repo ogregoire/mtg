@@ -174,9 +174,9 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
-    @IntoMap(value = FilterHandler.class, key = "Attached")
-    static FilterHandler attached() {
-        return reference(Selection.Attached.class);
+    @IntoMap(value = FilterHandler.class, key = "Enchanted")
+    static FilterHandler enchanted() {
+        return reference(Selection.Enchanted.class);
     }
 
     @Provides

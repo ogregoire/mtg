@@ -32,7 +32,7 @@ final class References {
     @Rule({"303.4b", "301.5a"})
     static final Parser<Selection.OfObjects> ATTACHED = anyOf(opening("enchanted"), opening("equipped"))
             .then(phrase("artifact", "creature", "enchantment", "land", "permanent"))
-            .thenReturn(new Selection.Attached());
+            .thenReturn(new Selection.Enchanted());
 
     static final Parser<Phrase<Selection.OfObjects>> THAT_OBJECT = opening("that")
             .then(phrase("artifact", "card", "creature", "enchantment", "land", "permanent"))

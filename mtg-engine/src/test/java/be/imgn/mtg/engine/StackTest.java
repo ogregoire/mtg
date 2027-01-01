@@ -212,7 +212,7 @@ class StackTest {
         var strength = aura(
                 type(CardType.CREATURE),
                 always(
-                        new Selection.Attached(),
+                        new Selection.Enchanted(),
                         new Modification.AddPowerAndToughness(Size.of(Amount.of(2), Amount.of(1)))));
         scenario.resolve(ALICE, scenario.hand(ALICE, strength));
         assertThat(scenario.find(bear).orElseThrow().characteristics().power()).hasValue(4);

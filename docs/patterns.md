@@ -117,7 +117,7 @@ battlefield".
   printed too, and it must be true by the rules: `OnTop[zone=…, order=ANY]` also where the card names no order (rule
   401.4), next to `order=RANDOM`. Never a value that means "the card does not say".
 - No wrapper that adds nothing. A reference to objects is itself a description of them: `Enters[objects=This[]]`,
-  `CantBeBlocked[affected=Attached[], …]`. References to players are not.
+  `CantBeBlocked[affected=Enchanted[], …]`. References to players are not.
 - What a card may add goes in a list that is empty when it adds nothing: `Battlefield[entering=[]]` for "onto the
   battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped".
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.

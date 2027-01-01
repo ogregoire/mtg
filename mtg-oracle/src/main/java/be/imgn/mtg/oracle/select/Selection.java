@@ -25,7 +25,7 @@ public sealed interface Selection extends Mention {
                     FromEvent,
                     Each.It,
                     This,
-                    Attached,
+                    Enchanted,
                     Found,
                     Revealed,
                     LookedAt,
@@ -96,9 +96,9 @@ public sealed interface Selection extends Mention {
     @Rule("201.5")
     record This() implements Reference {}
 
-    /** The object that this object is attached to, such as the enchanted creature. */
-    @Rule({"303.4b", "301.5a"})
-    record Attached() implements Reference {}
+    /** What the Aura that has the ability is attached to, as in "enchanted creature". */
+    @Rule("303.4b")
+    record Enchanted() implements Reference {}
 
     /**
      * Every object of a kind.

@@ -65,7 +65,7 @@ class RandomGamesTest {
         var draw = sorcery(new Effect.Draw(new Selection.You(), Amount.of(2)));
         var pump = aura(
                 type(CardType.CREATURE),
-                always(new Selection.Attached(), new Modification.AddPowerAndToughness(new Size.Each(Amount.of(2)))));
+                always(new Selection.Enchanted(), new Modification.AddPowerAndToughness(new Size.Each(Amount.of(2)))));
         var drain = creature(
                 2,
                 1,

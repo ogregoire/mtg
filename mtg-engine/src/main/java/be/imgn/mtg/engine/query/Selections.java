@@ -90,10 +90,10 @@ final class Selections {
 
     @Provides
     @Rule({"303.4b", "301.5a"})
-    @IntoMap(value = SelectionHandler.class, key = "Attached")
-    static SelectionHandler attached() {
+    @IntoMap(value = SelectionHandler.class, key = "Enchanted")
+    static SelectionHandler enchanted() {
         return SelectionHandler.of(
-                Selection.Attached.class,
+                Selection.Enchanted.class,
                 (selection, context) ->
                         context.frame().memory().get(Memory.ATTACHED).or(() -> attachedTo(context)).stream()
                                 .toList());
