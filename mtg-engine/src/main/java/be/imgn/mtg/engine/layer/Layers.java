@@ -23,10 +23,10 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
-import be.imgn.mtg.oracle.value.Amount;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -145,7 +145,7 @@ public final class Layers {
     private static HeldAbility manaAbility(ManaType mana) {
         var ability = new Ability.Activated(
                 new Cost(List.of(new CostComponent.Tap(new Selection.This()))),
-                Instructions.of(new Effect.AddMana(new Selection.You(), Amount.of(1), mana)),
+                Instructions.of(new Effect.AddMana(new Selection.You(), new ProducedMana.Symbols(List.of(mana)))),
                 List.of());
         return new HeldAbility(ability, 0);
     }

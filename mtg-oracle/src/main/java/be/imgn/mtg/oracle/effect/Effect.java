@@ -6,7 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.PhaseReference;
-import be.imgn.mtg.oracle.mana.ManaChoice;
+import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.PlayerZone;
@@ -208,17 +208,15 @@ public sealed interface Effect {
     }
 
     /**
-     * A player adds mana of one type to their mana pool.
+     * A player adds mana to their mana pool.
      *
      * @param player the player
-     * @param amount how much mana
      * @param mana which mana
      */
     @Rule("106.4")
-    record AddMana(Selection.OfPlayers player, Amount amount, ManaChoice mana) implements Effect {
+    record AddMana(Selection.OfPlayers player, ProducedMana mana) implements Effect {
         public AddMana {
             requireNonNull(player, "player");
-            requireNonNull(amount, "amount");
             requireNonNull(mana, "mana");
         }
     }

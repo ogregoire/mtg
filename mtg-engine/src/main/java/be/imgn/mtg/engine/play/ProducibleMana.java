@@ -5,11 +5,12 @@ import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Zone;
@@ -21,6 +22,9 @@ import java.util.Set;
 /** Which mana permanents could produce, whatever their abilities cost. */
 @Rule("106.7")
 final class ProducibleMana {
+    private static final List<ManaType> COLORS =
+            List.of(ManaType.WHITE, ManaType.BLUE, ManaType.BLACK, ManaType.RED, ManaType.GREEN);
+
     private final Set<ObjectId> visited = new LinkedHashSet<>();
 
     private ProducibleMana() {}
@@ -29,17 +33,46 @@ final class ProducibleMana {
         return new ProducibleMana().find(permanents, context);
     }
 
-    /** Returns the types of mana that a player chooses one from. Colorless is not a color. */
+    /** Returns the types of mana that can be added. Colorless is not a color. */
     @Rule({"106.1a", "106.5", "106.7"})
-    static Collection<ManaType> types(ManaChoice mana, Context context) {
+    static Collection<ManaType> types(ProducedMana mana, Context context) {
         return switch (mana) {
-            case ManaType type -> List.of(type);
-            case ManaChoice.OneOf one -> one.types();
-            case ManaChoice.AnyColor any -> any.types();
-            case ManaChoice.AnyColorProducibleBy by ->
+            case ProducedMana.Symbols symbols -> symbols.symbols();
+            case ProducedMana.OneOf one ->
+                one.options().stream()
+                        .flatMap(option -> option.symbols().stream())
+                        .toList();
+            case ProducedMana.AnyOneColor _ -> COLORS;
+            case ProducedMana.AnyCombination combination ->
+                switch (combination.of()) {
+                    case ProducedMana.AnyColor _ -> COLORS;
+                    case ProducedMana.Symbols symbols -> symbols.symbols();
+                };
+            case ProducedMana.AnyColorProducibleBy by ->
                 of(by.permanents(), context).stream()
                         .filter(type -> type != ManaType.COLORLESS)
                         .toList();
+            case ProducedMana.OfColor _,
+                    ProducedMana.DifferentColors _,
+                    ProducedMana.AnyTypeProducibleBy _,
+                    ProducedMana.AnyTypeProducedBy _,
+                    ProducedMana.ForEach _ -> throw new UnsupportedElementException(mana);
+        };
+    }
+
+    /** Mana of which the amount is zero is not produced. */
+    private static boolean isSome(ProducedMana mana, Context context) {
+        var queries = context.queries();
+        return switch (mana) {
+            case ProducedMana.Symbols _, ProducedMana.OneOf _ -> true;
+            case ProducedMana.AnyOneColor any -> queries.count(any.amount(), context) > 0;
+            case ProducedMana.AnyCombination combination -> queries.count(combination.amount(), context) > 0;
+            case ProducedMana.AnyColorProducibleBy by -> queries.count(by.amount(), context) > 0;
+            case ProducedMana.OfColor _,
+                    ProducedMana.DifferentColors _,
+                    ProducedMana.AnyTypeProducibleBy _,
+                    ProducedMana.AnyTypeProducedBy _,
+                    ProducedMana.ForEach _ -> throw new UnsupportedElementException(mana);
         };
     }
 
@@ -71,9 +104,9 @@ final class ProducibleMana {
         for (var effect : effects) {
             switch (effect) {
                 case Effect.AddMana add
-                when context.queries().count(add.amount(), context) > 0 ->
+                when isSome(add.mana(), context) ->
                     types.addAll(
-                            add.mana() instanceof ManaChoice.AnyColorProducibleBy by
+                            add.mana() instanceof ProducedMana.AnyColorProducibleBy by
                                     ? find(by.permanents(), context)
                                     : types(add.mana(), context));
                 case Effect.If branch ->

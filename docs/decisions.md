@@ -317,3 +317,8 @@ duration, with the first card that needs it.
 - `Move` has no `from`: nearly every card printed "anywhere" there, beside objects that already say their zone. "This
   card from your graveyard" is the selection `In[zone, objects]`, which is also "the rest" of revealed cards. `Objects`
   keeps its required zone: every description has exactly one (rule 109.2), and a zone as a filter could be forgotten.
+- `AddMana[player, mana]`: the sealed `ProducedMana` says which mana, as the card prints it. `Symbols` keeps the printed
+  symbols in their order, `OneOf` chooses between groups of symbols, `AnyOneColor` and `AnyCombination` carry the printed
+  number. The amount beside a type of mana is gone: it counted symbols that the card prints. `OfColor`,
+  `DifferentColors`, `AnyTypeProducibleBy`, `AnyTypeProducedBy` and `ForEach` exist for wordings of later sets; the
+  parser does not read them yet and the engine fails explicitly on them.

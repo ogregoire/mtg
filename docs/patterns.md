@@ -30,6 +30,15 @@ DealDamage[source=This[], damage=AllOf[damages=[To[…], To[…]]]]             
 
 A list of one, such as `portions=[DamagePortion[…]]`, is a sign that the "what" is missing.
 
+```
+AddMana[player=You[], mana=Symbols[symbols=[GREEN, GREEN]]]                                   "Add {G}{G}."
+AddMana[player=You[], mana=OneOf[options=[Symbols[symbols=[BLUE]], Symbols[symbols=[BLACK]]]]]   "Add {U} or {B}."
+AddMana[player=You[], mana=AnyOneColor[amount=Fixed[value=1]]]                                "Add one mana of any color."
+AddMana[player=You[], mana=AnyCombination[amount=Fixed[value=2], of=AnyColor[]]]              "Add two mana in any combination of colors."
+```
+
+Printed symbols stay symbols, in their order. A count of them is a translation.
+
 ### Variant: a restriction with a `when`
 
 When something can't be done, sometimes only under a condition, there is one element for what can't be done, and `when`

@@ -46,7 +46,6 @@ import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.WordKind;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -296,20 +295,17 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "AddMana")
     static EffectHandler addMana() {
         return EffectHandler.of(Effect.AddMana.class, (effect, resolution) -> {
-            var amount = resolution.count(effect.amount());
             for (var player : resolution.players(effect.player())) {
-                addTo(player, amount, ProducibleMana.types(effect.mana(), resolution.context()), resolution);
+                addTo(player, ManaProduction.of(effect.mana(), player, resolution), resolution);
             }
         });
     }
 
-    private static void addTo(PlayerId player, int amount, Collection<ManaType> types, Resolution resolution) {
-        if (amount > 0 && !types.isEmpty()) {
-            var options = types.stream().sorted().toList();
-            var type = resolution.resolver().asker().chooseOne(player, Question.MANA_TYPE, options);
+    private static void addTo(PlayerId player, List<ManaType> added, Resolution resolution) {
+        if (!added.isEmpty()) {
             resolution.state().updatePlayer(player, adding -> {
                 var mana = new LinkedHashMap<>(adding.mana());
-                mana.merge(type, amount, Integer::sum);
+                added.forEach(type -> mana.merge(type, 1, Integer::sum));
                 return adding.withMana(mana);
             });
         }

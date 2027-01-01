@@ -7,8 +7,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.mana.ManaChoice;
-import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import com.google.common.labs.parse.Parser;
@@ -20,24 +19,36 @@ import java.util.stream.Stream;
 /** How effects add mana. */
 @Rule("106.4")
 final class ManaClauses {
-    static final Parser<Function<Selection.OfPlayers, List<Effect>>> MANA = anyOf(
-            phrase("one mana of any color that a")
+    /** Symbols that are printed together, as in "{G}{G}". */
+    @Rule("107.4a")
+    static final Parser<ProducedMana.Symbols> SYMBOLS =
+            Symbols.MANA.atLeastOnce().map(ProducedMana.Symbols::new);
+
+    /** What follows the amount of mana that a player chooses the colors of. */
+    @Rule({"106.1a", "106.7"})
+    static final Parser<Function<Amount, ProducedMana>> OF_CHOICE = anyOf(
+            phrase("mana of any color that a")
                     .then(Nouns.PERMANENT)
                     .followedBy(phrase("could produce"))
-                    .map(lands -> player -> List.of(mana(player, 1, new ManaChoice.AnyColorProducibleBy(lands)))),
-            phrase("one mana of any color")
-                    .thenReturn(player -> List.of(mana(player, 1, ManaChoice.AnyColor.ANY_ONE_COLOR))),
+                    .map(lands -> amount -> new ProducedMana.AnyColorProducibleBy(amount, lands)),
+            phrase("mana of any one color", "mana of any color").thenReturn(ProducedMana.AnyOneColor::new),
+            phrase("mana in any combination of colors")
+                    .thenReturn(amount -> new ProducedMana.AnyCombination(amount, new ProducedMana.AnyColor())),
+            phrase("mana in any combination of")
+                    .then(Lists.andOrList(Symbols.MANA))
+                    .map(symbols ->
+                            amount -> new ProducedMana.AnyCombination(amount, new ProducedMana.Symbols(symbols))));
+
+    static final Parser<ProducedMana> PRODUCED = Parser.<ProducedMana>anyOf(
+            sequence(Amounts.NUMBER, OF_CHOICE, (amount, mana) -> mana.apply(amount)),
             sequence(
-                    Symbols.MANA,
-                    Parser.<Function<ManaType, Function<Selection.OfPlayers, List<Effect>>>>anyOf(
-                                    Lists.orListTail(Symbols.MANA)
-                                            .map(others -> first -> player -> List.of(
-                                                    mana(player, 1, new ManaChoice.OneOf(prepend(first, others))))),
-                                    Symbols.MANA
-                                            .atLeastOnce()
-                                            .map(others -> first -> player -> fixed(player, prepend(first, others))))
-                            .orElse(only -> player -> List.of(mana(player, 1, only))),
-                    (first, others) -> others.apply(first)));
+                    SYMBOLS,
+                    Lists.orListTail(SYMBOLS).optional(),
+                    (first, others) -> others.<ProducedMana>map(more -> new ProducedMana.OneOf(prepend(first, more)))
+                            .orElse(first)));
+
+    static final Parser<Function<Selection.OfPlayers, List<Effect>>> MANA =
+            PRODUCED.map(mana -> player -> List.of(new Effect.AddMana(player, mana)));
 
     static final Parser<List<Effect>> ADD = opening("add").then(MANA).map(mana -> mana.apply(new Selection.You()));
 
@@ -60,19 +71,7 @@ final class ManaClauses {
 
     private ManaClauses() {}
 
-    private static List<ManaType> prepend(ManaType first, List<ManaType> others) {
+    private static <T> List<T> prepend(T first, List<T> others) {
         return Stream.concat(Stream.of(first), others.stream()).toList();
-    }
-
-    private static Effect mana(Selection.OfPlayers player, int amount, ManaChoice mana) {
-        return new Effect.AddMana(player, Amount.of(amount), mana);
-    }
-
-    private static List<Effect> fixed(Selection.OfPlayers player, List<ManaType> symbols) {
-        return symbols.stream()
-                .distinct()
-                .map(type ->
-                        mana(player, (int) symbols.stream().filter(type::equals).count(), type))
-                .toList();
     }
 }

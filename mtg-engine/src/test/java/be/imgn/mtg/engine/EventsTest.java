@@ -31,8 +31,8 @@ import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
-import be.imgn.mtg.oracle.mana.ManaChoice;
 import be.imgn.mtg.oracle.mana.ManaType;
+import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -165,8 +165,7 @@ class EventsTest {
                                 tapped,
                                 new Effect.AddMana(
                                         new Selection.ControllerOf(new Selection.FromEvent(EventRole.OBJECT)),
-                                        Amount.of(1),
-                                        ManaType.GREEN)),
+                                        new ProducedMana.Symbols(List.of(ManaType.GREEN)))),
                         when(tapped, gain(1))));
         var forest = scenario.permanent(ALICE, basicLand(LandType.FOREST));
         tapForMana(forest);
@@ -191,7 +190,7 @@ class EventsTest {
     @Rule({"106.5", "106.7"})
     void onlyColorsThatLandsCouldProduceAreAdded() {
         var yourLands = new ObjectFilter.AllOf(List.of(type(CardType.LAND), new ObjectFilter.ControlledBy(YOU)));
-        var compass = tap(new Effect.AddMana(YOU, Amount.of(1), new ManaChoice.AnyColorProducibleBy(yourLands)));
+        var compass = tap(new Effect.AddMana(YOU, new ProducedMana.AnyColorProducibleBy(Amount.of(1), yourLands)));
         var first = scenario.permanent(ALICE, artifact(compass));
         scenario.permanent(BOB, basicLand(LandType.SWAMP));
         scenario.permanent(ALICE, land(Set.of(), Set.of(), compass));
