@@ -1,0 +1,14 @@
+{
+  "oracleId": "51092634-308e-4779-aa51-182715dbc734",
+  "name": "March of the Machines",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "March of the Machines",
+      "manaCost": "{3}{U}",
+      "typeLine": "Enchantment",
+      "oracleText": "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value. (Equipment that's a creature can't equip a creature.)",
+      "colorIndicator": []
+    }
+  ]
+}

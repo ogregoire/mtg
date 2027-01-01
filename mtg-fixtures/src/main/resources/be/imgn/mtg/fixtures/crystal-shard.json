@@ -1,0 +1,14 @@
+{
+  "oracleId": "cd8ccb10-a2c8-4a84-aa41-6ce6018f9bb7",
+  "name": "Crystal Shard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Crystal Shard",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{3}, {T} or {U}, {T}: Return target creature to its owner's hand unless its controller pays {1}.",
+      "colorIndicator": []
+    }
+  ]
+}

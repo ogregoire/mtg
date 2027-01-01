@@ -1,0 +1,14 @@
+{
+  "oracleId": "dcf503b5-c7ef-49e5-87ed-3b8758197446",
+  "name": "Wail of the Nim",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wail of the Nim",
+      "manaCost": "{2}{B}",
+      "typeLine": "Instant",
+      "oracleText": "Choose one —\n• Regenerate each creature you control.\n• Wail of the Nim deals 1 damage to each creature and each player.\nEntwine {B} (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

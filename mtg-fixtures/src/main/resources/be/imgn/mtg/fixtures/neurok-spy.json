@@ -1,0 +1,16 @@
+{
+  "oracleId": "d78cb7d8-9cfc-4d16-86ea-d49fc5d65db0",
+  "name": "Neurok Spy",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Neurok Spy",
+      "manaCost": "{2}{U}",
+      "typeLine": "Creature — Human Rogue",
+      "oracleText": "This creature can't be blocked as long as defending player controls an artifact.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "47068c31-d07d-473c-aa89-6de8625f74df",
+  "name": "Soul Foundry",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Soul Foundry",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "Imprint — When this artifact enters, you may exile a creature card from your hand.\n{X}, {T}: Create a token that's a copy of the exiled card. X is the mana value of that card.",
+      "colorIndicator": []
+    }
+  ]
+}

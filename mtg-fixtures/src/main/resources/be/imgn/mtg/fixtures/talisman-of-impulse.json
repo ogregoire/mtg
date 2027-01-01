@@ -1,0 +1,14 @@
+{
+  "oracleId": "f2ccc9e8-8e92-4f8c-8728-8c748630e0dd",
+  "name": "Talisman of Impulse",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Talisman of Impulse",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {G}. This artifact deals 1 damage to you.",
+      "colorIndicator": []
+    }
+  ]
+}

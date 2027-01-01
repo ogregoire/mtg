@@ -1,0 +1,14 @@
+{
+  "oracleId": "a97c8482-775c-4f11-9872-25b4f9bfcb1a",
+  "name": "Krark's Thumb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Krark's Thumb",
+      "manaCost": "{2}",
+      "typeLine": "Legendary Artifact",
+      "oracleText": "If you would flip a coin, instead flip two coins and ignore one.",
+      "colorIndicator": []
+    }
+  ]
+}

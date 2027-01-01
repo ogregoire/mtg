@@ -1,0 +1,14 @@
+{
+  "oracleId": "e8b1672c-e5b1-41e7-9f34-c822f1587369",
+  "name": "Vulshok Gauntlets",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vulshok Gauntlets",
+      "manaCost": "{2}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +4/+2 and doesn't untap during its controller's untap step.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

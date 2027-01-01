@@ -1,0 +1,14 @@
+{
+  "oracleId": "35f63c60-b0a1-459d-bf51-a8549fb06930",
+  "name": "Sword of Kaldra",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sword of Kaldra",
+      "manaCost": "{4}",
+      "typeLine": "Legendary Artifact — Equipment",
+      "oracleText": "Equipped creature gets +5/+5.\nWhenever equipped creature deals damage to a creature, exile that creature. (Exile it only if it's still on the battlefield.)\nEquip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

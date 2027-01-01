@@ -1,0 +1,16 @@
+{
+  "oracleId": "0a64b683-7017-44cb-923f-b512fe3886f6",
+  "name": "Rustmouth Ogre",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rustmouth Ogre",
+      "manaCost": "{4}{R}{R}",
+      "typeLine": "Creature — Ogre",
+      "oracleText": "Whenever this creature deals combat damage to a player, you may destroy target artifact that player controls.",
+      "power": "5",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

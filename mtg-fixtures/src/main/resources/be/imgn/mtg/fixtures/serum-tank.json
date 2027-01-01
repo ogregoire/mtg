@@ -1,0 +1,14 @@
+{
+  "oracleId": "62a3f892-11cf-4064-8186-381ae0f9aa23",
+  "name": "Serum Tank",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Serum Tank",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever this artifact or another artifact enters, put a charge counter on this artifact.\n{3}, {T}, Remove a charge counter from this artifact: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

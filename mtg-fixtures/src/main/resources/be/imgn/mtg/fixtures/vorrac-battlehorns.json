@@ -1,0 +1,14 @@
+{
+  "oracleId": "89750d72-d1c0-4c8a-aa72-fdd48570aa92",
+  "name": "Vorrac Battlehorns",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vorrac Battlehorns",
+      "manaCost": "{2}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature has trample and can't be blocked by more than one creature.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

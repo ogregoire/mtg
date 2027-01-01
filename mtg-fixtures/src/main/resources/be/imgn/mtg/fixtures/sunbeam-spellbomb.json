@@ -1,0 +1,14 @@
+{
+  "oracleId": "014c94d8-2c39-4d33-902b-fa2398406fd5",
+  "name": "Sunbeam Spellbomb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sunbeam Spellbomb",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{W}, Sacrifice this artifact: You gain 5 life.\n{1}, Sacrifice this artifact: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

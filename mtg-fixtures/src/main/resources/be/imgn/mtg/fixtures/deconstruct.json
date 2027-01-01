@@ -1,0 +1,14 @@
+{
+  "oracleId": "36a8ceb1-148b-41e0-a7bf-ceb879bf08e7",
+  "name": "Deconstruct",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Deconstruct",
+      "manaCost": "{2}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy target artifact. Add {G}{G}{G}.",
+      "colorIndicator": []
+    }
+  ]
+}

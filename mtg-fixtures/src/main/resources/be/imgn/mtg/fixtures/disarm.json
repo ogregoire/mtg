@@ -1,0 +1,14 @@
+{
+  "oracleId": "44d54814-2eeb-4df8-b8d3-789f0bcb307a",
+  "name": "Disarm",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Disarm",
+      "manaCost": "{U}",
+      "typeLine": "Instant",
+      "oracleText": "Unattach all Equipment from target creature.",
+      "colorIndicator": []
+    }
+  ]
+}

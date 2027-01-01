@@ -1,0 +1,14 @@
+{
+  "oracleId": "790d3ee2-8b93-464c-9b16-afe62db0048c",
+  "name": "Sphere of Purity",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sphere of Purity",
+      "manaCost": "{3}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "If an artifact would deal damage to you, prevent 1 of that damage.",
+      "colorIndicator": []
+    }
+  ]
+}

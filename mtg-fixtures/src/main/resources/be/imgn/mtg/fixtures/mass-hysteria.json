@@ -1,0 +1,14 @@
+{
+  "oracleId": "4500131b-7417-4f30-a1b0-97d51b2e6458",
+  "name": "Mass Hysteria",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mass Hysteria",
+      "manaCost": "{R}",
+      "typeLine": "Enchantment",
+      "oracleText": "All creatures have haste.",
+      "colorIndicator": []
+    }
+  ]
+}

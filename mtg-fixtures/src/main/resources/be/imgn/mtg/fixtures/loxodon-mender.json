@@ -1,0 +1,16 @@
+{
+  "oracleId": "b260b5b4-048b-4a70-ab3a-b0dd1ceb7aa8",
+  "name": "Loxodon Mender",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Loxodon Mender",
+      "manaCost": "{5}{W}",
+      "typeLine": "Creature — Elephant Cleric",
+      "oracleText": "{W}, {T}: Regenerate target artifact.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

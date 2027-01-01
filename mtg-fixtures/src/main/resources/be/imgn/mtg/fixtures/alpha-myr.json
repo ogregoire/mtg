@@ -1,0 +1,16 @@
+{
+  "oracleId": "4caa8e68-e599-416f-b839-3d009569ff29",
+  "name": "Alpha Myr",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Alpha Myr",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

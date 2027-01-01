@@ -1,0 +1,14 @@
+{
+  "oracleId": "e48f9fc7-72cf-4c3a-b3b3-d237edc01310",
+  "name": "Extraplanar Lens",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Extraplanar Lens",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "Imprint — When this artifact enters, you may exile target land you control.\nWhenever a land with the same name as the exiled card is tapped for mana, its controller adds one mana of any type that land produced.",
+      "colorIndicator": []
+    }
+  ]
+}

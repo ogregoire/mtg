@@ -1,0 +1,16 @@
+{
+  "oracleId": "84fa0c22-4e11-4d57-9a45-633f0e1686de",
+  "name": "Titanium Golem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Titanium Golem",
+      "manaCost": "{5}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "{1}{W}: This creature gains first strike until end of turn.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

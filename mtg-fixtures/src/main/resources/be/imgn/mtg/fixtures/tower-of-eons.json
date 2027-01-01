@@ -1,0 +1,14 @@
+{
+  "oracleId": "74a71bbd-c307-481c-b0cf-70e24b0c8ad4",
+  "name": "Tower of Eons",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tower of Eons",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "{8}, {T}: You gain 10 life.",
+      "colorIndicator": []
+    }
+  ]
+}

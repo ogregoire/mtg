@@ -1,0 +1,16 @@
+{
+  "oracleId": "4478e843-fd25-4ad1-93f8-2dee605386fc",
+  "name": "Trolls of Tel-Jilad",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Trolls of Tel-Jilad",
+      "manaCost": "{5}{G}{G}",
+      "typeLine": "Creature — Troll Shaman",
+      "oracleText": "{1}{G}: Regenerate target green creature.",
+      "power": "5",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

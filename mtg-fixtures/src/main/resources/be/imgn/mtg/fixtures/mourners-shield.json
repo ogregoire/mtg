@@ -1,0 +1,14 @@
+{
+  "oracleId": "34cadd9d-b8e6-422c-b0ec-a2420cd983ad",
+  "name": "Mourner's Shield",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mourner's Shield",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "Imprint — When this artifact enters, you may exile target card from a graveyard.\n{2}, {T}: Prevent all damage that would be dealt this turn by a source of your choice that shares a color with the exiled card.",
+      "colorIndicator": []
+    }
+  ]
+}

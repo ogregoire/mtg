@@ -1,0 +1,14 @@
+{
+  "oracleId": "0f7a7348-3081-4fbb-9386-719a4ae7fa57",
+  "name": "Solar Tide",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Solar Tide",
+      "manaCost": "{4}{W}{W}",
+      "typeLine": "Sorcery",
+      "oracleText": "Choose one —\n• Destroy all creatures with power 2 or less.\n• Destroy all creatures with power 3 or greater.\nEntwine—Sacrifice two lands. (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

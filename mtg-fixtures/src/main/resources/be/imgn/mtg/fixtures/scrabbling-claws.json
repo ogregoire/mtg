@@ -1,0 +1,14 @@
+{
+  "oracleId": "4538ec2c-867e-412b-b6e3-a57f8e29ba84",
+  "name": "Scrabbling Claws",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Scrabbling Claws",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Target player exiles a card from their graveyard.\n{1}, Sacrifice this artifact: Exile target card from a graveyard. Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

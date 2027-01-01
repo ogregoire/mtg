@@ -1,0 +1,16 @@
+{
+  "oracleId": "58987ca8-ee9b-412e-b08f-440588234e00",
+  "name": "Tel-Jilad Exile",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tel-Jilad Exile",
+      "manaCost": "{3}{G}",
+      "typeLine": "Creature — Troll Warrior",
+      "oracleText": "{1}{G}: Regenerate this creature.",
+      "power": "2",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

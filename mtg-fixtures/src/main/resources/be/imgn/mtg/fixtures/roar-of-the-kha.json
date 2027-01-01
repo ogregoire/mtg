@@ -1,0 +1,14 @@
+{
+  "oracleId": "9dddb69a-00a3-448b-8f8b-8e50cdd70d57",
+  "name": "Roar of the Kha",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Roar of the Kha",
+      "manaCost": "{1}{W}",
+      "typeLine": "Instant",
+      "oracleText": "Choose one —\n• Creatures you control get +1/+1 until end of turn.\n• Untap all creatures you control.\nEntwine {1}{W} (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "ede92fb6-dfd6-40b4-b58f-af1f7a155efc",
+  "name": "Lumengrid Sentinel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lumengrid Sentinel",
+      "manaCost": "{2}{U}",
+      "typeLine": "Creature — Human Wizard",
+      "oracleText": "Flying\nWhenever an artifact you control enters, you may tap target permanent.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

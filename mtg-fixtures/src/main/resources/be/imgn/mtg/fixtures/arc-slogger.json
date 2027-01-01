@@ -1,0 +1,16 @@
+{
+  "oracleId": "a28fc506-a98c-4b4d-a0f4-7d971489ccbb",
+  "name": "Arc-Slogger",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Arc-Slogger",
+      "manaCost": "{3}{R}{R}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "{R}, Exile the top ten cards of your library: This creature deals 2 damage to any target.",
+      "power": "4",
+      "toughness": "5",
+      "colorIndicator": []
+    }
+  ]
+}

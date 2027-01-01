@@ -1,0 +1,14 @@
+{
+  "oracleId": "64d4bdc5-ff40-469d-bb25-82de0a49dfa4",
+  "name": "Heartwood Shard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Heartwood Shard",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{3}, {T} or {G}, {T}: Target creature gains trample until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

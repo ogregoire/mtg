@@ -1,0 +1,16 @@
+{
+  "oracleId": "fcd4f816-2de1-4b30-82fb-cb87f45747ea",
+  "name": "Cathodion",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Cathodion",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Construct",
+      "oracleText": "When this creature dies, add {C}{C}{C}.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

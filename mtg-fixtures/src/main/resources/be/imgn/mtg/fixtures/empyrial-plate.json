@@ -1,0 +1,14 @@
+{
+  "oracleId": "e95e100e-4886-4bde-825c-017e878ac825",
+  "name": "Empyrial Plate",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Empyrial Plate",
+      "manaCost": "{2}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +1/+1 for each card in your hand.\nEquip {2}",
+      "colorIndicator": []
+    }
+  ]
+}

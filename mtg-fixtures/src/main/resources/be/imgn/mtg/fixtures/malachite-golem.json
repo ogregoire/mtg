@@ -1,0 +1,16 @@
+{
+  "oracleId": "54e71732-6575-48f4-838b-35d44eba51cf",
+  "name": "Malachite Golem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Malachite Golem",
+      "manaCost": "{6}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "{1}{G}: This creature gains trample until end of turn.",
+      "power": "5",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

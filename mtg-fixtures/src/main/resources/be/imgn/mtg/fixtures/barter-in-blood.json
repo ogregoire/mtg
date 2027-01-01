@@ -1,0 +1,14 @@
+{
+  "oracleId": "9167998d-5cac-47d7-99f2-f38122f7b8e7",
+  "name": "Barter in Blood",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Barter in Blood",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Each player sacrifices two creatures of their choice.",
+      "colorIndicator": []
+    }
+  ]
+}

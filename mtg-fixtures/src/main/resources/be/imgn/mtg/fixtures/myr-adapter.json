@@ -1,0 +1,16 @@
+{
+  "oracleId": "714f916a-10ac-4c54-b1c7-a97b7ad8b9e5",
+  "name": "Myr Adapter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Myr Adapter",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "This creature gets +1/+1 for each Equipment attached to it.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

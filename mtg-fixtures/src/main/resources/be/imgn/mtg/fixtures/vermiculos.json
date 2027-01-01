@@ -1,0 +1,16 @@
+{
+  "oracleId": "88cadf97-4b24-481a-9136-96c017fd96e9",
+  "name": "Vermiculos",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vermiculos",
+      "manaCost": "{4}{B}",
+      "typeLine": "Creature — Horror",
+      "oracleText": "Whenever an artifact enters, this creature gets +4/+4 until end of turn.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

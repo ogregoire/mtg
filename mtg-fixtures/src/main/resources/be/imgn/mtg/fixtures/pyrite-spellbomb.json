@@ -1,0 +1,14 @@
+{
+  "oracleId": "2c10cae2-951a-4f4f-94e4-8713b58d07dd",
+  "name": "Pyrite Spellbomb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Pyrite Spellbomb",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{R}, Sacrifice this artifact: It deals 2 damage to any target.\n{1}, Sacrifice this artifact: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

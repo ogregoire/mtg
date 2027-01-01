@@ -1,0 +1,14 @@
+{
+  "oracleId": "dd3fd7cd-d8a1-48e2-861d-c7c40086dc75",
+  "name": "Blinkmoth Well",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blinkmoth Well",
+      "manaCost": "",
+      "typeLine": "Land",
+      "oracleText": "{T}: Add {C}.\n{2}, {T}: Tap target noncreature artifact.",
+      "colorIndicator": []
+    }
+  ]
+}

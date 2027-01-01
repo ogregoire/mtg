@@ -1,0 +1,16 @@
+{
+  "oracleId": "c94332ac-982a-4c0f-85d4-43e950ac3069",
+  "name": "Wurmskin Forger",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wurmskin Forger",
+      "manaCost": "{5}{G}{G}",
+      "typeLine": "Creature — Elf Warrior",
+      "oracleText": "When this creature enters, distribute three +1/+1 counters among one, two, or three target creatures.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

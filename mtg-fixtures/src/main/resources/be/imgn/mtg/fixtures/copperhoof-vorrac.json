@@ -1,0 +1,16 @@
+{
+  "oracleId": "a5fed574-6ac3-4318-b0a6-27082e07f3bd",
+  "name": "Copperhoof Vorrac",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Copperhoof Vorrac",
+      "manaCost": "{3}{G}{G}",
+      "typeLine": "Creature — Boar Beast",
+      "oracleText": "This creature gets +1/+1 for each untapped permanent your opponents control.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

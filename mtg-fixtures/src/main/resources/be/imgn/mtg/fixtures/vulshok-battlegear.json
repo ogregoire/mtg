@@ -1,0 +1,14 @@
+{
+  "oracleId": "708df587-3b13-42cb-8341-f476ab4cbe45",
+  "name": "Vulshok Battlegear",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vulshok Battlegear",
+      "manaCost": "{3}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +3/+3.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

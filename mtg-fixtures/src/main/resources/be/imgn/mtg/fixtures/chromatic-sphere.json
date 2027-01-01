@@ -1,0 +1,14 @@
+{
+  "oracleId": "2e03e44a-9fff-4490-859f-b42e89e8563a",
+  "name": "Chromatic Sphere",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Chromatic Sphere",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{1}, {T}, Sacrifice this artifact: Add one mana of any color. Draw a card. (Activate only as an instant.)",
+      "colorIndicator": []
+    }
+  ]
+}

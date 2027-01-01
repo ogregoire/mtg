@@ -1,0 +1,14 @@
+{
+  "oracleId": "2e358f7e-c282-4b92-8255-1436c99cda49",
+  "name": "Power Conduit",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Power Conduit",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}, Remove a counter from a permanent you control: Choose one —\n• Put a charge counter on target artifact.\n• Put a +1/+1 counter on target creature.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "a03ab63a-83f3-4dd6-926d-08d09ce2e696",
+  "name": "Gate to the Aether",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Gate to the Aether",
+      "manaCost": "{6}",
+      "typeLine": "Artifact",
+      "oracleText": "At the beginning of each player's upkeep, that player reveals the top card of their library. If it's an artifact, creature, enchantment, or land card, the player may put it onto the battlefield.",
+      "colorIndicator": []
+    }
+  ]
+}

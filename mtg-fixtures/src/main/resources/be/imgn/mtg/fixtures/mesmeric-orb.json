@@ -1,0 +1,14 @@
+{
+  "oracleId": "03efb4f3-b8e2-4441-824f-886dc40712c4",
+  "name": "Mesmeric Orb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mesmeric Orb",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a permanent becomes untapped, that permanent's controller mills a card.",
+      "colorIndicator": []
+    }
+  ]
+}

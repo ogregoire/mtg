@@ -1,0 +1,16 @@
+{
+  "oracleId": "8d7cf56c-94fd-47d8-9e0f-cd3163688983",
+  "name": "Luminous Angel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Luminous Angel",
+      "manaCost": "{4}{W}{W}{W}",
+      "typeLine": "Creature — Angel",
+      "oracleText": "Flying\nAt the beginning of your upkeep, you may create a 1/1 white Spirit creature token with flying.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

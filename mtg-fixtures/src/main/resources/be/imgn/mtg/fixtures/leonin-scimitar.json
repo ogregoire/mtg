@@ -1,0 +1,14 @@
+{
+  "oracleId": "cde26d69-f3e7-4dd0-a53b-cd0ec812d717",
+  "name": "Leonin Scimitar",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Leonin Scimitar",
+      "manaCost": "{1}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +1/+1.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

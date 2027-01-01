@@ -1,0 +1,16 @@
+{
+  "oracleId": "8e11d1f7-fa98-4cd2-9912-081e9c9e37ee",
+  "name": "Neurok Familiar",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Neurok Familiar",
+      "manaCost": "{1}{U}",
+      "typeLine": "Creature — Bird",
+      "oracleText": "Flying\nWhen this creature enters, reveal the top card of your library. If it's an artifact card, put it into your hand. Otherwise, put it into your graveyard.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

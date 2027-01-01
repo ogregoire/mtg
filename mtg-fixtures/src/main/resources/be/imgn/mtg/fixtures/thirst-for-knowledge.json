@@ -1,0 +1,14 @@
+{
+  "oracleId": "939e6f71-185e-41f2-9d54-72cce06f1dce",
+  "name": "Thirst for Knowledge",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Thirst for Knowledge",
+      "manaCost": "{2}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Draw three cards. Then discard two cards unless you discard an artifact card.",
+      "colorIndicator": []
+    }
+  ]
+}

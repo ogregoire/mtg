@@ -1,0 +1,14 @@
+{
+  "oracleId": "63fd2a57-7a47-4e07-947c-f4e9da7ee538",
+  "name": "Mind's Eye",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mind's Eye",
+      "manaCost": "{5}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

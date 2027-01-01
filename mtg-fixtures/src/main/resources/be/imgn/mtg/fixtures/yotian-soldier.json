@@ -1,0 +1,16 @@
+{
+  "oracleId": "645571f1-a775-4834-8b79-8852d38c9587",
+  "name": "Yotian Soldier",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Yotian Soldier",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Soldier",
+      "oracleText": "Vigilance",
+      "power": "1",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

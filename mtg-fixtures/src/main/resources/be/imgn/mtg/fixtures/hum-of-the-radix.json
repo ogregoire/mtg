@@ -1,0 +1,14 @@
+{
+  "oracleId": "95803a5a-9f98-4764-b6bd-6cf4cdcb740b",
+  "name": "Hum of the Radix",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Hum of the Radix",
+      "manaCost": "{2}{G}{G}",
+      "typeLine": "Enchantment",
+      "oracleText": "Each artifact spell costs {1} more to cast for each artifact its controller controls.",
+      "colorIndicator": []
+    }
+  ]
+}

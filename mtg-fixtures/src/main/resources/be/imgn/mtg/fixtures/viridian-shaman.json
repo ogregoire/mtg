@@ -1,0 +1,16 @@
+{
+  "oracleId": "5aa6d553-a144-4c5b-83fa-65e931903899",
+  "name": "Viridian Shaman",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Viridian Shaman",
+      "manaCost": "{2}{G}",
+      "typeLine": "Creature — Elf Shaman",
+      "oracleText": "When this creature enters, destroy target artifact.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

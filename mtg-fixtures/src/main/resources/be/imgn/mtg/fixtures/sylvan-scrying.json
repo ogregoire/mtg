@@ -1,0 +1,14 @@
+{
+  "oracleId": "ee24bf27-484d-4e1c-998e-6a74e3d3f6c4",
+  "name": "Sylvan Scrying",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sylvan Scrying",
+      "manaCost": "{1}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Search your library for a land card, reveal it, put it into your hand, then shuffle.",
+      "colorIndicator": []
+    }
+  ]
+}

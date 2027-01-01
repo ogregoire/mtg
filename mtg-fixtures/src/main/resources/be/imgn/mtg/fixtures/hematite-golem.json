@@ -1,0 +1,16 @@
+{
+  "oracleId": "f2e1bb32-de4c-4abc-ac15-6e6deaa8fe5f",
+  "name": "Hematite Golem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Hematite Golem",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "{1}{R}: This creature gets +2/+0 until end of turn.",
+      "power": "1",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

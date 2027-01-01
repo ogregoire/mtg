@@ -1,0 +1,16 @@
+{
+  "oracleId": "e1a64bba-eaff-4f59-b85d-7df0b13e2e6b",
+  "name": "Clockwork Vorrac",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Clockwork Vorrac",
+      "manaCost": "{5}",
+      "typeLine": "Artifact Creature — Boar Beast",
+      "oracleText": "Trample\nThis creature enters with four +1/+1 counters on it.\nWhenever this creature attacks or blocks, remove a +1/+1 counter from it at end of combat.\n{T}: Put a +1/+1 counter on this creature.",
+      "power": "0",
+      "toughness": "0",
+      "colorIndicator": []
+    }
+  ]
+}

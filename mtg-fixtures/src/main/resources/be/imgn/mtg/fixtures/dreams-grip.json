@@ -1,0 +1,14 @@
+{
+  "oracleId": "8b239262-c392-4ec6-9ae1-8b4a076e4bf0",
+  "name": "Dream's Grip",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dream's Grip",
+      "manaCost": "{U}",
+      "typeLine": "Instant",
+      "oracleText": "Choose one —\n• Tap target permanent.\n• Untap target permanent.\nEntwine {1} (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

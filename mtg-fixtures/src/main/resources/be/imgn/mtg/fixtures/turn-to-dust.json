@@ -1,0 +1,14 @@
+{
+  "oracleId": "56828166-eaa3-4711-91b6-401a3e3b733f",
+  "name": "Turn to Dust",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Turn to Dust",
+      "manaCost": "{G}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target Equipment. Add {G}.",
+      "colorIndicator": []
+    }
+  ]
+}

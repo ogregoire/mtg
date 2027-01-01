@@ -1,0 +1,16 @@
+{
+  "oracleId": "3c88108e-d983-427a-9b85-b9cdd2d5083b",
+  "name": "Somber Hoverguard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Somber Hoverguard",
+      "manaCost": "{5}{U}",
+      "typeLine": "Creature — Drone",
+      "oracleText": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nFlying",
+      "power": "3",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

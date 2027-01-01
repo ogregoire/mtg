@@ -1,0 +1,16 @@
+{
+  "oracleId": "c991d1b8-3adb-4854-9fd3-83f06aeb3941",
+  "name": "Goblin Striker",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Goblin Striker",
+      "manaCost": "{1}{R}",
+      "typeLine": "Creature — Goblin Berserker",
+      "oracleText": "First strike, haste",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

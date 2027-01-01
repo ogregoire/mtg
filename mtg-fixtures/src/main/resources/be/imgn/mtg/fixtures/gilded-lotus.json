@@ -1,0 +1,14 @@
+{
+  "oracleId": "9a02a9a7-39d9-4763-85d3-747a0540b60b",
+  "name": "Gilded Lotus",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Gilded Lotus",
+      "manaCost": "{5}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Add three mana of any one color.",
+      "colorIndicator": []
+    }
+  ]
+}

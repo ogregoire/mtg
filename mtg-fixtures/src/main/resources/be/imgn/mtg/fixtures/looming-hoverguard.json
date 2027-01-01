@@ -1,0 +1,16 @@
+{
+  "oracleId": "e1c49bdb-cfd1-4ebf-90f7-73bd5009f75e",
+  "name": "Looming Hoverguard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Looming Hoverguard",
+      "manaCost": "{4}{U}{U}",
+      "typeLine": "Creature — Drone",
+      "oracleText": "Flying\nWhen this creature enters, put target artifact on top of its owner's library.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "cf01312d-305a-4587-8f54-03ee471bdf8c",
+  "name": "Vulshok Battlemaster",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vulshok Battlemaster",
+      "manaCost": "{4}{R}",
+      "typeLine": "Creature — Human Warrior",
+      "oracleText": "Haste\nWhen this creature enters, attach all Equipment on the battlefield to it. (Control of the Equipment doesn't change.)",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

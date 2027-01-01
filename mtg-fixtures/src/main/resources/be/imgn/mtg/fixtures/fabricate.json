@@ -1,0 +1,14 @@
+{
+  "oracleId": "422e1869-134f-463d-9fa1-86b66a998b3e",
+  "name": "Fabricate",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fabricate",
+      "manaCost": "{2}{U}",
+      "typeLine": "Sorcery",
+      "oracleText": "Search your library for an artifact card, reveal it, put it into your hand, then shuffle.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "fc05e582-e760-4fe2-ba43-e9d8e63f3f85",
+  "name": "Fists of the Anvil",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fists of the Anvil",
+      "manaCost": "{1}{R}",
+      "typeLine": "Instant",
+      "oracleText": "Target creature gets +4/+0 until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "a3122c6a-20be-4bb3-ab2f-928143378ea6",
+  "name": "Dross Prowler",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dross Prowler",
+      "manaCost": "{2}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

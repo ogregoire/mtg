@@ -1,0 +1,16 @@
+{
+  "oracleId": "d7c8b636-b7ff-446d-aa51-516e2cfe2730",
+  "name": "Molder Slug",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Molder Slug",
+      "manaCost": "{3}{G}{G}",
+      "typeLine": "Creature — Slug Beast",
+      "oracleText": "At the beginning of each player's upkeep, that player sacrifices an artifact of their choice.",
+      "power": "4",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "c8625113-0ce4-4454-83a1-25c31b8bfb9a",
+  "name": "Disciple of the Vault",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Disciple of the Vault",
+      "manaCost": "{B}",
+      "typeLine": "Creature — Human Cleric",
+      "oracleText": "Whenever an artifact is put into a graveyard from the battlefield, you may have target opponent lose 1 life.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

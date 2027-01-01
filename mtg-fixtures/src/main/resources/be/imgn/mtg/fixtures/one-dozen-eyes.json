@@ -1,0 +1,14 @@
+{
+  "oracleId": "b1fbf818-6699-4f05-9a91-19aa296526bf",
+  "name": "One Dozen Eyes",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "One Dozen Eyes",
+      "manaCost": "{5}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Choose one —\n• Create a 5/5 green Beast creature token.\n• Create five 1/1 green Insect creature tokens.\nEntwine {G}{G}{G} (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

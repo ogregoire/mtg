@@ -1,0 +1,14 @@
+{
+  "oracleId": "d3c623f3-c7c9-47c0-8096-6dee3267baff",
+  "name": "Shrapnel Blast",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Shrapnel Blast",
+      "manaCost": "{1}{R}",
+      "typeLine": "Instant",
+      "oracleText": "As an additional cost to cast this spell, sacrifice an artifact.\nShrapnel Blast deals 5 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "1e50af57-e49d-4b94-a370-44846d9f6b33",
+  "name": "Cobalt Golem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Cobalt Golem",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "{1}{U}: This creature gains flying until end of turn.",
+      "power": "2",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

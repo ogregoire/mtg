@@ -1,0 +1,16 @@
+{
+  "oracleId": "3901bf30-b7c1-4977-a7b1-fcdafcc266cd",
+  "name": "Chimney Imp",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Chimney Imp",
+      "manaCost": "{4}{B}",
+      "typeLine": "Creature — Imp",
+      "oracleText": "Flying\nWhen this creature dies, target opponent puts a card from their hand on top of their library.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

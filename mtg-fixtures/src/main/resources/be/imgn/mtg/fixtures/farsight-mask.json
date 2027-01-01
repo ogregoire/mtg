@@ -1,0 +1,14 @@
+{
+  "oracleId": "c82091b2-f2f1-4a85-80d6-91ab218f0a94",
+  "name": "Farsight Mask",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Farsight Mask",
+      "manaCost": "{5}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a source an opponent controls deals damage to you, if this artifact is untapped, you may draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

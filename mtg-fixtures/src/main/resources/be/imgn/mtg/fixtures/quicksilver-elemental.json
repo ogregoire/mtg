@@ -1,0 +1,16 @@
+{
+  "oracleId": "c88e3aff-c539-4e8b-8ee1-a43b3d0962b4",
+  "name": "Quicksilver Elemental",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Quicksilver Elemental",
+      "manaCost": "{3}{U}{U}",
+      "typeLine": "Creature — Elemental",
+      "oracleText": "{U}: This creature gains all activated abilities of target creature until end of turn. (If any of the abilities use that creature's name, use this creature's name instead.)\nYou may spend blue mana as though it were mana of any color to pay the activation costs of this creature's abilities.",
+      "power": "3",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

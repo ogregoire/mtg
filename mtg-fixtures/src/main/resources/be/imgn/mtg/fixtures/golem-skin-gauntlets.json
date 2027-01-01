@@ -1,0 +1,14 @@
+{
+  "oracleId": "2a956224-8bdb-40d8-8405-2aa29eb228e0",
+  "name": "Golem-Skin Gauntlets",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Golem-Skin Gauntlets",
+      "manaCost": "{1}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +1/+0 for each Equipment attached to it.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

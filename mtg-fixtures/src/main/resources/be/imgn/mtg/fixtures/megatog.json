@@ -1,0 +1,16 @@
+{
+  "oracleId": "bde427fa-8a00-4eff-9371-81324bc75364",
+  "name": "Megatog",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Megatog",
+      "manaCost": "{4}{R}{R}",
+      "typeLine": "Creature — Atog",
+      "oracleText": "Sacrifice an artifact: This creature gets +3/+3 and gains trample until end of turn.",
+      "power": "3",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

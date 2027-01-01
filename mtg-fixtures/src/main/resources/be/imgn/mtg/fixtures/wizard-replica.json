@@ -1,0 +1,16 @@
+{
+  "oracleId": "0ba3b1e0-1790-4247-93ab-72a43e8fb580",
+  "name": "Wizard Replica",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wizard Replica",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Wizard",
+      "oracleText": "Flying\n{U}, Sacrifice this creature: Counter target spell unless its controller pays {2}.",
+      "power": "1",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

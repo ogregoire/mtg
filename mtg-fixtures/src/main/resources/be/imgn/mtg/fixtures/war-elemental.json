@@ -1,0 +1,16 @@
+{
+  "oracleId": "07947d01-ebb1-46b7-9bdd-ea00e034805b",
+  "name": "War Elemental",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "War Elemental",
+      "manaCost": "{R}{R}{R}",
+      "typeLine": "Creature — Elemental",
+      "oracleText": "When this creature enters, sacrifice it unless an opponent was dealt damage this turn.\nWhenever an opponent is dealt damage, put that many +1/+1 counters on this creature.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

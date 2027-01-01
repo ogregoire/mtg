@@ -1,0 +1,14 @@
+{
+  "oracleId": "e9774695-b2f1-4014-8504-04b2339be568",
+  "name": "Molten Rain",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Molten Rain",
+      "manaCost": "{1}{R}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy target land. If that land was nonbasic, Molten Rain deals 2 damage to the land's controller.",
+      "colorIndicator": []
+    }
+  ]
+}

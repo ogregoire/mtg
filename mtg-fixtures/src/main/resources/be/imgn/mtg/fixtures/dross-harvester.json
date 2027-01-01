@@ -1,0 +1,16 @@
+{
+  "oracleId": "5520ada0-f173-4b5e-a0b8-a5938a1c0a4b",
+  "name": "Dross Harvester",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dross Harvester",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Creature — Horror",
+      "oracleText": "Protection from white\nAt the beginning of your end step, you lose 4 life.\nWhenever a creature dies, you gain 2 life.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

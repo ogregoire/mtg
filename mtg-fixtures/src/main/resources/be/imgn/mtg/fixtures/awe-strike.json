@@ -1,0 +1,14 @@
+{
+  "oracleId": "994bcde3-4a76-403d-a6e1-88609a13a99c",
+  "name": "Awe Strike",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Awe Strike",
+      "manaCost": "{W}",
+      "typeLine": "Instant",
+      "oracleText": "The next time target creature would deal damage this turn, prevent that damage. You gain life equal to the damage prevented this way.",
+      "colorIndicator": []
+    }
+  ]
+}

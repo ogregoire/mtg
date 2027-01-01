@@ -1,0 +1,14 @@
+{
+  "oracleId": "10403a8c-2534-421e-8809-5fc019623452",
+  "name": "Damping Matrix",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Damping Matrix",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "Activated abilities of artifacts and creatures can't be activated unless they're mana abilities.",
+      "colorIndicator": []
+    }
+  ]
+}

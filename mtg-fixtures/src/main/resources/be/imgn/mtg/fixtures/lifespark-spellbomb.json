@@ -1,0 +1,14 @@
+{
+  "oracleId": "3f351696-1402-4b69-b924-f0ba14320287",
+  "name": "Lifespark Spellbomb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Lifespark Spellbomb",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{G}, Sacrifice this artifact: Until end of turn, target land becomes a 3/3 creature that's still a land.\n{1}, Sacrifice this artifact: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "2fa763ad-4d94-4c3a-a099-13ac22c09ce4",
+  "name": "Regress",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Regress",
+      "manaCost": "{2}{U}",
+      "typeLine": "Instant",
+      "oracleText": "Return target permanent to its owner's hand.",
+      "colorIndicator": []
+    }
+  ]
+}

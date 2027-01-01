@@ -1,0 +1,16 @@
+{
+  "oracleId": "0ad5f4c5-f6d2-4e96-af65-5488d9711113",
+  "name": "Auriok Transfixer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Auriok Transfixer",
+      "manaCost": "{W}",
+      "typeLine": "Creature — Human Scout",
+      "oracleText": "{W}, {T}: Tap target artifact.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

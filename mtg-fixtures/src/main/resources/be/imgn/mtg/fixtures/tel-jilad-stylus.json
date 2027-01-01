@@ -1,0 +1,14 @@
+{
+  "oracleId": "75a7fdd4-046a-433b-b16f-a0424a05c904",
+  "name": "Tel-Jilad Stylus",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tel-Jilad Stylus",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Put target permanent you own on the bottom of your library.",
+      "colorIndicator": []
+    }
+  ]
+}

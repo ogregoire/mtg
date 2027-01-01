@@ -1,0 +1,14 @@
+{
+  "oracleId": "ccc168ef-b93b-4bff-89a3-80984d3625de",
+  "name": "Fractured Loyalty",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fractured Loyalty",
+      "manaCost": "{1}{R}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nWhenever enchanted creature becomes the target of a spell or ability, that spell or ability's controller gains control of that creature. (This effect lasts indefinitely.)",
+      "colorIndicator": []
+    }
+  ]
+}

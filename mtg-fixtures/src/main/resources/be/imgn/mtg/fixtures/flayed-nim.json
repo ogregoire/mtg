@@ -1,0 +1,16 @@
+{
+  "oracleId": "857818d4-6cf0-4234-b9e0-d7181ba6b54f",
+  "name": "Flayed Nim",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Flayed Nim",
+      "manaCost": "{3}{B}",
+      "typeLine": "Creature — Skeleton",
+      "oracleText": "Whenever this creature deals combat damage to a creature, that creature's controller loses that much life.\n{2}{B}: Regenerate this creature.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

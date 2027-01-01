@@ -1,0 +1,14 @@
+{
+  "oracleId": "cce9bbff-82dc-4b2f-addd-d6715588de20",
+  "name": "Thoughtcast",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Thoughtcast",
+      "manaCost": "{4}{U}",
+      "typeLine": "Sorcery",
+      "oracleText": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nDraw two cards.",
+      "colorIndicator": []
+    }
+  ]
+}

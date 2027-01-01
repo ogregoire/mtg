@@ -1,0 +1,16 @@
+{
+  "oracleId": "54b5e429-7a44-480d-bea4-4f8eeb7449b5",
+  "name": "Bottle Gnomes",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Bottle Gnomes",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Gnome",
+      "oracleText": "Sacrifice this creature: You gain 3 life.",
+      "power": "1",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

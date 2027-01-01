@@ -1,0 +1,16 @@
+{
+  "oracleId": "b148578c-c0bf-4785-b97c-4b6f83028008",
+  "name": "Platinum Angel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Platinum Angel",
+      "manaCost": "{7}",
+      "typeLine": "Artifact Creature — Angel",
+      "oracleText": "Flying\nYou can't lose the game and your opponents can't win the game.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

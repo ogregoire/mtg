@@ -1,0 +1,16 @@
+{
+  "oracleId": "e7be5ab3-a11f-4786-9b0b-1daa94f59440",
+  "name": "Krark-Clan Grunt",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Krark-Clan Grunt",
+      "manaCost": "{2}{R}",
+      "typeLine": "Creature — Goblin Warrior",
+      "oracleText": "Sacrifice an artifact: This creature gets +1/+0 and gains first strike until end of turn.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

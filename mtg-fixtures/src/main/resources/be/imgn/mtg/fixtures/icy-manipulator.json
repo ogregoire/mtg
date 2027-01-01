@@ -1,0 +1,14 @@
+{
+  "oracleId": "3608f1f7-8dc5-4dd1-ae91-c830e1de9529",
+  "name": "Icy Manipulator",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Icy Manipulator",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "{1}, {T}: Tap target artifact, creature, or land.",
+      "colorIndicator": []
+    }
+  ]
+}

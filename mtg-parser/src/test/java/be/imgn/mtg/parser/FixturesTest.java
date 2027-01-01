@@ -6,12 +6,13 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.carddata.CardData;
 import be.imgn.mtg.fixtures.Fixtures;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Parses every card that the tests use. */
+/** Parses every card that the tests use, except those listed as still to come. */
 class FixturesTest {
     private static final Path DIRECTORY = Path.of("..", "mtg-fixtures", "src", "main", "resources");
 
@@ -23,14 +24,16 @@ class FixturesTest {
                 .map(CardData::name)
                 .toList();
 
-        // These belong to sets that are still to come.
-        assertThat(failed)
-                .containsExactlyInAnyOrder(
-                        "Koma, Cosmos Serpent",
-                        "Relentless Rats",
-                        "Squadron Hawk",
-                        "Treasure Map // Treasure Cove",
-                        "Venser, Shaper Savant");
+        assertThat(failed).containsExactlyInAnyOrderElementsOf(stillToCome());
+    }
+
+    /** The cards of the sets that are not complete yet, whose text does not parse: one name on each line. */
+    private static List<String> stillToCome() throws IOException {
+        try (var names = FixturesTest.class.getResourceAsStream("unparsed-fixtures.txt")) {
+            return new String(names.readAllBytes(), StandardCharsets.UTF_8)
+                    .lines()
+                    .toList();
+        }
     }
 
     static List<CardData> cards() throws IOException {

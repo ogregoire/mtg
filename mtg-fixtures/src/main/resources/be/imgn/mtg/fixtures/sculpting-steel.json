@@ -1,0 +1,14 @@
+{
+  "oracleId": "6c85271c-c711-49b0-a72e-9e576c33714d",
+  "name": "Sculpting Steel",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Sculpting Steel",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "You may have this artifact enter as a copy of any artifact on the battlefield.",
+      "colorIndicator": []
+    }
+  ]
+}

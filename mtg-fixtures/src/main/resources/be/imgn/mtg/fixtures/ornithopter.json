@@ -1,0 +1,16 @@
+{
+  "oracleId": "a3a98bc9-caa0-49b7-951c-fe4e4f54e4ba",
+  "name": "Ornithopter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Ornithopter",
+      "manaCost": "{0}",
+      "typeLine": "Artifact Creature — Thopter",
+      "oracleText": "Flying",
+      "power": "0",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

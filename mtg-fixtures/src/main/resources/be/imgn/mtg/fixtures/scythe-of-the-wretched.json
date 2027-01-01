@@ -1,0 +1,14 @@
+{
+  "oracleId": "9dc26b9f-3b02-46f2-88f8-eb6dffa04ee5",
+  "name": "Scythe of the Wretched",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Scythe of the Wretched",
+      "manaCost": "{2}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +2/+2.\nWhenever a creature dealt damage by equipped creature this turn dies, return that card to the battlefield under your control. Attach this Equipment to that creature.\nEquip {4}",
+      "colorIndicator": []
+    }
+  ]
+}

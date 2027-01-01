@@ -1,0 +1,14 @@
+{
+  "oracleId": "4c0a0448-b9d6-43a0-8549-64066dac63f0",
+  "name": "Talisman of Dominance",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Talisman of Dominance",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Add {C}.\n{T}: Add {U} or {B}. This artifact deals 1 damage to you.",
+      "colorIndicator": []
+    }
+  ]
+}

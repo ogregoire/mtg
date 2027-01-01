@@ -1,0 +1,16 @@
+{
+  "oracleId": "2dda5011-aaa1-48d0-afa8-76998278ab75",
+  "name": "Elf Replica",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Elf Replica",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Elf",
+      "oracleText": "{1}{G}, Sacrifice this creature: Destroy target enchantment.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

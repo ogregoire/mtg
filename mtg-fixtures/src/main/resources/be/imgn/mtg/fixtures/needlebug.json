@@ -1,0 +1,16 @@
+{
+  "oracleId": "2d5fba80-c84f-4f84-84e4-9c797ac244fc",
+  "name": "Needlebug",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Needlebug",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Insect",
+      "oracleText": "Flash\nProtection from artifacts",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

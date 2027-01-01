@@ -1,0 +1,14 @@
+{
+  "oracleId": "382b7873-e78d-473b-8346-d92d16e8f634",
+  "name": "Tooth and Nail",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tooth and Nail",
+      "manaCost": "{5}{G}{G}",
+      "typeLine": "Sorcery",
+      "oracleText": "Choose one —\n• Search your library for up to two creature cards, reveal them, put them into your hand, then shuffle.\n• Put up to two creature cards from your hand onto the battlefield.\nEntwine {2} (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

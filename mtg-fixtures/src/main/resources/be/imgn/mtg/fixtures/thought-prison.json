@@ -1,0 +1,14 @@
+{
+  "oracleId": "da1ea03f-747f-46c9-8ff5-7e85996df804",
+  "name": "Thought Prison",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Thought Prison",
+      "manaCost": "{5}",
+      "typeLine": "Artifact",
+      "oracleText": "Imprint — When this artifact enters, you may have target player reveal their hand. If you do, choose a nonland card from it and exile that card.\nWhenever a player casts a spell that shares a color or mana value with the exiled card, this artifact deals 2 damage to that player.",
+      "colorIndicator": []
+    }
+  ]
+}

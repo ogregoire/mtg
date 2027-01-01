@@ -1,0 +1,16 @@
+{
+  "oracleId": "ea1af948-686d-4b40-ad4e-cb48a0258269",
+  "name": "Slith Firewalker",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Slith Firewalker",
+      "manaCost": "{R}{R}",
+      "typeLine": "Creature — Slith",
+      "oracleText": "Haste\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

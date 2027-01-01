@@ -1,0 +1,16 @@
+{
+  "oracleId": "14d85a83-323b-4e42-88bf-71167a8174e3",
+  "name": "Duskworker",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Duskworker",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Construct",
+      "oracleText": "Whenever this creature becomes blocked, regenerate it.\n{3}: This creature gets +1/+0 until end of turn.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

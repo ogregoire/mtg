@@ -1,0 +1,16 @@
+{
+  "oracleId": "2d8e1054-654f-42e8-8c29-12c3cf13a3eb",
+  "name": "Myr Enforcer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Myr Enforcer",
+      "manaCost": "{7}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

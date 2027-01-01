@@ -1,0 +1,14 @@
+{
+  "oracleId": "08497e8f-3521-48e4-a1e7-c192b485d891",
+  "name": "Blinkmoth Urn",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blinkmoth Urn",
+      "manaCost": "{5}",
+      "typeLine": "Artifact",
+      "oracleText": "At the beginning of each player's first main phase, if this artifact is untapped, that player adds {C} for each artifact they control.",
+      "colorIndicator": []
+    }
+  ]
+}

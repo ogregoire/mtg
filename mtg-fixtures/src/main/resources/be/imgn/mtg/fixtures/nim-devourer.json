@@ -1,0 +1,16 @@
+{
+  "oracleId": "89075fbe-cd8a-4054-abab-fcaa2aedddfb",
+  "name": "Nim Devourer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nim Devourer",
+      "manaCost": "{3}{B}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "This creature gets +1/+0 for each artifact you control.\n{B}{B}: Return this card from your graveyard to the battlefield, then sacrifice a creature. Activate only during your upkeep.",
+      "power": "4",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "oracleId": "e1ee79de-e4c3-48f9-87a7-18f72e2f6116",
+  "name": "Dead-Iron Sledge",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dead-Iron Sledge",
+      "manaCost": "{1}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

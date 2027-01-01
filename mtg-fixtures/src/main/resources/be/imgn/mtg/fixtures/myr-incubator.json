@@ -1,0 +1,14 @@
+{
+  "oracleId": "d0a493af-551e-4475-af5d-ec4e080728cb",
+  "name": "Myr Incubator",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Myr Incubator",
+      "manaCost": "{6}",
+      "typeLine": "Artifact",
+      "oracleText": "{6}, {T}, Sacrifice this artifact: Search your library for any number of artifact cards, exile them, then create that many 1/1 colorless Myr artifact creature tokens. Then shuffle.",
+      "colorIndicator": []
+    }
+  ]
+}

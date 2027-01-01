@@ -1,0 +1,16 @@
+{
+  "oracleId": "568cf486-0261-4634-ac36-a6507101b2d0",
+  "name": "Vedalken Archmage",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Vedalken Archmage",
+      "manaCost": "{2}{U}{U}",
+      "typeLine": "Creature — Vedalken Wizard",
+      "oracleText": "Whenever you cast an artifact spell, draw a card.",
+      "power": "0",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

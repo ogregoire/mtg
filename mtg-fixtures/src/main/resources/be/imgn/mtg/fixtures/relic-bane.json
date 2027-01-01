@@ -1,0 +1,14 @@
+{
+  "oracleId": "3609d300-af9f-4ddf-ad0e-8bebeca15a04",
+  "name": "Relic Bane",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Relic Bane",
+      "manaCost": "{1}{B}{B}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant artifact\nEnchanted artifact has \"At the beginning of your upkeep, you lose 2 life.\"",
+      "colorIndicator": []
+    }
+  ]
+}

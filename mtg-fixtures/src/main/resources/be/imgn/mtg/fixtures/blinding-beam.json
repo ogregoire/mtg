@@ -1,0 +1,14 @@
+{
+  "oracleId": "0766cf02-ea55-4271-8c73-213c93b0baac",
+  "name": "Blinding Beam",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Blinding Beam",
+      "manaCost": "{2}{W}",
+      "typeLine": "Instant",
+      "oracleText": "Choose one —\n• Tap two target creatures.\n• Creatures don't untap during target player's next untap step.\nEntwine {1} (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

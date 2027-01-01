@@ -1,0 +1,14 @@
+{
+  "oracleId": "1beb81a8-b4aa-4964-93d2-2b5414fc6ce3",
+  "name": "Psychogenic Probe",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Psychogenic Probe",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a spell or ability causes a player to shuffle their library, this artifact deals 2 damage to that player.",
+      "colorIndicator": []
+    }
+  ]
+}

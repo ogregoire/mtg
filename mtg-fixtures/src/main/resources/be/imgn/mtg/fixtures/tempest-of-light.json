@@ -1,0 +1,14 @@
+{
+  "oracleId": "9399ed27-31c7-4d6a-99eb-644b74e67344",
+  "name": "Tempest of Light",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tempest of Light",
+      "manaCost": "{2}{W}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy all enchantments.",
+      "colorIndicator": []
+    }
+  ]
+}

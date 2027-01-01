@@ -1,0 +1,16 @@
+{
+  "oracleId": "bd6af7b3-b30f-4a65-a18f-8655f778e76a",
+  "name": "Gold Myr",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Gold Myr",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "{T}: Add {W}.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

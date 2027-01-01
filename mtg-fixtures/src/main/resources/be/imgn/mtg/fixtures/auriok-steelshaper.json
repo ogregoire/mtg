@@ -1,0 +1,16 @@
+{
+  "oracleId": "e3ee8b0e-9bdc-4b9a-b4f9-59189dd6a80d",
+  "name": "Auriok Steelshaper",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Auriok Steelshaper",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "Equip costs you pay cost {1} less.\nAs long as this creature is equipped, each creature you control that's a Soldier or a Knight gets +1/+1.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

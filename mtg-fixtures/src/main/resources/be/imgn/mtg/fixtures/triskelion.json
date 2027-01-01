@@ -1,0 +1,16 @@
+{
+  "oracleId": "74f67dcf-5afb-45aa-8d4b-3cdb23f6f2a1",
+  "name": "Triskelion",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Triskelion",
+      "manaCost": "{6}",
+      "typeLine": "Artifact Creature — Construct",
+      "oracleText": "This creature enters with three +1/+1 counters on it.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

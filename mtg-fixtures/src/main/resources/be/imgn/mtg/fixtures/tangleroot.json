@@ -1,0 +1,14 @@
+{
+  "oracleId": "b94efd70-705d-4cdf-9990-3a065a541f28",
+  "name": "Tangleroot",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tangleroot",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "Whenever a player casts a creature spell, that player adds {G}.",
+      "colorIndicator": []
+    }
+  ]
+}

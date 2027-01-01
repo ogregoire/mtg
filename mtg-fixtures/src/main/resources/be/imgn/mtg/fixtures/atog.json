@@ -1,0 +1,16 @@
+{
+  "oracleId": "3095f2cf-05c3-4381-929f-c526b6fc30a7",
+  "name": "Atog",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Atog",
+      "manaCost": "{1}{R}",
+      "typeLine": "Creature — Atog",
+      "oracleText": "Sacrifice an artifact: This creature gets +2/+2 until end of turn.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

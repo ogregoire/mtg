@@ -1,0 +1,16 @@
+{
+  "oracleId": "f62cabf0-df0d-4c4f-a93a-9340967d1775",
+  "name": "Leaden Myr",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Leaden Myr",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "{T}: Add {B}.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

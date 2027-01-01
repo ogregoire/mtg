@@ -1,0 +1,16 @@
+{
+  "oracleId": "0c5a7772-8358-4549-a583-f54246869e20",
+  "name": "Goblin Replica",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Goblin Replica",
+      "manaCost": "{3}",
+      "typeLine": "Artifact Creature — Goblin",
+      "oracleText": "{3}{R}, Sacrifice this creature: Destroy target artifact.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

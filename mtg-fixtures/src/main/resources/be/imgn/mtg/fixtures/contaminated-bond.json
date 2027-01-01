@@ -1,0 +1,14 @@
+{
+  "oracleId": "56aeaee8-e014-485e-b7ad-e26ade663bcf",
+  "name": "Contaminated Bond",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Contaminated Bond",
+      "manaCost": "{1}{B}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature (Target a creature as you cast this. This card enters attached to that creature.)\nWhenever enchanted creature attacks or blocks, its controller loses 3 life.",
+      "colorIndicator": []
+    }
+  ]
+}

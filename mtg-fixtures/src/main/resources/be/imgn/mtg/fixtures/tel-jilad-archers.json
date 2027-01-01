@@ -1,0 +1,16 @@
+{
+  "oracleId": "939203ec-3de4-44d8-932e-63a32e5f2d47",
+  "name": "Tel-Jilad Archers",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tel-Jilad Archers",
+      "manaCost": "{4}{G}",
+      "typeLine": "Creature — Elf Archer",
+      "oracleText": "Reach (This creature can block creatures with flying.)\nProtection from artifacts",
+      "power": "2",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

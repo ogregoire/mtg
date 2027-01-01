@@ -1,0 +1,16 @@
+{
+  "oracleId": "f85a1752-c6fa-481b-997d-6b5dd4c6b54b",
+  "name": "Leonin Elder",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Leonin Elder",
+      "manaCost": "{W}",
+      "typeLine": "Creature — Cat Cleric",
+      "oracleText": "Whenever an artifact enters, you may gain 1 life.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

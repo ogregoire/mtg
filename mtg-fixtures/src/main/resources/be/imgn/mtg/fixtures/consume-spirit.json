@@ -1,0 +1,14 @@
+{
+  "oracleId": "861fa80d-99e0-4332-a2b8-5aa959fd41a4",
+  "name": "Consume Spirit",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Consume Spirit",
+      "manaCost": "{X}{1}{B}",
+      "typeLine": "Sorcery",
+      "oracleText": "Spend only black mana on X.\nConsume Spirit deals X damage to any target and you gain X life.",
+      "colorIndicator": []
+    }
+  ]
+}

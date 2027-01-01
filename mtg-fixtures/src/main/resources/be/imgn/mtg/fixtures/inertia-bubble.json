@@ -1,0 +1,14 @@
+{
+  "oracleId": "864c7575-4589-416c-b143-310d5ef238c5",
+  "name": "Inertia Bubble",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Inertia Bubble",
+      "manaCost": "{1}{U}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant artifact\nEnchanted artifact doesn't untap during its controller's untap step.",
+      "colorIndicator": []
+    }
+  ]
+}

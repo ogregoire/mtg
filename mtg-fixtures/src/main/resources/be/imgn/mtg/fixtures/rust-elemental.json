@@ -1,0 +1,16 @@
+{
+  "oracleId": "21af6b08-1dd1-4e7f-be7b-cc8e70c578c7",
+  "name": "Rust Elemental",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rust Elemental",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Elemental",
+      "oracleText": "Flying\nAt the beginning of your upkeep, sacrifice another artifact. If you can't, tap this creature and you lose 4 life.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

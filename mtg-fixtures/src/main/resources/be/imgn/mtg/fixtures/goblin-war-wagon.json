@@ -1,0 +1,16 @@
+{
+  "oracleId": "81a38340-9558-49d3-8de6-d7d01babfd97",
+  "name": "Goblin War Wagon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Goblin War Wagon",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Juggernaut",
+      "oracleText": "This creature doesn't untap during your untap step.\nAt the beginning of your upkeep, you may pay {2}. If you do, untap this creature.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "1c0d4f28-2494-45b0-acb8-921fee602c01",
+  "name": "Pentavus",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Pentavus",
+      "manaCost": "{7}",
+      "typeLine": "Artifact Creature — Construct",
+      "oracleText": "This creature enters with five +1/+1 counters on it.\n{1}, Remove a +1/+1 counter from this creature: Create a 1/1 colorless Pentavite artifact creature token with flying.\n{1}, Sacrifice a Pentavite: Put a +1/+1 counter on this creature.",
+      "power": "0",
+      "toughness": "0",
+      "colorIndicator": []
+    }
+  ]
+}

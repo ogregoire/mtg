@@ -1,0 +1,14 @@
+{
+  "oracleId": "b81f041d-98db-4408-9472-c483e4a502bc",
+  "name": "Terror",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Terror",
+      "manaCost": "{1}{B}",
+      "typeLine": "Instant",
+      "oracleText": "Destroy target nonartifact, nonblack creature. It can't be regenerated.",
+      "colorIndicator": []
+    }
+  ]
+}

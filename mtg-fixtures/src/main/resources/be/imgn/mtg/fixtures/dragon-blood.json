@@ -1,0 +1,14 @@
+{
+  "oracleId": "b751c1c6-195d-4023-9d0b-3c91d6b834d4",
+  "name": "Dragon Blood",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dragon Blood",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{3}, {T}: Put a +1/+1 counter on target creature.",
+      "colorIndicator": []
+    }
+  ]
+}

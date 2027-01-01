@@ -31,7 +31,8 @@ final class ManaClauses {
                     .then(Nouns.PERMANENT)
                     .followedBy(phrase("could produce"))
                     .map(lands -> amount -> new ProducedMana.AnyColorProducibleBy(amount, lands)),
-            phrase("mana of any one color", "mana of any color").thenReturn(ProducedMana.AnyOneColor::new),
+            phrase("mana of any one color").thenReturn(ProducedMana.AnyOneColor::new),
+            phrase("mana of any color").thenReturn(ManaClauses::oneOfAnyColor),
             phrase("mana in any combination of colors")
                     .thenReturn(amount -> new ProducedMana.AnyCombination(amount, new ProducedMana.AnyColor())),
             phrase("mana in any combination of")
@@ -70,6 +71,14 @@ final class ManaClauses {
             });
 
     private ManaClauses() {}
+
+    /** "Mana of any color" is only said of one mana: more of it is "of any one color" or "in any combination". */
+    private static ProducedMana oneOfAnyColor(Amount amount) {
+        if (!amount.equals(Amount.of(1))) {
+            throw new UnclearTextException("Several mana are of any one color, or in any combination of colors");
+        }
+        return new ProducedMana.AnyOneColor(amount);
+    }
 
     private static <T> List<T> prepend(T first, List<T> others) {
         return Stream.concat(Stream.of(first), others.stream()).toList();

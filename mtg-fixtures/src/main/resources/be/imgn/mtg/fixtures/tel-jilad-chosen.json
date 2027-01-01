@@ -1,0 +1,16 @@
+{
+  "oracleId": "de6854d1-bdb0-4b9a-b442-08d4d90a538d",
+  "name": "Tel-Jilad Chosen",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tel-Jilad Chosen",
+      "manaCost": "{1}{G}",
+      "typeLine": "Creature — Elf Warrior",
+      "oracleText": "Protection from artifacts",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

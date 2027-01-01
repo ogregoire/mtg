@@ -1,0 +1,14 @@
+{
+  "oracleId": "31be715f-9ad3-435c-9e52-e108fe96b969",
+  "name": "Worldslayer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Worldslayer",
+      "manaCost": "{5}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Whenever equipped creature deals combat damage to a player, destroy all permanents other than this Equipment.\nEquip {5} ({5}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

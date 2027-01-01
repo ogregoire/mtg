@@ -1,0 +1,14 @@
+{
+  "oracleId": "e69279f6-50a1-4db5-83be-30a2ea7fc6a9",
+  "name": "Trash for Treasure",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Trash for Treasure",
+      "manaCost": "{2}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "As an additional cost to cast this spell, sacrifice an artifact.\nReturn target artifact card from your graveyard to the battlefield.",
+      "colorIndicator": []
+    }
+  ]
+}

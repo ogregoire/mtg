@@ -1,0 +1,14 @@
+{
+  "oracleId": "e5fcc5d7-6a60-4a5b-9d02-6c30041a95b9",
+  "name": "Talisman of Unity",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Talisman of Unity",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Add {C}.\n{T}: Add {G} or {W}. This artifact deals 1 damage to you.",
+      "colorIndicator": []
+    }
+  ]
+}

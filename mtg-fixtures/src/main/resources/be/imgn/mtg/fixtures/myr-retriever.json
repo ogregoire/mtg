@@ -1,0 +1,16 @@
+{
+  "oracleId": "d07d3be3-f69d-4484-8467-cffd43871788",
+  "name": "Myr Retriever",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Myr Retriever",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "When this creature dies, return another target artifact card from your graveyard to your hand.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

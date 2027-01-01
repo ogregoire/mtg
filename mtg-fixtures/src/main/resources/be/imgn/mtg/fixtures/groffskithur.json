@@ -1,0 +1,16 @@
+{
+  "oracleId": "32a8ca5f-0170-4f5d-97cd-63e2b74fd653",
+  "name": "Groffskithur",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Groffskithur",
+      "manaCost": "{5}{G}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "Whenever this creature becomes blocked, you may return target card named Groffskithur from your graveyard to your hand.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

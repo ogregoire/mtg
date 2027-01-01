@@ -1,0 +1,16 @@
+{
+  "oracleId": "651220f7-223a-49b3-995d-32f08eb3a16a",
+  "name": "Leonin Den-Guard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Leonin Den-Guard",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Cat Soldier",
+      "oracleText": "As long as this creature is equipped, it gets +1/+1 and has vigilance.",
+      "power": "1",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

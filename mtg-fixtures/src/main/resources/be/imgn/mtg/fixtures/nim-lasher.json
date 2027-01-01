@@ -1,0 +1,16 @@
+{
+  "oracleId": "0203e250-d60e-46c6-9c58-d620f0377be0",
+  "name": "Nim Lasher",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nim Lasher",
+      "manaCost": "{2}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "This creature gets +1/+0 for each artifact you control.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

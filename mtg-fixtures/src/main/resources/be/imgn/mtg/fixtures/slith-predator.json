@@ -1,0 +1,16 @@
+{
+  "oracleId": "fd9c984e-daa2-414c-bb90-ecc41aaa896d",
+  "name": "Slith Predator",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Slith Predator",
+      "manaCost": "{G}{G}",
+      "typeLine": "Creature — Slith",
+      "oracleText": "Trample\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

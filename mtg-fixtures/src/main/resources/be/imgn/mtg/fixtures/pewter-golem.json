@@ -1,0 +1,16 @@
+{
+  "oracleId": "c9d2c69e-6a4a-45b0-aff1-c19bcbe3b490",
+  "name": "Pewter Golem",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Pewter Golem",
+      "manaCost": "{5}",
+      "typeLine": "Artifact Creature — Golem",
+      "oracleText": "{1}{B}: Regenerate this creature.",
+      "power": "4",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

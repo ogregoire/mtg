@@ -1,0 +1,14 @@
+{
+  "oracleId": "0ad26c65-bc2c-4aa7-8c5d-e4c8f0629cb7",
+  "name": "Mindstorm Crown",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Mindstorm Crown",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "At the beginning of your upkeep, draw a card if you had no cards in hand at the beginning of this turn. If you had a card in hand, this artifact deals 1 damage to you.",
+      "colorIndicator": []
+    }
+  ]
+}

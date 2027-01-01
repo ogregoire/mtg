@@ -1,0 +1,16 @@
+{
+  "oracleId": "b947b9a7-7a42-447d-b3fd-e20dba8a8f41",
+  "name": "Grid Monitor",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Grid Monitor",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Construct",
+      "oracleText": "You can't cast creature spells.",
+      "power": "4",
+      "toughness": "6",
+      "colorIndicator": []
+    }
+  ]
+}

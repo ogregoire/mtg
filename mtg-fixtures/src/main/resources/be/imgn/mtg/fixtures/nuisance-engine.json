@@ -1,0 +1,14 @@
+{
+  "oracleId": "288afdb9-708d-4a52-991a-e1b07f62ee99",
+  "name": "Nuisance Engine",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nuisance Engine",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{2}, {T}: Create a 0/1 colorless Pest artifact creature token.",
+      "colorIndicator": []
+    }
+  ]
+}

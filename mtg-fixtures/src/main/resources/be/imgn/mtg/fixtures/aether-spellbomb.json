@@ -1,0 +1,14 @@
+{
+  "oracleId": "4b033a0a-c1ae-44d7-9662-72cbbfda024b",
+  "name": "Aether Spellbomb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Aether Spellbomb",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{U}, Sacrifice this artifact: Return target creature to its owner's hand.\n{1}, Sacrifice this artifact: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

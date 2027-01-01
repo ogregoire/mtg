@@ -1,0 +1,14 @@
+{
+  "oracleId": "e235f988-55d2-421b-9cfd-0d30d2727aed",
+  "name": "Leonin Sun Standard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Leonin Sun Standard",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{1}{W}: Creatures you control get +1/+1 until end of turn.",
+      "colorIndicator": []
+    }
+  ]
+}

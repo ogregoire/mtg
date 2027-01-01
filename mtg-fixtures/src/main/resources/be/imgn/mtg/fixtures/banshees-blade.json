@@ -1,0 +1,14 @@
+{
+  "oracleId": "81a770e9-adea-4799-9fed-f10e97e7e901",
+  "name": "Banshee's Blade",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Banshee's Blade",
+      "manaCost": "{2}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +1/+1 for each charge counter on this Equipment.\nWhenever equipped creature deals combat damage, put a charge counter on this Equipment.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

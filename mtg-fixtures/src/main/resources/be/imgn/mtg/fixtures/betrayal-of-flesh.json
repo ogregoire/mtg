@@ -1,0 +1,14 @@
+{
+  "oracleId": "43cee9b6-9853-4337-869a-45540c9db10f",
+  "name": "Betrayal of Flesh",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Betrayal of Flesh",
+      "manaCost": "{5}{B}",
+      "typeLine": "Instant",
+      "oracleText": "Choose one —\n• Destroy target creature.\n• Return target creature card from your graveyard to the battlefield.\nEntwine—Sacrifice three lands. (Choose both if you pay the entwine cost.)",
+      "colorIndicator": []
+    }
+  ]
+}

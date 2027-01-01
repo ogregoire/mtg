@@ -1,0 +1,16 @@
+{
+  "oracleId": "a45b3934-1c9b-4cff-98b1-c9ac2f7759ea",
+  "name": "Rustspore Ram",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rustspore Ram",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Sheep",
+      "oracleText": "When this creature enters, destroy target Equipment.",
+      "power": "1",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "89390fc2-17af-4754-bb1c-7af905d4a2a8",
+  "name": "Loxodon Peacekeeper",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Loxodon Peacekeeper",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Elephant Soldier",
+      "oracleText": "At the beginning of your upkeep, the player with the lowest life total gains control of this creature. If two or more players are tied for lowest life total, you choose one of them, and that player gains control of this creature.",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

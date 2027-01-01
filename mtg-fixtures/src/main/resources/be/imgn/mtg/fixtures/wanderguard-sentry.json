@@ -1,0 +1,16 @@
+{
+  "oracleId": "cd02e276-3c2d-4177-aa60-294a31bae0db",
+  "name": "Wanderguard Sentry",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Wanderguard Sentry",
+      "manaCost": "{4}{U}",
+      "typeLine": "Creature — Drone",
+      "oracleText": "When this creature enters, look at target opponent's hand.",
+      "power": "3",
+      "toughness": "3",
+      "colorIndicator": []
+    }
+  ]
+}

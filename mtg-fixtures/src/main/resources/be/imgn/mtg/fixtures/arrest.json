@@ -1,0 +1,14 @@
+{
+  "oracleId": "81728b98-8cf9-4734-a318-69184bb4d15c",
+  "name": "Arrest",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Arrest",
+      "manaCost": "{2}{W}",
+      "typeLine": "Enchantment — Aura",
+      "oracleText": "Enchant creature\nEnchanted creature can't attack or block, and its activated abilities can't be activated.",
+      "colorIndicator": []
+    }
+  ]
+}

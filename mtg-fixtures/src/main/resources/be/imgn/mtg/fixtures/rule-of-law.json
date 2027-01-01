@@ -1,0 +1,14 @@
+{
+  "oracleId": "53e88e64-6f82-4154-a66e-6aeb0154b368",
+  "name": "Rule of Law",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Rule of Law",
+      "manaCost": "{2}{W}",
+      "typeLine": "Enchantment",
+      "oracleText": "Each player can't cast more than one spell each turn.",
+      "colorIndicator": []
+    }
+  ]
+}

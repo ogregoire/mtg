@@ -1,0 +1,14 @@
+{
+  "oracleId": "34993bd9-53bf-46b2-bc20-b6daf82382d9",
+  "name": "Necrogen Spellbomb",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Necrogen Spellbomb",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{B}, Sacrifice this artifact: Target player discards a card.\n{1}, Sacrifice this artifact: Draw a card.",
+      "colorIndicator": []
+    }
+  ]
+}

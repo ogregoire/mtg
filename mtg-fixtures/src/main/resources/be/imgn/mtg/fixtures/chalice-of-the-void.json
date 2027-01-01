@@ -1,0 +1,14 @@
+{
+  "oracleId": "74027ba4-a6ba-4696-baf1-60ef0b27ee0a",
+  "name": "Chalice of the Void",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Chalice of the Void",
+      "manaCost": "{X}{X}",
+      "typeLine": "Artifact",
+      "oracleText": "This artifact enters with X charge counters on it.\nWhenever a player casts a spell with mana value equal to the number of charge counters on this artifact, counter that spell.",
+      "colorIndicator": []
+    }
+  ]
+}

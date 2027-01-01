@@ -1,0 +1,16 @@
+{
+  "oracleId": "198d1792-d638-4760-a476-7ec3af495610",
+  "name": "Krark-Clan Shaman",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Krark-Clan Shaman",
+      "manaCost": "{R}",
+      "typeLine": "Creature — Goblin Shaman",
+      "oracleText": "Sacrifice an artifact: This creature deals 1 damage to each creature without flying.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

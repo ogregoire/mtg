@@ -1,0 +1,14 @@
+{
+  "oracleId": "c383b28c-b319-49cd-acf1-4721a1301bbb",
+  "name": "Tower of Murmurs",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tower of Murmurs",
+      "manaCost": "{4}",
+      "typeLine": "Artifact",
+      "oracleText": "{8}, {T}: Target player mills eight cards.",
+      "colorIndicator": []
+    }
+  ]
+}

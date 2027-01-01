@@ -1,0 +1,14 @@
+{
+  "oracleId": "daa90a75-c600-41bd-9311-ec21cf51480b",
+  "name": "Detonate",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Detonate",
+      "manaCost": "{X}{R}",
+      "typeLine": "Sorcery",
+      "oracleText": "Destroy target artifact with mana value X. It can't be regenerated. Detonate deals X damage to that artifact's controller.",
+      "colorIndicator": []
+    }
+  ]
+}

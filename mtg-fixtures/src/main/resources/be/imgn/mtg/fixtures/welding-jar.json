@@ -1,0 +1,14 @@
+{
+  "oracleId": "e4a6c421-bef1-4360-a2dc-ae9c61d86b2f",
+  "name": "Welding Jar",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Welding Jar",
+      "manaCost": "{0}",
+      "typeLine": "Artifact",
+      "oracleText": "Sacrifice this artifact: Regenerate target artifact.",
+      "colorIndicator": []
+    }
+  ]
+}

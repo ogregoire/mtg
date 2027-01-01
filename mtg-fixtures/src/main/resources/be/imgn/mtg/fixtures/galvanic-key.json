@@ -1,0 +1,14 @@
+{
+  "oracleId": "d8a552ca-2c7b-410e-bd7e-1bb81465277a",
+  "name": "Galvanic Key",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Galvanic Key",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "Flash\n{3}, {T}: Untap target artifact.",
+      "colorIndicator": []
+    }
+  ]
+}

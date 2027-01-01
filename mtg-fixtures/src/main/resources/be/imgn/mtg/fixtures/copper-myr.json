@@ -1,0 +1,16 @@
+{
+  "oracleId": "8b52f30c-5e38-4333-88ab-901b37105b36",
+  "name": "Copper Myr",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Copper Myr",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "{T}: Add {G}.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

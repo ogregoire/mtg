@@ -1,0 +1,16 @@
+{
+  "oracleId": "fbad6038-93ed-4a28-b1f0-ada54608758b",
+  "name": "Slith Bloodletter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Slith Bloodletter",
+      "manaCost": "{B}{B}",
+      "typeLine": "Creature — Slith",
+      "oracleText": "Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.\n{1}{B}: Regenerate this creature.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

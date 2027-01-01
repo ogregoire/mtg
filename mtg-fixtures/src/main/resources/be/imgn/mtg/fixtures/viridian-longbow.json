@@ -1,0 +1,14 @@
+{
+  "oracleId": "8b9119b0-9948-497f-aa92-2879d07bed1c",
+  "name": "Viridian Longbow",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Viridian Longbow",
+      "manaCost": "{1}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature has \"{T}: This creature deals 1 damage to any target.\"\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+      "colorIndicator": []
+    }
+  ]
+}

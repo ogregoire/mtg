@@ -1,0 +1,14 @@
+{
+  "oracleId": "d08e9784-75f7-4164-ac48-d06160f8c56b",
+  "name": "Annul",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Annul",
+      "manaCost": "{U}",
+      "typeLine": "Instant",
+      "oracleText": "Counter target artifact or enchantment spell.",
+      "colorIndicator": []
+    }
+  ]
+}

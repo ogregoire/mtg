@@ -1,0 +1,16 @@
+{
+  "oracleId": "83d2ff7f-4d6e-4cc0-b8a9-3c5b3236eea0",
+  "name": "Nim Shambler",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nim Shambler",
+      "manaCost": "{2}{B}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "This creature gets +1/+0 for each artifact you control.\nSacrifice a creature: Regenerate this creature.",
+      "power": "2",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

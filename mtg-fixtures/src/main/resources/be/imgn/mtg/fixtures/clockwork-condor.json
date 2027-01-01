@@ -1,0 +1,16 @@
+{
+  "oracleId": "3eff8f21-9a1b-4afc-8a7b-75a740d0a4ea",
+  "name": "Clockwork Condor",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Clockwork Condor",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Bird",
+      "oracleText": "Flying\nThis creature enters with three +1/+1 counters on it.\nWhenever this creature attacks or blocks, remove a +1/+1 counter from it at end of combat.",
+      "power": "0",
+      "toughness": "0",
+      "colorIndicator": []
+    }
+  ]
+}

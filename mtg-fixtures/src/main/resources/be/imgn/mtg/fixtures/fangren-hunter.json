@@ -1,0 +1,16 @@
+{
+  "oracleId": "c5dc5546-e9e5-4b5b-b812-5716d4bdee0e",
+  "name": "Fangren Hunter",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Fangren Hunter",
+      "manaCost": "{3}{G}{G}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "Trample",
+      "power": "4",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

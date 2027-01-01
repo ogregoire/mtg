@@ -1,0 +1,16 @@
+{
+  "oracleId": "2884e332-707c-4a97-adc1-e1317a513ff4",
+  "name": "Auriok Bladewarden",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Auriok Bladewarden",
+      "manaCost": "{1}{W}",
+      "typeLine": "Creature — Human Soldier",
+      "oracleText": "{T}: Target creature gets +X/+X until end of turn, where X is this creature's power.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

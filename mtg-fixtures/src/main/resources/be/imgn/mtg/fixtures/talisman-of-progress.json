@@ -1,0 +1,14 @@
+{
+  "oracleId": "00e35322-1a9a-41e3-9ce1-359c8eaa3bc7",
+  "name": "Talisman of Progress",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Talisman of Progress",
+      "manaCost": "{2}",
+      "typeLine": "Artifact",
+      "oracleText": "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you.",
+      "colorIndicator": []
+    }
+  ]
+}

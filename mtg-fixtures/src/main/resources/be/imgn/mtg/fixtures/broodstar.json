@@ -1,0 +1,16 @@
+{
+  "oracleId": "428cc1cb-a491-4cc4-9436-28ee8acc37d6",
+  "name": "Broodstar",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Broodstar",
+      "manaCost": "{8}{U}{U}",
+      "typeLine": "Creature — Beast",
+      "oracleText": "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nFlying\nBroodstar's power and toughness are each equal to the number of artifacts you control.",
+      "power": "*",
+      "toughness": "*",
+      "colorIndicator": []
+    }
+  ]
+}

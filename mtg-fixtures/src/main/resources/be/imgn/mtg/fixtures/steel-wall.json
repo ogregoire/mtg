@@ -1,0 +1,16 @@
+{
+  "oracleId": "5ccb57e1-ca94-4b5a-8e5f-b8b5e692cfb9",
+  "name": "Steel Wall",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Steel Wall",
+      "manaCost": "{1}",
+      "typeLine": "Artifact Creature — Wall",
+      "oracleText": "Defender (This creature can't attack.)",
+      "power": "0",
+      "toughness": "4",
+      "colorIndicator": []
+    }
+  ]
+}

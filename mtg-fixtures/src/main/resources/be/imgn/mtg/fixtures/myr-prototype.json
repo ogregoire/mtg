@@ -1,0 +1,16 @@
+{
+  "oracleId": "496e0fbb-cb01-41d6-9c56-23e3ae2bb4f7",
+  "name": "Myr Prototype",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Myr Prototype",
+      "manaCost": "{5}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "At the beginning of your upkeep, put a +1/+1 counter on this creature.\nThis creature can't attack or block unless you pay {1} for each +1/+1 counter on it.",
+      "power": "2",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

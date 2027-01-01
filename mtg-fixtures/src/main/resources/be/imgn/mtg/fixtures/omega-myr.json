@@ -1,0 +1,16 @@
+{
+  "oracleId": "fd1b237a-7132-4875-b738-8ec65b85ea28",
+  "name": "Omega Myr",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Omega Myr",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "ba1d34ab-7529-4f47-a5e7-7d8f66d7b901",
+  "name": "Leveler",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Leveler",
+      "manaCost": "{5}",
+      "typeLine": "Artifact Creature — Juggernaut",
+      "oracleText": "When this creature enters, exile all cards from your library.",
+      "power": "10",
+      "toughness": "10",
+      "colorIndicator": []
+    }
+  ]
+}

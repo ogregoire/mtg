@@ -1,0 +1,16 @@
+{
+  "oracleId": "72f5095f-b4ba-45ba-82e5-9a22bddd544b",
+  "name": "Slith Ascendant",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Slith Ascendant",
+      "manaCost": "{1}{W}{W}",
+      "typeLine": "Creature — Slith",
+      "oracleText": "Flying\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

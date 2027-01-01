@@ -1,0 +1,14 @@
+{
+  "oracleId": "7d4d9bfa-7e85-461b-bd62-1de97690a110",
+  "name": "Forge Armor",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Forge Armor",
+      "manaCost": "{4}{R}",
+      "typeLine": "Instant",
+      "oracleText": "As an additional cost to cast this spell, sacrifice an artifact.\nPut X +1/+1 counters on target creature, where X is the sacrificed artifact's mana value.",
+      "colorIndicator": []
+    }
+  ]
+}

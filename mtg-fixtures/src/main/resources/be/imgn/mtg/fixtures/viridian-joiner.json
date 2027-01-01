@@ -1,0 +1,16 @@
+{
+  "oracleId": "84244aa6-11be-4940-b102-e029f955fc9a",
+  "name": "Viridian Joiner",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Viridian Joiner",
+      "manaCost": "{2}{G}",
+      "typeLine": "Creature — Elf Druid",
+      "oracleText": "{T}: Add an amount of {G} equal to this creature's power.",
+      "power": "1",
+      "toughness": "2",
+      "colorIndicator": []
+    }
+  ]
+}

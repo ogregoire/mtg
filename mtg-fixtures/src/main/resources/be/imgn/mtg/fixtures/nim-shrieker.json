@@ -1,0 +1,16 @@
+{
+  "oracleId": "1dff7c82-e49f-45e8-8f66-d5801f420fa6",
+  "name": "Nim Shrieker",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Nim Shrieker",
+      "manaCost": "{3}{B}",
+      "typeLine": "Creature — Zombie",
+      "oracleText": "Flying\nThis creature gets +1/+0 for each artifact you control.",
+      "power": "0",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

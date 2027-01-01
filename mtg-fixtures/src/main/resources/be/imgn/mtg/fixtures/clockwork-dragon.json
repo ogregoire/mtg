@@ -1,0 +1,16 @@
+{
+  "oracleId": "3361cf88-171a-4ddd-ac56-a31d42613c80",
+  "name": "Clockwork Dragon",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Clockwork Dragon",
+      "manaCost": "{7}",
+      "typeLine": "Artifact Creature — Dragon",
+      "oracleText": "Flying\nThis creature enters with six +1/+1 counters on it.\nWhenever this creature attacks or blocks, remove a +1/+1 counter from it at end of combat.\n{3}: Put a +1/+1 counter on this creature.",
+      "power": "0",
+      "toughness": "0",
+      "colorIndicator": []
+    }
+  ]
+}

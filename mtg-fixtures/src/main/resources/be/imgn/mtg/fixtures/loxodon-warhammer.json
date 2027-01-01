@@ -1,0 +1,14 @@
+{
+  "oracleId": "dba35ac5-7ad3-488a-a006-6b9a1d54eea5",
+  "name": "Loxodon Warhammer",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Loxodon Warhammer",
+      "manaCost": "{3}",
+      "typeLine": "Artifact — Equipment",
+      "oracleText": "Equipped creature gets +3/+0 and has trample and lifelink.\nEquip {3}",
+      "colorIndicator": []
+    }
+  ]
+}

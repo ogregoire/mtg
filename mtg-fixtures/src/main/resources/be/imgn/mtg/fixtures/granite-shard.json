@@ -1,0 +1,14 @@
+{
+  "oracleId": "db81c783-a622-41e1-9dd6-47fab1d76967",
+  "name": "Granite Shard",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Granite Shard",
+      "manaCost": "{3}",
+      "typeLine": "Artifact",
+      "oracleText": "{3}, {T} or {R}, {T}: This artifact deals 1 damage to any target.",
+      "colorIndicator": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "oracleId": "4aec7624-e406-45a4-b2b6-2e8d29f6268a",
+  "name": "Plated Slagwurm",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Plated Slagwurm",
+      "manaCost": "{4}{G}{G}{G}",
+      "typeLine": "Creature — Wurm",
+      "oracleText": "Hexproof (This creature can't be the target of spells or abilities your opponents control.)",
+      "power": "8",
+      "toughness": "8",
+      "colorIndicator": []
+    }
+  ]
+}

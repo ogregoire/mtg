@@ -1,0 +1,16 @@
+{
+  "oracleId": "66e8f7f8-3a6d-46ba-837c-b9713ddf7f40",
+  "name": "Silver Myr",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Silver Myr",
+      "manaCost": "{2}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "{T}: Add {U}.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

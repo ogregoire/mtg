@@ -1,0 +1,16 @@
+{
+  "oracleId": "132786bb-157c-4e2c-8f82-13df6a667448",
+  "name": "Dross Scorpion",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Dross Scorpion",
+      "manaCost": "{4}",
+      "typeLine": "Artifact Creature — Scorpion",
+      "oracleText": "Whenever this creature or another artifact creature dies, you may untap target artifact.",
+      "power": "3",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}

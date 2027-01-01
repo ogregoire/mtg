@@ -1,0 +1,14 @@
+{
+  "oracleId": "87890f04-b831-4869-a7de-72789a466c71",
+  "name": "Tanglebloom",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Tanglebloom",
+      "manaCost": "{1}",
+      "typeLine": "Artifact",
+      "oracleText": "{1}, {T}: You gain 1 life.",
+      "colorIndicator": []
+    }
+  ]
+}

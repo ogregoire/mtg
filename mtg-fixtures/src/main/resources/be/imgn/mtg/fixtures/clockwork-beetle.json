@@ -1,0 +1,16 @@
+{
+  "oracleId": "7b9ddff4-82f5-4068-8105-116b8a6180d5",
+  "name": "Clockwork Beetle",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Clockwork Beetle",
+      "manaCost": "{1}",
+      "typeLine": "Artifact Creature — Insect",
+      "oracleText": "This creature enters with two +1/+1 counters on it.\nWhenever this creature attacks or blocks, remove a +1/+1 counter from it at end of combat.",
+      "power": "0",
+      "toughness": "0",
+      "colorIndicator": []
+    }
+  ]
+}

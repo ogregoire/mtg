@@ -1,0 +1,16 @@
+{
+  "oracleId": "c0ea83ab-f62e-43ee-b7ad-ddbbc8916632",
+  "name": "Myr Mindservant",
+  "layout": "normal",
+  "faces": [
+    {
+      "name": "Myr Mindservant",
+      "manaCost": "{1}",
+      "typeLine": "Artifact Creature — Myr",
+      "oracleText": "{2}, {T}: Shuffle your library.",
+      "power": "1",
+      "toughness": "1",
+      "colorIndicator": []
+    }
+  ]
+}
