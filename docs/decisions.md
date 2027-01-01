@@ -339,3 +339,6 @@ duration, with the first card that needs it.
   `AtLeast[amount]`, `MoreThan[amount]` ("by more than one creature", not read yet) and `Except[blockers]` around
   `Matching` or `AtLeast` ("except by Walls", "except by three or more creatures", menace). It replaces `CantBeBlockedBy`,
   `CantBeBlockedExceptBy` and `NeedBlockers`, whose name was not the card's.
+- The events "enters" and "dies" have their own words, as in rules 603.6a and 700.4: `Enters[objects]` and
+  `Dies[objects]`. `ZoneChange[objects, from, to]` stays for the events whose card names the zones, such as "is put into
+  a graveyard from the battlefield". The action stays `Move`.

@@ -6,6 +6,7 @@ import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.ActiveRule;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.query.ZoneChanges;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
@@ -330,8 +331,9 @@ final class Replacements {
         prospect.entering()
                 .ifPresent(object -> rules.of(object, prospect.board()).stream()
                         .filter(rule -> rule.effect() instanceof Continuous.Replace replace
-                                && replace.event() instanceof EventPattern.ZoneChange change
-                                && change.objects().equals(ObjectFilter.self()))
+                                && ZoneChanges.of(replace.event())
+                                        .filter(change -> change.objects().equals(ObjectFilter.self()))
+                                        .isPresent())
                         .forEach(candidates::add));
         return candidates.stream()
                 .filter(rule -> !applied.contains(rule.key()))

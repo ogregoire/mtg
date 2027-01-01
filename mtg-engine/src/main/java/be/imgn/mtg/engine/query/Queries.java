@@ -110,9 +110,9 @@ public final class Queries {
             return discard.cards().equals(ObjectFilter.self());
         }
         var hidden = Set.of(Zone.HAND, Zone.LIBRARY);
-        return pattern instanceof EventPattern.ZoneChange change
-                && event instanceof GameEvent.ZoneChange moved
-                && change.from() instanceof Location from
+        return event instanceof GameEvent.ZoneChange moved
+                && ZoneChanges.of(pattern).map(EventPattern.ZoneChange::from).orElse(Place.Anywhere.ANYWHERE)
+                        instanceof Location from
                 && (from.zone() == Zone.BATTLEFIELD
                         || from.zone() == Zone.GRAVEYARD
                         || (!hidden.contains(from.zone())

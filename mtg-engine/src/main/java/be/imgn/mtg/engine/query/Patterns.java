@@ -33,6 +33,27 @@ final class Patterns {
     }
 
     @Provides
+    @Rule({"603.6a", "603.6"})
+    @IntoMap(value = PatternHandler.class, key = "Enters")
+    static PatternHandler enters() {
+        return PatternHandler.of(EventPattern.Enters.class, Patterns::changesZone);
+    }
+
+    @Provides
+    @Rule({"700.4", "603.10a"})
+    @IntoMap(value = PatternHandler.class, key = "Dies")
+    static PatternHandler dies() {
+        return PatternHandler.of(EventPattern.Dies.class, Patterns::changesZone);
+    }
+
+    private static boolean changesZone(EventPattern pattern, GameEvent event, Context context) {
+        return event instanceof GameEvent.ZoneChange change
+                && ZoneChanges.of(pattern)
+                        .filter(named -> matches(named, change, context))
+                        .isPresent();
+    }
+
+    @Provides
     @Rule("701.8a")
     @IntoMap(value = PatternHandler.class, key = "Destruction")
     static PatternHandler destruction() {

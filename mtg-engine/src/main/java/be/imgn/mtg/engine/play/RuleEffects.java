@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.query.ActiveRule;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.query.ZoneChanges;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -122,11 +123,13 @@ final class RuleEffects {
         if (effect instanceof Continuous.CostLess less && less.spells().equals(new Selection.This())) {
             return zone == Zone.STACK;
         }
-        if (effect instanceof Continuous.Replace replace
-                && replace.event() instanceof EventPattern.ZoneChange change
-                && change.objects().equals(ObjectFilter.self())
-                && change.to() != Zone.BATTLEFIELD) {
-            return change.from().includes(zone);
+        var leaving = effect instanceof Continuous.Replace replace
+                ? ZoneChanges.of(replace.event())
+                        .filter(change ->
+                                change.objects().equals(ObjectFilter.self()) && change.to() != Zone.BATTLEFIELD)
+                : Optional.<EventPattern.ZoneChange>empty();
+        if (leaving.isPresent()) {
+            return leaving.get().from().includes(zone);
         }
         var spellOnly = object.characteristics().types().cardTypes().stream().anyMatch(SPELLS_ONLY::contains);
         return zone == (spellOnly ? Zone.STACK : Zone.BATTLEFIELD);

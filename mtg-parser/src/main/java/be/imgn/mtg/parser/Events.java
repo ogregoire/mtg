@@ -39,8 +39,10 @@ final class Events {
 
     static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> OF_OBJECTS = anyOf(
             phrase("enters").thenReturn(subject -> about(subject, EventPattern.enters(subject))),
-            phrase("dies", "is put into a graveyard from the battlefield")
-                    .thenReturn(subject -> about(subject, EventPattern.dies(subject))),
+            phrase("dies").thenReturn(subject -> about(subject, EventPattern.dies(subject))),
+            phrase("is put into a graveyard from the battlefield")
+                    .thenReturn(subject ->
+                            about(subject, new EventPattern.ZoneChange(subject, Zone.BATTLEFIELD, Zone.GRAVEYARD))),
             phrase("attacks or blocks")
                     .thenReturn(subject -> about(
                             subject,

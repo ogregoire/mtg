@@ -7,7 +7,6 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Place;
 import be.imgn.mtg.oracle.select.Selection;
-import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.List;
@@ -16,29 +15,53 @@ import java.util.List;
 @Rule({"603.2", "614.1"})
 public sealed interface EventPattern {
     /**
-     * Describes objects that go to the graveyard from the battlefield.
+     * Describes objects that die.
      *
      * @param objects which objects
      * @return the description
      */
     @Rule("700.4")
     static EventPattern dies(ObjectFilter objects) {
-        return new ZoneChange(objects, Zone.BATTLEFIELD, Zone.GRAVEYARD);
+        return new Dies(objects);
     }
 
     /**
-     * Describes objects that enter the battlefield from anywhere.
+     * Describes objects that enter the battlefield.
      *
      * @param objects which objects
      * @return the description
      */
     @Rule("603.6a")
     static EventPattern enters(ObjectFilter objects) {
-        return new ZoneChange(objects, Place.Anywhere.ANYWHERE, Zone.BATTLEFIELD);
+        return new Enters(objects);
     }
 
     /**
-     * An object moves from one zone to another.
+     * A permanent enters the battlefield, from anywhere: "whenever a creature enters".
+     *
+     * @param objects which permanents
+     */
+    @Rule("603.6a")
+    record Enters(ObjectFilter objects) implements EventPattern {
+        public Enters {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * A creature dies: it is put into a graveyard from the battlefield.
+     *
+     * @param objects which creatures
+     */
+    @Rule("700.4")
+    record Dies(ObjectFilter objects) implements EventPattern {
+        public Dies {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * An object moves from one zone to another, when the card names the zones.
      *
      * @param objects which objects
      * @param from where they come from
