@@ -33,7 +33,7 @@ final class Zones {
     @Rule({"400.3", "400.7", "111.8", "608.2n", "701.6a"})
     Optional<ObjectId> move(ObjectView before, Action.Move move) {
         var object = before.object();
-        var token = object.nature() instanceof Nature.Token;
+        var token = object.nature().isToken();
         if (object.nature() instanceof Nature.StackAbility) {
             state.remove(before);
             return Optional.empty();
@@ -63,7 +63,7 @@ final class Zones {
 
     @Rule("111.2")
     ObjectId create(Action.Create create) {
-        return enter(new Nature.Token(create.token()), create.entry().controller(), Zone.BATTLEFIELD, create.entry());
+        return enter(create.token(), create.entry().controller(), Zone.BATTLEFIELD, create.entry());
     }
 
     private ObjectId enter(Nature nature, PlayerId owner, Zone zone, Entry entry) {

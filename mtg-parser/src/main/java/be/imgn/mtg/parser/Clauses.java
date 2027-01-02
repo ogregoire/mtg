@@ -13,6 +13,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.CreatedToken;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -20,6 +21,7 @@ import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.SpellPayment;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
@@ -84,7 +86,7 @@ final class Clauses {
                     TO,
                     (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))),
             sequence(
-                    opening("exile").then(References.OBJECTS),
+                    opening("exile").then(anyOf(References.OBJECTS, References.CHOSEN)),
                     phrase("and all")
                             .then(Nouns.PERMANENT)
                             .followedBy(phrase("attached to it"))
@@ -141,6 +143,41 @@ final class Clauses {
                             Amounts.NUMBER)),
             TokenTexts.CREATURE,
             (amount, token) -> Phrase.of(new Effect.CreateTokens(new Selection.You(), amount, token)));
+
+    /** A token that has the copiable values of another object, which the next sentence can call "that card". */
+    @Rule({"707.2", "701.7a"})
+    static final Parser<Phrase<Effect>> CREATE_COPY = opening("create a token that's a copy of")
+            .then(References.OBJECTS)
+            .map(objects -> scope -> {
+                var original = objects.in(scope);
+                scope.mention(original);
+                return new Effect.CreateTokens(new Selection.You(), Amount.of(1), new CreatedToken.CopyOf(original));
+            });
+
+    /** The value that the text gives to the X of a cost. */
+    @Rule("107.3c")
+    static final Parser<Phrase<Effect>> X_IS = sequence(
+            opening("X is the").then(Amounts.STAT).followedBy(phrase("of")),
+            References.OBJECTS,
+            (stat, objects) -> objects.map(measured -> new Effect.XIs(new Amount.StatOf(stat, measured))));
+
+    /** A copy of a card, which later words call "the copy". */
+    @Rule("707.12")
+    static final Parser<Phrase<List<Effect>>> COPY_CARD = opening("copy")
+            .then(References.EXILED)
+            .map(card -> scope -> {
+                scope.mention(new Selection.TheCopy());
+                return List.of(new Effect.Copy(card));
+            });
+
+    /** Casting the copy that the words before made, while the ability resolves. */
+    @Rule({"118.9", "608.2g", "707.12"})
+    static final Parser<Phrase<Effect>> CAST_COPY = sequence(
+            opening("cast the copy"),
+            phrase("without paying its mana cost")
+                    .thenReturn(SpellPayment.WITHOUT_MANA_COST)
+                    .orElse(SpellPayment.ITS_COSTS),
+            (_, payment) -> scope -> new Effect.Cast(new Selection.You(), scope.copy(), payment));
 
     @Rule({"701.19a", "701.19b"})
     static final Parser<Phrase<Effect>> REGENERATE = onObjects("regenerate", Effect.Regenerate::new);
@@ -299,10 +336,7 @@ final class Clauses {
             phrase("discards all cards of that color")
                     .thenReturn(players -> Phrase.of(new Effect.Discard(
                             players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))),
-            phrase("reveals their hand").thenReturn(players -> scope -> {
-                scope.mention(new Selection.Revealed());
-                return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
-            }),
+            phrase("reveals their hand").thenReturn(players -> scope -> revealHand(players, scope)),
             phrase("puts").then(COUNTERS_ON).map(counters -> _ -> counters),
             phrase("exiles a")
                     .then(Nouns.CARD)
@@ -456,6 +490,10 @@ final class Clauses {
                     phrase("adds")
                             .then(anyOf(ManaClauses.FOR_EACH_OF_THEIRS, ManaClauses.MANA))
                             .map(add -> players -> players.map(add)),
+                    phrase("adds")
+                            .then(ManaClauses.OF_TYPE_PRODUCED)
+                            .map(add -> players ->
+                                    scope -> add.apply(players.in(scope)).in(scope)),
                     CardClauses.REPLACE_HAND.map(replace -> players -> players.map(replace)),
                     actions(THEIR_ACTION).map(actions -> players -> sameSubject(players, actions))),
             (players, clause) -> clause.apply(players));
@@ -496,6 +534,9 @@ final class Clauses {
                             DamageClauses.PREVENTION,
                             CHOOSE_COLOR,
                             SACRIFICE_ALL,
+                            CREATE_COPY,
+                            X_IS,
+                            CAST_COPY,
                             CREATE_TOKENS,
                             LAND_PLAYS,
                             GROUP_CHANGE,
@@ -506,6 +547,7 @@ final class Clauses {
             PHASES,
             CardClauses.SORT_CARDS,
             DamageClauses.PREVENT_FROM_SOURCE,
+            DamageClauses.PREVENT_ALL_FROM_SOURCE,
             DamageClauses.REDIRECT,
             OBJECT_CLAUSE,
             CHANGE_TEXT,
@@ -521,7 +563,9 @@ final class Clauses {
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> HAVE = sequence(
             phrase("have").then(References.PLAYERS),
-            playerAction(Words::phrase),
+            anyOf(
+                    playerAction(Words::phrase),
+                    phrase("reveal their hand").thenReturn(players -> scope -> revealHand(players, scope))),
             (players, action) -> sameSubject(players, List.of(action)));
 
     /**
@@ -617,7 +661,7 @@ final class Clauses {
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> IF_DONE = sequence(
             opening("you may")
-                    .then(YOUR_ACTIONS)
+                    .then(anyOf(HAVE, COPY_CARD, YOUR_ACTIONS))
                     .followedBy(".")
                     .followedBy(phrase("If you do"))
                     .followedBy(","),
@@ -811,6 +855,12 @@ final class Clauses {
 
     private static Parser<Phrase<Effect>> onObjects(String verb, Function<Selection.OfObjects, Effect> effect) {
         return opening(verb).then(References.OBJECTS).map(objects -> objects.map(effect));
+    }
+
+    @Rule("701.20a")
+    private static Effect revealHand(Selection.OfPlayers players, Scope scope) {
+        scope.mention(new Selection.Revealed());
+        return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
     }
 
     private static Amount cardsInHand(Selection.OfPlayers player) {

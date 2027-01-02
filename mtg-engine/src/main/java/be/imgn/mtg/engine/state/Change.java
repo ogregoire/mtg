@@ -7,6 +7,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.TypeLine;
@@ -155,6 +156,76 @@ public sealed interface Change {
 
         private boolean isReplaced(Subtype subtype) {
             return types.subtypes().stream().anyMatch(added -> added.getClass() == subtype.getClass());
+        }
+    }
+
+    /**
+     * It is still of subtypes: it has those that correspond to one of its card types, besides all that it has.
+     *
+     * @param subtypes the subtypes
+     */
+    @Rule({"205.1b", "205.3d"})
+    record AddSubtypes(Set<Subtype> subtypes) implements Change {
+        public AddSubtypes {
+            subtypes = setCopy(subtypes);
+        }
+
+        @Override
+        public Layer layer() {
+            return Layer.TYPE;
+        }
+
+        @Override
+        public ObjectView apply(ObjectView view) {
+            var old = view.characteristics().types();
+            var all = new LinkedHashSet<>(old.subtypes());
+            subtypes.stream()
+                    .filter(subtype -> subtype.cardTypes().stream().anyMatch(old.cardTypes()::contains))
+                    .forEach(all::add);
+            return view.with(view.characteristics().withTypes(new TypeLine(old.supertypes(), old.cardTypes(), all)));
+        }
+    }
+
+    /**
+     * It gets the creature types of another object, if it can have creature types.
+     *
+     * @param types the creature types
+     * @param keepsOthers whether it keeps its own creature types
+     */
+    @Rule({"205.1a", "205.1b", "205.3d"})
+    record SetCreatureTypes(Set<Subtype> types, boolean keepsOthers) implements Change {
+        public SetCreatureTypes {
+            types = setCopy(types);
+        }
+
+        /**
+         * Returns the same change for an object that keeps its own creature types.
+         *
+         * @return the change
+         */
+        @Rule("205.1b")
+        public SetCreatureTypes keepingOthers() {
+            return new SetCreatureTypes(types, true);
+        }
+
+        @Override
+        public Layer layer() {
+            return Layer.TYPE;
+        }
+
+        @Override
+        public ObjectView apply(ObjectView view) {
+            var old = view.characteristics().types();
+            var all = new LinkedHashSet<Subtype>();
+            for (var subtype : old.subtypes()) {
+                if (keepsOthers || !(subtype instanceof CreatureType)) {
+                    all.add(subtype);
+                }
+            }
+            types.stream()
+                    .filter(subtype -> subtype.cardTypes().stream().anyMatch(old.cardTypes()::contains))
+                    .forEach(all::add);
+            return view.with(view.characteristics().withTypes(new TypeLine(old.supertypes(), old.cardTypes(), all)));
         }
     }
 

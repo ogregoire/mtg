@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ final class Payments {
     private final Asker asker;
     private final Timing timing;
     private final Provider<Resolver> resolver;
+    private final Provider<Casting> casting;
     private final Handlers<CostHandler> handlers;
     private final Set<PlayerAction.Activate> activating = new LinkedHashSet<>();
 
@@ -52,12 +54,14 @@ final class Payments {
             Asker asker,
             Timing timing,
             Provider<Resolver> resolver,
+            Provider<Casting> casting,
             Map<String, CostHandler> handlers) {
         this.state = table.state();
         this.table = table;
         this.queries = table.queries();
         this.performer = performer;
         this.asker = asker;
+        this.casting = casting;
         this.timing = timing;
         this.resolver = resolver;
         this.handlers = new Handlers<>(handlers);
@@ -142,6 +146,12 @@ final class Payments {
         }
     }
 
+    /** Returns what casts the spells that are paid for here, also while a spell or ability resolves. */
+    @Rule("608.2g")
+    Casting casting() {
+        return casting.get();
+    }
+
     /** Activates a mana ability, which resolves immediately. */
     @Rule({"605.3b", "605.3c"})
     void activateMana(PlayerId player, PlayerAction.Activate action) {
@@ -162,8 +172,9 @@ final class Payments {
                 var memory = frame.memory().with(Memory.SACRIFICED, paid.sacrificed());
                 var before = mana();
                 resolver.get().follow(plain.effects(), frame.with(memory), paid.moved());
-                if (Timing.taps(action.ability()) && !mana().equals(before)) {
-                    tappedForMana(player, action.object());
+                var produced = produced(before, mana());
+                if (Timing.taps(action.ability()) && !produced.isEmpty()) {
+                    tappedForMana(player, action.object(), produced);
                 }
             }
         } finally {
@@ -178,10 +189,25 @@ final class Payments {
                 .toList();
     }
 
+    /** Returns the types of mana of which a mana pool has more than before. */
+    @Rule("106.12a")
+    private static Set<ManaType> produced(List<Map<ManaType, Integer>> before, List<Map<ManaType, Integer>> after) {
+        var types = EnumSet.noneOf(ManaType.class);
+        for (var i = 0; i < after.size(); i++) {
+            var had = before.get(i);
+            after.get(i).forEach((type, amount) -> {
+                if (amount > had.getOrDefault(type, 0)) {
+                    types.add(type);
+                }
+            });
+        }
+        return types;
+    }
+
     /** Announces that a permanent was tapped for mana, and resolves the mana abilities that this triggers. */
     @Rule({"106.12a", "605.4a"})
-    private void tappedForMana(PlayerId player, ObjectId permanent) {
-        performer.announce(List.of(new GameEvent.TappedForMana(table.current().known(permanent), player)));
+    private void tappedForMana(PlayerId player, ObjectId permanent, Set<ManaType> produced) {
+        performer.announce(List.of(new GameEvent.TappedForMana(table.current().known(permanent), player, produced)));
         var mana = new ArrayList<PendingTrigger>();
         for (var trigger : state.takePending()) {
             if (Timing.isManaAbility(trigger.ability())) {
