@@ -439,3 +439,70 @@ duration, with the first card that needs it.
 - `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
   overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
   that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.
+
+## 2027-01-02: What instructions did, and the last phrases of Mirrodin
+
+These shapes were built before the owner reviewed them, and each one is open to that review.
+
+- "Equip costs you pay cost {1} less" is `Continuous.EquipCostLess[players=You[], mana]` (rules 118.7a, 602.2b and
+  702.6a). Giving `CostLess` a second kind of thing was refused: its field is `spells`, and an equip cost belongs to
+  an activated ability. Three Modern cards say "… costs you pay cost" (equip, unlock, dash): when the second comes,
+  the keyword becomes a sealed value of one element.
+- "Each creature you control that's a Soldier or a Knight" is the existing `AllOf` with `AnyOf[OfSubtype, OfSubtype]`:
+  "that's a" adds nothing but the subtypes.
+- "If that land was nonbasic" is the existing `If[Matches[Subject[0], Not[OfSupertype[BASIC]]], …]`. "Was" is the
+  last known information of a permanent that left (rule 608.2h), which `Matches` already uses. "The land's
+  controller" is `ControllerOf[Subject[0]]`.
+- "If it's an artifact creature, this spell deals 4 damage to it instead" is `If[Matches[it, filter], [DealDamage 4],
+  [DealDamage 2]]`, which replaces the sentence before it (rule 608.2c), as "add … instead" already does. The
+  sentence before must be one `DealDamage` from the same source to the same object, or the text fails. A replacement
+  effect was refused: nothing is replaced, the spell has one instruction that depends on a condition.
+- "Target player discards two cards unless they discard an artifact card" is `If[Unless[Pays[player, Cost[Discard[
+  Chosen[player, 1, artifact card in that player's hand]]]]], [Discard two], []]` (rule 118.12a).
+- "Sacrifice another artifact. If you can't, …" is `If[Unless[MustPay[You[], Cost[Sacrifice[…]]]], effects, []]`.
+  Rule 118.12 says that the action is a cost paid on resolution, and that "if you can't" checks whether the player
+  started to pay it. `Condition.MustPay[player, cost]` is the sibling of `Pays` for a cost that is not optional; the
+  player is not asked. A boolean on `Pays` was refused: prefer an element to a boolean. An `Effect.Sacrifice`
+  followed by a condition "nothing was sacrificed" was refused: the rule says that it is a cost. Mana that must be
+  paid, and a cost with X, fail explicitly.
+- "Exile the top ten cards of your library", as a cost, is `CostComponent.Exile[Top[10, Library[You[]]]]` (rules 118.3
+  and 701.13a). It cannot be paid with fewer cards. Any other selection fails explicitly in the engine.
+- "You may pay {X}. If you do, … with mana value X or less" is the existing `If[Pays[You[], {X}], …]` and
+  `WithStat[MANA_VALUE, AT_MOST, X[]]`. The controller chooses X as the cost is paid (rule 107.3f), and the
+  instructions that follow use it. An X that another player would choose fails explicitly.
+- "Create an X/X … token, where X is the number of cards in your hand" is `WhereX[x=Count[…], effects=[CreateTokens[…
+  stats=Creature[Variable[], Variable[]]]]]` (rules 107.3c and 608.2h): X is counted once, and the token is created
+  with those numbers. A `PrintedNumber` that holds an `Amount` was refused: a printed number is what is printed, and
+  the card prints X. Putting the amount on `CreateTokens` was refused: "where X is" can define the X of any
+  instruction. An "X/X" token without "where X is" takes the X of its spell or ability (rule 107.3a); "where X is"
+  after a token that has no X fails.
+- "Remove all of them from it and create that many … tokens" is `RemoveCounters[This[], All[], CHARGE]` and
+  `CreateTokens[You[], RemovedCounters[], …]`. "Them" are the counters that the condition of the ability names.
+  `Amount.RemovedCounters[]` is how many counters the instructions removed (rules 122.1 and 608.2c). Counting the
+  counters again was refused: they are gone. `EventAmount` was refused: the event of the ability is the upkeep.
+- "Exile them at the beginning of the next end step" refers to the tokens that the sentence before created: the
+  instructions have the subject `Created[]`, and the delayed ability says `Move[Subject[0], Exile[]]`, as the
+  pattern for what is referred to later says (rules 111.1 and 603.7c). `Selection.Created` is a reference, like
+  `Found` and `Sacrificed`.
+- "Until end of turn, you gain control of target creature and it gains haste" is two `Apply[Modify[…],
+  UNTIL_END_OF_TURN]`, one with `ChangeController[You[]]` and one with `GainAbility[HASTE]`: the existing elements.
+- "Sacrifice a creature. This spell deals damage equal to that creature's power" is `Effect.Sacrifice` and
+  `StatOf[POWER, Sacrificed[]]`. `Sacrificed` was only what a cost sacrificed; it is now also what the instructions
+  had a player sacrifice, with its last known information (rule 608.2h). A chosen subject was refused: the creature
+  is chosen as the instruction is followed, not before (rule 701.21a).
+- "Gains protection from artifacts or from the color of your choice" is `ChooseOne[You[], [[protection from
+  artifacts], [ChooseColor[You[]], protection from OfColor[ChosenColor[]]]]]`: a choice is an effect and a reference
+  to what was chosen (rules 608.2d and 702.16a). A quality "artifacts or a chosen color" was refused: it would be
+  protection from both.
+- "If you cast it from your hand" is `Condition.Cast[player=You[], object=This[], from=Hand[You[]]]` (rules 400.7d and
+  601.2a). The permanent remembers who cast the spell that it was, and from which zone; a permanent that was put
+  onto the battlefield was not cast. A `Happened[SpellCast[…]]` was refused: the event pattern does not say where
+  the spell was cast from, and the object is another one now.
+- "If that player discards an artifact card this way" is `Happened[Discard[player, artifact], THIS_WAY]`.
+  `Period.THIS_WAY` is the time since these instructions began (rules 608.2c and 608.2i). A reference to the
+  discarded card was refused: the card says what happened, not which card. Outside instructions that are being
+  followed, `THIS_WAY` fails explicitly.
+- "Whenever a spell or ability causes a player to shuffle their library" is `CausedBy[Shuffle[EachPlayer[ALL]],
+  Any[]]` (rules 701.24a and 701.24e). `EventPattern.Shuffle[player]` is new; `CausedBy` existed, and its cause is
+  now any spell or ability, or one that some players control. "That player" is `FromEvent[PLAYER]`. Every shuffle
+  that the engine performs today is caused by a spell or an ability, except those of the start of the game.

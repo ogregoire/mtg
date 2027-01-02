@@ -109,6 +109,30 @@ public record Memory(Map<Key<?>, Object> values) {
     @Rule("612.2")
     public static final Key<List<Object>> WORDS = new Key<>("words", List.of());
 
+    /** The tokens that the instructions created. */
+    @Rule({"111.1", "608.2c"})
+    public static final Key<List<ObjectId>> CREATED = new Key<>("created", List.of());
+
+    /** How many counters the instructions removed. */
+    @Rule({"122.1", "608.2c"})
+    public static final Key<Integer> REMOVED_COUNTERS = new Key<>("removed counters", 0);
+
+    /** How many events the game had seen when the instructions began, so that what follows happened "this way". */
+    @Rule("608.2c")
+    public static final Key<Optional<Integer>> SINCE = new Key<>("since", Optional.empty());
+
+    /** Whether the value of X was chosen, as the spell or ability was announced or as it resolves. */
+    @Rule({"107.3a", "107.3f"})
+    public static final Key<Boolean> X_CHOSEN = new Key<>("x chosen", false);
+
+    /** For a spell, and for the permanent that it became, who cast it. */
+    @Rule({"400.7d", "601.2a"})
+    public static final Key<Optional<PlayerId>> CAST_BY = new Key<>("cast by", Optional.empty());
+
+    /** For a spell, and for the permanent that it became, the zone that it was cast from. */
+    @Rule({"400.7d", "601.2a"})
+    public static final Key<Optional<Zone>> CAST_FROM = new Key<>("cast from", Optional.empty());
+
     public Memory {
         values = mapCopy(values);
     }

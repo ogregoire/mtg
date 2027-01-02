@@ -139,8 +139,15 @@ final class Casting {
     @Rule({"118.6", "601.2", "601.2a", "601.2f", "601.2i"})
     void cast(PlayerId player, PlayerAction.Cast action) {
         require(spells(player).contains(action), player, action);
+        var from = table.current().known(action.card()).object().zone();
         performer.perform(new Action.Move(action.card(), Zone.STACK, Entry.under(player)));
         var spell = state.zone(Zone.STACK).getLast();
+        update(
+                spell,
+                announcement -> announcement.with(announcement
+                        .memory()
+                        .with(Memory.CAST_BY, Optional.of(player))
+                        .with(Memory.CAST_FROM, Optional.of(from))));
         if (!(table.current().known(spell).characteristics().cost() instanceof PrintedCost.Mana mana)) {
             throw new IllegalActionException(action + " has a cost that cannot be paid");
         }
@@ -197,7 +204,10 @@ final class Casting {
                 player, printed, Announcer.frame(table.current().known(onStack), List.of(), List.of()));
         if (Payments.hasX(costs)) {
             var x = asker.number(player, Question.X);
-            update(onStack, announcement -> announcement.withX(x));
+            update(
+                    onStack,
+                    announcement ->
+                            announcement.withX(x).with(announcement.memory().with(Memory.X_CHOSEN, true)));
         }
         var modes = announcer
                 .choose(onStack)
@@ -206,7 +216,7 @@ final class Casting {
         var frame = Announcer.frame(table.current().known(onStack), List.of(), List.of());
         var proposed = table.current().known(onStack);
         var total = proposed.object().nature() instanceof Nature.StackAbility
-                ? costs
+                ? SpellCosts.ofAbility(proposed, costs, table)
                 : SpellCosts.total(proposed, withEntwine(costs, proposed, modes, player), table);
         var paid = payments.pay(player, total, frame);
         update(

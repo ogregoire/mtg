@@ -238,6 +238,13 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Created")
+    static FilterHandler created() {
+        return reference(Selection.Created.class);
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "ChosenSource")
     static FilterHandler chosenSource() {
         return reference(Selection.ChosenSource.class);
@@ -351,9 +358,8 @@ final class Filters {
     static FilterHandler did() {
         return FilterHandler.of(
                 ObjectFilter.Did.class,
-                (filter, object, context) -> context.board()
-                        .state()
-                        .historyOf(filter.period())
+                (filter, object, context) -> context.queries()
+                        .history(filter.period(), context)
                         .anyMatch(event -> event.subject().equals(object.id())
                                 && context.queries().matches(filter.event(), event, context)));
     }

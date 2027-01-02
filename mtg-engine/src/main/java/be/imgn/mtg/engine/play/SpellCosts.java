@@ -1,10 +1,13 @@
 package be.imgn.mtg.engine.play;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
@@ -37,6 +40,45 @@ final class SpellCosts {
             }
         }
         less += affinity(spell, table);
+        return allChanged(costs, spell.object().announcement().x(), more, less);
+    }
+
+    /**
+     * Returns what an activated ability costs. An equip ability costs less for a player whose equip costs an effect
+     * reduces; nothing else changes the cost of an ability yet.
+     */
+    @Rule({"118.7a", "602.2b", "702.6a"})
+    static List<CostComponent> ofAbility(ObjectView ability, List<CostComponent> costs, Table table) {
+        if (!isEquip(ability, table.current())) {
+            return costs;
+        }
+        var less = 0;
+        var board = table.current();
+        var queries = table.queries();
+        for (var rule : table.rules().all(board)) {
+            if (rule.effect() instanceof Continuous.EquipCostLess change
+                    && queries.players(change.players(), queries.context(board, rule.frame()))
+                            .contains(ability.controller())) {
+                less += generic(change.mana());
+            }
+        }
+        return allChanged(costs, ability.object().announcement().x(), 0, less);
+    }
+
+    /** An ability on the stack is an equip ability if an equip keyword of its source stands for it. */
+    @Rule("702.6a")
+    private static boolean isEquip(ObjectView ability, Board board) {
+        return ability.object().nature() instanceof Nature.StackAbility onStack
+                && board.known(onStack.source()).characteristics().abilities().stream()
+                        .filter(held -> held.written() instanceof KeywordAbility.Equip)
+                        .flatMap(held -> held.meaning().stream())
+                        .anyMatch(meaning -> meaning instanceof Ability.Activated activated
+                                && activated.instructions().equals(onStack.instructions()));
+    }
+
+    /** Puts all the mana of a cost together, and changes its generic mana. */
+    @Rule({"118.7", "601.2f"})
+    private static List<CostComponent> allChanged(List<CostComponent> costs, int x, int more, int less) {
         if (more == 0 && less == 0) {
             return costs;
         }
@@ -49,8 +91,7 @@ final class SpellCosts {
                 total.add(cost);
             }
         }
-        total.addFirst(new CostComponent.Mana(
-                changed(new ManaCost(mana), spell.object().announcement().x(), more, less)));
+        total.addFirst(new CostComponent.Mana(changed(new ManaCost(mana), x, more, less)));
         return total;
     }
 

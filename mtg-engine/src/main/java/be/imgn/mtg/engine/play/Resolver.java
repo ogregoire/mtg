@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.ChosenMode;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -92,7 +93,8 @@ final class Resolver {
         var before = state.cause();
         var shown = state.showings();
         state.setCause(Optional.of(frame.you()));
-        new Resolution(this, frame, moved).follow(effects);
+        var since = frame.memory().with(Memory.SINCE, Optional.of(state.historyLength()));
+        new Resolution(this, frame.with(since), moved).follow(effects);
         state.setCause(before);
         state.keepShowing(shown);
     }

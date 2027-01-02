@@ -2,11 +2,14 @@ package be.imgn.mtg.parser;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Target;
+import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.value.Amount;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -17,6 +20,10 @@ final class Scope {
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
     private final Set<Selection.OfObjects> spells = new LinkedHashSet<>();
+    private Optional<CounterKind> counters = Optional.empty();
+    private Optional<Amount> counted = Optional.empty();
+    private boolean hasCreated;
+    private boolean hasSacrificed;
 
     Scope() {
         this(new ArrayList<>());
@@ -38,6 +45,7 @@ final class Scope {
         mode.objects.addAll(objects);
         mode.players.addAll(players);
         mode.spells.addAll(spells);
+        mode.counters = counters;
         return mode;
     }
 
@@ -52,6 +60,10 @@ final class Scope {
         objects.forEach(later::mention);
         later.spells.addAll(spells);
         players.forEach(later::mention);
+        later.counters = counters;
+        later.counted = counted;
+        later.hasCreated = hasCreated;
+        later.hasSacrificed = hasSacrificed;
         return later;
     }
 
@@ -143,6 +155,57 @@ final class Scope {
         return new Selection.Revealed();
     }
 
+    /** Mentions counters of a kind, which "them" in "remove all of them" then refers to. */
+    @Rule("122.1")
+    void mentionCounters(CounterKind kind) {
+        counters = Optional.of(kind);
+    }
+
+    /** Returns the kind of the counters that were mentioned. */
+    @Rule("122.1")
+    CounterKind counters() {
+        return counters.orElseThrow(() -> new UnclearTextException("No counters were mentioned"));
+    }
+
+    /** Mentions a number that the instructions make, which "that many" then refers to. */
+    @Rule("608.2c")
+    void count(Amount amount) {
+        counted = Optional.of(amount);
+    }
+
+    /** Returns what "that many" is: the last number that the instructions made, or else the number of the event. */
+    @Rule({"608.2c", "608.2h"})
+    Amount thatMany() {
+        return counted.orElseGet(Amount.EventAmount::new);
+    }
+
+    /** Mentions that the instructions create tokens, which "them" then refers to. */
+    @Rule("111.1")
+    void mentionCreated() {
+        hasCreated = true;
+    }
+
+    /** Returns what "them" is: the tokens that the instructions created. */
+    @Rule({"111.1", "608.2c"})
+    Selection.OfObjects them() {
+        if (!hasCreated) {
+            throw new UnclearTextException("It is not clear what \"them\" refers to");
+        }
+        return then(new Selection.Created());
+    }
+
+    /** Mentions that the instructions have a player sacrifice a permanent, which "that creature" then refers to. */
+    @Rule("701.21a")
+    void mentionSacrificed() {
+        hasSacrificed = true;
+    }
+
+    /** Returns what "that creature" is in "that creature's power": what was sacrificed, or else the other object. */
+    @Rule("608.2h")
+    Selection.OfObjects thatOne() {
+        return hasSacrificed ? new Selection.Sacrificed() : that();
+    }
+
     private static boolean isCards(Selection.OfObjects object) {
         return switch (object) {
             case Selection.Found _, Selection.Revealed _, Selection.LookedAt _, Selection.ChosenCards _ -> true;
@@ -157,7 +220,9 @@ final class Scope {
     /** In a delayed ability, something from the event of the words before it is a subject of those words. */
     @Rule("603.7c")
     private Selection.OfObjects then(Selection.OfObjects object) {
-        return isLater && object instanceof Selection.FromEvent ? subject(object) : object;
+        return isLater && (object instanceof Selection.FromEvent || object instanceof Selection.Created)
+                ? subject(object)
+                : object;
     }
 
     @Rule("603.7c")

@@ -116,4 +116,16 @@ public sealed interface CostComponent {
             requireNonNull(cost, "cost");
         }
     }
+
+    /**
+     * Cards to exile, as in "Exile the top ten cards of your library".
+     *
+     * @param objects the cards
+     */
+    @Rule({"118.3", "701.13a"})
+    record Exile(Selection.OfObjects objects) implements CostComponent {
+        public Exile {
+            requireNonNull(objects, "objects");
+        }
+    }
 }

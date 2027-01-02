@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
@@ -55,6 +56,14 @@ final class Conditions {
                     .then(phrase("is tapped"))
                     .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED)),
             References.THIS.then(phrase("is equipped")).thenReturn(new Condition.IsEquipped(new Selection.This())),
+            sequence(
+                    References.THIS.then(phrase("has")).then(Amounts.NUMBER).followedBy(phrase("or more")),
+                    Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
+                    (amount, kind) -> new Condition.Compare(
+                            new Amount.CountersOn(new Selection.This(), kind), Comparison.AT_LEAST, amount)),
+            phrase("you cast it from your hand")
+                    .thenReturn(new Condition.Cast(
+                            new Selection.You(), new Selection.This(), new PlayerZone.Hand(new Selection.You()))),
             phrase("you have")
                     .then(Amounts.NUMBER)
                     .followedBy(phrase("or less life"))

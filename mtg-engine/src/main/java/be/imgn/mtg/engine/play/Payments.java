@@ -211,11 +211,13 @@ final class Payments {
             case CostComponent.RemoveCounters remove -> hasX(remove.objects()) || remove.amount() instanceof Amount.X;
             case CostComponent.Either either -> either.costs().stream().anyMatch(cost -> hasX(cost.components()));
             case CostComponent.ForEach each -> each.count() instanceof Amount.X || hasX(List.of(each.cost()));
+            case CostComponent.Exile(var objects) -> hasX(objects);
         });
     }
 
     private static boolean hasX(Selection.OfObjects objects) {
-        return objects instanceof Selection.Chosen chosen && chosen.quantity() instanceof Amount.X;
+        return (objects instanceof Selection.Chosen chosen && chosen.quantity() instanceof Amount.X)
+                || (objects instanceof Selection.Top top && top.amount() instanceof Amount.X);
     }
 
     /** Mana is always possible, because the player may still activate mana abilities. */
@@ -237,6 +239,38 @@ final class Payments {
         if (!state.players().contains(player)
                 || !isPossible(player, cost, frame)
                 || !asker.confirm(player, Question.PAY)) {
+            return Optional.empty();
+        }
+        return Optional.of(pay(player, cost.components(), withX(player, cost, frame)));
+    }
+
+    /**
+     * Returns the frame with a value of X for a cost that has an X, when none was chosen yet: the controller of the
+     * spell or ability chooses it as the cost is paid. An X that another player would choose is not implemented.
+     */
+    @Rule({"107.3a", "107.3f", "107.3m"})
+    private Frame withX(PlayerId player, Cost cost, Frame frame) {
+        if (!hasX(cost.components()) || frame.memory().get(Memory.X_CHOSEN)) {
+            return frame;
+        }
+        if (!player.equals(frame.you())) {
+            throw new UnsupportedElementException(cost);
+        }
+        return frame.withX(asker.number(player, Question.X));
+    }
+
+    /**
+     * Makes a player pay a cost while something resolves, if the player has what it asks for. Mana that must be paid is
+     * not implemented: a player is never forced to activate mana abilities.
+     *
+     * @return what was paid, or empty if the player can't pay
+     */
+    @Rule({"118.3", "118.3c", "118.12"})
+    Optional<Paid> demand(PlayerId player, Cost cost, Frame frame) {
+        if (hasMana(cost.components()) || hasX(cost.components())) {
+            throw new UnsupportedElementException(cost);
+        }
+        if (!state.players().contains(player) || !isPossible(player, cost, frame)) {
             return Optional.empty();
         }
         return Optional.of(pay(player, cost.components(), frame));

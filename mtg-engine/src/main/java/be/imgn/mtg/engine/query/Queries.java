@@ -6,14 +6,17 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Counters;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.Handlers;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Location;
@@ -243,6 +246,23 @@ public final class Queries {
      */
     public boolean holds(Condition condition, Context context) {
         return conditions.of(condition).holds(condition, context);
+    }
+
+    /**
+     * Returns the events of a period. What happened "this way" is what happened since the instructions began.
+     *
+     * @param period the period
+     * @param context the instructions that ask
+     * @return the events, in order
+     */
+    @Rule({"608.2c", "608.2i"})
+    public Stream<GameEvent> history(Period period, Context context) {
+        var state = context.board().state();
+        if (period != Period.THIS_WAY) {
+            return state.historyOf(period);
+        }
+        return state.historySince(
+                context.frame().memory().get(Memory.SINCE).orElseThrow(() -> new UnsupportedElementException(period)));
     }
 
     /**

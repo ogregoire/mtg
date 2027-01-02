@@ -132,6 +132,10 @@ final class Nouns {
                             Comparison.GREATER,
                             new Amount.Count(
                                     new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())))),
+            sequence(
+                    stat().followedBy(phrase("X")),
+                    comparison(),
+                    (stat, comparison) -> new ObjectFilter.WithStat(stat, comparison, new Amount.X())),
             sequence(stat(), digits(), comparison(), Nouns::withStat),
             stat().followedBy(phrase("X"))
                     .map(stat -> new ObjectFilter.WithStat(stat, Comparison.EQUAL, new Amount.X())),
@@ -148,8 +152,15 @@ final class Nouns {
     static final Parser<ObjectFilter> COUNTER_ON_IT =
             Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")).map(ObjectFilter.WithCounter::new);
 
+    /** One of several subtypes, after the description: "that's a Soldier or a Knight". */
+    @Rule("205.3")
+    static final Parser<ObjectFilter> THATS = string("that's")
+            .then(Lists.orList(phrase("a", "an").then(Types.SUBTYPE).<ObjectFilter>map(ObjectFilter.OfSubtype::new)))
+            .map(Nouns::oneOf);
+
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
+            THATS,
             phrase("other than").then(THIS).thenReturn(new ObjectFilter.Other(new Selection.This())),
             phrase("that attacked this turn")
                     .thenReturn(
@@ -199,7 +210,9 @@ final class Nouns {
     static final Parser<ObjectFilter> CARD = anyOf(
                     DESCRIPTION.followedBy(CARD_WORD).map(Description::filter),
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
-            .optionallyFollowedBy(anyOf(CHOSEN_VALUE, NAMED), (filter, more) -> allOf(List.of(filter, more)));
+            .optionallyFollowedBy(
+                    anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE)),
+                    (filter, more) -> allOf(List.of(filter, more)));
 
     /** What spells are like, where the words around it already say that they are spells. */
     @Rule("109.2b")

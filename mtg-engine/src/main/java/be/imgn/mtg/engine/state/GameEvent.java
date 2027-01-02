@@ -502,11 +502,13 @@ public sealed interface GameEvent {
      * A player shuffled their library.
      *
      * @param player the player
+     * @param cause who controls the spell or ability that caused it, if any
      */
     @Rule("701.24a")
-    record Shuffle(PlayerId player) implements GameEvent {
+    record Shuffle(PlayerId player, Optional<PlayerId> cause) implements GameEvent {
         public Shuffle {
             requireNonNull(player, "player");
+            requireNonNull(cause, "cause");
         }
 
         @Override

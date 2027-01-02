@@ -136,6 +136,10 @@ final class References {
             opening("that")
                     .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
                     .then(phrase("controller"))
+                    .thenReturn(scope -> new Selection.ControllerOf(scope.that())),
+            opening("the")
+                    .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
+                    .then(phrase("controller"))
                     .thenReturn(scope -> new Selection.ControllerOf(scope.that())));
 
     /** Players in the third person. */

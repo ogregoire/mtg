@@ -19,6 +19,8 @@ import be.imgn.mtg.engine.state.ResolvedRule;
 import be.imgn.mtg.engine.state.Showing;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.card.PrintedNumber;
+import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Damage;
@@ -30,6 +32,7 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
@@ -156,13 +159,12 @@ final class EffectHandlers {
     @IntoMap(value = EffectHandler.class, key = "Sacrifice")
     static EffectHandler sacrifice() {
         return EffectHandler.of(Effect.Sacrifice.class, (effect, resolution) -> {
-            var chosen = new ArrayList<Action>();
+            var chosen = new ArrayList<ObjectView>();
             for (var player : resolution.players(effect.players())) {
-                chosen.addAll(sacrificed(effect.what(), player, resolution).stream()
-                        .map(EffectHandlers::toGraveyard)
-                        .toList());
+                chosen.addAll(sacrificed(effect.what(), player, resolution));
             }
-            resolution.perform(chosen);
+            remember(Memory.SACRIFICED, chosen, resolution);
+            resolution.perform(chosen.stream().map(EffectHandlers::toGraveyard).toList());
         });
     }
 
@@ -304,16 +306,23 @@ final class EffectHandlers {
             if (effect.kind() instanceof CounterKind.AnyKind) {
                 throw new UnsupportedElementException(effect);
             }
-            resolution.perform(resolution.objects(effect.objects()).stream()
+            var removals = resolution.objects(effect.objects()).stream()
                     .map(object -> new Action.RemoveCounters(
                             object.id(),
                             effect.kind(),
-                            switch (effect.amount()) {
-                                case Removed.All _ -> Queries.counters(effect.kind(), object);
-                                case Amount amount -> resolution.count(amount);
-                            }))
+                            Math.min(
+                                    Queries.counters(effect.kind(), object),
+                                    switch (effect.amount()) {
+                                        case Removed.All _ -> Queries.counters(effect.kind(), object);
+                                        case Amount amount -> resolution.count(amount);
+                                    })))
                     .filter(removal -> removal.count() > 0)
-                    .toList());
+                    .toList();
+            resolution.perform(removals);
+            var removed =
+                    removals.stream().mapToInt(Action.RemoveCounters::count).sum();
+            var memory = resolution.memory();
+            resolution.remember(memory.with(Memory.REMOVED_COUNTERS, memory.get(Memory.REMOVED_COUNTERS) + removed));
         });
     }
 
@@ -440,11 +449,42 @@ final class EffectHandlers {
     static EffectHandler createTokens() {
         return EffectHandler.of(Effect.CreateTokens.class, (effect, resolution) -> {
             var amount = resolution.count(effect.amount());
-            resolution.perform(resolution.players(effect.players()).stream()
-                    .flatMap(player -> Stream.generate(() -> new Action.Create(effect.token(), Entry.under(player)))
+            var token = sized(effect.token(), resolution.frame().x());
+            var happened = resolution.perform(resolution.players(effect.players()).stream()
+                    .flatMap(player -> Stream.generate(() -> new Action.Create(token, Entry.under(player)))
                             .limit(amount))
                     .toList());
+            var created = Stream.concat(resolution.memory().get(Memory.CREATED).stream(), happened.created().stream())
+                    .toList();
+            resolution.remember(resolution.memory().with(Memory.CREATED, created));
         });
+    }
+
+    /** A token whose size is X/X is created with the value that X has then, as if those numbers were printed. */
+    @Rule({"107.3", "111.3", "608.2h"})
+    private static TokenDefinition sized(TokenDefinition token, int x) {
+        if (!(token.stats() instanceof Stats.Creature(var power, var toughness))) {
+            return token;
+        }
+        UnaryOperator<PrintedNumber> value =
+                number -> number instanceof PrintedNumber.Variable ? new PrintedNumber.Fixed(x) : number;
+        return new TokenDefinition(
+                token.name(),
+                token.colors(),
+                token.types(),
+                new Stats.Creature(value.apply(power), value.apply(toughness)),
+                token.abilities());
+    }
+
+    /** X is counted once, before the effects that use it. */
+    @Provides
+    @Rule({"107.3c", "608.2h"})
+    @IntoMap(value = EffectHandler.class, key = "WhereX")
+    static EffectHandler whereX() {
+        return EffectHandler.of(
+                Effect.WhereX.class,
+                (effect, resolution) ->
+                        resolution.withX(resolution.count(effect.x()), () -> resolution.follow(effect.effects())));
     }
 
     @Provides
@@ -554,6 +594,7 @@ final class EffectHandlers {
     private static boolean holds(Condition condition, Resolution resolution) {
         return switch (condition) {
             case Condition.Pays pays -> pays(pays, resolution);
+            case Condition.MustPay must -> mustPay(must, resolution);
             case Condition.Unless unless -> !holds(unless.condition(), resolution);
             default -> resolution.context().queries().holds(condition, resolution.context());
         };
@@ -568,6 +609,9 @@ final class EffectHandlers {
         for (var player : players) {
             var paid = resolution.resolver().payments().offer(player, payment.cost(), resolution.frame());
             if (paid.isPresent()) {
+                if (paid.get().x() != resolution.frame().x()) {
+                    resolution.chooseX(paid.get().x());
+                }
                 resolution.found(paid.get().moved());
                 resolution.remember(
                         resolution.memory().with(Memory.SACRIFICED, paid.get().sacrificed()));
@@ -575,6 +619,21 @@ final class EffectHandlers {
             }
         }
         return false;
+    }
+
+    /** A player who is told to pay a cost pays it if able. Whether the player started to pay is what matters. */
+    @Rule({"118.3", "118.12"})
+    private static boolean mustPay(Condition.MustPay payment, Resolution resolution) {
+        var players = resolution.players(payment.player());
+        if (players.size() != 1) {
+            throw new UnsupportedElementException(payment);
+        }
+        var paid = resolution.resolver().payments().demand(players.getFirst(), payment.cost(), resolution.frame());
+        paid.ifPresent(done -> {
+            resolution.found(done.moved());
+            resolution.remember(resolution.memory().with(Memory.SACRIFICED, done.sacrificed()));
+        });
+        return paid.isPresent();
     }
 
     @Provides
@@ -640,7 +699,8 @@ final class EffectHandlers {
                     .resolver()
                     .performer()
                     .announce(players.stream()
-                            .<GameEvent>map(GameEvent.Shuffle::new)
+                            .<GameEvent>map(player -> new GameEvent.Shuffle(
+                                    player, resolution.state().cause()))
                             .toList());
         });
     }
@@ -656,7 +716,8 @@ final class EffectHandlers {
                     .resolver()
                     .performer()
                     .announce(players.stream()
-                            .<GameEvent>map(GameEvent.Shuffle::new)
+                            .<GameEvent>map(player -> new GameEvent.Shuffle(
+                                    player, resolution.state().cause()))
                             .toList());
         });
     }
@@ -818,6 +879,8 @@ final class EffectHandlers {
             case Effect.RemoveCounters remove ->
                 resolution.objects(remove.objects()).stream()
                         .anyMatch(object -> Queries.counters(remove.kind(), object) > 0);
+            // A continuous effect can always begin, and a value can always be chosen.
+            case Effect.Apply _, Effect.ChooseValue _ -> true;
             default -> throw new UnsupportedElementException(effect);
         };
     }

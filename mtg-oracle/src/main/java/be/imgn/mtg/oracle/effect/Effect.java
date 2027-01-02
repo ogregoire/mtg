@@ -616,4 +616,19 @@ public sealed interface Effect {
             requireNonNull(objects, "objects");
         }
     }
+
+    /**
+     * Effects in which X is an amount that the text gives after them, as in "Create an X/X black Demon creature token
+     * with flying, where X is the number of cards in your hand". The amount is counted once, before the effects.
+     *
+     * @param x what X is
+     * @param effects the effects that use X
+     */
+    @Rule({"107.3c", "608.2h"})
+    record WhereX(Amount x, List<Effect> effects) implements Effect {
+        public WhereX {
+            requireNonNull(x, "x");
+            effects = List.copyOf(effects);
+        }
+    }
 }

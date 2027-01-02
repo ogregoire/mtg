@@ -9,9 +9,12 @@ import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ColorChoice;
+import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.value.Size;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -93,8 +96,18 @@ final class Modifications {
     static ModificationHandler gainAbility() {
         return ModificationHandler.of(
                 Modification.GainAbility.class,
-                (modification, context, origin) ->
-                        new Change.GainAbility(new HeldAbility(modification.ability(), origin.timestamp())));
+                (modification, context, origin) -> new Change.GainAbility(
+                        new HeldAbility(chosen(modification.ability(), context), origin.timestamp())));
+    }
+
+    /** Protection from the color of a player's choice is protection from the color that was chosen. */
+    @Rule({"608.2d", "702.16a"})
+    private static WrittenAbility chosen(WrittenAbility ability, Context context) {
+        var color = context.frame().memory().get(Memory.CHOSEN_COLOR);
+        return ability instanceof KeywordAbility.Protection(ObjectFilter.OfColor(ColorChoice.ChosenColor _))
+                        && color.isPresent()
+                ? new KeywordAbility.Protection(new ObjectFilter.OfColor(color.get()))
+                : ability;
     }
 
     @Provides

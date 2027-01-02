@@ -234,6 +234,13 @@ final class Selections {
     }
 
     @Provides
+    @Rule({"111.1", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "Created")
+    static SelectionHandler created() {
+        return remembered(Selection.Created.class, Memory.CREATED);
+    }
+
+    @Provides
     @Rule("608.2d")
     @IntoMap(value = SelectionHandler.class, key = "ChosenCards")
     static SelectionHandler chosenCards() {

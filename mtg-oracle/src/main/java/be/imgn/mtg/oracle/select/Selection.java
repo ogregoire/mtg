@@ -35,7 +35,8 @@ public sealed interface Selection extends Mention {
                     ChosenSource,
                     Exiled,
                     ExiledWith,
-                    MovedTo {}
+                    MovedTo,
+                    Created {}
 
     /** A selection of players. */
     sealed interface OfPlayers extends Selection {}
@@ -211,7 +212,10 @@ public sealed interface Selection extends Mention {
         }
     }
 
-    /** What was sacrificed to pay for this spell or ability. */
+    /**
+     * What was sacrificed to pay for this spell or ability, or because its instructions said so: "the sacrificed
+     * creature", and "that creature" after "sacrifice a creature".
+     */
     @Rule("608.2k")
     record Sacrificed() implements Reference {}
 
@@ -311,4 +315,8 @@ public sealed interface Selection extends Mention {
             requireNonNull(side, "side");
         }
     }
+
+    /** The tokens that this spell or ability has created, as in "Exile them at the beginning of the next end step". */
+    @Rule({"111.1", "608.2c"})
+    record Created() implements Reference {}
 }
