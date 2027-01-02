@@ -1019,3 +1019,33 @@ Always:
   tell me the card, the rule involved and what is missing.
 - When a set is complete, run `./mtg repo check`, mark the set, commit, push,
   report briefly, and stop so that I can review the model before the next set.
+
+# Boosters and inventory
+
+Added on 2027-01-02, in the owner's words:
+
+> - you handle the card rarity in a print table, this means that some cards are
+>   present several times such as the basic lands.
+> - you find out how the print sheet for 8th edition was elaborated and that you
+>   implement a way to represent a booster using randomisation based on the print
+>   sheet.
+>
+> The goal is to have an accurate reproduction of the distribution system so that
+> we can offer boosters containing the cards.
+>
+> If 8th edition already had foils, this should be handled as well.
+>
+> A player can acquire boosters, open them, and store the cards in their card
+> inventory. Technically the storage for the inventory will be a multi set based
+> on the print id.
+
+> There should be a first GUI that show the acquisition of boosters (just a
+> button for now), and opening that booster puts the cards in the inventory.
+
+Decided with the owner the same day:
+
+- The GUI uses JavaFX.
+- A booster is cut from the real sequences of the print sheets where they are
+  known, and from a statistical model of the sheets where they are not. Say in
+  `docs/decisions.md` which source gives what for each set, and what is an
+  estimate.
