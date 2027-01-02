@@ -17,6 +17,9 @@ class ReadingOnceTest {
     /** How often the parser may look for a word or a symbol, on average for the words of a card. */
     private static final int MOST_ATTEMPTS = 8;
 
+    /** How often the parser may look for a word or a symbol, on average for the words of all the cards together. */
+    private static final double MOST_ATTEMPTS_ON_AVERAGE = 2.55;
+
     @Test
     void looksForEachWordAFewTimes() throws Exception {
         var wasteful = new ArrayList<String>();
@@ -31,6 +34,22 @@ class ReadingOnceTest {
         }
 
         assertThat(wasteful).isEmpty();
+    }
+
+    /** The average is far below what one short card may need, and a grammar that reads words again raises it. */
+    @Test
+    void looksForTheWordsOfAllCardsAboutTwice() throws Exception {
+        long attempts = 0;
+        long words = 0;
+        for (var card : FixturesTest.cards()) {
+            for (var face : card.faces()) {
+                var text = CardParser.text(face);
+                attempts += Math.max(attempts(Paragraphs.SPELL, text), attempts(Paragraphs.PERMANENT, text));
+                words += text.split("[ \n]|\\}\\{").length;
+            }
+        }
+
+        assertThat((double) attempts / words).isLessThan(MOST_ATTEMPTS_ON_AVERAGE);
     }
 
     /** The parser looks for the opening brace, the text and the closing brace, whatever the symbol is. */

@@ -71,7 +71,12 @@ final class Types {
     static final Parser<Subtype> SUBTYPE = subtypes(Types::nameOf);
 
     /** One subtype, in the plural or in the singular. */
-    static final Parser<Subtype> SUBTYPE_NOUN = anyOf(subtypes(Types::pluralOf), SUBTYPE);
+    static final Parser<Subtype> SUBTYPE_NOUN = anyOf(
+            all().filter(type -> !pluralOf(type).equals(nameOf(type)))
+                    .sorted(Comparator.comparingInt(type -> -pluralOf(type).length()))
+                    .map(type -> phrase(pluralOf(type)).thenReturn(type))
+                    .collect(Parser.or()),
+            SUBTYPE);
 
     @Rule({"205.1", "205.3b"})
     static final Parser<TypeLine> TYPE_LINE = anyOf(

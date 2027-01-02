@@ -51,7 +51,9 @@ final class Nouns {
     @Rule({"303.4b", "301.5a"})
     static final Parser<Selection.OfObjects> ATTACHED = Parser.<Selection.OfObjects>anyOf(
             opening("enchanted")
-                    .then(phrase("artifact creature", "artifact", "creature", "enchantment", "land", "permanent"))
+                    .then(anyOf(
+                            phrase("artifact").optionallyFollowedBy(phrase("creature")),
+                            phrase("creature", "enchantment", "land", "permanent")))
                     .thenReturn(new Selection.Enchanted()),
             opening("equipped").then(phrase("creature")).thenReturn(new Selection.Equipped()));
 
@@ -77,10 +79,11 @@ final class Nouns {
             phrase("snow").thenReturn(Supertype.SNOW));
 
     static final Parser<ObjectFilter> STATE = anyOf(
-            phrase("attacking or blocking")
-                    .thenReturn(
-                            new ObjectFilter.AnyOf(List.of(ObjectFilter.State.ATTACKING, ObjectFilter.State.BLOCKING))),
-            opening("attacking").thenReturn(ObjectFilter.State.ATTACKING),
+            opening("attacking")
+                    .then(phrase("or blocking")
+                            .<ObjectFilter>thenReturn(new ObjectFilter.AnyOf(
+                                    List.of(ObjectFilter.State.ATTACKING, ObjectFilter.State.BLOCKING)))
+                            .orElse(ObjectFilter.State.ATTACKING)),
             phrase("blocking").thenReturn(ObjectFilter.State.BLOCKING),
             phrase("untapped").thenReturn(ObjectFilter.State.UNTAPPED),
             phrase("tapped").thenReturn(ObjectFilter.State.TAPPED),
@@ -106,60 +109,75 @@ final class Nouns {
     static final Parser<String> SPELL_WORD = phrase("spells", "spell");
     static final Parser<String> CARD_WORD = phrase("cards", "card");
 
-    /** On the battlefield, everything is a permanent, but only some types of cards and spells can become one. */
+    /**
+     * "Permanent", whose meaning depends on the noun that it describes, which comes after it: on the battlefield,
+     * everything is a permanent, but only some types of cards and spells can become one.
+     */
     @Rule({"110.4a", "110.4b"})
-    static final Parser<ObjectFilter> PERMANENTS = anyOf(
-            phrase("permanents", "permanent")
-                    .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
-                    .thenReturn(new ObjectFilter.Any()),
-            phrase("permanent")
-                    .notFollowedBy(SPELL_WORD, "spell")
-                    .thenReturn(ofTypes(
+    static final Parser<Function<Described, ObjectFilter>> PERMANENTS = phrase("permanents", "permanent")
+            .thenReturn(described -> switch (described) {
+                case PERMANENTS -> new ObjectFilter.Any();
+                case CARDS ->
+                    ofTypes(
                             CardType.ARTIFACT,
                             CardType.BATTLE,
                             CardType.CREATURE,
                             CardType.ENCHANTMENT,
                             CardType.LAND,
-                            CardType.PLANESWALKER)),
-            phrase("permanent")
-                    .thenReturn(ofTypes(
+                            CardType.PLANESWALKER);
+                case SPELLS ->
+                    ofTypes(
                             CardType.ARTIFACT,
                             CardType.BATTLE,
                             CardType.CREATURE,
                             CardType.ENCHANTMENT,
-                            CardType.PLANESWALKER)));
+                            CardType.PLANESWALKER);
+            });
 
     /** Card types and subtypes that belong together, as in "artifact creature" and "Elf creature". */
-    static final Parser<ObjectFilter> TYPES = anyOf(
+    static final Parser<Function<Described, ObjectFilter>> TYPES = anyOf(
             PERMANENTS,
             Parser.<ObjectFilter>anyOf(
                             TYPE.map(ObjectFilter.OfType::new), Types.SUBTYPE_NOUN.map(ObjectFilter.OfSubtype::new))
                     .atLeastOnce()
-                    .map(Nouns::allOf));
+                    .map(Nouns::allOf)
+                    .map(filter -> _ -> filter));
 
-    static final Parser<ObjectFilter> HEAD = unionList(TYPES).map(Nouns::oneOf);
+    static final Parser<Function<Described, ObjectFilter>> HEAD = unionList(TYPES)
+            .map(types -> described ->
+                    oneOf(types.stream().map(type -> type.apply(described)).toList()));
+
+    /** A number that a characteristic is compared with, after the name of the characteristic. */
+    @Rule("208.1")
+    static final Parser<Function<Stat, ObjectFilter>> COMPARED = sequence(
+            Parser.<Amount>anyOf(
+                    phrase("X").thenReturn(new Amount.X()), digits().map(value -> Amount.of(Integer.parseInt(value)))),
+            phrase("or")
+                    .then(Parser.anyOf(
+                            phrase("greater").thenReturn(Comparison.AT_LEAST),
+                            phrase("less").thenReturn(Comparison.AT_MOST)))
+                    .orElse(Comparison.EQUAL),
+            (value, comparison) -> stat -> new ObjectFilter.WithStat(stat, comparison, value));
 
     static final Parser<ObjectFilter> SIZE = anyOf(
-            phrase("power greater than the number of cards in your hand")
-                    .thenReturn(new ObjectFilter.WithStat(
-                            Stat.POWER,
-                            Comparison.GREATER,
-                            new Amount.Count(
-                                    new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())))),
-            sequence(
-                    stat().followedBy(phrase("X")),
-                    comparison(),
-                    (stat, comparison) -> new ObjectFilter.WithStat(stat, comparison, new Amount.X())),
-            sequence(stat(), digits(), comparison(), Nouns::withStat),
-            stat().followedBy(phrase("X"))
-                    .map(stat -> new ObjectFilter.WithStat(stat, Comparison.EQUAL, new Amount.X())),
-            sequence(stat(), digits(), (stat, value) -> withStat(stat, value, Comparison.EQUAL)));
+            phrase("power")
+                    .then(anyOf(
+                            phrase("greater than the number of cards in your hand")
+                                    .thenReturn(new ObjectFilter.WithStat(
+                                            Stat.POWER,
+                                            Comparison.GREATER,
+                                            new Amount.Count(new Objects(
+                                                    new PlayerZone.Hand(new Selection.You()),
+                                                    new ObjectFilter.Any())))),
+                            COMPARED.map(compared -> compared.apply(Stat.POWER)))),
+            phrase("toughness").then(COMPARED).map(compared -> compared.apply(Stat.TOUGHNESS)),
+            phrase("mana value").then(COMPARED).map(compared -> compared.apply(Stat.MANA_VALUE)));
 
     @Rule("607.2d")
-    static final Parser<ObjectFilter> CHOSEN_VALUE = anyOf(
-            phrase("of the chosen color").thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
-            phrase("of the chosen type")
-                    .thenReturn(new ObjectFilter.OfSubtype(new SubtypeChoice.ChosenCreatureType())));
+    static final Parser<ObjectFilter> CHOSEN_VALUE = phrase("of the chosen")
+            .then(anyOf(
+                    phrase("color").thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
+                    phrase("type").thenReturn(new ObjectFilter.OfSubtype(new SubtypeChoice.ChosenCreatureType()))));
 
     /** A counter on the object that is described, as in "with a fate counter on it". */
     @Rule("122.1")
@@ -175,71 +193,108 @@ final class Nouns {
 
     /**
      * The end of a range that the object is at, among the objects that the words before describe: "with the lowest mana
-     * value". Those words are added when the whole description is known.
+     * value", after "with the". Those words are added when the whole description is known.
      */
     @Rule({"109.2", "202.3"})
     static final Parser<ObjectFilter> EXTREME = sequence(
             Parser.anyOf(
-                    phrase("with the lowest").thenReturn(Extreme.LOWEST),
-                    phrase("with the greatest").thenReturn(Extreme.GREATEST)),
+                    phrase("lowest").thenReturn(Extreme.LOWEST),
+                    phrase("greatest").thenReturn(Extreme.GREATEST)),
             stat(),
             (extreme, stat) -> new ObjectFilter.WithExtreme(extreme, stat, new ObjectFilter.Any()));
 
     /** One of several subtypes, after the description: "that's a Soldier or a Knight". */
     @Rule("205.3")
     static final Parser<ObjectFilter> THATS = string("that's")
-            .then(Lists.orList(phrase("a", "an").then(Types.SUBTYPE).<ObjectFilter>map(ObjectFilter.OfSubtype::new)))
+            .then(Lists.orList(Words.ARTICLE.then(Types.SUBTYPE).<ObjectFilter>map(ObjectFilter.OfSubtype::new)))
             .map(Nouns::oneOf);
 
-    /** What an object has in common with the card that an ability linked to this one exiled. */
-    @Rule({"109.3", "201.2a", "607.2a"})
-    static final Parser<ObjectFilter> LIKE_EXILED = anyOf(
-                    phrase("with the same name as").thenReturn(List.of(Characteristic.NAME)),
-                    phrase("that shares a color or mana value with")
-                            .thenReturn(List.of(Characteristic.COLOR, Characteristic.MANA_VALUE)),
-                    phrase("that shares a color with").thenReturn(List.of(Characteristic.COLOR)))
+    /** The name that an object has in common with the card that an ability linked to this one exiled. */
+    @Rule({"201.2a", "607.2a"})
+    static final Parser<ObjectFilter> NAME_OF_EXILED = phrase("same name as")
+            .then(phrase("the exiled card"))
+            .thenReturn(new ObjectFilter.SharesWith(Characteristic.NAME, new Selection.Exiled()));
+
+    /** A color, or a color or the mana value, that an object has in common with that card, after "that". */
+    @Rule({"109.3", "202.3", "607.2a"})
+    static final Parser<ObjectFilter> SHARES_WITH_EXILED = phrase("shares a color")
+            .then(phrase("or mana value")
+                    .thenReturn(List.of(Characteristic.COLOR, Characteristic.MANA_VALUE))
+                    .orElse(List.of(Characteristic.COLOR)))
+            .followedBy(phrase("with"))
             .followedBy(phrase("the exiled card"))
             .map(characteristics -> oneOf(characteristics.stream()
                     .<ObjectFilter>map(shared -> new ObjectFilter.SharesWith(shared, new Selection.Exiled()))
                     .toList()));
 
+    /** What an object has in common with the card that an ability linked to this one exiled. */
+    @Rule({"109.3", "201.2a", "607.2a"})
+    static final Parser<ObjectFilter> LIKE_EXILED =
+            anyOf(phrase("with the").then(NAME_OF_EXILED), phrase("that").then(SHARES_WITH_EXILED));
+
+    /** What objects are described with, after "with": the end of a range, a name, a counter, a size or a keyword. */
+    static final Parser<ObjectFilter> WITH = anyOf(
+            phrase("the").then(anyOf(EXTREME, NAME_OF_EXILED)),
+            phrase("a").then(COUNTER_ON_IT),
+            SIZE,
+            Keywords.SIMPLE.map(ObjectFilter.WithKeyword::new));
+
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             DEALT_DAMAGE,
-            EXTREME,
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
             THATS,
-            LIKE_EXILED,
             phrase("other than").then(THIS).thenReturn(new ObjectFilter.Other(new Selection.This())),
-            phrase("that attacked this turn")
-                    .thenReturn(
-                            new ObjectFilter.Did(new EventPattern.Attack(new ObjectFilter.Any()), Period.THIS_TURN)),
+            phrase("that")
+                    .then(anyOf(
+                            SHARES_WITH_EXILED,
+                            phrase("attacked this turn")
+                                    .thenReturn(new ObjectFilter.Did(
+                                            new EventPattern.Attack(new ObjectFilter.Any()), Period.THIS_TURN)))),
             phrase("attacking you").thenReturn(new ObjectFilter.AttackingPlayers(new Selection.You())),
             CHOSEN_VALUE,
-            phrase("with a").then(COUNTER_ON_IT),
-            phrase("without a").then(COUNTER_ON_IT).map(ObjectFilter.Not::new),
-            phrase("with").then(anyOf(SIZE, Keywords.SIMPLE.map(ObjectFilter.WithKeyword::new))),
+            phrase("with").then(WITH),
             phrase("without")
-                    .then(Keywords.SIMPLE)
-                    .map(ObjectFilter.WithKeyword::new)
+                    .then(Parser.<ObjectFilter>anyOf(
+                            phrase("a").then(COUNTER_ON_IT), Keywords.SIMPLE.map(ObjectFilter.WithKeyword::new)))
                     .map(ObjectFilter.Not::new),
-            phrase("you control").thenReturn(new ObjectFilter.ControlledBy(new Selection.You())),
-            phrase("you own").thenReturn(new ObjectFilter.OwnedBy(new Selection.You())),
-            phrase("you don't control")
-                    .thenReturn(new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.You()))),
+            phrase("you")
+                    .then(Parser.<ObjectFilter>anyOf(
+                            phrase("control").thenReturn(new ObjectFilter.ControlledBy(new Selection.You())),
+                            phrase("own").thenReturn(new ObjectFilter.OwnedBy(new Selection.You())),
+                            phrase("don't control")
+                                    .thenReturn(
+                                            new ObjectFilter.Not(new ObjectFilter.ControlledBy(new Selection.You()))))),
             phrase("an opponent controls", "your opponents control")
                     .thenReturn(new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))));
 
-    /** Where cards are, when they are not permanents or spells. */
+    /** A zone of "you", after "from" or "in". */
     @Rule("109.2a")
-    static final Parser<Location> CARD_ZONE = anyOf(
-            phrase("from your graveyard", "in your graveyard")
-                    .thenReturn(new PlayerZone.Graveyard(new Selection.You())),
-            phrase("from your hand", "in your hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
-            phrase("from your library", "in your library").thenReturn(new PlayerZone.Library(new Selection.You())),
-            phrase("from a graveyard", "in all graveyards").thenReturn(Zone.GRAVEYARD));
+    static final Parser<Location> YOUR_ZONE = phrase("your")
+            .then(Parser.<Location>anyOf(
+                    phrase("graveyard").thenReturn(new PlayerZone.Graveyard(new Selection.You())),
+                    phrase("hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
+                    phrase("library").thenReturn(new PlayerZone.Library(new Selection.You()))));
+
+    /** Where cards are, when they are not permanents or spells. Only targets can be said to be in a single zone. */
+    @Rule({"109.2a", "115.1"})
+    static final Parser<Noun> CARD_PLACE = Parser.anyOf(
+            phrase("from")
+                    .then(Parser.anyOf(
+                            YOUR_ZONE.map(zone -> new Noun(new ObjectFilter.Any(), zone)),
+                            phrase("a")
+                                    .then(Parser.anyOf(
+                                            phrase("graveyard")
+                                                    .thenReturn(new Noun(new ObjectFilter.Any(), Zone.GRAVEYARD)),
+                                            phrase("single graveyard")
+                                                    .thenReturn(
+                                                            new Noun(new ObjectFilter.Any(), Zone.GRAVEYARD, true)))))),
+            phrase("in")
+                    .then(Parser.<Location>anyOf(
+                            YOUR_ZONE, phrase("all graveyards").thenReturn(Zone.GRAVEYARD)))
+                    .map(zone -> new Noun(new ObjectFilter.Any(), zone)));
 
     /** What comes before "card", "spell" or the qualities of permanents, so that it is read once for all of them. */
-    private static final Parser<Description> DESCRIPTION = Parser.anyOf(
+    static final Parser<Description> DESCRIPTION = Parser.anyOf(
             sequence(ADJECTIVE.optionallyFollowedBy(",").atLeastOnce(), HEAD.optional(), Description::of),
             HEAD.map(head -> new Description(head, true)));
 
@@ -248,7 +303,7 @@ final class Nouns {
      * does not is not read.
      */
     @Rule({"201.2", "201.3"})
-    private static final Parser<ObjectFilter> NAMED = phrase("named")
+    static final Parser<ObjectFilter> NAMED = phrase("named")
             .then(Parser.consecutive(CharPredicate.WORD.or('\'').or('-'), "a name")
                     .suchThat(word -> Character.isUpperCase(word.charAt(0)), "a name")
                     .atLeastOnce())
@@ -256,7 +311,7 @@ final class Nouns {
 
     /** Cards, without the zone that they are in. */
     static final Parser<ObjectFilter> CARD = anyOf(
-                    DESCRIPTION.followedBy(CARD_WORD).map(Description::filter),
+                    DESCRIPTION.followedBy(CARD_WORD).map(description -> description.of(Described.CARDS)),
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
             .optionallyFollowedBy(
                     anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE)),
@@ -265,11 +320,15 @@ final class Nouns {
     /** What spells are like, where the words around it already say that they are spells. */
     @Rule("109.2b")
     static final Parser<ObjectFilter> KIND_OF_SPELL = anyOf(
-            DESCRIPTION.followedBy(SPELL_WORD).map(Description::filter), SPELL_WORD.thenReturn(new ObjectFilter.Any()));
+            DESCRIPTION.followedBy(SPELL_WORD).map(description -> description.of(Described.SPELLS)),
+            SPELL_WORD.thenReturn(new ObjectFilter.Any()));
 
     @Rule("109.2b")
     static final Parser<ObjectFilter> SPELL = anyOf(
-            DESCRIPTION.followedBy(SPELL_WORD).map(Description::filter).map(Nouns::spell),
+            DESCRIPTION
+                    .followedBy(SPELL_WORD)
+                    .map(description -> description.of(Described.SPELLS))
+                    .map(Nouns::spell),
             SPELL_WORD.thenReturn(ObjectFilter.State.SPELL));
 
     /** Permanents. A description that goes on with "card" or "spell" is not one of permanents. */
@@ -281,25 +340,26 @@ final class Nouns {
             .map(Optional::orElseThrow);
 
     /** What makes the description before it one of spells or cards. */
-    private static final Parser<Function<ObjectFilter, Noun>> SPELL_OR_CARD = Parser.anyOf(
+    static final Parser<Function<Description, Noun>> SPELL_OR_CARD = Parser.anyOf(
             SPELL_WORD
-                    .<Function<ObjectFilter, Noun>>thenReturn(filter -> new Noun(spell(filter), Zone.STACK))
+                    .<Function<Description, Noun>>thenReturn(
+                            description -> new Noun(spell(description.of(Described.SPELLS)), Zone.STACK))
                     .optionallyFollowedBy(
                             phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
-                            (noun, single) -> filter -> noun.apply(filter).with(single)),
+                            (noun, single) ->
+                                    description -> noun.apply(description).with(single)),
             sequence(
                     CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE))
                             .zeroOrMore()),
-                    anyOf(
-                            CARD_ZONE.map(zone -> new Noun(new ObjectFilter.Any(), zone)),
-                            phrase("from a single graveyard")
-                                    .thenReturn(new Noun(new ObjectFilter.Any(), Zone.GRAVEYARD, true))),
-                    (chosen, place) -> filter -> place.with(allOf(List.of(filter, allOf(chosen))))));
+                    CARD_PLACE,
+                    (chosen, place) ->
+                            description -> place.with(allOf(List.of(description.of(Described.CARDS), allOf(chosen))))));
 
     /** An ability on the stack, and what its source is like: "activated ability from an artifact source". */
     @Rule({"113.3b", "113.7"})
     static final Parser<Noun> ABILITY = phrase("activated ability")
-            .then(phrase("from an", "from a")
+            .then(phrase("from")
+                    .then(Words.ARTICLE)
                     .then(TYPE)
                     .followedBy(phrase("source"))
                     .<ObjectFilter>map(type -> new ObjectFilter.FromSource(new ObjectFilter.OfType(type)))
@@ -311,7 +371,7 @@ final class Nouns {
                             DESCRIPTION,
                             SPELL_OR_CARD
                                     .<Function<Description, Optional<Noun>>>map(
-                                            noun -> before -> Optional.of(noun.apply(before.filter())))
+                                            noun -> before -> Optional.of(noun.apply(before)))
                                     .or(SUFFIX.zeroOrMore()
                                             .map(suffixes -> before -> permanents(before, suffixes)
                                                     .map(filter -> new Noun(filter, Zone.BATTLEFIELD)))),
@@ -319,7 +379,7 @@ final class Nouns {
                     .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
                     .suchThat(Optional::isPresent, "a clear description of objects")
                     .map(Optional::orElseThrow),
-            SPELL_OR_CARD.map(noun -> noun.apply(new ObjectFilter.Any())),
+            SPELL_OR_CARD.map(noun -> noun.apply(Description.NONE)),
             ABILITY);
 
     private Nouns() {}
@@ -330,8 +390,9 @@ final class Nouns {
 
     /** Returns what is described, or nothing if the words describe no permanents, or if they are not clear. */
     private static Optional<ObjectFilter> permanents(Description description, List<ObjectFilter> qualities) {
-        return description.hasHead() && isClear(description.filter(), qualities)
-                ? Optional.of(compared(description.filter(), qualities))
+        var filter = description.of(Described.PERMANENTS);
+        return description.hasHead() && isClear(filter, qualities)
+                ? Optional.of(compared(filter, qualities))
                 : Optional.empty();
     }
 
@@ -413,26 +474,33 @@ final class Nouns {
                 phrase("mana value").thenReturn(Stat.MANA_VALUE));
     }
 
-    private static Parser<Comparison> comparison() {
-        return Parser.anyOf(
-                phrase("or greater").thenReturn(Comparison.AT_LEAST),
-                phrase("or less").thenReturn(Comparison.AT_MOST));
-    }
-
-    private static ObjectFilter withStat(Stat stat, String value, Comparison comparison) {
-        return new ObjectFilter.WithStat(stat, comparison, Amount.of(Integer.parseInt(value)));
+    /** What a description is of, which the noun after it says: "card", "spell", or nothing for permanents. */
+    enum Described {
+        PERMANENTS,
+        CARDS,
+        SPELLS
     }
 
     /**
      * The words before a possible "card" or "spell".
      *
-     * @param filter what they mean
+     * @param meaning what they mean, once the noun after them says what they describe
      * @param hasHead whether there is a type after the adjectives, as only cards and spells can do without
      */
-    private record Description(ObjectFilter filter, boolean hasHead) {
-        static Description of(List<ObjectFilter> adjectives, Optional<ObjectFilter> head) {
-            var parts = Stream.concat(adjectives.stream(), head.stream()).toList();
-            return new Description(allOf(parts), head.isPresent());
+    record Description(Function<Described, ObjectFilter> meaning, boolean hasHead) {
+        /** No words at all. */
+        static final Description NONE = new Description(_ -> new ObjectFilter.Any(), false);
+
+        static Description of(List<ObjectFilter> adjectives, Optional<Function<Described, ObjectFilter>> head) {
+            return new Description(
+                    described -> allOf(
+                            Stream.concat(adjectives.stream(), head.stream().map(type -> type.apply(described)))
+                                    .toList()),
+                    head.isPresent());
+        }
+
+        ObjectFilter of(Described described) {
+            return meaning.apply(described);
         }
     }
 }

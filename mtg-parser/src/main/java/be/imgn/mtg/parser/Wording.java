@@ -41,7 +41,7 @@ final class Wording {
                     opening("equipped").then(phrase("creature")).thenReturn(new Mention.Equipped()),
                     opening("all").then(Nouns.TYPE).map(Mention.All::new),
                     opening("target").then(Nouns.TYPE).map(Mention.All::new),
-                    anyOf(phrase("that's still a", "that's still an"), phrase("They're still"))
+                    anyOf(phrase("that's still").then(Words.ARTICLE), phrase("They're still"))
                             .then(Nouns.TYPE)
                             .map(Mention.Still::new))
             .map(Optional::of);

@@ -27,89 +27,142 @@ import java.util.function.Function;
 /** What triggered abilities wait for. */
 @Rule("603.1")
 final class Events {
+    /** The object with the ability, and any other of a kind if the text goes on: "this creature or another Elf". */
+    static final Parser<ObjectFilter> THIS_OR_ANOTHER = References.THIS.then(phrase("or another")
+            .then(Nouns.PERMANENT)
+            .map(filter -> Nouns.oneOf(List.of(ObjectFilter.self(), Nouns.allOf(List.of(other(), filter)))))
+            .orElse(ObjectFilter.self()));
+
+    static final Parser<ObjectFilter> OPPOSING_SOURCE = phrase("source an opponent controls")
+            .thenReturn(new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS)));
+
+    static final Parser<ObjectFilter> ANOTHER =
+            phrase("another").then(Nouns.PERMANENT).map(filter -> Nouns.allOf(List.of(other(), filter)));
+
+    /** The objects that an event is about. */
     static final Parser<ObjectFilter> SUBJECT = anyOf(
-            References.THIS
-                    .then(phrase("or another"))
-                    .then(Nouns.PERMANENT)
-                    .map(filter -> Nouns.oneOf(List.of(ObjectFilter.self(), Nouns.allOf(List.of(other(), filter))))),
-            References.THIS.thenReturn(ObjectFilter.self()),
+            THIS_OR_ANOTHER,
             References.ATTACHED.map(ObjectFilter::among),
-            phrase("a source an opponent controls")
-                    .thenReturn(new ObjectFilter.ControlledBy(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
-            phrase("a", "an").then(Nouns.PERMANENT),
-            phrase("another").then(Nouns.PERMANENT).map(filter -> Nouns.allOf(List.of(other(), filter))));
+            phrase("a").then(anyOf(OPPOSING_SOURCE, Nouns.PERMANENT)),
+            phrase("an").then(Nouns.PERMANENT),
+            ANOTHER);
 
     static final Parser<Selection.OfPlayers> PLAYER = anyOf(
             phrase("you").thenReturn(new Selection.You()),
             phrase("a player").thenReturn(new Selection.EachPlayer(PlayerGroup.ALL)),
             phrase("an opponent").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS)));
 
-    static final Parser<DamageKind> DEALS_DAMAGE = anyOf(
-            phrase("deals combat damage").thenReturn(DamageKind.COMBAT),
-            phrase("deals damage").thenReturn(DamageKind.ANY));
+    static final Parser<DamageKind> DEALS_DAMAGE = phrase("deals")
+            .then(anyOf(
+                    phrase("combat damage").thenReturn(DamageKind.COMBAT),
+                    phrase("damage").thenReturn(DamageKind.ANY)));
 
-    static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> OF_OBJECTS = anyOf(
-            phrase("enters").thenReturn(subject -> about(subject, EventPattern.enters(subject))),
-            phrase("dies").thenReturn(subject -> about(subject, EventPattern.dies(subject))),
-            phrase("is put into a graveyard from the battlefield")
+    /** What damage is dealt to, after "to": players, or permanents of a kind. */
+    @Rule("120.1")
+    static final Parser<Damaged> DAMAGED = Parser.<Damaged>anyOf(
+            phrase("you").thenReturn((subject, kind) -> damage(subject, new Selection.You(), kind)),
+            phrase("a")
+                    .then(Parser.<Damaged>anyOf(
+                            phrase("player")
+                                    .thenReturn((subject, kind) ->
+                                            damage(subject, new Selection.EachPlayer(PlayerGroup.ALL), kind)),
+                            Nouns.PERMANENT.map(permanents -> (subject, kind) -> damageTo(subject, permanents, kind)))),
+            phrase("an")
+                    .then(Parser.<Damaged>anyOf(
+                            phrase("opponent")
+                                    .thenReturn((subject, kind) ->
+                                            damage(subject, new Selection.EachPlayer(PlayerGroup.OPPONENTS), kind)),
+                            Nouns.PERMANENT.map(
+                                    permanents -> (subject, kind) -> damageTo(subject, permanents, kind)))));
+
+    /** Damage that objects deal: to players, to permanents, or to anything if the text names nothing. */
+    @Rule("120.1")
+    static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> DEALING = sequence(
+            DEALS_DAMAGE,
+            phrase("to")
+                    .then(DAMAGED)
+                    .orElse((subject, kind) -> about(
+                            subject, new EventPattern.DealsDamage(subject, DamageRecipients.Anything.ANYTHING, kind))),
+            (kind, damaged) -> subject -> damaged.to(subject, kind));
+
+    /** What happens to objects, after "is". */
+    static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> IS = anyOf(
+            phrase("put into a graveyard from the battlefield")
                     .thenReturn(subject ->
                             about(subject, new EventPattern.ZoneChange(subject, Zone.BATTLEFIELD, Zone.GRAVEYARD))),
-            phrase("attacks or blocks")
-                    .thenReturn(subject -> about(
-                            subject,
-                            new EventPattern.AnyOf(List.of(
-                                    new EventPattern.Attack(subject), new EventPattern.BecomesBlocking(subject))))),
-            phrase("blocks or becomes blocked by a")
-                    .then(Nouns.PERMANENT)
-                    .map(other -> subject -> fights(subject, other)),
-            phrase("is returned to a player's hand").thenReturn(Events::returned),
-            phrase("attacks").thenReturn(subject -> about(subject, new EventPattern.Attack(subject))),
-            phrase("blocks").thenReturn(Events::blocks),
-            phrase("becomes blocked by a", "becomes blocked by an")
-                    .then(Nouns.PERMANENT)
-                    .map(blockers -> subject -> blockedBy(subject, blockers)),
-            phrase("becomes blocked").thenReturn(subject -> about(subject, new EventPattern.BecomesBlocked(subject))),
-            sequence(
-                    DEALS_DAMAGE.followedBy(phrase("to")),
-                    PLAYER,
-                    (kind, player) -> subject -> damage(subject, player, kind)),
-            sequence(
-                    DEALS_DAMAGE.followedBy(phrase("to")),
-                    phrase("a", "an").then(Nouns.PERMANENT),
-                    (kind, permanents) -> subject -> damageTo(subject, permanents, kind)),
-            DEALS_DAMAGE.<Function<ObjectFilter, Phrase<EventPattern>>>map(kind -> subject ->
-                    about(subject, new EventPattern.DealsDamage(subject, DamageRecipients.Anything.ANYTHING, kind))),
-            phrase("is tapped for mana")
+            phrase("returned to a player's hand").thenReturn(Events::returned),
+            phrase("tapped for mana")
                     .thenReturn(subject -> about(
                             subject,
                             new EventPattern.TappedForMana(subject, new Selection.EachPlayer(PlayerGroup.ALL)))),
-            phrase("is dealt damage")
+            phrase("dealt damage")
                     .thenReturn(subject ->
-                            about(subject, new EventPattern.IsDealtDamage(new Objects(Zone.BATTLEFIELD, subject)))),
-            phrase("becomes the target of a spell or ability").thenReturn(Events::targeted),
-            phrase("becomes tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))),
-            phrase("becomes untapped")
-                    .thenReturn(subject -> about(subject, new EventPattern.BecomesUntapped(subject))));
+                            about(subject, new EventPattern.IsDealtDamage(new Objects(Zone.BATTLEFIELD, subject)))));
+
+    /** What objects become, after "becomes". */
+    static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> BECOMES = anyOf(
+            phrase("blocked")
+                    .then(phrase("by")
+                            .then(Words.ARTICLE)
+                            .then(Nouns.PERMANENT)
+                            .<Function<ObjectFilter, Phrase<EventPattern>>>map(
+                                    blockers -> subject -> blockedBy(subject, blockers))
+                            .orElse(subject -> about(subject, new EventPattern.BecomesBlocked(subject)))),
+            phrase("the target of a spell or ability").thenReturn(Events::targeted),
+            phrase("tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))),
+            phrase("untapped").thenReturn(subject -> about(subject, new EventPattern.BecomesUntapped(subject))));
+
+    /** What objects do, or what happens to them. Each alternative begins with a verb of its own. */
+    static final Parser<Function<ObjectFilter, Phrase<EventPattern>>> OF_OBJECTS = anyOf(
+            phrase("enters").thenReturn(subject -> about(subject, EventPattern.enters(subject))),
+            phrase("dies").thenReturn(subject -> about(subject, EventPattern.dies(subject))),
+            phrase("is").then(IS),
+            phrase("attacks")
+                    .then(phrase("or blocks")
+                            .<Function<ObjectFilter, Phrase<EventPattern>>>thenReturn(subject -> about(
+                                    subject,
+                                    new EventPattern.AnyOf(List.of(
+                                            new EventPattern.Attack(subject),
+                                            new EventPattern.BecomesBlocking(subject)))))
+                            .orElse(subject -> about(subject, new EventPattern.Attack(subject)))),
+            phrase("blocks")
+                    .then(phrase("or becomes blocked by")
+                            .then(Words.ARTICLE)
+                            .then(Nouns.PERMANENT)
+                            .<Function<ObjectFilter, Phrase<EventPattern>>>map(
+                                    other -> subject -> fights(subject, other))
+                            .orElse(Events::blocks)),
+            phrase("becomes").then(BECOMES),
+            DEALING);
+
+    /** What a spell that is cast also is, after its description: "with mana value equal to the number of". */
+    @Rule({"202.3", "601.2"})
+    static final Parser<ObjectFilter> CAST_WITH = anyOf(
+            phrase("with")
+                    .then(Parser.<ObjectFilter>anyOf(
+                            phrase("mana value equal to")
+                                    .then(Amounts.THE_NUMBER_OF)
+                                    .map(value -> new ObjectFilter.WithStat(Stat.MANA_VALUE, Comparison.EQUAL, value)),
+                            phrase("the").then(Nouns.NAME_OF_EXILED))),
+            phrase("that").then(Nouns.SHARES_WITH_EXILED));
+
+    /** What a player casts, after the article: a card, or a spell of a kind. */
+    @Rule("601.2")
+    static final Parser<ObjectFilter> CAST = Parser.<ObjectFilter>anyOf(
+            phrase("card").thenReturn(ObjectFilter.State.CARD),
+            sequence(
+                    Nouns.KIND_OF_SPELL,
+                    CAST_WITH.orElse(new ObjectFilter.Any()),
+                    (spells, value) -> Nouns.allOf(List.of(spells, value))));
 
     static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> OF_PLAYERS = anyOf(
-            phrase("casts a card", "cast a card").thenReturn(player -> cast(ObjectFilter.State.CARD, player)),
-            phrase("casts", "cast")
-                    .then(phrase("a", "an"))
-                    .then(sequence(
-                            Nouns.KIND_OF_SPELL,
-                            phrase("with mana value equal to")
-                                    .then(Amounts.THE_NUMBER_OF)
-                                    .<ObjectFilter>map(value ->
-                                            new ObjectFilter.WithStat(Stat.MANA_VALUE, Comparison.EQUAL, value))
-                                    .or(Nouns.LIKE_EXILED)
-                                    .orElse(new ObjectFilter.Any()),
-                            (spells, value) -> Nouns.allOf(List.of(spells, value))))
-                    .map(spells -> player -> cast(spells, player)),
+            phrase("casts", "cast").then(Words.ARTICLE).then(CAST).map(spells -> player -> cast(spells, player)),
             phrase("discards", "discard")
-                    .then(phrase("a", "an"))
+                    .then(Words.ARTICLE)
                     .then(Nouns.CARD)
                     .map(cards -> player -> discards(cards, player)),
-            phrase("draws a card", "draw a card")
+            phrase("draws", "draw")
+                    .then(phrase("a card"))
                     .thenReturn(player ->
                             player(new EventPattern.CardDraw(player), new Selection.FromEvent(EventRole.PLAYER))),
             phrase("taps a")
@@ -122,32 +175,36 @@ final class Events {
                     .thenReturn(player -> player(
                             new EventPattern.IsDealtDamage(new DamageRecipients.Players(player)),
                             new Selection.FromEvent(EventRole.PLAYER))),
-            phrase("gains life", "gain life")
+            phrase("gains", "gain")
+                    .then(phrase("life"))
                     .thenReturn(player ->
                             player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.PLAYER))));
 
-    /** What a spell or ability of an opponent does. */
+    /** What a spell or ability of an opponent does, after "a spell or ability an opponent controls causes". */
     @Rule("603.2")
-    static final Parser<Phrase<EventPattern>> CAUSED = phrase("a spell or ability an opponent controls causes")
-            .then(sequence(
+    static final Parser<Phrase<EventPattern>> CAUSED = sequence(
                     phrase("a").then(Nouns.PERMANENT),
                     phrase("to be put into your graveyard from the battlefield"),
                     (permanents, _) -> about(
                             permanents,
                             new EventPattern.ZoneChange(
-                                    permanents, Zone.BATTLEFIELD, new PlayerZone.Graveyard(new Selection.You())))))
+                                    permanents, Zone.BATTLEFIELD, new PlayerZone.Graveyard(new Selection.You()))))
             .map(event -> event.map(Events::byOpponent));
 
-    /** A shuffle that a spell or ability causes, which the shuffles of the rules are not. */
+    /** A shuffle that a spell or ability causes, which the shuffles of the rules are not, after "causes". */
     @Rule({"603.2", "701.24a"})
-    static final Parser<Phrase<EventPattern>> SHUFFLED = phrase("a spell or ability causes")
-            .then(anyOf(
+    static final Parser<Phrase<EventPattern>> SHUFFLED = anyOf(
                     phrase("a player").<Selection.OfPlayers>thenReturn(new Selection.EachPlayer(PlayerGroup.ALL)),
-                    phrase("an opponent").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS))))
+                    phrase("an opponent").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS)))
             .followedBy(phrase("to shuffle their library"))
             .map(player -> player(
                     new EventPattern.CausedBy(new EventPattern.Shuffle(player), new ObjectFilter.Any()),
                     new Selection.FromEvent(EventRole.PLAYER)));
+
+    /** What a spell or ability causes, after "a spell or ability". */
+    @Rule("603.2")
+    static final Parser<Phrase<EventPattern>> CAUSE = anyOf(
+            phrase("an opponent controls causes").then(CAUSED), phrase("causes").then(SHUFFLED));
 
     /** An event that this card can wait for while it is in a hand. */
     @Rule("113.6k")
@@ -162,6 +219,15 @@ final class Events {
             phrase("draw step").thenReturn(TurnPart.DRAW),
             phrase("end step").thenReturn(TurnPart.END));
 
+    /** A step or the first main phase, after the words that say whose it is. */
+    @Rule({"505.1a", "603.2b"})
+    static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> STEP_OR_MAIN_PHASE = anyOf(
+            STEP.map(part -> player -> begins(part, player)),
+            phrase("first main phase")
+                    .thenReturn(player -> player(
+                            new EventPattern.PhaseBegins(Phase.PRECOMBAT_MAIN, player),
+                            new Selection.FromEvent(EventRole.PLAYER))));
+
     /**
      * A step that is named without a player, as in "each upkeep" and "the end step", is the step of whoever is the
      * active player by then; "each player's upkeep" names the players.
@@ -169,33 +235,54 @@ final class Events {
     @Rule({"102.1", "505.1a", "603.2b"})
     static final Parser<Phrase<EventPattern>> BEGINNING = phrase("the beginning of")
             .then(anyOf(
-                    phrase("your").then(STEP).map(part -> begins(part, new Selection.You())),
-                    phrase("your first main phase")
-                            .thenReturn(player(
-                                    new EventPattern.PhaseBegins(Phase.PRECOMBAT_MAIN, new Selection.You()),
-                                    new Selection.FromEvent(EventRole.PLAYER))),
-                    phrase("each player's")
-                            .then(STEP)
-                            .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.ALL))),
-                    phrase("each opponent's")
-                            .then(STEP)
-                            .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
-                    phrase("each player's first main phase")
-                            .thenReturn(player(
-                                    new EventPattern.PhaseBegins(
-                                            Phase.PRECOMBAT_MAIN, new Selection.EachPlayer(PlayerGroup.ALL)),
-                                    new Selection.FromEvent(EventRole.PLAYER))),
-                    phrase("each").then(STEP).map(part -> begins(part, new Selection.ActivePlayer())),
+                    phrase("your").then(STEP_OR_MAIN_PHASE).map(period -> period.apply(new Selection.You())),
+                    phrase("each")
+                            .then(anyOf(
+                                    phrase("player's")
+                                            .then(STEP_OR_MAIN_PHASE)
+                                            .map(period -> period.apply(new Selection.EachPlayer(PlayerGroup.ALL))),
+                                    phrase("opponent's")
+                                            .then(STEP)
+                                            .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
+                                    STEP.map(part -> begins(part, new Selection.ActivePlayer())))),
                     phrase("the end step").thenReturn(begins(TurnPart.END, new Selection.ActivePlayer()))));
 
-    static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
-            phrase("Whenever", "When")
+    static final Parser<Phrase<EventPattern>> OF_SUBJECT =
+            sequence(Nouns.PERMANENT, OF_OBJECTS, (subject, event) -> event.apply(subject));
+
+    /**
+     * Something that happens. The words that several events begin with are read once, and what follows them tells
+     * whether the event is about a player, an object, or a spell or ability.
+     */
+    @Rule("603.2")
+    static final Parser<Phrase<EventPattern>> EVENT = anyOf(
+            phrase("a")
                     .then(anyOf(
-                            CAUSED,
-                            SHUFFLED,
-                            sequence(PLAYER, OF_PLAYERS, (player, event) -> event.apply(player)),
-                            sequence(SUBJECT, OF_OBJECTS, (subject, event) -> event.apply(subject)))),
-            phrase("When").then(Conditions.CONDITION).map(state -> Phrase.of(new EventPattern.StateHolds(state))),
+                            phrase("spell or ability").then(CAUSE),
+                            phrase("player")
+                                    .then(OF_PLAYERS)
+                                    .map(event -> event.apply(new Selection.EachPlayer(PlayerGroup.ALL))),
+                            sequence(OPPOSING_SOURCE, OF_OBJECTS, (subject, event) -> event.apply(subject)),
+                            OF_SUBJECT)),
+            phrase("an")
+                    .then(anyOf(
+                            phrase("opponent")
+                                    .then(OF_PLAYERS)
+                                    .map(event -> event.apply(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
+                            OF_SUBJECT)),
+            phrase("you").then(OF_PLAYERS).map(event -> event.apply(new Selection.You())),
+            sequence(
+                    anyOf(THIS_OR_ANOTHER, References.ATTACHED.map(ObjectFilter::among), ANOTHER),
+                    OF_OBJECTS,
+                    (subject, event) -> event.apply(subject)));
+
+    /** A state trigger begins with "When" as well, and is read after the events. */
+    @Rule({"603.1", "603.8"})
+    static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
+            phrase("Whenever").then(EVENT),
+            phrase("When")
+                    .then(anyOf(
+                            EVENT, Conditions.CONDITION.map(state -> Phrase.of(new EventPattern.StateHolds(state))))),
             phrase("At").then(BEGINNING));
 
     private Events() {}
@@ -312,5 +399,11 @@ final class Events {
             scope.mention(player);
             return event;
         };
+    }
+
+    /** What damage is dealt to, which says what the event is once its source and the kind of damage are known. */
+    @FunctionalInterface
+    interface Damaged {
+        Phrase<EventPattern> to(ObjectFilter subject, DamageKind kind);
     }
 }

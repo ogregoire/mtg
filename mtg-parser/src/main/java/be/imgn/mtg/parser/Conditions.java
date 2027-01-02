@@ -18,11 +18,13 @@ import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 
@@ -44,27 +46,75 @@ final class Conditions {
             new Selection.FromEvent(EventRole.OBJECT),
             new ObjectFilter.SharesWith(Characteristic.NAME, new Selection.ExiledWith(new Selection.This())));
 
-    static final Parser<Condition> CONDITION = Parser.<Condition>anyOf(
+    /** What is true of the object with the ability, after the words that name it. */
+    @Rule({"122.1", "301.5a", "701.26a"})
+    static final Parser<Condition> OF_THIS = Parser.<Condition>anyOf(
+            phrase("is")
+                    .then(Parser.<Condition>anyOf(
+                            phrase("untapped")
+                                    .thenReturn(
+                                            new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),
+                            phrase("tapped")
+                                    .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED)),
+                            phrase("equipped").thenReturn(new Condition.IsEquipped(new Selection.This())))),
+            sequence(
+                    phrase("has").then(Amounts.NUMBER).followedBy(phrase("or more")),
+                    Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
+                    (amount, kind) -> new Condition.Compare(
+                            new Amount.CountersOn(new Selection.This(), kind), Comparison.AT_LEAST, amount)));
+
+    /** The permanents that "you" control, after "you control": none of a kind, or one of each of one or two kinds. */
+    @Rule("109.4")
+    static final Parser<Condition> CONTROLLED = Parser.<Condition>anyOf(
+            phrase("no").then(Nouns.PERMANENT).map(filter -> new Condition.Unless(new Condition.Exists(yours(filter)))),
+            Words.ARTICLE
+                    .then(Nouns.PERMANENT)
+                    .map(Conditions::controlled)
+                    .optionallyFollowedBy(
+                            phrase("and").then(Words.ARTICLE).then(URZAS).map(Conditions::controlled),
+                            (first, second) -> new Condition.AllOf(List.of(first, second))));
+
+    /** What is true of "you", after that word. */
+    static final Parser<Condition> OF_YOU = Parser.<Condition>anyOf(
+            phrase("control").then(CONTROLLED),
+            phrase("cast it from your hand")
+                    .thenReturn(new Condition.Cast(
+                            new Selection.You(), new Selection.This(), new PlayerZone.Hand(new Selection.You()))),
+            phrase("have")
+                    .then(Amounts.NUMBER)
+                    .followedBy(phrase("or less life"))
+                    .map(amount -> new Condition.Compare(
+                            new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, amount)));
+
+    /** A permanent of a kind that the defending player controls. */
+    @Rule({"506.2", "508.1c"})
+    static final Parser<Condition> DEFENDER_CONTROLS = phrase("defending player controls")
+            .then(Words.ARTICLE)
+            .then(Nouns.PERMANENT)
+            .map(filter -> new Condition.Exists(new Objects(
+                    Zone.BATTLEFIELD,
+                    Nouns.allOf(List.of(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer()))))));
+
+    /**
+     * Another creature that does the same in combat, and whose power is greater than that of the object with the
+     * ability: "a creature with greater power also attacks".
+     */
+    @Rule({"508.1c", "509.1b"})
+    static final Parser<Condition> GREATER_POWER_ALSO = phrase("a creature with greater power also")
+            .then(Parser.anyOf(
+                    phrase("attacks").thenReturn(ObjectFilter.State.ATTACKING),
+                    phrase("blocks").thenReturn(ObjectFilter.State.BLOCKING)))
+            .map(Conditions::withGreaterPower);
+
+    /** What can be true of anything but "you". Each alternative begins with a word of its own. */
+    static final Parser<Condition> OF_OTHERS = Parser.<Condition>anyOf(
             phrase("it has the same name as one of the cards exiled with")
                     .then(References.THIS)
                     .thenReturn(NAMED_AS_EXILED),
-            phrase("you control no")
-                    .then(Nouns.PERMANENT)
-                    .map(filter -> new Condition.Unless(new Condition.Exists(yours(filter)))),
-            sequence(
-                    phrase("you control an").then(URZAS),
-                    phrase("and an").then(URZAS),
-                    (first, second) -> new Condition.AllOf(List.of(controlled(first), controlled(second)))),
-            phrase("you control an", "you control a").then(Nouns.PERMANENT).map(Conditions::controlled),
-            phrase("defending player controls an", "defending player controls a")
-                    .then(Nouns.PERMANENT)
-                    .map(filter -> new Condition.Exists(new Objects(
-                            Zone.BATTLEFIELD,
-                            Nouns.allOf(
-                                    List.of(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer())))))),
+            DEFENDER_CONTROLS,
             sequence(
                     phrase("a card exiled with").then(References.THIS),
-                    phrase("is an", "is a").then(Nouns.CARD),
+                    phrase("is").then(Words.ARTICLE).then(Nouns.CARD),
                     (_, cards) -> new Condition.Exists(new Objects(
                             Zone.EXILE, Nouns.allOf(List.of(new Selection.ExiledWith(new Selection.This()), cards))))),
             sequence(
@@ -72,32 +122,16 @@ final class Conditions {
                     phrase("are").then(Types.SUBTYPE_NOUN),
                     (permanents, type) -> new Condition.AllMatch(
                             new Objects(Zone.BATTLEFIELD, permanents), new ObjectFilter.OfSubtype(type))),
-            References.THIS
-                    .then(phrase("is untapped"))
-                    .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),
-            References.THIS
-                    .then(phrase("is tapped"))
-                    .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED)),
-            References.THIS.then(phrase("is equipped")).thenReturn(new Condition.IsEquipped(new Selection.This())),
-            sequence(
-                    References.THIS.then(phrase("has")).then(Amounts.NUMBER).followedBy(phrase("or more")),
-                    Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
-                    (amount, kind) -> new Condition.Compare(
-                            new Amount.CountersOn(new Selection.This(), kind), Comparison.AT_LEAST, amount)),
-            phrase("you cast it from your hand")
-                    .thenReturn(new Condition.Cast(
-                            new Selection.You(), new Selection.This(), new PlayerZone.Hand(new Selection.You()))),
-            phrase("you have")
-                    .then(Amounts.NUMBER)
-                    .followedBy(phrase("or less life"))
-                    .map(amount -> new Condition.Compare(
-                            new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, amount)),
+            References.THIS.then(OF_THIS),
             phrase("an opponent was dealt damage this turn")
                     .thenReturn(new Condition.Happened(
                             new EventPattern.IsDealtDamage(
                                     new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
                             Period.THIS_TURN)),
             phrase("it's your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())));
+
+    /** Something that is true or not. What is said of "you" is read after that word. */
+    static final Parser<Condition> CONDITION = Parser.anyOf(phrase("you").then(OF_YOU), OF_OTHERS);
 
     /** A card in the hand of "you". */
     @Rule("402.1")
@@ -132,15 +166,25 @@ final class Conditions {
             .then(Parser.<ActivationLimit>anyOf(
                     phrase("as a sorcery").thenReturn(new ActivationLimit.AsSorcery()),
                     phrase("once each turn").thenReturn(new ActivationLimit.TimesEachTurn(1)),
-                    phrase("during your turn")
-                            .thenReturn(new ActivationLimit.OnlyIf(new Condition.DuringTurnOf(new Selection.You()))),
-                    phrase("during your upkeep")
-                            .thenReturn(new ActivationLimit.OnlyIf(
-                                    new Condition.During(new TurnPeriod.Step(TurnPart.UPKEEP), new Selection.You()))),
+                    phrase("during your")
+                            .then(Parser.<Condition>anyOf(
+                                    phrase("turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())),
+                                    phrase("upkeep")
+                                            .thenReturn(new Condition.During(
+                                                    new TurnPeriod.Step(TurnPart.UPKEEP), new Selection.You()))))
+                            .map(ActivationLimit.OnlyIf::new),
                     phrase("if").then(CONDITION).map(ActivationLimit.OnlyIf::new)))
             .followedBy(".");
 
     private Conditions() {}
+
+    /** A creature in a role in combat whose power is greater than that of the object with the ability. */
+    private static Condition withGreaterPower(ObjectFilter role) {
+        var greater = new ObjectFilter.WithStat(
+                Stat.POWER, Comparison.GREATER, new Amount.StatOf(Stat.POWER, new Selection.This()));
+        return new Condition.Exists(new Objects(
+                Zone.BATTLEFIELD, Nouns.allOf(List.of(new ObjectFilter.OfType(CardType.CREATURE), role, greater))));
+    }
 
     private static Condition controlled(ObjectFilter filter) {
         return new Condition.Exists(yours(filter));

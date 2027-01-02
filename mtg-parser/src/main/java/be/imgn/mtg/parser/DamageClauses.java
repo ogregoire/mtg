@@ -36,35 +36,39 @@ final class DamageClauses {
                             References.ANY_TARGET.followedBy(Words.THIS_TURN),
                             (amount, target) -> target.map(protectedTarget -> preventing(
                                     dealtTo((Selection.Subject) protectedTarget), new Prevented.Total(amount)))),
-                    phrase("all combat damage that would be dealt this turn")
-                            .thenReturn(Phrase.of(preventing(
-                                    new EventPattern.DealsDamage(
-                                            new ObjectFilter.Any(),
-                                            DamageRecipients.Anything.ANYTHING,
-                                            DamageKind.COMBAT),
-                                    new Prevented.All()))),
-                    phrase("all damage that would be dealt this turn to")
-                            .then(References.OBJECTS)
-                            .map(objects -> objects.map(recipients -> preventing(
-                                    new EventPattern.DealsDamage(
-                                            new ObjectFilter.Any(),
-                                            new Objects(Zone.BATTLEFIELD, ObjectFilter.among(recipients)),
-                                            DamageKind.ANY),
-                                    new Prevented.All())))));
+                    phrase("all")
+                            .then(anyOf(
+                                    phrase("combat damage that would be dealt this turn")
+                                            .thenReturn(Phrase.of(preventing(
+                                                    new EventPattern.DealsDamage(
+                                                            new ObjectFilter.Any(),
+                                                            DamageRecipients.Anything.ANYTHING,
+                                                            DamageKind.COMBAT),
+                                                    new Prevented.All()))),
+                                    phrase("damage that would be dealt this turn to")
+                                            .then(References.OBJECTS)
+                                            .map(objects -> objects.map(recipients -> preventing(
+                                                    new EventPattern.DealsDamage(
+                                                            new ObjectFilter.Any(),
+                                                            new Objects(
+                                                                    Zone.BATTLEFIELD, ObjectFilter.among(recipients)),
+                                                            DamageKind.ANY),
+                                                    new Prevented.All())))))));
 
     /** A source that a player chooses, as in "a red source of your choice". */
     @Rule({"609.7a", "615.9"})
     static final ObjectFilter CHOSEN_SOURCE = ObjectFilter.among(new Selection.ChosenSource());
 
+    static final Parser<String> OF_YOUR_CHOICE = phrase("source of your choice");
+
     static final Parser<ObjectFilter> SOURCE_OF_CHOICE = phrase("a")
             .then(anyOf(
-                    Nouns.COLOR
-                            .<ObjectFilter>map(ObjectFilter.OfColor::new)
-                            .followedBy(phrase("source of your choice")),
-                    phrase("source of your choice of the chosen color")
-                            .thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
-                    phrase("source of your choice").then(Nouns.LIKE_EXILED),
-                    phrase("source of your choice").thenReturn(new ObjectFilter.Any())));
+                    Nouns.COLOR.<ObjectFilter>map(ObjectFilter.OfColor::new).followedBy(OF_YOUR_CHOICE),
+                    OF_YOUR_CHOICE.then(Parser.<ObjectFilter>anyOf(
+                                    phrase("of the chosen color")
+                                            .thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
+                                    Nouns.LIKE_EXILED)
+                            .orElse(new ObjectFilter.Any()))));
 
     /** All the damage of a source that is chosen as the prevention effect is created. */
     @Rule({"609.7a", "615.1a"})

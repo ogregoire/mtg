@@ -28,27 +28,39 @@ import java.util.function.Function;
 @Rule("602.1a")
 final class Costs {
     static final Parser<Quantity> QUANTITY =
-            Parser.<Quantity>anyOf(phrase("a", "an").thenReturn(Amount.of(1)), Amounts.NUMBER);
-
-    static final Parser<Phrase<CostComponent>> SACRIFICE_THIS =
-            opening("sacrifice").then(References.THIS_OBJECT).map(object -> object.map(CostComponent.Sacrifice::new));
+            Parser.<Quantity>anyOf(Words.ARTICLE.thenReturn(Amount.of(1)), Amounts.NUMBER);
 
     static final Parser<CostComponent> SYMBOLS = Parser.<CostComponent>anyOf(
             Symbols.TAP.thenReturn(new CostComponent.Tap(new Selection.This())),
             Symbols.MANA_COST.map(CostComponent.Mana::new));
 
+    /** What is sacrificed: the object with the ability, or permanents that the player chooses. */
+    @Rule("701.21a")
+    static final Parser<Phrase<CostComponent>> SACRIFICE = opening("sacrifice")
+            .then(anyOf(
+                    References.THIS_OBJECT,
+                    chosen(Nouns.PERMANENT, Zone.BATTLEFIELD).map(Phrase::of)))
+            .map(objects -> objects.map(CostComponent.Sacrifice::new));
+
+    /** What is discarded: this card, or cards that the player chooses. */
+    @Rule("701.9a")
+    static final Parser<CostComponent> DISCARD = opening("discard")
+            .then(anyOf(
+                    phrase("this card").<Selection.OfObjects>thenReturn(new Selection.This()),
+                    chosen(Nouns.CARD, new PlayerZone.Hand(new Selection.You()))))
+            .map(CostComponent.Discard::new);
+
+    /** Life that is paid, after "pay": a number, or half of the life total. */
+    @Rule("119.4")
+    static final Parser<CostComponent> LIFE = Parser.<Amount>anyOf(
+                    phrase("half your life, rounded up")
+                            .thenReturn(new Amount.Half(new Amount.LifeTotal(new Selection.You()), Rounding.UP)),
+                    Amounts.NUMBER.followedBy(phrase("life")))
+            .map(CostComponent.PayLife::new);
+
     static final Parser<CostComponent> OTHER_ACTIONS = Parser.<CostComponent>anyOf(
-            opening("sacrifice").then(chosen(Nouns.PERMANENT, Zone.BATTLEFIELD)).map(CostComponent.Sacrifice::new),
             opening("tap").then(chosen(Nouns.PERMANENT, Zone.BATTLEFIELD)).map(CostComponent.Tap::new),
-            opening("discard this card").thenReturn(new CostComponent.Discard(new Selection.This())),
-            opening("discard")
-                    .then(chosen(Nouns.CARD, new PlayerZone.Hand(new Selection.You())))
-                    .map(CostComponent.Discard::new),
-            opening("pay")
-                    .then(phrase("half your life, rounded up"))
-                    .thenReturn(new CostComponent.PayLife(
-                            new Amount.Half(new Amount.LifeTotal(new Selection.You()), Rounding.UP))),
-            opening("pay").then(Amounts.NUMBER).followedBy(phrase("life")).map(CostComponent.PayLife::new),
+            DISCARD,
             opening("exile the top")
                     .then(Amounts.NUMBER)
                     .followedBy(phrase("cards of your library"))
@@ -72,9 +84,13 @@ final class Costs {
                     chosen(Nouns.PERMANENT, Zone.BATTLEFIELD).map(Phrase::of)),
             (amount, kind, objects) -> objects.map(from -> new CostComponent.RemoveCounters(from, amount, kind)));
 
+    /** What a player does to pay without the verb "pay". */
+    static final Parser<Phrase<CostComponent>> NOT_PAYING =
+            anyOf(SACRIFICE, REMOVE_COUNTERS, OTHER_ACTIONS.map(Phrase::of));
+
     /** What a player does to pay, described with a verb. */
     static final Parser<Phrase<CostComponent>> ACTION =
-            anyOf(SACRIFICE_THIS, REMOVE_COUNTERS, OTHER_ACTIONS.map(Phrase::of));
+            anyOf(NOT_PAYING, opening("pay").then(LIFE).map(Phrase::of));
 
     static final Parser<Phrase<CostComponent>> COMPONENT = anyOf(ACTION, SYMBOLS.map(Phrase::of));
 

@@ -32,8 +32,11 @@ public final class CardParser {
     private static final Set<CardType> SPELLS = Set.of(CardType.INSTANT, CardType.SORCERY);
 
     private static final Parser<PrintedNumber> NUMBER = Parser.anyOf(
-            sequence(digits(), string("+*"), (number, _) -> new PrintedNumber.StarPlus(Integer.parseInt(number))),
-            digits().map(Integer::parseInt).map(PrintedNumber.Fixed::new),
+            sequence(
+                    digits().map(Integer::parseInt),
+                    string("+*").optional(),
+                    (number, star) ->
+                            star.isPresent() ? new PrintedNumber.StarPlus(number) : new PrintedNumber.Fixed(number)),
             string("*").thenReturn(new PrintedNumber.Star()),
             string("X").thenReturn(new PrintedNumber.X()));
 

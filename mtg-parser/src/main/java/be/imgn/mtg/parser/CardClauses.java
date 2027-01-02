@@ -63,6 +63,14 @@ final class CardClauses {
     static final Parser<Phrase<Selection.OfObjects>> FOUND =
             phrase("that card", "those cards", "it", "them").thenReturn(Scope::cards);
 
+    /** How a permanent enters, after "the battlefield": under the control of "you", tapped, or as usual. */
+    @Rule({"110.2a", "110.5b"})
+    static final Parser<Destination>.OrEmpty ENTERING = phrase("under your control")
+            .<Destination>thenReturn(
+                    new Destination.Battlefield(List.of(new Entering.UnderControlOf(new Selection.You()))))
+            .or(phrase("tapped").thenReturn(TAPPED))
+            .orElse(new Destination.Battlefield());
+
     /** What happens to the cards that a search found. */
     static final Parser<Phrase<Effect>> FOUND_CARDS = anyOf(
             opening("reveal")
@@ -70,14 +78,13 @@ final class CardClauses {
                     .map(cards -> cards.map(found -> new Effect.Reveal(new Selection.You(), found))),
             sequence(
                     opening("put").then(FOUND),
-                    Parser.anyOf(
-                            phrase("into your graveyard").thenReturn(new PlayerZone.Graveyard(new Selection.You())),
-                            phrase("into your hand").thenReturn(new PlayerZone.Hand(new Selection.You())),
-                            phrase("onto the battlefield tapped").thenReturn(TAPPED),
-                            phrase("onto the battlefield under your control")
-                                    .thenReturn(new Destination.Battlefield(
-                                            List.of(new Entering.UnderControlOf(new Selection.You())))),
-                            phrase("onto the battlefield").thenReturn(new Destination.Battlefield()),
+                    Parser.<Destination>anyOf(
+                            phrase("into your")
+                                    .then(Parser.<Destination>anyOf(
+                                            phrase("graveyard")
+                                                    .thenReturn(new PlayerZone.Graveyard(new Selection.You())),
+                                            phrase("hand").thenReturn(new PlayerZone.Hand(new Selection.You())))),
+                            phrase("onto the battlefield").then(ENTERING),
                             phrase("back in any order")
                                     .thenReturn(new Destination.OnTop(new PlayerZone.Library(new Selection.You())))),
                     (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
@@ -95,21 +102,18 @@ final class CardClauses {
     @Rule({"701.20a", "701.20e"})
     static final Parser<Phrase<Effect>> SHOW = Parser.anyOf(
             opening("look at")
-                    .then(References.TARGET_PLAYERS)
-                    .followedBy("'s")
-                    .followedBy(phrase("hand"))
-                    .map(players -> scope -> {
-                        var owner = players.in(scope);
+                    .then(Parser.<Phrase<Selection.OfObjects>>anyOf(
+                            References.TARGET_PLAYERS
+                                    .followedBy("'s")
+                                    .followedBy(phrase("hand"))
+                                    .map(players -> players.map(owner -> new Selection.Every(
+                                            new Objects(new PlayerZone.Hand(owner), new ObjectFilter.Any())))),
+                            TOP))
+                    .map(cards -> scope -> {
+                        var shown = cards.in(scope);
                         scope.mention(new Selection.LookedAt());
-                        return new Effect.Look(
-                                new Selection.You(),
-                                new Selection.Every(new Objects(new PlayerZone.Hand(owner), new ObjectFilter.Any())));
+                        return new Effect.Look(new Selection.You(), shown);
                     }),
-            opening("look at").then(TOP).map(cards -> scope -> {
-                var shown = cards.in(scope);
-                scope.mention(new Selection.LookedAt());
-                return new Effect.Look(new Selection.You(), shown);
-            }),
             opening("reveal").then(TOP).map(cards -> scope -> {
                 var shown = cards.in(scope);
                 scope.mention(new Selection.Revealed());
@@ -199,7 +203,7 @@ final class CardClauses {
 
     @Rule("608.2c")
     static final Parser<Phrase<List<Effect>>> DEPENDING_ON_TYPE = sequence(
-            phrase("If it's a", "If it's an").then(Nouns.CARD).followedBy(","),
+            phrase("If it's").then(Words.ARTICLE).then(Nouns.CARD).followedBy(","),
             anyOf(FOUND_CARDS, PLAYER_MAY).followedBy("."),
             phrase("Otherwise")
                     .followedBy(",")
@@ -217,7 +221,8 @@ final class CardClauses {
 
     /** Each player decides and chooses, and then all the chosen cards move at the same time. */
     @Rule({"101.4", "110.2a", "608.2d"})
-    static final Parser<Function<Selection.OfPlayers, List<Effect>>> MAY_PUT_FROM_HAND = phrase("put a", "put an")
+    static final Parser<Function<Selection.OfPlayers, List<Effect>>> MAY_PUT_FROM_HAND = phrase("put")
+            .then(Words.ARTICLE)
             .then(Nouns.CARD)
             .followedBy(phrase("from their hand onto the battlefield"))
             .map(filter -> choosers -> {

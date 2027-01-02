@@ -62,13 +62,14 @@ final class Processes {
 
     /** What is true of the coins that "you" flipped for this spell or ability. */
     @Rule("705.2")
-    static final Parser<Condition> FLIPPED = Parser.<Condition>anyOf(
-            phrase("you lose a flip").thenReturn(new Condition.LostFlip(new Selection.You())),
-            phrase("you win")
-                    .then(Amounts.NUMBER)
-                    .followedBy(phrase("or more flips"))
-                    .map(amount -> new Condition.Compare(
-                            new Amount.FlipsWon(new Selection.You()), Comparison.AT_LEAST, amount)));
+    static final Parser<Condition> FLIPPED = phrase("you")
+            .then(Parser.<Condition>anyOf(
+                    phrase("lose a flip").thenReturn(new Condition.LostFlip(new Selection.You())),
+                    phrase("win")
+                            .then(Amounts.NUMBER)
+                            .followedBy(phrase("or more flips"))
+                            .map(amount -> new Condition.Compare(
+                                    new Amount.FlipsWon(new Selection.You()), Comparison.AT_LEAST, amount))));
 
     /** What happens after the flips, as in "If you win two or more flips, …" and "… has no effect". */
     @Rule({"101.3", "608.2c", "705.2"})

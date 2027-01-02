@@ -45,10 +45,11 @@ final class TokenTexts {
                     SIZE,
                     COLORS,
                     Types.SUBTYPE.atLeastOnce(),
-                    Parser.anyOf(
-                            phrase("artifact creature tokens", "artifact creature token")
-                                    .thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE)),
-                            phrase("creature tokens", "creature token").thenReturn(Set.of(CardType.CREATURE))),
+                    phrase("artifact")
+                            .thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE))
+                            .orElse(Set.of(CardType.CREATURE))
+                            .followedBy(phrase("creature"))
+                            .followedBy(phrase("tokens", "token")),
                     (size, colors, subtypes, types) -> token(size, colors, types, subtypes))
             .optionallyFollowedBy(
                     KEYWORDS,

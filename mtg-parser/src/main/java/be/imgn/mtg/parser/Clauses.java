@@ -21,7 +21,6 @@ import be.imgn.mtg.oracle.effect.CreatedToken;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
@@ -59,9 +58,12 @@ import be.imgn.mtg.oracle.value.Stat;
 import be.imgn.mtg.oracle.value.WordKind;
 import com.google.common.labs.parse.Parser;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -69,44 +71,48 @@ import java.util.stream.Stream;
 /** What spells and abilities do as they resolve. */
 @Rule("608.2c")
 final class Clauses {
-    /** Where "return" moves objects, which depends on those objects when the text names their owner. */
-    static final Parser<Function<Selection.OfObjects, Destination>> TO = anyOf(
-            phrase("to its owner's hand").thenReturn(moved -> new PlayerZone.Hand(ownerOf(moved))),
-            phrase("to their owners' hands", "to their owner's hand")
-                    .thenReturn(moved -> new PlayerZone.Hand(new Selection.OwnerOf(moved))),
-            phrase("to your hand").thenReturn(_ -> new PlayerZone.Hand(new Selection.You())),
-            phrase("to the battlefield tapped").thenReturn(_ -> CardClauses.TAPPED),
-            phrase("to the battlefield under your control")
-                    .thenReturn(_ ->
-                            new Destination.Battlefield(List.of(new Entering.UnderControlOf(new Selection.You())))),
-            phrase("to the battlefield").thenReturn(_ -> new Destination.Battlefield()));
+    /** Whether a permanent enters tapped, after "the battlefield". */
+    @Rule("110.5b")
+    static final Parser<Destination>.OrEmpty TAPPED_OR_NOT =
+            phrase("tapped").thenReturn(CardClauses.TAPPED).orElse(new Destination.Battlefield());
 
-    static final Parser<Phrase<Effect>> MOVES = Parser.anyOf(
-            opening("return")
-                    .then(phrase("this card from your graveyard"))
-                    .then(TO)
-                    .map(destination -> {
-                        var card =
-                                new Selection.In(new PlayerZone.Graveyard(new Selection.You()), new Selection.This());
-                        return Phrase.of(new Effect.Move(card, destination.apply(card)));
-                    }),
+    /** Where "return" moves objects, which depends on those objects when the text names their owner. */
+    static final Parser<Function<Selection.OfObjects, Destination>> TO = phrase("to")
+            .then(Parser.<Function<Selection.OfObjects, Destination>>anyOf(
+                    phrase("its owner's hand").thenReturn(moved -> new PlayerZone.Hand(ownerOf(moved))),
+                    phrase("their")
+                            .then(phrase("owners' hands", "owner's hand"))
+                            .thenReturn(moved -> new PlayerZone.Hand(new Selection.OwnerOf(moved))),
+                    phrase("your hand").thenReturn(_ -> new PlayerZone.Hand(new Selection.You())),
+                    phrase("the battlefield").then(CardClauses.ENTERING).map(destination -> _ -> destination)));
+
+    /** What "return" moves: this card from a graveyard, or objects that the text describes. */
+    @Rule("400.7")
+    static final Parser<Phrase<Effect>> RETURNED = Parser.anyOf(
+            phrase("this card from your graveyard").then(TO).map(destination -> {
+                var card = new Selection.In(new PlayerZone.Graveyard(new Selection.You()), new Selection.This());
+                return Phrase.of(new Effect.Move(card, destination.apply(card)));
+            }),
             sequence(
-                    opening("return").then(References.OTHER_TARGET),
+                    anyOf(References.OTHER_TARGET, References.OBJECTS),
                     TO,
-                    (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))),
+                    (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))));
+
+    /** What "exile" moves, with what is attached to it if the text says so. */
+    @Rule("406.1")
+    static final Parser<Phrase<Effect>> EXILED = Parser.anyOf(
+            phrase("them").thenReturn(scope -> new Effect.Exile(scope.them())),
             sequence(
-                    opening("return").then(References.OBJECTS),
-                    TO,
-                    (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))),
-            opening("exile").then(phrase("them")).thenReturn(scope -> new Effect.Exile(scope.them())),
-            sequence(
-                    opening("exile").then(anyOf(References.OBJECTS, References.CHOSEN)),
+                    anyOf(References.OBJECTS, References.CHOSEN),
                     phrase("and all")
                             .then(Nouns.PERMANENT)
                             .followedBy(phrase("attached to it"))
                             .optional(),
                     (objects, attached) -> objects.map(moved -> new Effect.Exile(
                             attached.map(filter -> withAttached(moved, filter)).orElse(moved)))));
+
+    static final Parser<Phrase<Effect>> MOVES =
+            Parser.anyOf(opening("return").then(RETURNED), opening("exile").then(EXILED));
 
     /** Attaching and unattaching Auras and Equipment. */
     @Rule({"701.3a", "701.3d"})
@@ -123,55 +129,87 @@ final class Clauses {
                     References.TARGET_OBJECT,
                     (filter, from) -> from.map(object -> new Effect.Unattach(attachedTo(object, filter)))));
 
+    /** Whose library, when the text names the owner of what is moved. */
+    @Rule("400.3")
+    static final Parser<Function<Selection.OfObjects, Selection.OfPlayers>> OWNERS_LIBRARY = Parser.anyOf(
+            phrase("its owner's library").thenReturn(Clauses::ownerOf),
+            phrase("their").then(phrase("owners' libraries", "owner's library")).thenReturn(Selection.OwnerOf::new));
+
     /** Where "put" moves objects. */
     @Rule({"110.5b", "401.4"})
     static final Parser<Function<Selection.OfObjects, Destination>> PUT_WHERE = Parser.anyOf(
-            phrase("onto the battlefield tapped").thenReturn(_ -> CardClauses.TAPPED),
-            phrase("onto the battlefield").thenReturn(_ -> new Destination.Battlefield()),
-            phrase("on the bottom of your library")
-                    .thenReturn(_ -> new Destination.OnBottom(new PlayerZone.Library(new Selection.You()))),
-            phrase("on the bottom of its owner's library")
-                    .thenReturn(moved -> new Destination.OnBottom(new PlayerZone.Library(ownerOf(moved)))),
-            phrase("on top of its owner's library")
-                    .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(ownerOf(moved)))),
-            phrase("on top of their owners' libraries", "on top of their owner's library")
-                    .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(new Selection.OwnerOf(moved)))));
+            phrase("onto the battlefield").then(TAPPED_OR_NOT).map(destination -> _ -> destination),
+            phrase("on")
+                    .then(Parser.<Function<Selection.OfObjects, Destination>>anyOf(
+                            phrase("the bottom of")
+                                    .then(Parser.<Function<Selection.OfObjects, Destination>>anyOf(
+                                            phrase("your library")
+                                                    .thenReturn(_ -> new Destination.OnBottom(
+                                                            new PlayerZone.Library(new Selection.You()))),
+                                            phrase("its owner's library")
+                                                    .thenReturn(moved -> new Destination.OnBottom(
+                                                            new PlayerZone.Library(ownerOf(moved)))))),
+                            phrase("top of")
+                                    .then(OWNERS_LIBRARY)
+                                    .map(owner -> moved ->
+                                            new Destination.OnTop(new PlayerZone.Library(owner.apply(moved)))))));
 
     static final Parser<Phrase<Effect>> PUT = sequence(
             opening("put").then(anyOf(References.CHOSEN, References.TARGET_OBJECT)),
             PUT_WHERE,
             (objects, destination) -> objects.map(moved -> move(moved, destination)));
 
-    @Rule("608.2d")
-    static final Parser<Phrase<Effect>> TAP_OR_UNTAP = onObjects(
-            "tap or untap",
-            objects -> new Effect.ChooseOne(
-                    new Selection.You(),
-                    List.of(List.of(new Effect.Tap(objects)), List.of(new Effect.Untap(objects)))));
+    /** Tapping objects, or tapping or untapping them as the controller chooses. */
+    @Rule({"608.2d", "701.26a"})
+    static final Parser<Phrase<Effect>> TAP = sequence(
+            opening("tap").then(phrase("or untap").optional()),
+            References.OBJECTS,
+            (untap, objects) -> objects.map(tapped -> untap.isEmpty()
+                    ? new Effect.Tap(tapped)
+                    : new Effect.ChooseOne(
+                            new Selection.You(),
+                            List.of(List.of(new Effect.Tap(tapped)), List.of(new Effect.Untap(tapped))))));
 
+    /** Destroying objects, or the two that the words before named. */
+    @Rule("701.8a")
+    static final Parser<Phrase<Effect>> DESTROY = opening("destroy")
+            .then(anyOf(
+                    phrase("both creatures").thenReturn(scope -> new Effect.Destroy(scope.both())),
+                    References.OBJECTS.map(objects -> objects.map(Effect.Destroy::new))));
+
+    /** Tokens that the text describes, after the words that say how many. */
     @Rule({"111.3", "111.4", "701.7a"})
-    static final Parser<Phrase<List<Effect>>> CREATE_TOKENS = sequence(
-            opening("create")
-                    .then(Parser.<Phrase<Amount>>anyOf(
-                            phrase("a", "an").thenReturn(Phrase.of(Amount.of(1))),
-                            phrase("that many").thenReturn(Scope::thatMany),
-                            Amounts.NUMBER.map(Phrase::of))),
+    static final Parser<Function<Phrase<Amount>, Phrase<List<Effect>>>> TOKENS = sequence(
             TokenTexts.CREATURE,
             string(",").then(phrase("where X is")).then(Amounts.THE_NUMBER_OF).optional(),
-            (amount, token, x) -> scope -> {
+            (token, x) -> amount -> scope -> {
                 scope.mentionCreated();
                 return whereX(new Effect.CreateTokens(new Selection.You(), amount.in(scope), token), x);
             });
 
     /** A token that has the copiable values of another object, which the next sentence can call "that card". */
     @Rule({"707.2", "701.7a"})
-    static final Parser<Phrase<Effect>> CREATE_COPY = opening("create a token that's a copy of")
+    static final Parser<Phrase<List<Effect>>> TOKEN_COPY = phrase("token that's a copy of")
             .then(References.OBJECTS)
             .map(objects -> scope -> {
                 var original = objects.in(scope);
                 scope.mention(original);
-                return new Effect.CreateTokens(new Selection.You(), Amount.of(1), new CreatedToken.CopyOf(original));
+                return List.of(
+                        new Effect.CreateTokens(new Selection.You(), Amount.of(1), new CreatedToken.CopyOf(original)));
             });
+
+    /** Creating tokens: a copy of an object, or tokens that the text describes. "A" can begin both. */
+    @Rule("701.7a")
+    static final Parser<Phrase<List<Effect>>> CREATE = opening("create")
+            .then(anyOf(
+                    phrase("a").then(anyOf(TOKEN_COPY, TOKENS.map(tokens -> tokens.apply(Phrase.of(Amount.of(1)))))),
+                    sequence(
+                            Parser.<Phrase<Amount>>anyOf(
+                                    phrase("an").thenReturn(Phrase.of(Amount.of(1))),
+                                    phrase("that many").thenReturn(Scope::thatMany),
+                                    Amounts.NUMBER.map(Phrase::of)),
+                            TOKENS,
+                            (amount, tokens) -> tokens.apply(amount))));
 
     /** The value that the text gives to the X of a cost. */
     @Rule("107.3c")
@@ -241,9 +279,16 @@ final class Clauses {
             (total, kind, targets) ->
                     targets.map(among -> new Effect.DistributeCounters(total, kind, (Selection.Subject) among)));
 
+    /** The counters that are removed and what they are removed from, after the words that say how many. */
+    @Rule("122.1")
+    static final Parser<Function<Removed, Phrase<Effect>>> COUNTERS_FROM = sequence(
+            Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("from")),
+            anyOf(References.OBJECTS, phrase("them").<Phrase<Selection.OfObjects>>thenReturn(Scope::them)),
+            (kind, objects) -> amount -> objects.map(from -> new Effect.RemoveCounters(from, amount, kind)));
+
     /** The counters that the condition of the ability is about, all removed: "remove all of them from it". */
     @Rule({"122.1", "608.2c"})
-    static final Parser<Phrase<Effect>> REMOVE_THEM = opening("remove all of them from")
+    static final Parser<Phrase<Effect>> THEM_FROM = phrase("of them from")
             .then(References.OBJECTS)
             .map(objects -> scope -> {
                 var from = objects.in(scope);
@@ -252,15 +297,14 @@ final class Clauses {
             });
 
     @Rule("122.1")
-    static final Parser<Phrase<Effect>> REMOVE_COUNTERS = sequence(
-            opening("remove")
-                    .then(Parser.<Removed>anyOf(
-                            phrase("all").thenReturn(new Removed.All()),
-                            phrase("a").thenReturn(Amount.of(1)),
-                            Amounts.NUMBER)),
-            Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("from")),
-            anyOf(References.OBJECTS, phrase("them").<Phrase<Selection.OfObjects>>thenReturn(Scope::them)),
-            (amount, kind, objects) -> objects.map(from -> new Effect.RemoveCounters(from, amount, kind)));
+    static final Parser<Phrase<Effect>> REMOVE_COUNTERS = opening("remove")
+            .then(anyOf(
+                    phrase("all")
+                            .then(anyOf(THEM_FROM, COUNTERS_FROM.map(counters -> counters.apply(new Removed.All())))),
+                    sequence(
+                            Parser.<Removed>anyOf(phrase("a").thenReturn(Amount.of(1)), Amounts.NUMBER),
+                            COUNTERS_FROM,
+                            (amount, counters) -> counters.apply(amount))));
 
     /** What X is in a change, after the sentence that uses it. */
     @Rule("107.3")
@@ -271,15 +315,43 @@ final class Clauses {
             .then(Amounts.STAT)
             .map(stat -> new Amount.StatOf(stat, new Selection.This()));
 
+    /** The abilities that the size comes with, after it: "and gains flying". */
+    static final Parser<List<Modification>> AND_GAINS = phrase("and").then(Changes.GAINS);
+
+    /** What a change of size counts and comes with, before the words that say how long it lasts. */
+    @Rule("613.4c")
+    static final Parser<Function<Modification.AddPowerAndToughness, List<Modification>>> MORE_THAN_SIZE = Parser.anyOf(
+            sequence(
+                    Amounts.FOR_EACH,
+                    AND_GAINS.orElse(List.of()),
+                    (count, abilities) -> size -> with(Changes.forEach(size, count), abilities)),
+            AND_GAINS.map(abilities -> size -> with(size, abilities)));
+
+    /** What follows a change of size for this turn. The size can be counted before or after "until end of turn". */
+    @Rule({"611.2a", "613.4c"})
+    static final Parser<Function<Modification.AddPowerAndToughness, List<Modification>>> SIZE_THIS_TURN = Parser.anyOf(
+            Words.UNTIL_END_OF_TURN.then(Parser.<Function<Modification.AddPowerAndToughness, List<Modification>>>anyOf(
+                            Amounts.FOR_EACH.map(count -> size -> List.of(Changes.forEach(size, count))),
+                            X_OF_THIS.map(x -> size -> defined(List.of(size), Optional.of(x))))
+                    .orElse(List::of)),
+            sequence(
+                    MORE_THAN_SIZE,
+                    Words.UNTIL_END_OF_TURN.then(X_OF_THIS.optional()),
+                    (more, x) -> size -> defined(more.apply(size), x)));
+
+    /** A change of size for this turn, and what comes with it. */
+    @Rule("611.2a")
+    static final Parser<List<Modification>> GETS_THIS_TURN =
+            Changes.GET.then(sequence(Changes.SIZE, SIZE_THIS_TURN, (size, rest) -> rest.apply(size)));
+
+    /** Abilities for this turn, after the verb. */
+    @Rule({"611.2a", "613.1f"})
+    static final Parser<List<Modification>> ABILITIES_THIS_TURN =
+            sequence(Changes.ABILITIES.followedBy(Words.UNTIL_END_OF_TURN), X_OF_THIS.optional(), Clauses::defined);
+
     @Rule("611.2")
-    static final Parser<Function<Selection.OfObjects, Effect>> CHANGE = Parser.anyOf(
-                    Changes.GETS_THIS_TURN_FOR_EACH.map(List::of),
-                    sequence(
-                            Changes.CHANGES.followedBy(phrase("until end of turn")),
-                            X_OF_THIS.optional(),
-                            Clauses::defined))
-            .map(changes -> changed ->
-                    new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN));
+    static final Parser<Function<Selection.OfObjects, Effect>> CHANGE =
+            Parser.anyOf(GETS_THIS_TURN, Changes.GAIN.then(ABILITIES_THIS_TURN)).map(Clauses::thisTurn);
 
     /** What the creatures of a player must do this turn, whichever creatures these are by then. */
     @Rule({"508.1d", "611.2c"})
@@ -310,17 +382,21 @@ final class Clauses {
                     DONT_UNTAP),
             (filter, rest) -> rest.apply(filter));
 
-    /** What a permanent becomes when it becomes a creature and keeps its other types. */
+    /** The creature that a permanent becomes while it keeps its other types, after "becomes". */
     @Rule({"205.1b", "613.1d", "613.4b"})
-    static final Parser<List<Modification>> BECOMES = phrase("becomes a", "becomes an")
+    static final Parser<List<Modification>> STILL_CREATURE = Words.ARTICLE
             .then(Changes.CREATURE)
             .followedBy(phrase("that's still a"))
             .followedBy(Nouns.TYPE);
 
+    /** What a permanent becomes when it becomes a creature and keeps its other types. */
+    @Rule({"205.1b", "613.1d", "613.4b"})
+    static final Parser<List<Modification>> BECOMES = phrase("becomes").then(STILL_CREATURE);
+
     /** A permanent becomes a creature for this turn: "Until end of turn, target land becomes a 3/3 creature". */
     @Rule("611.2a")
     static final Parser<Phrase<List<Effect>>> BECOMES_THIS_TURN = sequence(
-            opening("until end of turn").followedBy(",").then(References.OBJECTS),
+            References.OBJECTS,
             BECOMES,
             (objects, changes) -> objects.map(changed -> List.of(
                     new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN))));
@@ -328,10 +404,7 @@ final class Clauses {
     /** Control of a permanent for this turn, and what it gains for as long: "and it gains haste" is one effect. */
     @Rule({"611.2a", "613.1b", "613.1f"})
     static final Parser<Phrase<List<Effect>>> CONTROL_THIS_TURN = sequence(
-            opening("until end of turn")
-                    .followedBy(",")
-                    .then(phrase("you gain control of"))
-                    .then(References.OBJECTS),
+            phrase("you gain control of").then(References.OBJECTS),
             phrase("and it").then(Changes.GAINS).optional(),
             (objects, abilities) -> objects.map(gained -> List.of(new Effect.Apply(
                     new Continuous.Modify(
@@ -342,6 +415,11 @@ final class Clauses {
                                             abilities.stream().flatMap(List::stream))
                                     .toList()),
                     Duration.Fixed.UNTIL_END_OF_TURN))));
+
+    /** What lasts for this turn, when the sentence begins with the duration. */
+    @Rule("611.2a")
+    static final Parser<Phrase<List<Effect>>> THIS_TURN =
+            opening("until end of turn").followedBy(",").then(anyOf(BECOMES_THIS_TURN, CONTROL_THIS_TURN));
 
     /** Control of a player during the next turn that the player takes. */
     @Rule({"724.1", "724.1b"})
@@ -386,14 +464,16 @@ final class Clauses {
     /** A land is of a basic land type, and of no other, for as long as it has a counter of a kind on it. */
     @Rule({"305.6", "305.7", "611.2b"})
     static final Parser<Function<Selection.OfObjects, Effect>> IS_LAND_TYPE = sequence(
-            phrase("is a", "is an")
+            phrase("is")
+                    .then(Words.ARTICLE)
                     .then(anyOf(
                             phrase("Plains").thenReturn(LandType.PLAINS),
                             phrase("Island").thenReturn(LandType.ISLAND),
                             phrase("Swamp").thenReturn(LandType.SWAMP),
                             phrase("Mountain").thenReturn(LandType.MOUNTAIN),
                             phrase("Forest").thenReturn(LandType.FOREST))),
-            phrase("for as long as it has a", "for as long as it has an")
+            phrase("for as long as it has")
+                    .then(Words.ARTICLE)
                     .then(Counters.KIND)
                     .followedBy(Counters.WORD)
                     .followedBy(phrase("on it")),
@@ -418,29 +498,67 @@ final class Clauses {
             phrase("main phase").thenReturn(new TurnPeriod.MainPhase()),
             phrase("combat phase").thenReturn(new TurnPeriod.Phase(Phase.COMBAT)));
 
-    /** What "you" do, or what the controller is told to do, as in "draw a card". */
-    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> YOUR_ACTION = playerAction(Words::opening);
+    /** What is shuffled, after the verb: a library, also with the hand and graveyard, or nothing more. */
+    @Rule({"701.24a", "701.24c"})
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>>.OrEmpty SHUFFLED =
+            Parser.<Function<Selection.OfPlayers, Phrase<Effect>>>anyOf(
+                            phrase("their")
+                                    .then(Parser.<Function<Selection.OfPlayers, Phrase<Effect>>>anyOf(
+                                            phrase("hand and graveyard into their library")
+                                                    .thenReturn(
+                                                            players -> Phrase.of(handAndGraveyardIntoLibrary(players))),
+                                            phrase("library")
+                                                    .thenReturn(players -> Phrase.of(new Effect.Shuffle(players))))),
+                            phrase("your library").thenReturn(players -> Phrase.of(new Effect.Shuffle(players))))
+                    .orElse(players -> Phrase.of(new Effect.Shuffle(players)));
 
-    /** What another player does, as in "draws a card". It needs a subject, because it is never about the controller. */
-    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> THEIR_ACTION = Parser.anyOf(
-            playerAction(verb -> phrase(verb + "s")),
-            phrase("discards")
-                    .then(CardClauses.FOUND)
-                    .map(cards -> players -> cards.map(discarded -> new Effect.Discard(players, discarded))),
-            phrase("discards all cards of that color")
+    /** What "you" do, or what the controller is told to do, as in "draw a card". */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> YOUR_ACTION =
+            playerAction(Words::opening, Map.of());
+
+    /** What other players discard besides a number of cards, after "discards". */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> DISCARDS = Parser.anyOf(
+            CardClauses.FOUND.map(cards -> players -> cards.map(discarded -> new Effect.Discard(players, discarded))),
+            phrase("all cards of that color")
                     .thenReturn(players -> Phrase.of(new Effect.Discard(
-                            players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))),
-            phrase("reveals the top card of their library").thenReturn(players -> scope -> {
+                            players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))));
+
+    /** What other players reveal, after "reveals". */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> REVEALS = Parser.anyOf(
+            phrase("the top card of their library").thenReturn(players -> scope -> {
                 scope.mention(new Selection.Revealed());
                 return new Effect.Reveal(players, new Selection.Top(Amount.of(1), new PlayerZone.Library(players)));
             }),
-            phrase("reveals cards from the top of their library until they reveal")
+            phrase("cards from the top of their library until they reveal")
                     .then(CardClauses.UNTIL_CARD)
                     .map(card -> players -> scope -> CardClauses.revealUntil(card)
                             .apply(CardClauses.once(players, scope))
                             .in(scope)),
-            phrase("reveals their hand").thenReturn(players -> scope -> revealHand(players, scope)),
-            phrase("puts").then(COUNTERS_ON).map(counters -> _ -> counters),
+            phrase("their hand").thenReturn(players -> scope -> revealHand(players, scope)));
+
+    /** What other players put somewhere, after "puts": counters on objects, or a card on their library. */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> PUTS = Parser.anyOf(
+            COUNTERS_ON.map(counters -> _ -> counters),
+            phrase("a")
+                    .then(Nouns.CARD)
+                    .followedBy(phrase("from their hand on top of their library"))
+                    .map(cards -> players -> Phrase.of(new Effect.Move(
+                            new Selection.Chosen(
+                                    players, Amount.of(1), new Objects(new PlayerZone.Hand(players), cards)),
+                            new Destination.OnTop(new PlayerZone.Library(players))))));
+
+    /** What other players gain besides life, after "gains". */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> GAINS_CONTROL = phrase("control of")
+            .then(References.OBJECTS)
+            .map(objects -> players -> objects.map(gained -> new Effect.Apply(
+                    new Continuous.Modify(gained, List.of(new Modification.ChangeController(players))),
+                    Duration.Fixed.INDEFINITE)));
+
+    /** What another player does, as in "draws a card". It needs a subject, because it is never about the controller. */
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> THEIR_ACTION = Parser.anyOf(
+            playerAction(
+                    verb -> phrase(verb + "s"), Map.of("discard", DISCARDS, "reveal", REVEALS, "gain", GAINS_CONTROL)),
+            phrase("puts").then(PUTS),
             phrase("exiles a")
                     .then(Nouns.CARD)
                     .followedBy(phrase("from their graveyard"))
@@ -448,18 +566,6 @@ final class Clauses {
                             new Selection.Chosen(
                                     players, Amount.of(1), new Objects(new PlayerZone.Graveyard(players), cards)),
                             List.of(new Exiling.By(players))))),
-            phrase("puts a")
-                    .then(Nouns.CARD)
-                    .followedBy(phrase("from their hand on top of their library"))
-                    .map(cards -> players -> Phrase.of(new Effect.Move(
-                            new Selection.Chosen(
-                                    players, Amount.of(1), new Objects(new PlayerZone.Hand(players), cards)),
-                            new Destination.OnTop(new PlayerZone.Library(players))))),
-            phrase("gains control of")
-                    .then(References.OBJECTS)
-                    .map(objects -> players -> objects.map(gained -> new Effect.Apply(
-                            new Continuous.Modify(gained, List.of(new Modification.ChangeController(players))),
-                            Duration.Fixed.INDEFINITE))),
             CardClauses.GUESSES,
             phrase("chooses")
                     .then(Lists.orList(STEP_OR_PHASE))
@@ -471,11 +577,13 @@ final class Clauses {
                                     .thenReturn(new Skipped.EachThisTurn(new TurnPeriodChoice.ChosenStepOrPhase()))))
                     .map(skipped -> players -> Phrase.of(new Effect.Skip(players, skipped))));
 
+    /** What damage is dealt to. */
+    @Rule("120.1")
+    static final Parser<Phrase<Selection>> DAMAGE_TO = phrase("damage to").then(References.RECIPIENT);
+
     @Rule("120.1")
     static final Parser<Phrase<Damage.To>> PORTION = sequence(
-            Amounts.NUMBER.followedBy(phrase("damage to")),
-            References.RECIPIENT,
-            (amount, recipient) -> recipient.map(dealtTo -> new Damage.To(amount, dealtTo)));
+            Amounts.NUMBER, DAMAGE_TO, (amount, recipient) -> recipient.map(dealtTo -> new Damage.To(amount, dealtTo)));
 
     /** More groups that are dealt the same damage. What comes after "and" can also begin another clause. */
     static final Parser<Phrase<Selection>> OTHER_RECIPIENT = Parser.<Phrase<Selection>>anyOf(
@@ -483,58 +591,65 @@ final class Clauses {
                     References.PLAYERS.map(players -> players.map(all -> all)))
             .notFollowedBy(anyOf(THEIR_ACTION, YOUR_ACTION, Changes.VERB), "the rest of another clause");
 
-    static final Parser<Phrase<List<Damage.To>>> PORTIONS = PORTION.<Phrase<List<Damage.To>>>map(
-                    portion -> portion.map(List::of))
-            .optionallyFollowedBy(
-                    phrase("and")
-                            .then(Parser.<UnaryOperator<Phrase<List<Damage.To>>>>anyOf(
-                                    PORTION.map(other -> first -> concat(List.of(first, other.map(List::of)))),
-                                    OTHER_RECIPIENT.map(other -> first -> alsoTo(first, other)))),
-                    (first, more) -> more.apply(first));
-
-    /** What follows the source of damage. */
+    /** More damage after the first portion: another portion, or other recipients of the same damage. */
     @Rule("120.1")
-    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<Effect>>> DAMAGE = phrase("deals")
+    static final Parser<UnaryOperator<Phrase<List<Damage.To>>>> AND_DAMAGE = phrase("and")
+            .then(Parser.<UnaryOperator<Phrase<List<Damage.To>>>>anyOf(
+                    PORTION.map(other -> first -> concat(List.of(first, other.map(List::of)))),
+                    OTHER_RECIPIENT.map(other -> first -> alsoTo(first, other))));
+
+    /** What a number of damage is dealt to: targets among which it is divided, or the recipients that are named. */
+    @Rule({"120.1", "601.2d"})
+    static final Parser<Function<Amount, Function<Phrase<Selection.OfObjects>, Phrase<Effect>>>> DEALT = phrase(
+                    "damage")
             .then(Parser.anyOf(
-                    Amounts.NUMBER
-                            .followedBy(phrase("damage divided as you choose among any number of targets"))
-                            .map(total -> source -> scope -> new Effect.DealDamage(
+                    phrase("divided as you choose among any number of targets")
+                            .thenReturn(total -> source -> scope -> new Effect.DealDamage(
                                     source.in(scope),
                                     new Damage.Divided(
                                             total,
                                             scope.target(new Target(
                                                     new Quantity.AnyNumber(), new TargetKind.AnyTarget()))))),
-                    PORTIONS.map(portions ->
-                            source -> scope -> new Effect.DealDamage(source.in(scope), damage(portions.in(scope)))),
                     sequence(
-                            phrase("damage equal to the number of")
+                            phrase("to").then(References.RECIPIENT),
+                            AND_DAMAGE.orElse(first -> first),
+                            (recipient, more) -> amount -> source -> scope -> {
+                                Phrase<List<Damage.To>> first =
+                                        recipient.map(dealtTo -> List.of(new Damage.To(amount, dealtTo)));
+                                return new Effect.DealDamage(
+                                        source.in(scope),
+                                        damage(more.apply(first).in(scope)));
+                            })));
+
+    /** An amount of damage that the text computes, after "equal to", for the source that deals the damage. */
+    @Rule({"120.1", "608.2h"})
+    static final Parser<BiFunction<Selection.OfObjects, Scope, Amount>> COMPUTED = Parser.anyOf(
+            phrase("the")
+                    .then(Parser.<BiFunction<Selection.OfObjects, Scope, Amount>>anyOf(
+                            phrase("number of")
                                     .then(Nouns.CARD)
-                                    .followedBy(phrase("revealed this way to")),
-                            References.RECIPIENT,
-                            (cards, recipient) -> source -> scope -> {
-                                var dealer = source.in(scope);
-                                var amount = new Amount.Count(scope.amongRevealed(cards));
-                                return new Effect.DealDamage(dealer, amount, recipient.in(scope));
-                            }),
+                                    .followedBy(phrase("revealed this way"))
+                                    .map(cards -> (_, scope) -> new Amount.Count(scope.amongRevealed(cards))),
+                            Amounts.OF_SACRIFICED.map(amount -> (_, _) -> amount))),
+            phrase("its").then(Amounts.STAT).map(stat -> (dealer, _) -> new Amount.StatOf(stat, dealer)),
+            phrase("that creature's")
+                    .then(Amounts.STAT)
+                    .map(stat -> (_, scope) -> new Amount.StatOf(stat, scope.thatOne())));
+
+    /** Damage whose amount is computed, before or after what it is dealt to. */
+    @Rule("120.1")
+    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<Effect>>> COMPUTED_DAMAGE = phrase("damage")
+            .then(Parser.anyOf(
                     sequence(
-                            phrase("damage equal to").then(Amounts.STAT_OF).followedBy(phrase("to")),
+                            phrase("equal to").then(COMPUTED).followedBy(phrase("to")),
                             References.RECIPIENT,
                             (amount, recipient) -> source -> scope -> {
                                 var dealer = source.in(scope);
-                                return new Effect.DealDamage(dealer, amount.apply(dealer), recipient.in(scope));
+                                var dealt = amount.apply(dealer, scope);
+                                return new Effect.DealDamage(dealer, dealt, recipient.in(scope));
                             }),
                     sequence(
-                            phrase("damage equal to that creature's")
-                                    .then(Amounts.STAT)
-                                    .followedBy(phrase("to")),
-                            References.RECIPIENT,
-                            (stat, recipient) -> source -> scope -> {
-                                var dealer = source.in(scope);
-                                var amount = new Amount.StatOf(stat, scope.thatOne());
-                                return new Effect.DealDamage(dealer, amount, recipient.in(scope));
-                            }),
-                    sequence(
-                            phrase("damage to").then(References.RECIPIENT),
+                            phrase("to").then(References.RECIPIENT),
                             Amounts.EQUAL_TO,
                             (recipient, amount) -> source -> scope -> {
                                 var dealer = source.in(scope);
@@ -542,11 +657,17 @@ final class Clauses {
                                 return new Effect.DealDamage(dealer, amount.in(scope), dealtTo);
                             })));
 
+    /** What follows the source of damage. */
+    @Rule("120.1")
+    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<Effect>>> DAMAGE = phrase("deals")
+            .then(Parser.anyOf(
+                    sequence(Amounts.NUMBER, DEALT, (amount, dealt) -> dealt.apply(amount)), COMPUTED_DAMAGE));
+
     /** What follows damage of which twice as much is dealt if the card that ended a revealing is of a kind. */
     @Rule({"120.1", "608.2c"})
     static final Parser<Phrase<UnaryOperator<List<Effect>>>> DOUBLED = sequence(
             phrase("If the revealed").then(Nouns.CARD),
-            phrase("was a", "was an").then(Types.SUBTYPE_NOUN).followedBy(","),
+            phrase("was").then(Words.ARTICLE).then(Types.SUBTYPE_NOUN).followedBy(","),
             References.THIS
                     .followedBy(phrase("deals double that damage instead"))
                     .followedBy("."),
@@ -589,8 +710,8 @@ final class Clauses {
             opening("choose a card name").thenReturn(Phrase.of(new Effect.ChooseCardName(new Selection.You())));
 
     @Rule({"105.3", "608.2d"})
-    static final Parser<Function<Selection.OfObjects, List<Effect>>> BECOMES_CHOSEN_COLOR = phrase(
-                    "becomes the color of your choice until end of turn")
+    static final Parser<Function<Selection.OfObjects, List<Effect>>> CHOSEN_COLOR = phrase(
+                    "the color of your choice until end of turn")
             .thenReturn(changed -> List.of(
                     new Effect.ChooseColor(new Selection.You()),
                     new Effect.Apply(
@@ -601,8 +722,7 @@ final class Clauses {
 
     /** Protection from a quality that the card names, or from a color that the controller chooses then. */
     @Rule({"608.2d", "702.16a"})
-    static final Parser<Function<Selection.OfObjects, List<Effect>>> PROTECTION_OF_CHOICE = phrase(
-                    "gains protection from")
+    static final Parser<Function<Selection.OfObjects, List<Effect>>> PROTECTION_OF_CHOICE = phrase("protection from")
             .then(Parser.<ObjectFilter>anyOf(
                     Nouns.COLOR.map(ObjectFilter.OfColor::new), Nouns.TYPE.map(ObjectFilter.OfType::new)))
             .followedBy(phrase("or from the color of your choice until end of turn"))
@@ -616,8 +736,8 @@ final class Clauses {
 
     /** An object gains for this turn the activated abilities that other objects have as the effect begins. */
     @Rule({"113.3b", "611.2c", "613.1f"})
-    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>> GAINS_ABILITIES_OF = phrase(
-                    "gains all activated abilities of")
+    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>> ABILITIES_OF = phrase(
+                    "all activated abilities of")
             .then(References.OBJECTS)
             .followedBy(phrase("until end of turn"))
             .map(others -> objects -> scope -> {
@@ -635,18 +755,32 @@ final class Clauses {
     static final Parser<Phrase<List<Effect>>> OBJECT_CLAUSE = sequence(
             References.OBJECTS,
             Parser.<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>>anyOf(
-                    GAINS_ABILITIES_OF,
+                    phrase("gains")
+                            .then(Parser.<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>>anyOf(
+                                    ABILITIES_OF,
+                                    PROTECTION_OF_CHOICE.map(effects -> objects -> objects.map(effects)),
+                                    ABILITIES_THIS_TURN.map(changes -> objects ->
+                                            objects.map(thisTurn(changes)).map(List::of)))),
                     DAMAGE.map(damage -> source -> damage.apply(source).map(List::of)),
-                    PROTECTION_OF_CHOICE.map(effects -> objects -> objects.map(effects)),
-                    anyOf(CHANGE, CANT_BLOCK, IS_LAND_TYPE)
+                    Parser.anyOf(
+                                    GETS_THIS_TURN.map(Clauses::thisTurn),
+                                    phrase("gain", "has", "have")
+                                            .then(ABILITIES_THIS_TURN)
+                                            .map(Clauses::thisTurn),
+                                    CANT_BLOCK,
+                                    IS_LAND_TYPE)
                             .map(effect -> objects -> objects.map(effect).map(List::of)),
-                    BECOMES_CHOSEN_COLOR.map(effects -> objects -> objects.map(effects)),
-                    BECOMES.map(changes -> objects -> objects.map(changed -> List.of(
-                            new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.INDEFINITE))))),
+                    phrase("becomes")
+                            .then(Parser.<Function<Selection.OfObjects, List<Effect>>>anyOf(
+                                    CHOSEN_COLOR,
+                                    STILL_CREATURE.map(changes -> changed -> List.of(new Effect.Apply(
+                                            new Continuous.Modify(changed, changes), Duration.Fixed.INDEFINITE)))))
+                            .map(effects -> objects -> objects.map(effects))),
             (objects, clause) -> clause.apply(objects));
 
+    /** The text of an object that changes, after "change the". */
     @Rule({"611.2a", "612.2"})
-    static final Parser<Phrase<List<Effect>>> CHANGE_TEXT = opening("change the text of")
+    static final Parser<Phrase<List<Effect>>> TEXT_OF = phrase("text of")
             .then(References.TARGET_OBJECT)
             .followedBy(phrase("by replacing all instances of one color word with another"
                     + " or one basic land type with another"))
@@ -655,6 +789,15 @@ final class Clauses {
                             changed,
                             List.of(new Modification.ReplaceWord(Set.of(WordKind.COLOR, WordKind.BASIC_LAND_TYPE)))),
                     Duration.Fixed.INDEFINITE))));
+
+    /** Changing the target of a spell or ability, or the text of an object. */
+    @Rule({"115.7", "612.2"})
+    static final Parser<Phrase<List<Effect>>> CHANGE_TARGET_OR_TEXT = opening("change the")
+            .then(anyOf(
+                    phrase("target of")
+                            .then(References.OBJECTS)
+                            .map(objects -> objects.map(changed -> List.of(new Effect.ChangeTarget(changed)))),
+                    TEXT_OF));
 
     static final Parser<Phrase<Effect>> SACRIFICE_ALL = opening("sacrifice all")
             .then(Nouns.PERMANENT)
@@ -689,14 +832,12 @@ final class Clauses {
                             .then(anyOf(
                                     CardClauses.MAY_PUT_FROM_HAND.map(put -> players -> players.map(put)),
                                     YOUR_ACTION.map(action -> players -> may(players, action)))),
-                    ManaClauses.ADDITIONAL.map(add -> players -> players.map(add)),
                     phrase("adds")
-                            .then(anyOf(ManaClauses.FOR_EACH_OF_THEIRS, ManaClauses.MANA))
-                            .map(add -> players -> players.map(add)),
-                    phrase("adds")
-                            .then(ManaClauses.OF_TYPE_PRODUCED)
-                            .map(add -> players ->
-                                    scope -> add.apply(players.in(scope)).in(scope)),
+                            .then(Parser.<Function<Phrase<Selection.OfPlayers>, Phrase<List<Effect>>>>anyOf(
+                                    anyOf(ManaClauses.ADDITIONAL, ManaClauses.FOR_EACH_OF_THEIRS, ManaClauses.MANA)
+                                            .map(add -> players -> players.map(add)),
+                                    ManaClauses.OF_TYPE_PRODUCED.map(add -> players -> scope ->
+                                            add.apply(players.in(scope)).in(scope)))),
                     CardClauses.REPLACE_HAND.map(replace -> players -> players.map(replace)),
                     actions(THEIR_ACTION).map(actions -> players -> sameSubject(players, actions))),
             (players, clause) -> clause.apply(players));
@@ -711,10 +852,9 @@ final class Clauses {
 
     static final Parser<Phrase<List<Effect>>> SIMPLE = anyOf(
             Parser.anyOf(
-                            opening("destroy both creatures").thenReturn(scope -> new Effect.Destroy(scope.both())),
-                            onObjects("destroy", Effect.Destroy::new),
+                            DESTROY,
                             ATTACHMENT,
-                            onObjects("tap", Effect.Tap::new),
+                            TAP,
                             opening("untap")
                                     .then(anyOf(
                                             phrase("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::permanent),
@@ -722,13 +862,11 @@ final class Clauses {
                                             References.CHOSEN))
                                     .map(objects -> objects.<Effect>map(Effect.Untap::new)),
                             COUNTER_SPELL,
-                            onObjects("change the target of", Effect.ChangeTarget::new),
                             REGENERATE,
                             MOVES,
                             PUT,
                             COUNTERS,
                             DISTRIBUTE,
-                            REMOVE_THEM,
                             REMOVE_COUNTERS,
                             SACRIFICE_OBJECT,
                             CardClauses.SEARCH,
@@ -739,12 +877,10 @@ final class Clauses {
                             CardClauses.CHOOSE_NAME,
                             EXCHANGE,
                             CardClauses.CHOOSE_CARD,
-                            TAP_OR_UNTAP,
                             DamageClauses.PREVENTION,
                             CHOOSE_COLOR,
                             CHOOSE_CARD_NAME,
                             SACRIFICE_ALL,
-                            CREATE_COPY,
                             X_IS,
                             CAST_COPY,
                             LAND_PLAYS,
@@ -752,10 +888,9 @@ final class Clauses {
                             MUST_BLOCK,
                             CONTROL_PLAYER)
                     .map(effect -> effect.map(List::of)),
-            CREATE_TOKENS,
+            CREATE,
             ManaClauses.ADD.map(Phrase::of),
-            BECOMES_THIS_TURN,
-            CONTROL_THIS_TURN,
+            THIS_TURN,
             PHASES,
             CardClauses.SORT_CARDS,
             CardClauses.PLAYER_SORTS,
@@ -765,22 +900,22 @@ final class Clauses {
             DamageClauses.PREVENT_ALL_FROM_SOURCE,
             DamageClauses.REDIRECT,
             OBJECT_CLAUSE,
-            CHANGE_TEXT,
+            CHANGE_TARGET_OR_TEXT,
             DRAW_DIFFERENCE,
             PLAYER_CLAUSE,
             YOUR_ACTIONS);
 
     /** What joins the instructions of one sentence. */
-    static final Parser<?> JOINT =
-            anyOf(string(",").then(anyOf(phrase("then"), phrase("and"))), phrase("and"), string(","));
+    static final Parser<?> JOINT = anyOf(
+            string(",").optionallyFollowedBy(anyOf(phrase("then"), phrase("and")), (comma, _) -> comma), phrase("and"));
 
     /** What "you" may have another player do, as in "you may have target opponent lose 1 life". */
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> HAVE = sequence(
             phrase("have").then(References.PLAYERS),
-            anyOf(
-                    playerAction(Words::phrase),
-                    phrase("reveal their hand").thenReturn(players -> scope -> revealHand(players, scope))),
+            playerAction(
+                    Words::phrase,
+                    Map.of("reveal", phrase("their hand").thenReturn(players -> scope -> revealHand(players, scope)))),
             (players, action) -> sameSubject(players, List.of(action)));
 
     /**
@@ -796,22 +931,21 @@ final class Clauses {
 
     /** A cost, with the verb that an effect uses for it. */
     static final Parser<Phrase<Cost>> PAYMENT = anyOf(
-            phrase("pay").then(Costs.MANA).map(Phrase::of),
-            Costs.ACTION.map(component -> component.map(part -> new Cost(List.of(part)))));
+            phrase("pay")
+                    .then(anyOf(Costs.MANA, Costs.LIFE.map(life -> new Cost(List.of(life)))))
+                    .map(Phrase::of),
+            Costs.NOT_PAYING.map(component -> component.map(part -> new Cost(List.of(part)))));
 
     /** What follows effects that happen only if "you" don't pay. */
     @Rule("118.12a")
-    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_YOU = phrase("unless you")
-            .then(PAYMENT)
-            .map(cost -> effects -> scope -> {
-                var otherwise = effects.in(scope);
-                return List.of(unless(new Selection.You(), cost.in(scope), otherwise));
-            });
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_YOU_PAY = PAYMENT.map(cost -> effects -> scope -> {
+        var otherwise = effects.in(scope);
+        return List.of(unless(new Selection.You(), cost.in(scope), otherwise));
+    });
 
     /** What follows effects on an object that happen only if its controller does not pay. */
     @Rule("118.12a")
-    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_ITS_CONTROLLER = phrase(
-                    "unless its controller pays")
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_ITS_CONTROLLER_PAYS = phrase("its controller pays")
             .then(Costs.MANA)
             .map(cost -> effects -> scope -> {
                 var otherwise = effects.in(scope);
@@ -821,7 +955,7 @@ final class Clauses {
     /** What follows effects on a player that happen only if that player does not discard a card of a kind. */
     @Rule("118.12a")
     static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_THEY_DISCARD = sequence(
-            phrase("unless they discard").then(Costs.QUANTITY),
+            phrase("they discard").then(Costs.QUANTITY),
             Nouns.CARD,
             (quantity, cards) -> effects -> scope -> {
                 var otherwise = effects.in(scope);
@@ -830,12 +964,17 @@ final class Clauses {
                 return List.of(unless(player, new Cost(List.of(new CostComponent.Discard(discarded))), otherwise));
             });
 
-    /** What follows effects that happen only if something is not true, as in "unless an opponent was dealt damage". */
-    @Rule("608.2c")
-    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_TRUE = phrase("unless")
-            .then(Conditions.CONDITION)
-            .map(condition -> effects ->
-                    effects.map(all -> List.of(new Effect.If(new Condition.Unless(condition), all, List.of()))));
+    /**
+     * What follows effects that happen unless a player pays, or unless something is true, as in "unless an opponent was
+     * dealt damage". What "you" pay and what is true of "you" both follow that word, which is read once.
+     */
+    @Rule({"118.12a", "608.2c"})
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS = phrase("unless")
+            .then(Parser.anyOf(
+                    phrase("you").then(anyOf(UNLESS_YOU_PAY, Conditions.OF_YOU.map(Clauses::unlessTrue))),
+                    UNLESS_ITS_CONTROLLER_PAYS,
+                    UNLESS_THEY_DISCARD,
+                    Conditions.OF_OTHERS.map(Clauses::unlessTrue)));
 
     /**
      * What follows effects that happen only if something is true, as in "destroy target artifact if its mana value".
@@ -850,9 +989,10 @@ final class Clauses {
 
     /** The moment at which a delayed triggered ability does something. */
     @Rule({"511.2", "513.1", "603.7a"})
-    static final Parser<TurnPart> LATER = anyOf(
-            phrase("at end of combat").thenReturn(TurnPart.END_OF_COMBAT),
-            phrase("at the beginning of the next end step").thenReturn(TurnPart.END));
+    static final Parser<TurnPart> LATER = phrase("at")
+            .then(anyOf(
+                    phrase("end of combat").thenReturn(TurnPart.END_OF_COMBAT),
+                    phrase("the beginning of the next end step").thenReturn(TurnPart.END)));
 
     static final Parser<UnaryOperator<Phrase<List<Effect>>>> DELAYED = LATER.map(part -> effects -> scope -> {
         var delayed = effects.in(scope.later());
@@ -866,9 +1006,7 @@ final class Clauses {
 
     static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(
             MAY,
-            SIMPLE.optionallyFollowedBy(
-                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, UNLESS_THEY_DISCARD, UNLESS_TRUE, ONLY_IF, DELAYED),
-                    (effects, change) -> change.apply(effects)));
+            SIMPLE.optionallyFollowedBy(anyOf(UNLESS, ONLY_IF, DELAYED), (effects, change) -> change.apply(effects)));
 
     /** One or more instructions. "Then" says only that they are followed in order, which they always are. */
     @Rule("608.2c")
@@ -937,7 +1075,7 @@ final class Clauses {
                     Nouns.ADJECTIVE,
                     (object, quality) -> object.map(that -> new Condition.Matches(that, quality))),
             sequence(
-                    References.PLAYERS.followedBy(phrase("discards a", "discards an")),
+                    References.PLAYERS.followedBy(phrase("discards")).followedBy(Words.ARTICLE),
                     Nouns.CARD.followedBy(phrase("this way")),
                     (players, cards) -> players.map(player ->
                             new Condition.Happened(new EventPattern.Discard(player, cards), Period.THIS_WAY))));
@@ -956,7 +1094,7 @@ final class Clauses {
      */
     @Rule({"120.1", "608.2c"})
     static final Parser<UnaryOperator<Phrase<List<Effect>>>> DAMAGE_INSTEAD = sequence(
-            phrase("If it's a", "If it's an").then(Nouns.PERMANENT).followedBy(","),
+            phrase("If it's").then(Words.ARTICLE).then(Nouns.PERMANENT).followedBy(","),
             References.THIS_OBJECT.followedBy(phrase("deals")),
             Amounts.NUMBER.followedBy(phrase("damage to it instead")).followedBy("."),
             (kind, source, amount) -> usual -> scope -> {
@@ -1164,6 +1302,22 @@ final class Clauses {
         return new Selection.Together(List.of(object, attachedTo(object, filter)));
     }
 
+    /** Returns what makes effects happen only if a condition is not true. */
+    @Rule("608.2c")
+    private static UnaryOperator<Phrase<List<Effect>>> unlessTrue(Condition condition) {
+        return effects -> effects.map(all -> List.of(new Effect.If(new Condition.Unless(condition), all, List.of())));
+    }
+
+    private static List<Modification> with(Modification size, List<Modification> abilities) {
+        return Stream.concat(Stream.of(size), abilities.stream()).toList();
+    }
+
+    /** Returns the effect that changes objects until the end of the turn. */
+    @Rule("611.2a")
+    private static Function<Selection.OfObjects, Effect> thisTurn(List<Modification> changes) {
+        return changed -> new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN);
+    }
+
     /** Returns the amount that a sentence gives to X, which the words before it must then use. */
     @Rule("107.3")
     private static Amount defined(Amount amount, Optional<Amount> x) {
@@ -1225,46 +1379,42 @@ final class Clauses {
     }
 
     /**
-     * What players do, whoever they are.
-     *
-     * @param verb matches a verb in the right person
+     * What players do, with the form of the verb that their person takes. Each verb is read once: what only some
+     * players can be told follows the same verb, after what every player can be told.
      */
     private static Parser<Function<Selection.OfPlayers, Phrase<Effect>>> playerAction(
-            Function<String, Parser<String>> verb) {
-        return Parser.anyOf(
-                verb.apply("draw")
-                        .then(Amounts.CARDS)
-                        .map(amount -> players -> Phrase.of(new Effect.Draw(players, amount))),
-                verb.apply("discard")
-                        .then(Amounts.CARDS)
-                        .map(amount ->
-                                players -> Phrase.of(new Effect.Discard(players, new Discarded.CardsOfChoice(amount)))),
-                verb.apply("mill")
-                        .then(Amounts.CARDS)
-                        .map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))),
-                verb.apply("shuffle")
-                        .then(Parser.<Function<Selection.OfPlayers, Phrase<Effect>>>anyOf(
-                                        phrase("their hand and graveyard into their library")
-                                                .thenReturn(players -> Phrase.of(handAndGraveyardIntoLibrary(players))),
-                                        phrase("your library", "their library")
-                                                .thenReturn(players -> Phrase.of(new Effect.Shuffle(players))))
-                                .orElse(players -> Phrase.of(new Effect.Shuffle(players)))),
-                verb.apply("reveal").then(phrase("your hand")).thenReturn(players -> scope -> {
-                    scope.mention(new Selection.Revealed());
-                    return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
-                }),
-                verb.apply("gain")
-                        .then(Amounts.LIFE)
-                        .map(amount -> players -> amount.map(life -> new Effect.GainLife(players, life))),
-                verb.apply("lose")
-                        .then(Amounts.LIFE)
-                        .map(amount -> players -> amount.map(life -> new Effect.LoseLife(players, life))),
-                verb.apply("sacrifice")
-                        .then(sequence(
-                                Parser.anyOf(phrase("a", "an").thenReturn(Amount.of(1)), Amounts.NUMBER),
+            Function<String, Parser<String>> verb,
+            Map<String, Parser<Function<Selection.OfPlayers, Phrase<Effect>>>> more) {
+        var usual = new LinkedHashMap<String, Parser<Function<Selection.OfPlayers, Phrase<Effect>>>>();
+        usual.put("draw", Amounts.CARDS.map(amount -> players -> Phrase.of(new Effect.Draw(players, amount))));
+        usual.put(
+                "discard",
+                Amounts.CARDS.map(amount ->
+                        players -> Phrase.of(new Effect.Discard(players, new Discarded.CardsOfChoice(amount)))));
+        usual.put("mill", Amounts.CARDS.map(amount -> players -> Phrase.of(new Effect.Mill(players, amount))));
+        usual.put("reveal", phrase("your hand").thenReturn(players -> scope -> {
+            scope.mention(new Selection.Revealed());
+            return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
+        }));
+        usual.put(
+                "gain", Amounts.LIFE.map(amount -> players -> amount.map(life -> new Effect.GainLife(players, life))));
+        usual.put(
+                "lose", Amounts.LIFE.map(amount -> players -> amount.map(life -> new Effect.LoseLife(players, life))));
+        usual.put(
+                "sacrifice",
+                sequence(
+                                Parser.anyOf(Words.ARTICLE.thenReturn(Amount.of(1)), Amounts.NUMBER),
                                 Nouns.PERMANENT,
-                                Clauses::sacrifice))
+                                Clauses::sacrifice)
                         .optionallyFollowedBy(phrase("of their choice")));
+        var actions = usual.entrySet().stream()
+                .map(action -> verb.apply(action.getKey())
+                        .then(
+                                more.containsKey(action.getKey())
+                                        ? Parser.anyOf(action.getValue(), more.get(action.getKey()))
+                                        : action.getValue()));
+        return Stream.concat(actions, Stream.of(verb.apply("shuffle").then(SHUFFLED)))
+                .collect(Parser.or());
     }
 
     private static Parser<Phrase<Effect>> onObjects(String verb, Function<Selection.OfObjects, Effect> effect) {
@@ -1391,7 +1541,7 @@ final class Clauses {
     }
 
     /** A sentence about the sentence before it. */
-    private enum Following {
+    enum Following {
         NO_REGENERATION,
         EXILE
     }

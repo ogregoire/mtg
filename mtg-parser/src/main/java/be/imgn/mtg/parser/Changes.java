@@ -9,10 +9,6 @@ import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Modification;
-import be.imgn.mtg.oracle.select.ObjectFilter;
-import be.imgn.mtg.oracle.select.Objects;
-import be.imgn.mtg.oracle.select.Selection;
-import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
@@ -36,9 +32,15 @@ final class Changes {
     static final Parser<Modification.AddPowerAndToughness> SIZE =
             sequence(SIGNED, string("/").then(SIGNED), Size::of).map(Modification.AddPowerAndToughness::new);
 
-    private static final Parser<String> GET = phrase("gets", "get");
+    static final Parser<String> GET = phrase("gets", "get");
 
-    private static final Parser<String> GAIN = phrase("gains", "gain", "has", "have");
+    /** The verb of what objects have of their own in a static ability: "has" and "have". */
+    static final Parser<String> HAVE = phrase("has", "have");
+
+    /** The verb of what objects get from an effect: "gains" and "gain". */
+    static final Parser<String> GAIN_ONLY = phrase("gains", "gain");
+
+    static final Parser<String> GAIN = anyOf(GAIN_ONLY, HAVE);
 
     /** How changes begin, which is enough to recognise them without reading them. */
     static final Parser<String> VERB = anyOf(GET, GAIN);
@@ -51,26 +53,17 @@ final class Changes {
                     .orElse(size -> size),
             (size, change) -> change.apply(size)));
 
-    /** A change for this turn that counts something: "gets -1/-1 until end of turn for each artifact you control". */
-    @Rule("613.4c")
-    static final Parser<Modification> GETS_THIS_TURN_FOR_EACH =
-            GET.then(sequence(SIZE.followedBy(phrase("until end of turn")), Amounts.FOR_EACH, Changes::forEach));
-
-    /** A change that counts what is attached to the object that it changes: "for each Equipment attached to it". */
-    @Rule({"301.5a", "613.4c"})
-    static final Parser<Function<Selection.OfObjects, Modification>> GETS_FOR_ITS_OWN = GET.then(sequence(
-            SIZE,
-            phrase("for each").then(Nouns.PERMANENT).followedBy(phrase("attached to it")),
-            (size, filter) -> it -> forEach(
-                    size,
-                    new Amount.Count(new Objects(
-                            Zone.BATTLEFIELD, Nouns.allOf(List.of(filter, new ObjectFilter.AttachedTo(it))))))));
-
+    /** The abilities that objects gain or have, after the verb: "flying and first strike". */
     @Rule("613.1f")
-    static final Parser<List<Modification>> GAINS = GAIN.then(andList(Keywords.KEYWORD))
+    static final Parser<List<Modification>> ABILITIES = andList(Keywords.KEYWORD)
             .map(keywords -> Keywords.flatten(keywords).stream()
                     .<Modification>map(Modification.GainAbility::new)
                     .toList());
+
+    @Rule("613.1f")
+    static final Parser<List<Modification>> GAINS = GAIN.then(ABILITIES);
+
+    private static final Parser<String> CREATURE_WORD = phrase("creatures", "creature");
 
     /** What makes something a creature besides its other types, as in "5/6 green Treefolk creature". */
     @Rule({"205.1b", "105.3"})
@@ -80,9 +73,8 @@ final class Changes {
             Nouns.COLOR.zeroOrMore(),
             Types.SUBTYPE.zeroOrMore(),
             anyOf(
-                    phrase("artifact creatures", "artifact creature")
-                            .thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE)),
-                    phrase("creatures", "creature").thenReturn(Set.of(CardType.CREATURE))),
+                    phrase("artifact").then(CREATURE_WORD).thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE)),
+                    CREATURE_WORD.thenReturn(Set.of(CardType.CREATURE))),
             (size, colors, subtypes, cardTypes) -> {
                 var types = new TypeLine(Set.of(), cardTypes, Set.copyOf(subtypes));
                 return colors.isEmpty()

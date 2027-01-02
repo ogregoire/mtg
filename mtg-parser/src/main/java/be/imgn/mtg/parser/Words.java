@@ -16,6 +16,11 @@ import java.util.stream.Stream;
 final class Words {
     static final Parser<String> THIS_TURN = phrase("this turn");
 
+    /** The indefinite article, which every "a card", "an artifact" and "a +1/+1 counter" of the grammar begins with. */
+    static final Parser<String> ARTICLE = phrase("a", "an");
+
+    static final Parser<String> UNTIL_END_OF_TURN = phrase("until end of turn");
+
     private static final Map<String, Integer> NUMBERS = Map.of(
             "one", 1, "two", 2, "three", 3, "four", 4, "five", 5, "six", 6, "seven", 7, "eight", 8, "nine", 9, "ten",
             10);
@@ -37,7 +42,8 @@ final class Words {
 
     /** Matches words that can begin a sentence. */
     static Parser<String> opening(String words) {
-        return phrase(words, words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1));
+        var capitalised = words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
+        return capitalised.equals(words) ? phrase(words) : phrase(words, capitalised);
     }
 
     /** Matches a number that is written as a word or in digits. */

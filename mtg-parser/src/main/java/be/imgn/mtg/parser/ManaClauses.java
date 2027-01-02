@@ -2,7 +2,6 @@ package be.imgn.mtg.parser;
 
 import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
-import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
 
 import be.imgn.mtg.annotations.Rule;
@@ -29,19 +28,23 @@ final class ManaClauses {
 
     /** What follows the amount of mana that a player chooses the colors of. */
     @Rule({"106.1a", "106.7"})
-    static final Parser<Function<Amount, ProducedMana>> OF_CHOICE = anyOf(
-            phrase("mana of any color that a")
-                    .then(Nouns.PERMANENT)
-                    .followedBy(phrase("could produce"))
-                    .map(lands -> amount -> new ProducedMana.AnyColorProducibleBy(amount, lands)),
-            phrase("mana of any one color").thenReturn(ProducedMana.AnyOneColor::new),
-            phrase("mana of any color").thenReturn(ManaClauses::oneOfAnyColor),
-            phrase("mana in any combination of colors")
-                    .thenReturn(amount -> new ProducedMana.AnyCombination(amount, new ProducedMana.AnyColor())),
-            phrase("mana in any combination of")
-                    .then(Lists.andOrList(Symbols.MANA))
-                    .map(symbols ->
-                            amount -> new ProducedMana.AnyCombination(amount, new ProducedMana.Symbols(symbols))));
+    static final Parser<Function<Amount, ProducedMana>> OF_CHOICE = phrase("mana")
+            .then(Parser.<Function<Amount, ProducedMana>>anyOf(
+                    phrase("of any")
+                            .then(Parser.<Function<Amount, ProducedMana>>anyOf(
+                                    phrase("one color").thenReturn(ProducedMana.AnyOneColor::new),
+                                    phrase("color")
+                                            .then(phrase("that a")
+                                                    .then(Nouns.PERMANENT)
+                                                    .followedBy(phrase("could produce"))
+                                                    .<Function<Amount, ProducedMana>>map(lands -> amount ->
+                                                            new ProducedMana.AnyColorProducibleBy(amount, lands))
+                                                    .orElse(ManaClauses::oneOfAnyColor)))),
+                    phrase("in any combination of")
+                            .then(Parser.<ProducedMana.CombinationOf>anyOf(
+                                    phrase("colors").thenReturn(new ProducedMana.AnyColor()),
+                                    Lists.andOrList(Symbols.MANA).map(ProducedMana.Symbols::new)))
+                            .map(mana -> amount -> new ProducedMana.AnyCombination(amount, mana))));
 
     /** Mana that is added once, whatever follows it. */
     static final Parser<ProducedMana> ONCE = Parser.<ProducedMana>anyOf(
@@ -89,7 +92,7 @@ final class ManaClauses {
     /** What a triggered mana ability adds to the mana of another ability. */
     @Rule("605.1b")
     static final Parser<Function<Selection.OfPlayers, List<Effect>>> ADDITIONAL =
-            phrase("adds an additional").then(MANA);
+            phrase("an additional").then(MANA);
 
     /** What follows an ability that adds mana, but other mana under a condition. */
     @Rule({"106.4", "608.2c"})
