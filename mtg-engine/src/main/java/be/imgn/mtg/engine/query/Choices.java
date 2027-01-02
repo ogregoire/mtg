@@ -28,6 +28,19 @@ public interface Choices {
     List<ObjectView> choose(PlayerId chooser, int minimum, int maximum, List<ObjectView> among);
 
     /**
+     * Lets a player choose one player.
+     *
+     * @param chooser who chooses
+     * @param among the players to choose from
+     * @return the chosen player
+     * @throws IllegalStateException where no choice can be made
+     */
+    @Rule("608.2d")
+    default PlayerId choosePlayer(PlayerId chooser, List<PlayerId> among) {
+        throw new IllegalStateException("no player can be chosen here");
+    }
+
+    /**
      * Returns what a subject that is not a target refers to. While instructions are followed, it is what it was the
      * first time; anywhere else it is what it is now.
      *

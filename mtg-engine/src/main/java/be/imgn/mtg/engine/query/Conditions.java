@@ -6,6 +6,10 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
@@ -165,5 +169,35 @@ final class Conditions {
                                                     .filter(object::equals)
                                                     .isPresent()));
         });
+    }
+
+    /**
+     * The game remembers only how many cards each player had in hand as the turn began, so this is all that can be
+     * asked about that moment.
+     */
+    @Provides
+    @Rule({"500.1", "608.2i"})
+    @IntoMap(value = ConditionHandler.class, key = "AtBeginningOfTurn")
+    static ConditionHandler atBeginningOfTurn() {
+        return ConditionHandler.of(Condition.AtBeginningOfTurn.class, (condition, context) -> {
+            var cards = new ObjectFilter.Any();
+            return switch (condition.condition()) {
+                case Condition.Exists(Objects(PlayerZone.Hand(var player), var filter))
+                when filter.equals(cards) -> cardsThen(player, context) > 0;
+                case Condition.Compare(
+                        Amount.Count(Objects(PlayerZone.Hand(var player), var filter)),
+                        var comparison,
+                        Amount.Fixed(var value))
+                when filter.equals(cards) -> Queries.compare(cardsThen(player, context), comparison, value);
+                default -> throw new UnsupportedElementException(condition);
+            };
+        });
+    }
+
+    @Rule("402.1")
+    private static int cardsThen(Selection.OfPlayers players, Context context) {
+        return context.queries().players(players, context).stream()
+                .mapToInt(player -> context.board().state().cardsInHandAsTurnBegan(player))
+                .sum();
     }
 }

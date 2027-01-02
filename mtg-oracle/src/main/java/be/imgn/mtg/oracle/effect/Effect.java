@@ -136,6 +136,23 @@ public sealed interface Effect {
     }
 
     /**
+     * Counters are distributed among targets, as their controller announced with the targets: "distribute three +1/+1
+     * counters among one, two, or three target creatures". Each target gets at least one.
+     *
+     * @param total how many counters in all
+     * @param kind the kind of counter
+     * @param among the targets
+     */
+    @Rule({"122.6", "601.2d"})
+    record DistributeCounters(Amount total, CounterKind kind, Selection.Subject among) implements Effect {
+        public DistributeCounters {
+            requireNonNull(total, "total");
+            requireNonNull(kind, "kind");
+            requireNonNull(among, "among");
+        }
+    }
+
+    /**
      * Counters are put on objects.
      *
      * @param objects the objects

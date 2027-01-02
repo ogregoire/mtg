@@ -439,3 +439,44 @@ duration, with the first card that needs it.
 - `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
   overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
   that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.
+- "A creature dealt damage by equipped creature this turn" is the filter `DealtDamageBy[sources, period]` (rules 120.1
+  and 608.2i). The source is whatever its description means now: the Equipment may have moved since the damage.
+  `Did[event=DealsDamage[…]]` was refused: it reads as if the creature had dealt the damage.
+- "With the lowest mana value" is the filter `WithExtreme[extreme=LOWEST, stat, among]`, and `GREATEST` is its other
+  value, which "with the greatest power" uses (rules 109.2 and 202.3). `among` is the rest of the description: the
+  object is one of those, so "nonland permanent" is said only there. Objects that are tied all match. A `WithStat`
+  that compares with an amount `Lowest[…]` was refused as a composition for one word of the card.
+- "Destroy target artifact if its mana value is equal to the amount of unspent mana you have" is an `If` around the
+  effect, as for "unless" (rule 608.2c), and the amount is `UnspentMana[player]` (rule 106.4).
+- "If you had no cards in hand at the beginning of this turn" is `AtBeginningOfTurn[condition]` around the condition
+  that was true then (rules 500.1 and 608.2i). "If you had a card in hand", in the next sentence, is the `otherwise`
+  of the same `If`: a player who had a card is one who did not have none. The engine remembers only the number of
+  cards in each hand as the turn began, and fails explicitly on any other condition.
+- "That spell or ability's controller" is `ControllerOf[FromEvent[role=SPELL_OR_ABILITY]]`: the role is new, for what
+  an object becomes the target of (rule 115.1). `SOURCE` was refused: it is the source of damage.
+- A prevention effect says what happens right after it prevented damage in `then`, which is empty for most:
+  `Prevent[damage, amount, uses, then=[GainLife[players=You[], amount=PreventedDamage[]]]]` for "You gain life equal
+  to the damage prevented this way" (rule 615.5). A second effect after the `Apply` was refused: the life is gained
+  when the damage is prevented, not when the spell resolves. A shield for "the next time" a source would deal damage
+  prevents all the damage that the source deals at that time (rule 615.8), and the life is gained once for all of it.
+- "The player with the lowest life total" is `WithLowestLifeTotal[chooserIfTied]` (rules 119.1 and 608.2d). The
+  sentence "if two or more players are tied for lowest life total, you choose one of them" is its field; without
+  that sentence the text fails, because nothing says who would choose. The name of the field is accepted for now.
+- "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value" is a
+  `Modify` of `Each[…]` with `AddTypes` and `SetPowerAndToughness[Each[StatOf[MANA_VALUE, It[]]]]`: "artifact
+  creature" keeps the other types (rule 205.1b), and the artifacts that it applied to in layer 4 are the ones whose
+  size it sets in layer 7b (rule 613.6).
+- "Spend only black mana on X" is the static ability `SpendOnly[mana, on=X[]]` of the spell (rules 107.3a and
+  601.2h). `on` is the `X` of the amounts; "to cast this spell" will be another value of it. The engine fails
+  explicitly when an effect changes the cost of such a spell, because the changed cost no longer shows its X.
+- An ability on the stack is described like a spell: `ACTIVATED_ABILITY` and `TRIGGERED_ABILITY` are states beside
+  `SPELL` (rules 113.3b and 113.3c), and "from an artifact source" is the filter `FromSource[source]` (rule 113.7).
+  The parser reads only "activated ability".
+- "Distribute three +1/+1 counters among one, two, or three target creatures" is
+  `DistributeCounters[total, kind, among]` (rules 122.6 and 601.2d), the sibling of `Damage.Divided`: the division is
+  announced with the targets. A `PutCounters` with a divided amount was refused: the card's verb is "distribute".
+  "One, two, or three" is the quantity `OneOf[amounts]`, with the numbers of the card; `UpTo` would allow none. The
+  engine fails explicitly on numbers that do not follow each other.
+- "Each opponent who cast a spell this turn" is the players `Who[did, period]`, the sibling of the filter `Did`
+  (rule 608.2i). The event names the players, so they are said once: `SpellCast[spells, player=EachPlayer[OPPONENTS]]`.
+  "With the same name as that card" is the existing `SharesWith[NAME, Found[]]` (rule 201.2).

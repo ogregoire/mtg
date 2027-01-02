@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
@@ -66,6 +67,28 @@ final class Conditions {
                                     new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
                             Period.THIS_TURN)),
             phrase("it's your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())));
+
+    /** What a player had as the turn began. */
+    @Rule({"500.1", "608.2i"})
+    static final Condition HAD_NO_CARDS = new Condition.AtBeginningOfTurn(new Condition.Compare(
+            new Amount.Count(new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())),
+            Comparison.EQUAL,
+            Amount.of(0)));
+
+    /** How much mana a player has that was not spent. */
+    @Rule("106.4")
+    static final Parser<Amount> UNSPENT_MANA =
+            phrase("the amount of unspent mana you have").thenReturn(new Amount.UnspentMana(new Selection.You()));
+
+    /** A condition at the end of a sentence, which can be about what the sentence mentions: "if its mana value is". */
+    @Rule("608.2c")
+    static final Parser<Phrase<Condition>> AFTER = Parser.<Phrase<Condition>>anyOf(
+            sequence(
+                    Amounts.ITS_STAT.followedBy(phrase("is equal to")),
+                    UNSPENT_MANA,
+                    (stat, amount) -> scope ->
+                            new Condition.Compare(new Amount.StatOf(stat, scope.it()), Comparison.EQUAL, amount)),
+            phrase("you had no cards in hand at the beginning of this turn").thenReturn(Phrase.of(HAD_NO_CARDS)));
 
     @Rule("602.1b")
     static final Parser<ActivationLimit> LIMIT = phrase("Activate only")

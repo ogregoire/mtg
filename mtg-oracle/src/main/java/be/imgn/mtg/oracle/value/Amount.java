@@ -145,4 +145,20 @@ public sealed interface Amount extends Quantity, Removed {
             requireNonNull(kind, "kind");
         }
     }
+
+    /**
+     * The mana that players have and did not spend, as in "the amount of unspent mana you have".
+     *
+     * @param player whose mana
+     */
+    @Rule("106.4")
+    record UnspentMana(Selection.OfPlayers player) implements Amount {
+        public UnspentMana {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /** The damage that the prevention effect around it just prevented, as in "the damage prevented this way". */
+    @Rule("615.5")
+    record PreventedDamage() implements Amount {}
 }

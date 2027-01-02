@@ -59,6 +59,7 @@ final class Paragraphs {
     @Rule("113.3a")
     static final Parser<List<WrittenAbility>> OF_SPELL = Parser.<WrittenAbility>anyOf(
                     Statics.THIS_CANT_BE_COUNTERED,
+                    Statics.SPEND_ONLY,
                     ADDITIONAL_COST,
                     AFFINITY,
                     ENTWINE,

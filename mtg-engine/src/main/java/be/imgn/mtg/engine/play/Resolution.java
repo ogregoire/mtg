@@ -69,6 +69,11 @@ public final class Resolution {
             }
 
             @Override
+            public PlayerId choosePlayer(PlayerId chooser, List<PlayerId> among) {
+                return resolver.asker().chooseOne(chooser, Question.PLAYER, among);
+            }
+
+            @Override
             public boolean isPossible(PlayerId chooser, ObjectView object) {
                 return possible.test(chooser, object);
             }

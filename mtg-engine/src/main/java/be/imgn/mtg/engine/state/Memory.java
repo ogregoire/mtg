@@ -106,6 +106,9 @@ public record Memory(Map<Key<?>, Object> values) {
     public static final Key<Map<PlayerId, CoinSide>> COINS = new Key<>("coins", Map.of());
 
     /** The word to replace in a text, and the one that replaces it. */
+    @Rule("615.5")
+    public static final Key<Optional<Integer>> PREVENTED = new Key<>("prevented", Optional.empty());
+
     @Rule("612.2")
     public static final Key<List<Object>> WORDS = new Key<>("words", List.of());
 

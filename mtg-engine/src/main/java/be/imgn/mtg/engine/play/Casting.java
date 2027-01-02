@@ -175,8 +175,12 @@ final class Casting {
             payments.activateMana(player, action);
             return;
         }
-        var nature =
-                new Nature.StackAbility(action.object(), new Condition.Always(), ability.instructions(), List.of());
+        var nature = new Nature.StackAbility(
+                action.object(),
+                new Condition.Always(),
+                ability.instructions(),
+                List.of(),
+                Nature.StackAbility.Kind.ACTIVATED);
         var onStack = state.create(nature, player, player, Zone.STACK).id();
         var frame = Frame.of(table.current().known(action.object())).by(player);
         update(onStack, _ -> Announcement.of(frame));
@@ -238,7 +242,7 @@ final class Casting {
                 .flatMap(List::stream)
                 .distinct()
                 .flatMap(target -> target instanceof ObjectId object ? Stream.of(object) : Stream.empty())
-                .<GameEvent>map(object -> new GameEvent.BecameTarget(board.known(object)))
+                .<GameEvent>map(object -> new GameEvent.BecameTarget(board.known(object), board.known(onStack)))
                 .toList());
     }
 
@@ -274,8 +278,12 @@ final class Casting {
     private void put(PendingTrigger trigger) {
         var frame = trigger.frame();
         var ability = trigger.ability();
-        var nature =
-                new Nature.StackAbility(frame.source(), ability.condition(), ability.instructions(), frame.targets());
+        var nature = new Nature.StackAbility(
+                frame.source(),
+                ability.condition(),
+                ability.instructions(),
+                frame.targets(),
+                Nature.StackAbility.Kind.TRIGGERED);
         var onStack = state.create(nature, frame.you(), frame.you(), Zone.STACK).id();
         update(onStack, _ -> Announcement.of(frame));
         var modes = announcer.choose(onStack).filter(chosen -> !chosen.isEmpty());

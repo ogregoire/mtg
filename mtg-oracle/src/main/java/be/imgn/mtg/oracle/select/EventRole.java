@@ -14,5 +14,8 @@ public enum EventRole {
     SOURCE,
     /** The creature that blocks or is blocked by the object with the ability. */
     @Rule({"509.3b", "509.3d"})
-    OTHER_CREATURE
+    OTHER_CREATURE,
+    /** The spell or ability that the object becomes the target of. */
+    @Rule("115.1")
+    SPELL_OR_ABILITY
 }

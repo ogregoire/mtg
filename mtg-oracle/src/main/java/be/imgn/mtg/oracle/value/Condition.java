@@ -173,4 +173,16 @@ public sealed interface Condition {
             requireNonNull(period, "period");
         }
     }
+
+    /**
+     * Something was true as the current turn began, as in "you had no cards in hand at the beginning of this turn".
+     *
+     * @param condition what was true then
+     */
+    @Rule({"500.1", "608.2i"})
+    record AtBeginningOfTurn(Condition condition) implements Condition {
+        public AtBeginningOfTurn {
+            requireNonNull(condition, "condition");
+        }
+    }
 }

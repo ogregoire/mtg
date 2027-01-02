@@ -86,8 +86,7 @@ final class Events {
             phrase("is dealt damage")
                     .thenReturn(subject ->
                             about(subject, new EventPattern.IsDealtDamage(new Objects(Zone.BATTLEFIELD, subject)))),
-            phrase("becomes the target of a spell or ability")
-                    .thenReturn(subject -> about(subject, new EventPattern.BecomesTarget(subject))),
+            phrase("becomes the target of a spell or ability").thenReturn(Events::targeted),
             phrase("becomes tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))),
             phrase("becomes untapped")
                     .thenReturn(subject -> about(subject, new EventPattern.BecomesUntapped(subject))));
@@ -207,6 +206,16 @@ final class Events {
 
     private static Selection.OfObjects mentioned(ObjectFilter subject, EventRole role) {
         return subject.equals(ObjectFilter.self()) ? new Selection.This() : new Selection.FromEvent(role);
+    }
+
+    /** An object becomes a target, and later words can refer to "that spell or ability". */
+    @Rule({"115.1", "608.2k"})
+    private static Phrase<EventPattern> targeted(ObjectFilter subject) {
+        return scope -> {
+            scope.mention(mentioned(subject, EventRole.OBJECT));
+            scope.mentionCause(new Selection.FromEvent(EventRole.SPELL_OR_ABILITY));
+            return new EventPattern.BecomesTarget(subject);
+        };
     }
 
     private static Phrase<EventPattern> blocks(ObjectFilter subject) {

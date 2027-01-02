@@ -194,6 +194,7 @@ final class Timing {
                     Effect.Untap _,
                     Effect.Counter _,
                     Effect.PutCounters _,
+                    Effect.DistributeCounters _,
                     Effect.RemoveCounters _,
                     Effect.Draw _,
                     Effect.Mill _,

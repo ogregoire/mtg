@@ -42,6 +42,7 @@ public final class GameState {
     private final List<Skip> skips = new ArrayList<>();
     private final List<Showing> showings = new ArrayList<>();
     private final Map<ObjectId, List<ObjectId>> exiledWith = new LinkedHashMap<>();
+    private final Map<PlayerId, Integer> handsAsTurnBegan = new LinkedHashMap<>();
     private Set<ObjectId> firstStrikers = Set.of();
     private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
@@ -165,9 +166,27 @@ public final class GameState {
      *
      * @param newTurn the turn and its current part
      */
+    @Rule("500.1")
     public void setTurn(Turn newTurn) {
+        if (turn == null || turn.number() != newTurn.number()) {
+            handsAsTurnBegan.clear();
+            players.keySet()
+                    .forEach(player ->
+                            handsAsTurnBegan.put(player, zone(Zone.HAND, player).size()));
+        }
         turn = newTurn;
         changed();
+    }
+
+    /**
+     * Returns how many cards a player had in hand as the current turn began.
+     *
+     * @param player the player
+     * @return the number of cards
+     */
+    @Rule({"402.1", "608.2i"})
+    public int cardsInHandAsTurnBegan(PlayerId player) {
+        return handsAsTurnBegan.getOrDefault(player, 0);
     }
 
     /**
@@ -852,6 +871,7 @@ public final class GameState {
         restores.add(saved(skips));
         restores.add(saved(showings));
         restores.add(saved(exiledWith));
+        restores.add(saved(handsAsTurnBegan));
         var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;

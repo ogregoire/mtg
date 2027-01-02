@@ -4,6 +4,8 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.DamageRecipients;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Quantity;
@@ -309,6 +311,33 @@ public sealed interface Selection extends Mention {
     record WhoFlipped(CoinSide side) implements OfPlayers {
         public WhoFlipped {
             requireNonNull(side, "side");
+        }
+    }
+
+    /**
+     * The player whose life total no other player's is below, as in "the player with the lowest life total".
+     *
+     * @param chooserIfTied who chooses one of them, if two or more players are tied for it
+     */
+    @Rule({"119.1", "608.2d"})
+    record WithLowestLifeTotal(OfPlayers chooserIfTied) implements OfPlayers {
+        public WithLowestLifeTotal {
+            requireNonNull(chooserIfTied, "chooserIfTied");
+        }
+    }
+
+    /**
+     * The players who did something before, as in "each opponent who cast a spell this turn". The event names the
+     * players.
+     *
+     * @param did what they did
+     * @param period when
+     */
+    @Rule("608.2i")
+    record Who(EventPattern did, Period period) implements OfPlayers {
+        public Who {
+            requireNonNull(did, "did");
+            requireNonNull(period, "period");
         }
     }
 }

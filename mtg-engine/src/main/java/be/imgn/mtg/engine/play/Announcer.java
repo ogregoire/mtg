@@ -215,12 +215,17 @@ final class Announcer {
                 .count();
     }
 
+    /** Returns the damage or the counters that are divided or distributed among targets. */
+    @Rule("601.2d")
     private static Optional<Damage.Divided> divided(Instructions.Plain mode) {
         var divided = Timing.all(mode.effects())
-                .flatMap(effect ->
-                        effect instanceof Effect.DealDamage deal && deal.damage() instanceof Damage.Divided damage
-                                ? Stream.of(damage)
-                                : Stream.empty())
+                .flatMap(effect -> switch (effect) {
+                    case Effect.DealDamage deal
+                    when deal.damage() instanceof Damage.Divided damage -> Stream.of(damage);
+                    case Effect.DistributeCounters counters ->
+                        Stream.of(new Damage.Divided(counters.total(), counters.among()));
+                    default -> Stream.empty();
+                })
                 .toList();
         if (divided.size() > 1) {
             throw new UnsupportedElementException(divided);

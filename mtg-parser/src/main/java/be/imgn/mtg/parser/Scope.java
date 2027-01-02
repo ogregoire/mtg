@@ -17,6 +17,7 @@ final class Scope {
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
     private final Set<Selection.OfObjects> spells = new LinkedHashSet<>();
+    private final Set<Selection.OfObjects> causes = new LinkedHashSet<>();
 
     Scope() {
         this(new ArrayList<>());
@@ -51,6 +52,7 @@ final class Scope {
         var later = new Scope(subjects, true);
         objects.forEach(later::mention);
         later.spells.addAll(spells);
+        later.causes.addAll(causes);
         players.forEach(later::mention);
         return later;
     }
@@ -92,6 +94,18 @@ final class Scope {
     void mentionSpell(Selection.OfObjects spell) {
         spells.add(spell);
         mention(spell);
+    }
+
+    /** Mentions the spell or ability that an event is caused by, which is neither "it" nor "that creature". */
+    @Rule("115.1")
+    void mentionCause(Selection.OfObjects spellOrAbility) {
+        causes.add(spellOrAbility);
+    }
+
+    /** Returns what "that spell or ability" is: the only one that was mentioned. */
+    @Rule("115.1")
+    Selection.OfObjects spellOrAbility() {
+        return then(only(causes, "that spell or ability"));
     }
 
     /** Returns what "it" is: the only object mentioned, because a guess would be a wrong model. */

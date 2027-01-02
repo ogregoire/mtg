@@ -466,11 +466,13 @@ public sealed interface GameEvent {
      * An object becomes the target of a spell or ability.
      *
      * @param object the object
+     * @param by the spell or ability
      */
     @Rule("115.1")
-    record BecameTarget(ObjectView object) implements GameEvent {
+    record BecameTarget(ObjectView object, ObjectView by) implements GameEvent {
         public BecameTarget {
             requireNonNull(object, "object");
+            requireNonNull(by, "by");
         }
 
         @Override

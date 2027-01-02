@@ -19,6 +19,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** What each selection refers to. */
@@ -76,6 +77,7 @@ final class Selections {
             case PLAYER -> List.of(player(context.event()));
             case SOURCE -> List.of(source(context.event()));
             case OTHER_CREATURE -> List.of(otherCreature(context));
+            case SPELL_OR_ABILITY -> List.of(spellOrAbility(context.event()));
         });
     }
 
@@ -144,11 +146,13 @@ final class Selections {
         var minimum = switch (selection.quantity()) {
             case Amount amount -> Math.min(among.size(), context.queries().count(amount, context));
             case Quantity.UpTo _, Quantity.AnyNumber _ -> 0;
+            case Quantity.OneOf _ -> throw new UnsupportedElementException(selection);
         };
         var maximum = switch (selection.quantity()) {
             case Amount _ -> minimum;
             case Quantity.UpTo upTo -> Math.min(among.size(), context.queries().count(upTo.amount(), context));
             case Quantity.AnyNumber _ -> among.size();
+            case Quantity.OneOf _ -> throw new UnsupportedElementException(selection);
         };
         return ids(context.choices().choose(chooser, minimum, maximum, among));
     }
@@ -301,6 +305,14 @@ final class Selections {
         }
         if (event.subject() instanceof PlayerId player) {
             return player;
+        }
+        throw new UnsupportedElementException(event);
+    }
+
+    @Rule({"115.1", "603.2"})
+    private static Subject spellOrAbility(GameEvent event) {
+        if (event instanceof GameEvent.BecameTarget became) {
+            return became.by().id();
         }
         throw new UnsupportedElementException(event);
     }
@@ -509,6 +521,49 @@ final class Selections {
             return coins.keySet().stream()
                     .filter(player -> coins.get(player) == selection.side())
                     .<Subject>map(player -> player)
+                    .toList();
+        });
+    }
+
+    /** Several players can have the lowest life total: then one player chooses one of them. */
+    @Provides
+    @Rule({"119.1", "608.2d"})
+    @IntoMap(value = SelectionHandler.class, key = "WithLowestLifeTotal")
+    static SelectionHandler withLowestLifeTotal() {
+        return SelectionHandler.of(Selection.WithLowestLifeTotal.class, (selection, context) -> {
+            var state = context.board().state();
+            var lowest = state.players().stream()
+                    .mapToInt(player -> state.player(player).life())
+                    .min()
+                    .orElseThrow();
+            var tied = state.playersFromActive().stream()
+                    .filter(player -> state.player(player).life() == lowest)
+                    .toList();
+            if (tied.size() == 1) {
+                return List.of(tied.getFirst());
+            }
+            var choosers = context.queries().players(selection.chooserIfTied(), context);
+            if (choosers.size() != 1) {
+                throw new UnsupportedElementException(selection);
+            }
+            return List.of(context.choices().choosePlayer(choosers.getFirst(), tied));
+        });
+    }
+
+    /** The players of the events of the period that match, each once, in turn order. */
+    @Provides
+    @Rule("608.2i")
+    @IntoMap(value = SelectionHandler.class, key = "Who")
+    static SelectionHandler who() {
+        return SelectionHandler.of(Selection.Who.class, (selection, context) -> {
+            var state = context.board().state();
+            var players = state.historyOf(selection.period())
+                    .filter(event -> context.queries().matches(selection.did(), event, context))
+                    .map(Selections::player)
+                    .collect(Collectors.toSet());
+            return state.playersFromActive().stream()
+                    .filter(players::contains)
+                    .map(Subject.class::cast)
                     .toList();
         });
     }

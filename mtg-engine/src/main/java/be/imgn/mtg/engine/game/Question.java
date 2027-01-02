@@ -99,5 +99,8 @@ public enum Question {
     ENCHANT,
     /** Which legendary permanent to keep. */
     @Rule("704.5j")
-    LEGEND
+    LEGEND,
+    /** Which player, when an effect lets a player choose one. */
+    @Rule("608.2d")
+    PLAYER
 }

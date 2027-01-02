@@ -28,6 +28,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ColorChoice;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -37,6 +38,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
@@ -80,6 +82,22 @@ final class Statics {
                         new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
                         List.of(Changes.forEach(size, count)));
             });
+
+    /**
+     * Permanents that are creatures besides their other types, each with a size of its own: "is an artifact creature
+     * with power and toughness each equal to its mana value".
+     */
+    @Rule({"205.1b", "608.2f", "613.4b"})
+    static final Parser<Continuous> ANIMATION_OF_EACH = phrase("Each")
+            .then(Nouns.PERMANENT)
+            .followedBy(phrase("is an artifact creature with power and toughness each equal to its mana value"))
+            .map(changed -> new Continuous.Modify(
+                    new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
+                    List.of(
+                            new Modification.AddTypes(
+                                    new TypeLine(Set.of(), Set.of(CardType.ARTIFACT, CardType.CREATURE), Set.of())),
+                            new Modification.SetPowerAndToughness(
+                                    new Size.Each(new Amount.StatOf(Stat.MANA_VALUE, new Selection.Each.It()))))));
 
     @Rule({"120.3a", "614.1a"})
     static final Parser<Continuous> MINIMUM_LIFE = sequence(
@@ -494,6 +512,7 @@ final class Statics {
             DRAW_REPLACEMENT,
             REVEALED_HANDS,
             CHANGE_OF_EACH,
+            ANIMATION_OF_EACH,
             COUNTERING,
             LURE,
             AS_UNBLOCKED,
@@ -538,6 +557,15 @@ final class Statics {
                     anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects)),
                     (condition, effects) -> new Ability.Static(condition, effects.apply(condition))),
             SENTENCE.map(effects -> new Ability.Static(new Condition.Always(), effects)));
+
+    /** Which mana can be spent on the X of the spell that says so. */
+    @Rule({"107.3a", "601.2h"})
+    static final Parser<Ability> SPEND_ONLY = phrase("Spend only")
+            .then(Nouns.COLOR)
+            .followedBy(phrase("mana on X"))
+            .followedBy(".")
+            .map(color -> new Ability.Static(
+                    new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.of(color)), new Amount.X())));
 
     private Statics() {}
 

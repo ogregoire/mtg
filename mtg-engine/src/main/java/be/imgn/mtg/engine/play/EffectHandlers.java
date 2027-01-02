@@ -119,7 +119,7 @@ final class EffectHandlers {
                         .stream()
                         .flatMap(target -> target instanceof ObjectId id ? Stream.of(id) : Stream.empty())
                         .map(resolution.context().board()::known)
-                        .<GameEvent>map(GameEvent.BecameTarget::new)
+                        .<GameEvent>map(target -> new GameEvent.BecameTarget(target, spell))
                         .forEach(event -> resolution.resolver().performer().announce(List.of(event)));
             }
         });
@@ -281,6 +281,20 @@ final class EffectHandlers {
                         .filter(object -> canBeCountered(object, resolution))
                         .map(object -> new Action.Counter(object.id()))
                         .toList()));
+    }
+
+    /** The counters were distributed as the targets were chosen. A target that is illegal by now gets none. */
+    @Provides
+    @Rule({"122.6", "601.2d", "608.2b"})
+    @IntoMap(value = EffectHandler.class, key = "DistributeCounters")
+    static EffectHandler distributeCounters() {
+        return EffectHandler.of(Effect.DistributeCounters.class, (effect, resolution) -> {
+            var division = resolution.memory().get(Memory.DIVISION);
+            resolution.perform(resolution.objects(effect.among()).stream()
+                    .map(object ->
+                            new Action.PutCounters(object.id(), effect.kind(), division.getOrDefault(object.id(), 0)))
+                    .toList());
+        });
     }
 
     @Provides

@@ -45,15 +45,27 @@ public sealed interface Nature {
      * @param condition what must still be true when it resolves
      * @param instructions what it does
      * @param inherited the targets of the spell or ability that created it, if it is a delayed triggered ability
+     * @param kind whether it was activated or triggered
      */
     @Rule({"113.7a", "405.4", "603.4", "603.7c"})
-    record StackAbility(ObjectId source, Condition condition, Instructions instructions, List<List<Subject>> inherited)
+    record StackAbility(
+            ObjectId source, Condition condition, Instructions instructions, List<List<Subject>> inherited, Kind kind)
             implements Nature {
         public StackAbility {
+            requireNonNull(kind, "kind");
             inherited = inherited.stream().map(List::copyOf).toList();
             requireNonNull(source, "source");
             requireNonNull(condition, "condition");
             requireNonNull(instructions, "instructions");
+        }
+
+        /** How an ability came to be on the stack. */
+        @Rule({"602.2a", "603.3"})
+        public enum Kind {
+            /** A player activated it. */
+            ACTIVATED,
+            /** It triggered. */
+            TRIGGERED
         }
     }
 }

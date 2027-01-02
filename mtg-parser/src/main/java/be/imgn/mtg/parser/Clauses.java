@@ -173,6 +173,15 @@ final class Clauses {
     static final Parser<Phrase<Effect>> COUNTERS = PUT_COUNTERS.optionallyFollowedBy(
             phrase("or remove one from it"), (put, _) -> put.map(Clauses::orRemoveOne));
 
+    /** Counters that are distributed among targets, of which each gets at least one. */
+    @Rule({"122.6", "601.2d"})
+    static final Parser<Phrase<Effect>> DISTRIBUTE = sequence(
+            opening("distribute").then(Amounts.NUMBER),
+            Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("among")),
+            References.TARGET_OBJECT,
+            (total, kind, targets) ->
+                    targets.map(among -> new Effect.DistributeCounters(total, kind, (Selection.Subject) among)));
+
     @Rule("122.1")
     static final Parser<Phrase<Effect>> REMOVE_COUNTERS = sequence(
             opening("remove")
@@ -486,6 +495,7 @@ final class Clauses {
                             MOVES,
                             PUT,
                             COUNTERS,
+                            DISTRIBUTE,
                             REMOVE_COUNTERS,
                             SACRIFICE_OBJECT,
                             CardClauses.SEARCH,
@@ -506,6 +516,7 @@ final class Clauses {
             PHASES,
             CardClauses.SORT_CARDS,
             DamageClauses.PREVENT_FROM_SOURCE,
+            DamageClauses.PREVENT_FROM_TARGET,
             DamageClauses.REDIRECT,
             OBJECT_CLAUSE,
             CHANGE_TEXT,
@@ -566,6 +577,17 @@ final class Clauses {
             .map(condition -> effects ->
                     effects.map(all -> List.of(new Effect.If(new Condition.Unless(condition), all, List.of()))));
 
+    /**
+     * What follows effects that happen only if something is true, as in "destroy target artifact if its mana value".
+     */
+    @Rule("608.2c")
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> IF_TRUE = phrase("if")
+            .then(Conditions.AFTER)
+            .map(condition -> effects -> scope -> {
+                var then = effects.in(scope);
+                return List.of(new Effect.If(condition.in(scope), then, List.of()));
+            });
+
     /** The moment at which a delayed triggered ability does something. */
     @Rule({"511.2", "513.1", "603.7a"})
     static final Parser<TurnPart> LATER = anyOf(
@@ -585,7 +607,7 @@ final class Clauses {
     static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(
             MAY,
             SIMPLE.optionallyFollowedBy(
-                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, UNLESS_TRUE, DELAYED),
+                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, UNLESS_TRUE, IF_TRUE, DELAYED),
                     (effects, change) -> change.apply(effects)));
 
     /** One or more instructions. "Then" says only that they are followed in order, which they always are. */
@@ -644,6 +666,49 @@ final class Clauses {
             .followedBy(phrase("can't be regenerated"))
             .followedBy(".");
 
+    /**
+     * What happens in the other case, after a sentence that ends with "if you had no cards in hand at the beginning of
+     * this turn": a player who had a card is one who did not have none.
+     */
+    @Rule("608.2c")
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> IF_HAD_A_CARD = phrase("If you had a card in hand")
+            .followedBy(",")
+            .then(SENTENCE)
+            .map(otherwise -> effects -> scope -> {
+                var first = effects.in(scope);
+                if (first.size() != 1
+                        || !(first.getFirst() instanceof Effect.If(var condition, var then, var other))
+                        || !condition.equals(Conditions.HAD_NO_CARDS)
+                        || !other.isEmpty()) {
+                    throw new UnclearTextException("It is not clear when the player had a card in hand");
+                }
+                return List.of(new Effect.If(condition, then, otherwise.in(scope)));
+            });
+
+    /**
+     * The player with the lowest life total gains control of an object. The sentence after it says who chooses among
+     * players that are tied, and it repeats what that player gains control of.
+     */
+    @Rule({"119.1", "608.2d", "611.2a"})
+    static final Parser<Phrase<List<Effect>>> LOWEST_LIFE = sequence(
+            opening("the player with the lowest life total gains control of")
+                    .then(References.THIS_OBJECT)
+                    .followedBy("."),
+            phrase("If two or more players are tied for lowest life total, you choose one of them,"
+                            + " and that player gains control of")
+                    .then(References.THIS_OBJECT)
+                    .followedBy("."),
+            (gained, again) -> scope -> {
+                var objects = gained.in(scope);
+                if (!objects.equals(again.in(scope))) {
+                    throw new UnclearTextException("The player that is chosen gains control of something else");
+                }
+                var player = new Selection.WithLowestLifeTotal(new Selection.You());
+                return List.of(new Effect.Apply(
+                        new Continuous.Modify(objects, List.of(new Modification.ChangeController(player))),
+                        Duration.Fixed.INDEFINITE));
+            });
+
     /** Everything that a spell or ability does. */
     static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
                     anyOf(
@@ -654,6 +719,7 @@ final class Clauses {
                             CardClauses.NAME_AND_REVEAL,
                             Processes.COIN_FLIPS,
                             Processes.AUCTION,
+                            LOWEST_LIFE,
                             SENTENCE.optionallyFollowedBy(ManaClauses.INSTEAD, (usual, instead) -> usual.map(instead))),
                     anyOf(
                                     NO_REGENERATION.thenReturn(Following.NO_REGENERATION),
@@ -665,6 +731,7 @@ final class Clauses {
                                 case EXILE -> exiledInstead(effects);
                             })
                             .orElse(effects))
+            .optionallyFollowedBy(IF_HAD_A_CARD, (effects, otherwise) -> otherwise.apply(effects))
             .atLeastOnce()
             .map(Clauses::concat);
 

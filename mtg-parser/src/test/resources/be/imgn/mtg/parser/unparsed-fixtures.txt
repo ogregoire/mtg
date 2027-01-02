@@ -1,31 +1,21 @@
 Arc-Slogger
 Auriok Steelshaper
-Awe Strike
-Brown Ouphe
 Confusion in the Ranks
-Consume Spirit
-Culling Scales
 Duplicant
 Electrostatic Bolt
 Extraplanar Lens
 Fatespinner
 Fiery Gambit
-Fractured Loyalty
 Gate to the Aether
-Glissa Sunseeker
 Goblin Charbelcher
 Grab the Reins
-Grim Reminder
 Isochron Scepter
 Koma, Cosmos Serpent
 Krark's Thumb
 Liar's Pendulum
 Lightning Coils
-Loxodon Peacekeeper
 Lumengrid Augur
-March of the Machines
 Mindslaver
-Mindstorm Crown
 Mirror Golem
 Molten Rain
 Mourner's Shield
@@ -40,7 +30,6 @@ Reiver Demon
 Relentless Rats
 Rust Elemental
 Sculpting Steel
-Scythe of the Wretched
 Shared Fate
 Soul Foundry
 Spellweaver Helix
@@ -51,4 +40,3 @@ Timesifter
 Treasure Map // Treasure Cove
 Venser, Shaper Savant
 Wrench Mind
-Wurmskin Forger

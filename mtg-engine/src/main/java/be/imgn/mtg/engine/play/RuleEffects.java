@@ -108,6 +108,8 @@ final class RuleEffects {
             case Continuous.CantBeTargeted _, Continuous.PlayersHave _ -> true;
             // Casting
             case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _ -> true;
+            // Paying: see the handler of mana costs
+            case Continuous.SpendOnly _ -> true;
             // Casting and activating: see cantCast and cantBeActivated
             case Continuous.CantCast _, Continuous.CantBeActivated _ -> true;
             // Losing: see cantLose. Winning: see canWin. No effect of the model makes a player win yet, and a player

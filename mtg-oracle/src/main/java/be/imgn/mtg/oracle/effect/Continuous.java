@@ -5,12 +5,14 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
+import java.util.Set;
 
 /** A continuous effect, which a static ability or the resolution of a spell or ability generates. */
 @Rule("611.1")
@@ -35,13 +37,27 @@ public sealed interface Continuous {
      * @param damage the damage that it watches for
      * @param amount how much of that damage it prevents
      * @param uses how often
+     * @param then what happens right after damage was prevented, as in "you gain life equal to the damage prevented
+     *     this way"; nothing for most
      */
-    @Rule({"615.1", "615.1a"})
-    record Prevent(EventPattern damage, Prevented amount, Uses uses) implements Continuous {
+    @Rule({"615.1", "615.1a", "615.5"})
+    record Prevent(EventPattern damage, Prevented amount, Uses uses, List<Effect> then) implements Continuous {
         public Prevent {
             requireNonNull(damage, "damage");
             requireNonNull(amount, "amount");
             requireNonNull(uses, "uses");
+            then = List.copyOf(then);
+        }
+
+        /**
+         * Creates an effect that only prevents.
+         *
+         * @param damage the damage that it watches for
+         * @param amount how much of that damage it prevents
+         * @param uses how often
+         */
+        public Prevent(EventPattern damage, Prevented amount, Uses uses) {
+            this(damage, amount, uses, List.of());
         }
     }
 
@@ -400,6 +416,21 @@ public sealed interface Continuous {
         public CantBeActivated {
             requireNonNull(sources, "sources");
             requireNonNull(abilities, "abilities");
+        }
+    }
+
+    /**
+     * Only mana of some types can be spent on a part of the cost of the object with the ability, as in "Spend only
+     * black mana on X".
+     *
+     * @param mana the types of mana
+     * @param on the part of the cost
+     */
+    @Rule({"107.3a", "601.2h"})
+    record SpendOnly(Set<ManaType> mana, Amount.X on) implements Continuous {
+        public SpendOnly {
+            mana = Set.copyOf(mana);
+            requireNonNull(on, "on");
         }
     }
 }

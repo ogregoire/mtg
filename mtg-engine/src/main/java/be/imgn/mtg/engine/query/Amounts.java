@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.value.Amount;
 
@@ -128,5 +129,30 @@ final class Amounts {
                 (amount, context) -> context.queries().objects(amount.objects(), context).stream()
                         .mapToInt(object -> Queries.counters(amount.kind(), object))
                         .sum());
+    }
+
+    @Provides
+    @Rule("106.4")
+    @IntoMap(value = AmountHandler.class, key = "UnspentMana")
+    static AmountHandler unspentMana() {
+        return AmountHandler.of(
+                Amount.UnspentMana.class,
+                (amount, context) -> context.queries().players(amount.player(), context).stream()
+                        .flatMap(player -> context.board().state().player(player).mana().values().stream())
+                        .mapToInt(Integer::intValue)
+                        .sum());
+    }
+
+    /** Only the additional effect of a prevention effect knows how much damage was prevented. */
+    @Provides
+    @Rule("615.5")
+    @IntoMap(value = AmountHandler.class, key = "PreventedDamage")
+    static AmountHandler preventedDamage() {
+        return AmountHandler.of(
+                Amount.PreventedDamage.class,
+                (amount, context) -> context.frame()
+                        .memory()
+                        .get(Memory.PREVENTED)
+                        .orElseThrow(() -> new UnsupportedElementException(amount)));
     }
 }
