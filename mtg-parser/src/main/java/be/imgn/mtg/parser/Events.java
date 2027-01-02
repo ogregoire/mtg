@@ -101,6 +101,7 @@ final class Events {
                                     .then(Amounts.THE_NUMBER_OF)
                                     .<ObjectFilter>map(value ->
                                             new ObjectFilter.WithStat(Stat.MANA_VALUE, Comparison.EQUAL, value))
+                                    .or(Nouns.LIKE_EXILED)
                                     .orElse(new ObjectFilter.Any()),
                             (spells, value) -> Nouns.allOf(List.of(spells, value))))
                     .map(spells -> player -> cast(spells, player)),
@@ -136,6 +137,17 @@ final class Events {
                             new EventPattern.ZoneChange(
                                     permanents, Zone.BATTLEFIELD, new PlayerZone.Graveyard(new Selection.You())))))
             .map(event -> event.map(Events::byOpponent));
+
+    /** A shuffle that a spell or ability causes, which the shuffles of the rules are not. */
+    @Rule({"603.2", "701.24a"})
+    static final Parser<Phrase<EventPattern>> SHUFFLED = phrase("a spell or ability causes")
+            .then(anyOf(
+                    phrase("a player").<Selection.OfPlayers>thenReturn(new Selection.EachPlayer(PlayerGroup.ALL)),
+                    phrase("an opponent").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS))))
+            .followedBy(phrase("to shuffle their library"))
+            .map(player -> player(
+                    new EventPattern.CausedBy(new EventPattern.Shuffle(player), new ObjectFilter.Any()),
+                    new Selection.FromEvent(EventRole.PLAYER)));
 
     /** An event that this card can wait for while it is in a hand. */
     @Rule("113.6k")
@@ -180,6 +192,7 @@ final class Events {
             phrase("Whenever", "When")
                     .then(anyOf(
                             CAUSED,
+                            SHUFFLED,
                             sequence(PLAYER, OF_PLAYERS, (player, event) -> event.apply(player)),
                             sequence(SUBJECT, OF_OBJECTS, (subject, event) -> event.apply(subject)))),
             phrase("When").then(Conditions.CONDITION).map(state -> Phrase.of(new EventPattern.StateHolds(state))),

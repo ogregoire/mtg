@@ -245,11 +245,54 @@ public sealed interface Effect {
      * @param token the token
      */
     @Rule({"111.2", "701.7a"})
-    record CreateTokens(Selection.OfPlayers players, Amount amount, TokenDefinition token) implements Effect {
+    record CreateTokens(Selection.OfPlayers players, Amount amount, CreatedToken token) implements Effect {
         public CreateTokens {
             requireNonNull(players, "players");
             requireNonNull(amount, "amount");
             requireNonNull(token, "token");
+        }
+    }
+
+    /**
+     * The text gives X its value, as in "X is the mana value of that card": the controller does not choose it, and it
+     * is that amount for as long as the spell or ability is on the stack.
+     *
+     * @param amount the value of X
+     */
+    @Rule("107.3c")
+    record XIs(Amount amount) implements Effect {
+        public XIs {
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Objects are copied. The copy of a card is created in the zone that the card is in. {@link Selection.TheCopy} then
+     * refers to the copies.
+     *
+     * @param objects what is copied
+     */
+    @Rule({"707.2", "707.12"})
+    record Copy(Selection.OfObjects objects) implements Effect {
+        public Copy {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * A player casts spells while these instructions are followed, whatever the time and the types of the spells. A
+     * spell that can't be cast stays where it is.
+     *
+     * @param player who casts
+     * @param spells the cards or copies to cast
+     * @param payment what the player pays for them
+     */
+    @Rule({"601.2", "608.2g"})
+    record Cast(Selection.OfPlayers player, Selection.OfObjects spells, SpellPayment payment) implements Effect {
+        public Cast {
+            requireNonNull(player, "player");
+            requireNonNull(spells, "spells");
+            requireNonNull(payment, "payment");
         }
     }
 
@@ -627,6 +670,21 @@ public sealed interface Effect {
     record Unattach(Selection.OfObjects objects) implements Effect {
         public Unattach {
             requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Effects in which X is an amount that the text gives after them, as in "Create an X/X black Demon creature token
+     * with flying, where X is the number of cards in your hand". The amount is counted once, before the effects.
+     *
+     * @param x what X is
+     * @param effects the effects that use X
+     */
+    @Rule({"107.3c", "608.2h"})
+    record WhereX(Amount x, List<Effect> effects) implements Effect {
+        public WhereX {
+            requireNonNull(x, "x");
+            effects = List.copyOf(effects);
         }
     }
 }

@@ -2,13 +2,13 @@ package be.imgn.mtg.engine.play;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Effect;
-import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.List;
 import java.util.Optional;
@@ -38,7 +38,7 @@ sealed interface Action {
 
     /** A token is created. Its owner is its controller. */
     @Rule({"111.2", "701.7a"})
-    record Create(TokenDefinition token, Entry entry) implements Action {
+    record Create(Nature token, Entry entry) implements Action {
         @Override
         public Subject affected() {
             return entry.controller();

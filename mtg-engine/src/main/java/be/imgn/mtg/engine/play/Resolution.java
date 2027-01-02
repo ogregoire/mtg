@@ -240,6 +240,21 @@ public final class Resolution {
         return unregenerable.stream().noneMatch(objects -> objects(objects).contains(permanent));
     }
 
+    /** Follows instructions in which X is a number that the text gives, or that a player chooses now. */
+    @Rule({"107.3c", "107.3f"})
+    void withX(int x, Runnable instructions) {
+        var before = frame.x();
+        frame = frame.withX(x);
+        instructions.run();
+        frame = frame.withX(before);
+    }
+
+    /** Gives X the value that a player chose as the instructions are followed, from now on. */
+    @Rule("107.3f")
+    void chooseX(int x) {
+        frame = frame.withX(x).with(memory().with(Memory.X_CHOSEN, true));
+    }
+
     void found(Map<ObjectId, ObjectId> objects) {
         moved.putAll(objects);
     }

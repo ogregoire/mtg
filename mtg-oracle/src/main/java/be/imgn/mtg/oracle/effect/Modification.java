@@ -10,10 +10,13 @@ import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.WordKind;
+import java.util.List;
 import java.util.Set;
 
 /** A change to the characteristics or the controller of an object. */
@@ -124,6 +127,34 @@ public sealed interface Modification {
     record LoseKeyword(KeywordAbility.Simple keyword) implements Modification {
         public LoseKeyword {
             requireNonNull(keyword, "keyword");
+        }
+    }
+
+    /**
+     * It is still of subtypes, as in "It's still a Shapeshifter": it keeps them, and all its other types, whatever the
+     * other changes of the same effect give it.
+     *
+     * @param subtypes the subtypes that the card names
+     */
+    @Rule({"205.1b", "205.3d"})
+    record AddSubtypes(Set<Subtype> subtypes) implements Modification {
+        public AddSubtypes {
+            subtypes = setCopy(subtypes);
+        }
+    }
+
+    /**
+     * It has characteristics of another object in place of its own, as in "has the power, toughness, and creature types
+     * of the last creature card exiled with it". While there is no such object, nothing changes.
+     *
+     * @param characteristics the characteristics, in the order of the card
+     * @param of the object whose characteristics they are
+     */
+    @Rule({"613.1d", "613.4b"})
+    record HaveCharacteristics(List<Characteristic> characteristics, Selection.OfObjects of) implements Modification {
+        public HaveCharacteristics {
+            characteristics = List.copyOf(characteristics);
+            requireNonNull(of, "of");
         }
     }
 

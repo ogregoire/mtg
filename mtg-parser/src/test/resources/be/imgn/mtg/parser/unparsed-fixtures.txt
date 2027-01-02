@@ -1,47 +1,26 @@
-Arc-Slogger
-Auriok Steelshaper
 Awe Strike
 Brown Ouphe
 Consume Spirit
 Culling Scales
-Duplicant
-Electrostatic Bolt
-Extraplanar Lens
 Fatespinner
 Fiery Gambit
 Fractured Loyalty
 Glissa Sunseeker
-Grab the Reins
 Grim Reminder
-Isochron Scepter
 Koma, Cosmos Serpent
 Krark's Thumb
 Liar's Pendulum
-Lightning Coils
 Loxodon Peacekeeper
-Lumengrid Augur
 March of the Machines
 Mindslaver
 Mindstorm Crown
-Mirror Golem
-Molten Rain
-Mourner's Shield
-Promise of Power
-Psychogenic Probe
 Quicksilver Elemental
 Quicksilver Fountain
-Razor Barrier
-Reiver Demon
 Relentless Rats
-Rust Elemental
 Scythe of the Wretched
 Shared Fate
-Soul Foundry
 Spellweaver Helix
-Taj-Nar Swordsmith
-Thought Prison
 Timesifter
 Treasure Map // Treasure Cove
 Venser, Shaper Savant
-Wrench Mind
 Wurmskin Forger

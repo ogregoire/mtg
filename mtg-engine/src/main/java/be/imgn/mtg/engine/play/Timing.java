@@ -185,6 +185,7 @@ final class Timing {
                         .toList();
             case Effect.ChooseOne choice ->
                 choice.options().stream().flatMap(List::stream).toList();
+            case Effect.WhereX where -> where.effects();
             case Effect.DealDamage _,
                     Effect.Destroy _,
                     Effect.CantBeRegenerated _,
@@ -214,6 +215,9 @@ final class Timing {
                     Effect.SkipPhase _,
                     Effect.AddPhases _,
                     Effect.CreateTokens _,
+                    Effect.XIs _,
+                    Effect.Copy _,
+                    Effect.Cast _,
                     Effect.Apply _,
                     Effect.Regenerate _,
                     Effect.Attach _,

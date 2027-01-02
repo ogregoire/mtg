@@ -7,7 +7,9 @@ import static com.google.common.labs.parse.Parser.anyOf;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.value.Characteristic;
 import com.google.common.labs.parse.Parser;
 import java.util.Arrays;
 import java.util.List;
@@ -35,7 +37,11 @@ final class Keywords {
     static final Parser<List<KeywordAbility>> PROTECTION = opening("protection")
             .then(Lists.andList(phrase("from")
                     .then(Parser.<ObjectFilter>anyOf(
-                            Nouns.COLOR.map(ObjectFilter.OfColor::new), Nouns.TYPE.map(ObjectFilter.OfType::new)))
+                            phrase("each of the exiled card's card types")
+                                    .thenReturn(new ObjectFilter.SharesWith(
+                                            Characteristic.CARD_TYPE, new Selection.Exiled())),
+                            Nouns.COLOR.map(ObjectFilter.OfColor::new),
+                            Nouns.TYPE.map(ObjectFilter.OfType::new)))
                     .map(KeywordAbility.Protection::new)));
 
     /** One keyword ability, or the several abilities that one use of the keyword stands for. */

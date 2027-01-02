@@ -12,9 +12,10 @@ import java.util.Map;
  *
  * @param moved the objects that moved to a public zone, with the objects that they became
  * @param sacrificed what was sacrificed
+ * @param x the value of X that the cost was paid with
  */
 @Rule({"400.7j", "608.2k"})
-record Paid(Map<ObjectId, ObjectId> moved, List<ObjectId> sacrificed) {
+record Paid(Map<ObjectId, ObjectId> moved, List<ObjectId> sacrificed, int x) {
     Paid {
         moved = mapCopy(moved);
         sacrificed = List.copyOf(sacrificed);

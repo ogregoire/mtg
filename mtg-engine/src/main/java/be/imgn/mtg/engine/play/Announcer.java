@@ -130,7 +130,8 @@ final class Announcer {
     /** Returns the entwine ability of a spell, if it has one. Several of them are not implemented. */
     @Rule("702.42a")
     Optional<KeywordAbility.Entwine> entwine(ObjectView object) {
-        if (!(object.object().nature() instanceof Nature.Card)) {
+        var nature = object.object().nature();
+        if (!(nature instanceof Nature.Card || nature instanceof Nature.CardCopy)) {
             return Optional.empty();
         }
         var entwines =

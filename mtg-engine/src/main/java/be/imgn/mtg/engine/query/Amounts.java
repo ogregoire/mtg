@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.value.Amount;
 
@@ -67,11 +68,19 @@ final class Amounts {
     @Rule({"608.2h", "608.2i"})
     @IntoMap(value = AmountHandler.class, key = "Occurrences")
     static AmountHandler occurrences() {
-        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> (int) context.board()
-                .state()
-                .historyOf(amount.period())
+        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> (int) context.queries()
+                .history(amount.period(), context)
                 .filter(event -> context.queries().matches(amount.event(), event, context))
                 .count());
+    }
+
+    @Provides
+    @Rule({"122.1", "608.2c"})
+    @IntoMap(value = AmountHandler.class, key = "RemovedCounters")
+    static AmountHandler removedCounters() {
+        return AmountHandler.of(
+                Amount.RemovedCounters.class,
+                (amount, context) -> context.frame().memory().get(Memory.REMOVED_COUNTERS));
     }
 
     @Provides

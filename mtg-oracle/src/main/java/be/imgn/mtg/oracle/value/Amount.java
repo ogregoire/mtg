@@ -145,4 +145,11 @@ public sealed interface Amount extends Quantity, Removed {
             requireNonNull(kind, "kind");
         }
     }
+
+    /**
+     * The number of counters that this spell or ability has removed so far, as in "remove all of them from it and
+     * create that many tokens".
+     */
+    @Rule({"122.1", "608.2c", "608.2h"})
+    record RemovedCounters() implements Amount {}
 }

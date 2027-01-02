@@ -67,9 +67,6 @@ final class CardClauses {
             opening("reveal")
                     .then(FOUND)
                     .map(cards -> cards.map(found -> new Effect.Reveal(new Selection.You(), found))),
-            opening("exile")
-                    .then(FOUND)
-                    .map(cards -> cards.map(found -> new Effect.Move(found, new Destination.Exile()))),
             sequence(
                     opening("put").then(FOUND),
                     Parser.anyOf(
@@ -166,7 +163,7 @@ final class CardClauses {
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_CARD = sequence(
-            opening("you choose").then(Costs.QUANTITY),
+            anyOf(opening("you choose"), opening("choose")).then(Costs.QUANTITY),
             Nouns.CARD.followedBy(phrase("from it")),
             (quantity, cards) -> scope -> {
                 var among = scope.cards();

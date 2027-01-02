@@ -19,6 +19,7 @@ import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Stat;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -238,6 +239,13 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Created")
+    static FilterHandler created() {
+        return reference(Selection.Created.class);
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "ChosenSource")
     static FilterHandler chosenSource() {
         return reference(Selection.ChosenSource.class);
@@ -292,7 +300,7 @@ final class Filters {
                 object.object().isPermanent() && !object.object().status().tapped();
             case ATTACKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Attacking;
             case BLOCKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Blocking;
-            case TOKEN -> object.object().nature() instanceof Nature.Token;
+            case TOKEN -> object.object().nature().isToken();
             case SPELL ->
                 object.object().zone() == Zone.STACK && !(object.object().nature() instanceof Nature.StackAbility);
         });
@@ -351,9 +359,8 @@ final class Filters {
     static FilterHandler did() {
         return FilterHandler.of(
                 ObjectFilter.Did.class,
-                (filter, object, context) -> context.board()
-                        .state()
-                        .historyOf(filter.period())
+                (filter, object, context) -> context.queries()
+                        .history(filter.period(), context)
                         .anyMatch(event -> event.subject().equals(object.id())
                                 && context.queries().matches(filter.event(), event, context)));
     }
@@ -404,8 +411,13 @@ final class Filters {
                 object.characteristics().types().subtypes().stream()
                         .filter(CreatureType.class::isInstance)
                         .collect(Collectors.toSet());
-            case CARD_TYPE -> object.characteristics().types().cardTypes();
             case NAME -> object.characteristics().names();
+            case CARD_TYPE -> object.characteristics().types().cardTypes();
+            case MANA_VALUE ->
+                Queries.stat(Stat.MANA_VALUE, object).stream().boxed().collect(Collectors.toSet());
+            case POWER -> Queries.stat(Stat.POWER, object).stream().boxed().collect(Collectors.toSet());
+            case TOUGHNESS ->
+                Queries.stat(Stat.TOUGHNESS, object).stream().boxed().collect(Collectors.toSet());
         };
     }
 

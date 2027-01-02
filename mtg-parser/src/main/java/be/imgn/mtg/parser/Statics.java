@@ -58,7 +58,7 @@ final class Statics {
     static final Parser<Selection.OfObjects> SUBJECT = Parser.anyOf(
             References.THIS.thenReturn(new Selection.This()),
             References.ATTACHED,
-            anyOf(opening("all").then(Nouns.PERMANENT), Nouns.PERMANENT)
+            anyOf(opening("all").then(Nouns.PERMANENT), opening("each").then(Nouns.PERMANENT), Nouns.PERMANENT)
                     .map(filter -> new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))));
 
     /**
@@ -306,6 +306,13 @@ final class Statics {
                     (mana, when) -> new Continuous.CostMore(
                             new Selection.Each(new Objects(Zone.STACK, ObjectFilter.State.SPELL)), mana, when)));
 
+    /** What the equip costs of a player cost less, whichever Equipment they are paid for. */
+    @Rule({"118.7a", "602.2b", "702.6a"})
+    static final Parser<Continuous> EQUIP_COST = phrase("Equip costs you pay cost")
+            .then(Symbols.MANA_COST)
+            .followedBy(phrase("less"))
+            .map(mana -> new Continuous.EquipCostLess(new Selection.You(), mana));
+
     @Rule("613.1b")
     static final Parser<Continuous> CONTROL = opening("you control")
             .then(References.ATTACHED)
@@ -512,10 +519,46 @@ final class Statics {
             COUNTERING,
             LURE,
             AS_UNBLOCKED,
-            SPELL_COST);
+            SPELL_COST,
+            EQUIP_COST);
+
+    /** A characteristic that an object has of another one. */
+    @Rule({"205.3m", "208.1"})
+    static final Parser<Characteristic> CHARACTERISTIC = anyOf(
+            phrase("power").thenReturn(Characteristic.POWER),
+            phrase("toughness").thenReturn(Characteristic.TOUGHNESS),
+            phrase("creature types").thenReturn(Characteristic.CREATURE_TYPE));
+
+    /**
+     * What this object has of the last card of a kind that its abilities exiled. The sentence after it says which
+     * subtype it keeps besides those.
+     */
+    @Rule({"205.1b", "607.2a", "613.1d", "613.4b"})
+    static final Parser<List<Continuous>> LIKE_LAST_EXILED = sequence(
+            References.THIS.then(phrase("has the")).then(Lists.andList(CHARACTERISTIC)),
+            phrase("of the last")
+                    .then(Nouns.CARD)
+                    .followedBy(phrase("exiled with it"))
+                    .followedBy("."),
+            phrase("It's still an", "It's still a")
+                    .then(Types.SUBTYPE)
+                    .followedBy(".")
+                    .optional(),
+            (characteristics, cards, still) -> {
+                var last = new Selection.LastExiled(new Objects(
+                        Zone.EXILE, Nouns.allOf(List.of(cards, new Selection.ExiledWith(new Selection.This())))));
+                var has = new Modification.HaveCharacteristics(characteristics, last);
+                return List.of(new Continuous.Modify(
+                        new Selection.This(),
+                        Stream.<Modification>concat(
+                                        Stream.of(has),
+                                        still.stream().map(subtype -> new Modification.AddSubtypes(Set.of(subtype))))
+                                .toList()));
+            });
 
     /** One sentence of effects, with the period that ends it, which an ability between quotes has of its own. */
     static final Parser<List<Continuous>> SENTENCE = anyOf(
+            LIKE_LAST_EXILED,
             References.THIS.then(ABOUT_THIS).map(List::of).followedBy("."),
             References.THIS.then(COSTLY_COMBAT).followedBy("."),
             sequence(
