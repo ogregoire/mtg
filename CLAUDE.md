@@ -18,7 +18,8 @@ Use `./mtg`, never `./mvnw`.
 
 | Command | When |
 |---|---|
-| `./mtg build` | Before every commit: builds everything and runs all tests |
+| `./mtg compile` | While working: only checks that the main and the test code compile, in seconds. `./mtg compile <module>` for that module and those it depends on |
+| `./mtg build` | Before every commit: builds everything, with every check, and runs all tests |
 | `./mtg build <module>` | While working: only that module and those it depends on |
 | `./mtg db sync` | To update the card data. It reuses recent data. Never use `--force` unless the user asks |
 | `./mtg db fixtures <card name>`, `-s <set>` | To create or refresh the card data that tests use |
@@ -33,8 +34,9 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg rules sync` | To download a newer version of the rules; at most one check a day |
 | `./mtg rules check` | To list the cited rules that a new version changed |
 
-After a failure, search the log in `.mtg/logs/` first. Run the build again only after changing something, starting with
-the tests that failed.
+While working, check that the code compiles with `./mtg compile`: it runs no test, no Error Prone and no style check,
+so it proves nothing else. Before a commit, run `./mtg build`. After a failure, search the log in `.mtg/logs/` first.
+Run the build again only after changing something, starting with the tests that failed.
 
 ## Modules
 

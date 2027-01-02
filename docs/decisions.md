@@ -902,3 +902,33 @@ Three rulings of the engine from the card tests of Mirrodin:
   explicitly on other instructions instead of such an event.
 - One handler exiles, through `Performer`: it remembers the cards as `Exiled`, `JustExiled` and `ExiledWith`, and who
   exiled them, as it did for `Move`.
+
+## 2027-01-02: a faster build that checks as much
+
+Measured on four cores, while another job used them too, so the numbers are medians of noisy runs.
+
+- **Every Maven run of `./mtg` reaches `package`.** The compiler plugin remembers the paths of the dependencies, and
+  compiles a module again when they change. A dependency in the reactor is `target/classes` before `package` and the
+  jar after it, so a quick command (`process-classes`) after a build, or a build after a quick command, compiled
+  every module again: 45 s and 110 s for nothing. The quick commands now run `package` without the tests, in 5 s
+  when nothing changed, and `./mtg test` and `./mtg repo check` run `package` too. The tests that a change concerns
+  are still compiled by the next build: the plugin also remembers the size and the date of every dependency.
+- **`./mtg compile` is the profile `fast`, in `target/fast`.** The parent's `-Pfast` compiles without Error Prone and
+  NullAway, which take half of the compilation time. Its classes must never be up to date for a build, see "quick
+  commands compile with Error Prone", so the profile of this project gives them their own directory. It also
+  compiles the tests, which the parent's does not, and skips Spotless and the enforcer.
+- **`--threads 1C`.** Maven builds the modules that do not depend on each other at the same time. No plugin of the
+  build warns that it is not thread-safe. The lines of several modules are mixed in the log, which the launcher
+  only reads line by line, except for the message of a failed test, which Surefire writes in one piece.
+- **The test classes of `mtg-engine` and `mtg-engine-tests` run in parallel**, and the tests of a class one after the
+  other. They share nothing that changes: each test creates its game, the cards parsed for the tests are in a
+  concurrent map, and the results of the card tests are written under a lock. The other modules have few tests,
+  which take less time than their start, and stay sequential.
+- **The JVM of Maven stops at the first compiler before a command**, with `-XX:TieredStopAtLevel=1`: that run usually
+  finds nothing to compile, and then takes a fifth less time and half the processor time. A build does not use it:
+  Checkstyle and Spotless run in that JVM, and a clean `validate` took a third more time with it.
+- **Not done.** Compiling inside the Maven process instead of a new one for each module uses a third less processor
+  time, but the arguments of Error Prone would have to be copied from the parent, and a copy can drift from the
+  checks of the parent. `-XX:TieredStopAtLevel=1` for the compiler uses less processor time and more time on the
+  clock. The build cache extension of Maven would skip the tests of the modules that did not change, and the build
+  runs every test.

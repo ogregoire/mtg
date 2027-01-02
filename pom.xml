@@ -206,6 +206,24 @@
   </build>
 
   <profiles>
+    <!-- What ./mtg compile runs: it compiles the main and the test code, and nothing else. No test runs, and there is
+         no Error Prone, NullAway, Checkstyle, Spotless, enforcer or analysis of the dependencies: the profile of the
+         same name in the parent switches some of them off, and this one the rest. javac keeps -Xlint:all -Werror.
+         The classes go to target/fast, so that the build never takes them for classes that Error Prone checked. -->
+    <profile>
+      <id>fast</id>
+      <properties>
+        <enforcer.skip>true</enforcer.skip>
+        <!-- The parent does not compile the tests. -->
+        <maven.test.skip>false</maven.test.skip>
+        <mdep.skip>true</mdep.skip>
+        <skipTests>true</skipTests>
+        <spotless.skip>true</spotless.skip>
+      </properties>
+      <build>
+        <directory>${project.basedir}/target/fast</directory>
+      </build>
+    </profile>
     <!-- What ./mtg repo check runs. It needs the card database, so it is not a part of the build. -->
     <profile>
       <id>repo</id>

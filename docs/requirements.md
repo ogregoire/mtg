@@ -367,10 +367,19 @@ One entry point, so that nobody has to type the underlying commands.
 - `./mtg build <module>` builds and tests only that module and the modules it
   depends on, for quick checks while working. Before a commit, run the whole
   build.
+- `./mtg compile` only checks that the main and the test code compile, with the
+  Maven profile `fast`: no test runs, and nothing else is checked.
+  `./mtg compile <module>` does it for that module and the modules it depends
+  on. Its classes are apart from those of the build, which must never take a
+  class that was compiled without its checks for one that is up to date.
 - Every other `./mtg` command first runs at least `./mvnw compile`, so that it
   never runs outdated code. If a later phase is needed to produce runnable
   classes, for example because `inject-maven-plugin` runs after `compile`, use
   that phase.
+  - Every Maven run of `./mtg` outside `./mtg compile` reaches the same phase,
+    `package`. The compiler compiles a module again when the path of a
+    dependency changes, and it is the classes of a module before that phase and
+    its jar after it.
   - If compilation fails, show the errors, exit with an error, and do not run the
     command.
   - If it succeeds, it prints nothing on stdout, which contains only the output
@@ -396,6 +405,9 @@ what went wrong. Every time `./mtg` calls `./mvnw`:
   duration and the path of the log.
 - `./mtg build` continues past a failure wherever possible, with `--fail-at-end`,
   so that one run reports as many problems as it can.
+- Keep the build fast without checking less: Maven builds the modules that do
+  not depend on each other at the same time, and the test classes of a module
+  run in parallel where they share no state.
 
 ## mtg-rules
 

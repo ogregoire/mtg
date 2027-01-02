@@ -21,13 +21,25 @@ import java.util.regex.Pattern;
  * What {@code ./mtg} and {@code mtg.cmd} run. It only uses the JDK and is run from source, so that it works when the
  * project does not compile.
  *
- * <p>{@code build} only runs Maven. Every other command first compiles the project, then runs in {@code mtg-cli}.
- * {@code test} is both: {@code mtg-cli} selects the cards, Maven runs their tests, and {@code mtg-cli} shows the results.
+ * <p>{@code build} and {@code compile} only run Maven. Every other command first compiles the project, then runs in
+ * {@code mtg-cli}. {@code test} is both: {@code mtg-cli} selects the cards, Maven runs their tests, and {@code mtg-cli}
+ * shows the results.
  */
 final class Launcher {
     private static final int LOGS_KEPT = 10;
     private static final int PROBLEMS_SHOWN = 120;
     private static final int TEST_MESSAGE_LINES = 25;
+    /**
+     * The phase that every run reaches, except those of {@code compile}. The compiler compiles a module again when the
+     * path of one of its dependencies changes, and a module of the project is its classes before this phase and its jar
+     * from it on: a run that stopped earlier would make the next build compile everything again, and the reverse.
+     */
+    private static final String PHASE = "package";
+    /**
+     * For the JVM of Maven before a command, which usually finds nothing to compile: measured, it then takes a fifth
+     * less time and half the processor time. A build is slower with it, because Checkstyle and Spotless run there.
+     */
+    private static final String QUICK_JVM = "-XX:TieredStopAtLevel=1";
     /** Where the card tests record their results. */
     private static final String LAST_RUN = ".mtg/results/last-run.tsv";
 
@@ -64,9 +76,13 @@ final class Launcher {
         if (!arguments.isEmpty() && arguments.getFirst().equals("build")) {
             return build(arguments.subList(1, arguments.size()));
         }
+        if (!arguments.isEmpty() && arguments.getFirst().equals("compile")) {
+            return compile(arguments.subList(1, arguments.size()));
+        }
         // Checkstyle does not affect the classes: only the builds run it. Error Prone stays, because a class compiled
-        // without it would be up to date for the next build, which would then never check it.
-        var compilation = maven("compile", List.of("process-classes", "-Dcheckstyle.skip"));
+        // without it would be up to date for the next build, which would then never check it. The tests are left as
+        // they are: the next build compiles those that the changes concern.
+        var compilation = maven("compile", List.of(PHASE, "-Dmaven.test.skip=true", "-Dcheckstyle.skip"), QUICK_JVM);
         if (compilation.exitCode() != 0) {
             compilation.reportFailure("The project does not compile.");
             return compilation.exitCode();
@@ -87,7 +103,7 @@ final class Launcher {
     /** Runs the checks of the whole repository, which are tests, and those of the cards. */
     private int checkRepository() throws IOException, InterruptedException {
         var checks = maven(
-                "repo", List.of("--fail-at-end", "-Prepo", "test", "-Dcheckstyle.skip", "-Dgroups=card | repo"));
+                "repo", List.of("--fail-at-end", "-Prepo", PHASE, "-Dcheckstyle.skip", "-Dgroups=card | repo"));
         replaceResults(Set.of());
         if (checks.exitCode() != 0) {
             checks.reportFailure("The repository is not consistent.");
@@ -108,7 +124,7 @@ final class Launcher {
         var tests = maven(
                 "test",
                 List.of(
-                        "test",
+                        PHASE,
                         "--projects",
                         "mtg-engine-tests",
                         "--also-make",
@@ -147,16 +163,8 @@ final class Launcher {
 
     private int build(List<String> arguments) throws IOException, InterruptedException {
         var goals = new ArrayList<>(List.of("--fail-at-end", "verify"));
-        if (arguments.size() > 1 || arguments.stream().anyMatch(argument -> argument.startsWith("-"))) {
-            System.err.println("Usage: ./mtg build [<module>]");
+        if (!selectModule("build", arguments, goals)) {
             return 2;
-        }
-        for (var module : arguments) {
-            if (!module.matches("[a-z-]+") || !Files.exists(root.resolve(module).resolve("pom.xml"))) {
-                System.err.println("There is no module \"" + module + "\". The modules are: " + modules());
-                return 2;
-            }
-            goals.addAll(List.of("--projects", module, "--also-make"));
         }
         var build = maven("build", goals);
         replaceResults(Set.of());
@@ -166,6 +174,43 @@ final class Launcher {
             build.reportSuccess();
         }
         return build.exitCode();
+    }
+
+    /**
+     * Compiles the main and the test code with the profile {@code fast}, which checks nothing else. Its classes are in
+     * {@code target/fast}: those of {@code target} are only ever compiled with Error Prone, so that the build can
+     * trust the ones that are up to date.
+     */
+    private int compile(List<String> arguments) throws IOException, InterruptedException {
+        var goals = new ArrayList<>(List.of("--fail-at-end", "-Pfast", "test-compile"));
+        if (!selectModule("compile", arguments, goals)) {
+            return 2;
+        }
+        var compilation = maven("compile-fast", goals);
+        if (compilation.exitCode() != 0) {
+            compilation.reportFailure("The project does not compile.");
+        } else {
+            System.out.printf(
+                    "The project compiles, in %d s. Nothing else was checked: ./mtg build does that.%nLog: %s%n",
+                    compilation.duration().toSeconds(), compilation.log());
+        }
+        return compilation.exitCode();
+    }
+
+    /** Adds the module that the arguments name, if any, to the goals. Returns false when they name something else. */
+    private boolean selectModule(String command, List<String> arguments, List<String> goals) throws IOException {
+        if (arguments.size() > 1 || arguments.stream().anyMatch(argument -> argument.startsWith("-"))) {
+            System.err.println("Usage: ./mtg " + command + " [<module>]");
+            return false;
+        }
+        for (var module : arguments) {
+            if (!module.matches("[a-z-]+") || !Files.exists(root.resolve(module).resolve("pom.xml"))) {
+                System.err.println("There is no module \"" + module + "\". The modules are: " + modules());
+                return false;
+            }
+            goals.addAll(List.of("--projects", module, "--also-make"));
+        }
+        return true;
     }
 
     private String modules() throws IOException {
@@ -199,8 +244,13 @@ final class Launcher {
         return new ProcessBuilder(command).inheritIO().start().waitFor();
     }
 
-    /** Runs Maven alone in this worktree, with all its output in a new log. */
     private Run maven(String name, List<String> arguments) throws IOException, InterruptedException {
+        return maven(name, arguments, "");
+    }
+
+    /** Runs Maven alone in this worktree, with all its output in a new log, and with more options for its JVM. */
+    private Run maven(String name, List<String> arguments, String jvmOptions)
+            throws IOException, InterruptedException {
         var local = Files.createDirectories(root.resolve(".mtg"));
         try (var channel = FileChannel.open(
                         local.resolve("maven.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
@@ -213,13 +263,17 @@ final class Launcher {
                     root.resolve(windows ? "mvnw.cmd" : "mvnw").toString(),
                     "--batch-mode",
                     "--no-transfer-progress",
+                    // The modules that do not depend on each other are built at the same time.
+                    "--threads",
+                    "1C",
                     "-Dstyle.color=never",
                     "-Dmtg.results=" + root.resolve(LAST_RUN)));
             Files.deleteIfExists(root.resolve(LAST_RUN));
             command.addAll(arguments);
             var start = Instant.now();
-            var exitCode = new ProcessBuilder(command)
-                    .directory(root.toFile())
+            var process = new ProcessBuilder(command);
+            process.environment().merge("MAVEN_OPTS", jvmOptions, (set, more) -> (set + " " + more).strip());
+            var exitCode = process.directory(root.toFile())
                     .redirectErrorStream(true)
                     .redirectOutput(log.toFile())
                     .start()
