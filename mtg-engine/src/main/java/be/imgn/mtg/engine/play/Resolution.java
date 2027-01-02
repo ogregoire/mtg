@@ -19,13 +19,17 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.CoinSide;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiPredicate;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -35,6 +39,8 @@ public final class Resolution {
     private Frame frame;
     private final Map<ObjectId, ObjectId> moved = new LinkedHashMap<>();
     private final List<Selection.OfObjects> unregenerable = new ArrayList<>();
+    private Optional<List<Effect>> all = Optional.empty();
+    private boolean hasNoEffect;
 
     Resolution(Resolver resolver, Frame frame, Map<ObjectId, ObjectId> moved) {
         this.resolver = resolver;
@@ -174,15 +180,19 @@ public final class Resolution {
     /**
      * Puts objects into zones, and remembers which ones really arrived there. A card in a hidden zone can't be found
      * any more, so what is remembered is the object that it was before.
+     *
+     * @return the objects that arrived, by what they were before
      */
     @Rule({"400.7j", "607.2a", "608.2c"})
-    void move(List<Action.Move> moves) {
+    Map<ObjectId, ObjectId> move(List<Action.Move> moves) {
         var happened = perform(moves);
+        var arrivals = new LinkedHashMap<ObjectId, ObjectId>();
         var zones = new EnumMap<Zone, List<ObjectId>>(Zone.class);
         zones.putAll(memory().get(Memory.MOVED));
         for (var move : moves) {
             if (happened.zones().get(move.object()) == move.to()) {
                 var arrived = happened.moved().getOrDefault(move.object(), move.object());
+                arrivals.put(move.object(), arrived);
                 if (move.to() == Zone.EXILE) {
                     state().exiledWith(frame.source(), arrived);
                 }
@@ -194,6 +204,21 @@ public final class Resolution {
             }
         }
         remember(memory().with(Memory.MOVED, mapCopy(zones)));
+        return arrivals;
+    }
+
+    /**
+     * Exiles cards, and remembers which cards these instructions just exiled and which player exiled each of them.
+     *
+     * @param by who exiles each of the objects
+     */
+    @Rule("608.2c")
+    void exile(List<Action.Move> moves, Function<ObjectId, PlayerId> by) {
+        var exilers = new LinkedHashMap<>(memory().get(Memory.EXILERS));
+        var arrivals = move(moves);
+        arrivals.forEach((before, card) -> exilers.put(card, by.apply(before)));
+        remember(memory().with(Memory.JUST_EXILED, List.copyOf(arrivals.values()))
+                .with(Memory.EXILERS, Map.copyOf(exilers)));
     }
 
     Happened perform(List<? extends Action> actions) {
@@ -208,18 +233,59 @@ public final class Resolution {
      */
     @Rule({"608.2c", "614.17a", "701.19c"})
     void follow(List<Effect> effects) {
+        if (all.isEmpty()) {
+            all = Optional.of(effects);
+        }
         var protectedBefore = unregenerable.size();
         effects.stream()
                 .flatMap(effect ->
                         effect instanceof Effect.CantBeRegenerated(var objects) ? Stream.of(objects) : Stream.empty())
                 .forEach(unregenerable::add);
         var earlier = state().rules();
-        effects.stream().filter(Resolution::isAboutCountering).forEach(effect -> resolver.perform(effect, this));
-        effects.stream().filter(effect -> !isAboutCountering(effect)).forEach(effect -> resolver.perform(effect, this));
+        effects.stream().filter(Resolution::isAboutCountering).forEach(this::carryOut);
+        effects.stream().filter(effect -> !isAboutCountering(effect)).forEach(this::carryOut);
         state().endRules(rule -> rule.effect() instanceof Continuous.Replace replace
                 && replace.event() instanceof EventPattern.Countered
                 && !earlier.contains(rule));
         unregenerable.subList(protectedBefore, unregenerable.size()).clear();
+    }
+
+    private void carryOut(Effect effect) {
+        if (!hasNoEffect) {
+            resolver.perform(effect, this);
+        }
+    }
+
+    /** From now on, the spell or ability has no effect: none of the instructions that are left are followed. */
+    @Rule({"101.3", "608.2c"})
+    void stop() {
+        hasNoEffect = true;
+    }
+
+    /**
+     * Returns whether the player who flips a coin for these instructions calls a side. That is so unless the
+     * instructions care only about whether the coin comes up heads or tails.
+     */
+    @Rule("705.2")
+    boolean callsFlips() {
+        return memory().get(Memory.REPLACED_FLIP).orElseGet(() -> !mentionsSide(all.orElse(List.of())));
+    }
+
+    private static boolean mentionsSide(Object element) {
+        return switch (element) {
+            case CoinSide _ -> true;
+            case Collection<?> parts -> parts.stream().anyMatch(Resolution::mentionsSide);
+            case Optional<?> part -> part.filter(Resolution::mentionsSide).isPresent();
+            case Record parts ->
+                Arrays.stream(parts.getClass().getRecordComponents()).anyMatch(component -> {
+                    try {
+                        return mentionsSide(component.getAccessor().invoke(parts));
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException("the model consists of public records", e);
+                    }
+                });
+            default -> false;
+        };
     }
 
     /**

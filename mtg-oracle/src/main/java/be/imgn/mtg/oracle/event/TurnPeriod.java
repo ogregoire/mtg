@@ -5,9 +5,11 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 
-/** A stretch of a turn that a card names: a step, as in "untap step", or a phase, as in "combat phase". */
+/**
+ * A stretch of a turn that a card names: a step, as in "untap step", or a phase, as in "combat phase" and "main phase".
+ */
 @Rule("500.1")
-public sealed interface TurnPeriod {
+public sealed interface TurnPeriod extends TurnPeriodChoice {
     /**
      * A step.
      *
@@ -33,4 +35,8 @@ public sealed interface TurnPeriod {
             requireNonNull(phase, "phase");
         }
     }
+
+    /** The main phase: each main phase of a turn, the precombat one and every postcombat one. */
+    @Rule("505.1")
+    record MainPhase() implements TurnPeriod {}
 }

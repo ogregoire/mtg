@@ -127,6 +127,22 @@ final class Statics {
                         Uses.ALWAYS);
             });
 
+    /** Coins that are flipped instead of one coin, some of which are ignored. */
+    @Rule({"614.1a", "705.3"})
+    static final Parser<Continuous> COIN_REPLACEMENT = sequence(
+            phrase("If you would flip a coin")
+                    .followedBy(",")
+                    .then(phrase("instead flip"))
+                    .then(Amounts.NUMBER)
+                    .followedBy(phrase("coins")),
+            phrase("and ignore").then(Amounts.NUMBER),
+            (flipped, ignored) -> new Continuous.Replace(
+                    new EventPattern.CoinFlip(new Selection.You()),
+                    new Replacement.DoInstead(List.of(
+                            new Effect.FlipCoins(new Selection.You(), flipped),
+                            new Effect.IgnoreCoins(new Selection.You(), ignored))),
+                    Uses.ALWAYS));
+
     static final Parser<Function<Selection.OfObjects, Continuous>> CHANGES =
             Changes.CHANGES.map(changes -> objects -> new Continuous.Modify(objects, changes));
 
@@ -492,6 +508,7 @@ final class Statics {
             SHROUD,
             MINIMUM_LIFE,
             DRAW_REPLACEMENT,
+            COIN_REPLACEMENT,
             REVEALED_HANDS,
             CHANGE_OF_EACH,
             COUNTERING,

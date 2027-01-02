@@ -99,5 +99,20 @@ public enum Question {
     ENCHANT,
     /** Which legendary permanent to keep. */
     @Rule("704.5j")
-    LEGEND
+    LEGEND,
+    /** Which side of a coin comes up, called before the flip. */
+    @Rule("705.2")
+    COIN_CALL,
+    /** Which of the coins that a player flipped have no result. */
+    @Rule("705.3")
+    IGNORED_COINS,
+    /** Whether to stop a process that is repeated until the player chooses to stop. */
+    @Rule("608.2d")
+    STOP,
+    /** Whether what an effect makes the player guess is true. */
+    @Rule("608.2d")
+    GUESS,
+    /** Which step or phase, among those that an effect names. */
+    @Rule("608.2d")
+    STEP_OR_PHASE
 }

@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.query;
 import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.state.Coin;
 import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Memory;
@@ -505,10 +506,55 @@ final class Selections {
     @IntoMap(value = SelectionHandler.class, key = "WhoFlipped")
     static SelectionHandler whoFlipped() {
         return SelectionHandler.of(Selection.WhoFlipped.class, (selection, context) -> {
-            var coins = context.frame().memory().get(Memory.COINS);
-            return coins.keySet().stream()
-                    .filter(player -> coins.get(player) == selection.side())
-                    .<Subject>map(player -> player)
+            return context.frame().memory().get(Memory.COINS).stream()
+                    .filter(coin -> coin.side() == selection.side())
+                    .<Subject>map(Coin::player)
+                    .distinct()
+                    .toList();
+        });
+    }
+
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = SelectionHandler.class, key = "JustExiled")
+    static SelectionHandler justExiled() {
+        return SelectionHandler.of(
+                Selection.JustExiled.class,
+                (_, context) -> context.frame().memory().get(Memory.JUST_EXILED).stream()
+                        .filter(card -> isStillIn(Zone.EXILE, card, context))
+                        .<Subject>map(card -> card)
+                        .toList());
+    }
+
+    /** An object without the characteristic, such as a land without power, is not compared. */
+    @Provides
+    @Rule("608.2h")
+    @IntoMap(value = SelectionHandler.class, key = "Greatest")
+    static SelectionHandler greatest() {
+        return SelectionHandler.of(Selection.Greatest.class, (selection, context) -> {
+            var objects = context.queries().objects(selection.among(), context).stream()
+                    .filter(object -> Queries.stat(selection.stat(), object).isPresent())
+                    .toList();
+            var greatest = objects.stream()
+                    .mapToInt(object -> Queries.stat(selection.stat(), object).orElseThrow())
+                    .max();
+            return objects.stream()
+                    .filter(object -> Queries.stat(selection.stat(), object).equals(greatest))
+                    .<Subject>map(ObjectView::id)
+                    .toList();
+        });
+    }
+
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = SelectionHandler.class, key = "WhoExiled")
+    static SelectionHandler whoExiled() {
+        return SelectionHandler.of(Selection.WhoExiled.class, (selection, context) -> {
+            var exilers = context.frame().memory().get(Memory.EXILERS);
+            return context.queries().subjects(selection.cards(), context).stream()
+                    .filter(exilers::containsKey)
+                    .<Subject>map(exilers::get)
+                    .distinct()
                     .toList();
         });
     }

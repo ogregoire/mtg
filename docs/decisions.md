@@ -439,3 +439,43 @@ duration, with the first card that needs it.
 - `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
   overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
   that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.
+
+## 2027-01-02: Coins, guesses, skipped steps and extra turns
+
+- "Flip two coins" is `FlipCoins[players, amount]`: the existing `FlipCoins` got the number that the card prints
+  (rule 705.1). "If you would flip a coin, instead flip two coins and ignore one" is
+  `Replace[CoinFlip[You[]], DoInstead[[FlipCoins[You[], 2], IgnoreCoins[You[], 1]]]]`: `CoinFlip` is the event of
+  flipping one coin, and `IgnoreCoins` says how many of the coins that were flipped instead do not count (rules 614.6
+  and 705.3). The player knows every coin of the effect before choosing. A field "ignored" in `FlipCoins` was
+  refused: "ignore one" is a second verb, and it means nothing outside the replacement, where the engine fails.
+  Nothing in the model says whether a flip is called: a flip is one that a player wins or loses unless the
+  instructions name a side of the coin (rule 705.2).
+- "Flip a coin until you lose a flip or choose to stop flipping" is
+  `Repeat[[FlipCoins[You[], 1]], until=AnyOf[[LostFlip[You[]], ChoosesToStop[You[]]]]]`. `Condition.AnyOf` is the
+  sibling of `AllOf`; `LostFlip` is true once the player lost a flip of these instructions, and `ChoosesToStop` asks
+  the player, as `Pays` does (rule 608.2d). "If you win one or more flips" is `Compare[FlipsWon[You[]], AT_LEAST, 1]`.
+  "If you lose a flip, this spell has no effect" is `If[LostFlip[You[]], [HasNoEffect[]]]`: after `HasNoEffect`,
+  nothing that is left of the instructions is followed (rules 101.3 and 608.2c). Putting the three later sentences
+  in an `otherwise` was refused: the card does not say "otherwise", and the sentence has words of its own.
+- "Target opponent guesses whether a card with that name is in your hand" is `Guess[players, whether]`, whose
+  condition is what the player says yes or no to, and "your opponent guessed wrong" is
+  `Guessed[player, outcome=WRONG]`, with `GuessOutcome` `RIGHT` or `WRONG` (rule 608.2d). A boolean was refused:
+  the card prints the word. "If you do and your opponent guessed wrong" keeps `May`, with the `If` inside what the
+  player may do. "Reveal your hand" is the existing `Reveal`.
+- "That player chooses draw step, main phase, or combat phase" is `ChooseStepOrPhase[player, options]`, a
+  `ChooseValue`, and "the chosen step or phase" is `TurnPeriodChoice.ChosenStepOrPhase`, as `ChosenColor` is for a
+  colour. `TurnPeriod.MainPhase` is "main phase" without "precombat" or "postcombat": both of them (rule 505.1).
+  "Skips each instance of the chosen step or phase this turn" and "skips their next combat phase" are one verb:
+  `Skip[players, what]` with `Skipped.EachThisTurn[part]` or `Skipped.Next[part]` replaces `SkipPhase` (rules
+  500.11, 614.10 and 614.10a). Two effects were refused: one verb is one element. The engine fails for the untap
+  step, the steps of combat, the end step and cleanup, and the beginning and ending phases, which no card skips yet.
+- "Takes an extra turn after this one" is `TakeExtraTurn[players, after=THIS_TURN]` (rule 500.7): "after this one"
+  is printed, as a `TurnReference`, because other cards add a turn after another turn. "The player who exiled the
+  card with the greatest mana value" is `WhoExiled[Greatest[MANA_VALUE, JustExiled[]]]`: `JustExiled` is what the
+  last instruction that exiled cards exiled, `Greatest` keeps the objects that are tied for the greatest value, and
+  `WhoExiled` names the players who exiled them (rule 608.2c). The top card of a library is exiled by the player
+  whose library it is. "If two or more players' cards are tied for greatest, the tied players repeat this process
+  until the tie is broken" is `If[tied, [Repeat[[Move[top card of the libraries of WhoExiled[…]]]], until=Unless[tied]]]]`
+  before the extra turn, because nobody takes it while players are tied. The existing `Exiled` was refused: it
+  keeps every card that the source exiled, and only the cards of the last time are compared. An element for the
+  whole process was refused: each sentence has its own.

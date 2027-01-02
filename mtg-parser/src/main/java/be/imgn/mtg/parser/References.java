@@ -141,7 +141,7 @@ final class References {
     /** Players in the third person. */
     static final Parser<Phrase<Selection.OfPlayers>> PLAYERS = anyOf(
             TARGET_PLAYERS,
-            opening("that player").thenReturn(Scope::thatPlayer),
+            opening("that player").or(opening("the player")).thenReturn(Scope::thatPlayer),
             opening("each player").thenReturn(Phrase.of(new Selection.EachPlayer(PlayerGroup.ALL))),
             opening("each other player").thenReturn(Phrase.of(new Selection.Except(new Selection.You()))),
             opening("each opponent").thenReturn(Phrase.of(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),

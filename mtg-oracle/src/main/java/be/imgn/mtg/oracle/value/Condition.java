@@ -173,4 +173,56 @@ public sealed interface Condition {
             requireNonNull(period, "period");
         }
     }
+
+    /**
+     * At least one of several conditions is true. They are checked in order, up to the first one that is true.
+     *
+     * @param conditions the conditions
+     */
+    @Rule("608.2c")
+    record AnyOf(List<Condition> conditions) implements Condition {
+        public AnyOf {
+            conditions = List.copyOf(conditions);
+        }
+    }
+
+    /**
+     * A player lost a coin flip while these instructions were followed: "if you lose the flip", "until you lose a
+     * flip".
+     *
+     * @param player the player
+     */
+    @Rule("705.2")
+    record LostFlip(Selection.OfPlayers player) implements Condition {
+        public LostFlip {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player chooses to stop a process that is repeated, as in "until you … choose to stop flipping". The player is
+     * asked each time.
+     *
+     * @param player the player
+     */
+    @Rule("608.2d")
+    record ChoosesToStop(Selection.OfPlayers player) implements Condition {
+        public ChoosesToStop {
+            requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player guessed right, or guessed wrong, the last time that these instructions made that player guess.
+     *
+     * @param player the player
+     * @param outcome how the player guessed
+     */
+    @Rule("608.2c")
+    record Guessed(Selection.OfPlayers player, GuessOutcome outcome) implements Condition {
+        public Guessed {
+            requireNonNull(player, "player");
+            requireNonNull(outcome, "outcome");
+        }
+    }
 }

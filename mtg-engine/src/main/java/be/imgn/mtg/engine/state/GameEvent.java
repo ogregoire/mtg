@@ -484,12 +484,31 @@ public sealed interface GameEvent {
      *
      * @param player the player
      * @param side the side that came up
+     * @param won whether the player won the flip, or empty if no player wins or loses it
      */
-    @Rule("705.1")
-    record CoinFlip(PlayerId player, CoinSide side) implements GameEvent {
+    @Rule({"705.1", "705.2"})
+    record CoinFlip(PlayerId player, CoinSide side, Optional<Boolean> won) implements GameEvent {
         public CoinFlip {
             requireNonNull(player, "player");
             requireNonNull(side, "side");
+            requireNonNull(won, "won");
+        }
+
+        @Override
+        public Subject subject() {
+            return player;
+        }
+    }
+
+    /**
+     * A player would flip a coin, which a replacement effect can still change.
+     *
+     * @param player the player
+     */
+    @Rule({"614.1", "705.1"})
+    record CoinToss(PlayerId player) implements GameEvent {
+        public CoinToss {
+            requireNonNull(player, "player");
         }
 
         @Override

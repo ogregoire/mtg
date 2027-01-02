@@ -8,8 +8,6 @@ Culling Scales
 Duplicant
 Electrostatic Bolt
 Extraplanar Lens
-Fatespinner
-Fiery Gambit
 Fractured Loyalty
 Gate to the Aether
 Glissa Sunseeker
@@ -18,8 +16,6 @@ Grab the Reins
 Grim Reminder
 Isochron Scepter
 Koma, Cosmos Serpent
-Krark's Thumb
-Liar's Pendulum
 Lightning Coils
 Loxodon Peacekeeper
 Lumengrid Augur
@@ -47,7 +43,6 @@ Spellweaver Helix
 Spoils of the Vault
 Taj-Nar Swordsmith
 Thought Prison
-Timesifter
 Treasure Map // Treasure Cove
 Venser, Shaper Savant
 Wrench Mind

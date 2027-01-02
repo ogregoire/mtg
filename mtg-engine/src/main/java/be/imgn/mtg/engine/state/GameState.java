@@ -2,8 +2,8 @@ package be.imgn.mtg.engine.state;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.Period;
-import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.Zone;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,6 +42,8 @@ public final class GameState {
     private final List<Skip> skips = new ArrayList<>();
     private final List<Showing> showings = new ArrayList<>();
     private final Map<ObjectId, List<ObjectId>> exiledWith = new LinkedHashMap<>();
+    private final List<PlayerId> extraTurns = new ArrayList<>();
+    private final List<PlayerId> regularTurn = new ArrayList<>();
     private Set<ObjectId> firstStrikers = Set.of();
     private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
@@ -787,26 +789,78 @@ public final class GameState {
     }
 
     /**
-     * Makes a player skip their next phase of a kind.
+     * Makes a player skip steps or phases of a kind.
      *
      * @param player the player
-     * @param phase the phase
+     * @param part the step or phase
+     * @param eachThisTurn whether the player skips each of them during the current turn, and not the next one only
      */
-    @Rule("614.10a")
-    public void skip(PlayerId player, Phase phase) {
-        skips.add(new Skip(player, phase));
+    @Rule({"614.10", "614.10a"})
+    public void skip(PlayerId player, TurnPeriod part, boolean eachThisTurn) {
+        skips.add(new Skip(player, part, eachThisTurn ? Optional.of(turn.number()) : Optional.empty()));
     }
 
     /**
-     * Returns whether a player skips a phase now, which uses up one effect.
+     * Returns whether a player skips a step or phase that would begin now. An effect that skips the next one of a kind
+     * is used up by it. An effect about a turn that is over is forgotten.
      *
      * @param player the player
-     * @param phase the phase that would begin
+     * @param part the step, or the phase without steps, that would begin
+     * @param isPhase whether its phase would begin with it
      * @return whether it is skipped
      */
-    @Rule("614.10a")
-    public boolean skips(PlayerId player, Phase phase) {
-        return skips.remove(new Skip(player, phase));
+    @Rule({"614.10", "614.10a"})
+    public boolean skips(PlayerId player, TurnPart part, boolean isPhase) {
+        skips.removeIf(
+                skip -> skip.turn().filter(number -> number != turn.number()).isPresent());
+        var found = skips.stream()
+                .filter(skip -> skip.player().equals(player) && skip.isAbout(part, isPhase))
+                .findFirst();
+        found.filter(skip -> skip.turn().isEmpty()).ifPresent(skips::remove);
+        return found.isPresent();
+    }
+
+    /**
+     * Gives a player an extra turn after the current one, before the extra turns that exist already.
+     *
+     * @param player the player
+     */
+    @Rule("500.7")
+    public void addExtraTurn(PlayerId player) {
+        extraTurns.add(player);
+    }
+
+    /**
+     * Returns who takes the extra turn that was created last, if there is one, and takes it away. The extra turn of a
+     * player who left the game does not exist.
+     *
+     * @return the player
+     */
+    @Rule({"500.7", "800.4a"})
+    public Optional<PlayerId> takeExtraTurn() {
+        extraTurns.retainAll(players.keySet());
+        return extraTurns.isEmpty() ? Optional.empty() : Optional.of(extraTurns.removeLast());
+    }
+
+    /**
+     * Returns whose turn was the last one that was not an extra turn, after which the turn order goes on.
+     *
+     * @return the player, or empty if no turn began yet that the state knows about
+     */
+    @Rule("500.7")
+    public Optional<PlayerId> regularTurn() {
+        return regularTurn.stream().findFirst();
+    }
+
+    /**
+     * Remembers whose turn was the last one that was not an extra turn.
+     *
+     * @param player the player
+     */
+    @Rule("500.7")
+    public void setRegularTurn(PlayerId player) {
+        regularTurn.clear();
+        regularTurn.add(player);
     }
 
     /**
@@ -852,6 +906,8 @@ public final class GameState {
         restores.add(saved(skips));
         restores.add(saved(showings));
         restores.add(saved(exiledWith));
+        restores.add(saved(extraTurns));
+        restores.add(saved(regularTurn));
         var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;
@@ -893,9 +949,18 @@ public final class GameState {
         };
     }
 
-    /** A phase that a player skips once. */
-    @Rule("614.10a")
-    private record Skip(PlayerId player, Phase phase) {}
+    /** A step or phase that a player skips: the next one, or each one during the turn with a number. */
+    @Rule({"614.10", "614.10a"})
+    private record Skip(PlayerId player, TurnPeriod part, Optional<Integer> turn) {
+        boolean isAbout(TurnPart beginning, boolean isPhase) {
+            return switch (part) {
+                case TurnPeriod.Step step -> step.step() == beginning;
+                case TurnPeriod.Phase phase -> isPhase && phase.phase() == beginning.phase();
+                case TurnPeriod.MainPhase _ ->
+                    beginning == TurnPart.PRECOMBAT_MAIN || beginning == TurnPart.POSTCOMBAT_MAIN;
+            };
+        }
+    }
 
     /** A state to return to. */
     @FunctionalInterface

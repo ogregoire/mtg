@@ -5,10 +5,12 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.GuessOutcome;
 
 /** When each condition is true. */
 final class Conditions {
@@ -52,6 +54,8 @@ final class Conditions {
             var now = switch (condition.part()) {
                 case TurnPeriod.Step step -> turn.part() == step.step();
                 case TurnPeriod.Phase phase -> turn.part().phase() == phase.phase();
+                case TurnPeriod.MainPhase _ ->
+                    turn.part() == TurnPart.PRECOMBAT_MAIN || turn.part() == TurnPart.POSTCOMBAT_MAIN;
             };
             return now && context.queries().players(condition.player(), context).contains(turn.activePlayer());
         });
@@ -138,8 +142,8 @@ final class Conditions {
     static ConditionHandler allFlipped() {
         return ConditionHandler.of(
                 Condition.AllFlipped.class,
-                (condition, context) -> context.frame().memory().get(Memory.COINS).values().stream()
-                        .allMatch(condition.side()::equals));
+                (condition, context) -> context.frame().memory().get(Memory.COINS).stream()
+                        .allMatch(coin -> coin.side() == condition.side()));
     }
 
     /** A creature is equipped while an Equipment is attached to it. */
@@ -164,6 +168,53 @@ final class Conditions {
                                                     .attachedTo()
                                                     .filter(object::equals)
                                                     .isPresent()));
+        });
+    }
+
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = ConditionHandler.class, key = "AnyOf")
+    static ConditionHandler anyOf() {
+        return ConditionHandler.of(
+                Condition.AnyOf.class,
+                (condition, context) -> condition.conditions().stream()
+                        .anyMatch(part -> context.queries().holds(part, context)));
+    }
+
+    @Provides
+    @Rule("705.2")
+    @IntoMap(value = ConditionHandler.class, key = "LostFlip")
+    static ConditionHandler lostFlip() {
+        return ConditionHandler.of(Condition.LostFlip.class, (condition, context) -> {
+            var players = context.queries().players(condition.player(), context);
+            return context.frame().memory().get(Memory.FLIPS).stream()
+                    .anyMatch(coin -> players.contains(coin.player())
+                            && coin.won().filter(won -> !won).isPresent());
+        });
+    }
+
+    /** A choice is something that a player makes, so it is only a condition where instructions are followed. */
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = ConditionHandler.class, key = "ChoosesToStop")
+    static ConditionHandler choosesToStop() {
+        return ConditionHandler.of(Condition.ChoosesToStop.class, (condition, _) -> {
+            throw new UnsupportedElementException(condition);
+        });
+    }
+
+    /** A player who did not guess guessed neither right nor wrong. */
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = ConditionHandler.class, key = "Guessed")
+    static ConditionHandler guessed() {
+        return ConditionHandler.of(Condition.Guessed.class, (condition, context) -> {
+            var guesses = context.frame().memory().get(Memory.GUESSES);
+            var players = context.queries().players(condition.player(), context);
+            return !players.isEmpty()
+                    && players.stream()
+                            .allMatch(player -> guesses.containsKey(player)
+                                    && guesses.get(player) == (condition.outcome() == GuessOutcome.RIGHT));
         });
     }
 }

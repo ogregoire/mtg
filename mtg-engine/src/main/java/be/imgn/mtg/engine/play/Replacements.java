@@ -41,6 +41,7 @@ final class Replacements {
     private final GameState state;
     private final Table table;
     private final Zones zones;
+    private final Arrivals arrivals;
     private final RuleEffects rules;
     private final Queries queries;
     private final Asker asker;
@@ -48,14 +49,41 @@ final class Replacements {
     private Set<Object> inherited = Set.of();
 
     @Inject
-    Replacements(Table table, Zones zones, Asker asker, Map<String, ReplacementHandler> handlers) {
+    Replacements(Table table, Zones zones, Arrivals arrivals, Asker asker, Map<String, ReplacementHandler> handlers) {
         this.state = table.state();
         this.table = table;
         this.zones = zones;
+        this.arrivals = arrivals;
         this.rules = table.rules();
         this.queries = table.queries();
         this.asker = asker;
         this.handlers = new Handlers<>(handlers);
+    }
+
+    /**
+     * Returns the actions that really happen: what replacement effects make of them, each only once, in the order that
+     * the players choose.
+     */
+    @Rule({"614.1", "704.7"})
+    List<Action> actual(List<Action> actions) {
+        return arrivals.arrange(withoutRepetition(apply(actions)));
+    }
+
+    /** Several causes can move, destroy, tap or untap the same object, which happens only once. */
+    @Rule("704.7")
+    private static List<Action> withoutRepetition(List<Action> actions) {
+        var once = new LinkedHashSet<Action>();
+        return actions.stream()
+                .filter(action -> switch (action) {
+                    case Action.Move _,
+                            Action.Destroy _,
+                            Action.Tap _,
+                            Action.Untap _,
+                            Action.Regenerate _,
+                            Action.Discard _ -> once.add(action);
+                    default -> true;
+                })
+                .toList();
     }
 
     /** Follows effects that replace an event, to which the same replacement effects can't apply again. */
@@ -295,13 +323,21 @@ final class Replacements {
                                 loss.fromDamage(),
                                 state.player(loss.player()).life() - loss.earlier() - loss.amount()));
             case Action.Draw draw -> during(board, new GameEvent.CardDraw(draw.player()));
-            case Action.Tap tap -> during(board, new GameEvent.BecameTapped(board.known(tap.permanent())));
+            case Action.Tap _, Action.Flip _ -> during(board, simple(action, board));
             case Action.Untap _,
                     Action.PutCounters _,
                     Action.RemoveCounters _,
                     Action.Regenerate _,
                     Action.Instead _,
                     Action.Attach _ -> Optional.empty();
+        };
+    }
+
+    private static GameEvent simple(Action action, Board board) {
+        return switch (action) {
+            case Action.Tap tap -> new GameEvent.BecameTapped(board.known(tap.permanent()));
+            case Action.Flip flip -> new GameEvent.CoinToss(flip.player());
+            default -> throw new IllegalArgumentException(action.toString());
         };
     }
 

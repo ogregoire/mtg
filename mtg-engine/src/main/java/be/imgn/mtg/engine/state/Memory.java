@@ -5,12 +5,12 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.card.Named;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CreatureType;
-import be.imgn.mtg.oracle.value.CoinSide;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,13 +97,42 @@ public record Memory(Map<Key<?>, Object> values) {
     /** What was put into each zone. */
     public static final Key<Map<Zone, List<ObjectId>>> MOVED = new Key<>("moved", Map.of());
 
+    /** The cards that the last instruction that exiled cards put into exile. */
+    @Rule("608.2c")
+    public static final Key<List<ObjectId>> JUST_EXILED = new Key<>("just exiled", List.of());
+
+    /** The player who exiled each card that the instructions exiled. */
+    @Rule("608.2c")
+    public static final Key<Map<ObjectId, PlayerId>> EXILERS = new Key<>("exilers", Map.of());
+
     /** How something is divided among the targets. */
     @Rule("601.2d")
     public static final Key<Map<Subject, Integer>> DIVISION = new Key<>("division", Map.of());
 
-    /** The results of the last coin flips. */
+    /** The coins of the last flips. */
     @Rule("705.2")
-    public static final Key<Map<PlayerId, CoinSide>> COINS = new Key<>("coins", Map.of());
+    public static final Key<List<Coin>> COINS = new Key<>("coins", List.of());
+
+    /** Every coin that was flipped while the instructions were followed. */
+    @Rule("705.2")
+    public static final Key<List<Coin>> FLIPS = new Key<>("flips", List.of());
+
+    /** For effects that happen instead of a coin flip, whether the player calls a side for that flip. */
+    @Rule({"614.6", "705.2"})
+    public static final Key<Optional<Boolean>> REPLACED_FLIP = new Key<>("replaced flip", Optional.empty());
+
+    /** For effects that happen instead of a coin flip, the coins that were flipped, which are its result. */
+    @Rule({"614.6", "705.3"})
+    public static final Key<List<Toss>> TOSSED = new Key<>("tossed", List.of());
+
+    /** The step or phase that a player chose. */
+    @Rule("608.2d")
+    public static final Key<Optional<TurnPeriod>> CHOSEN_STEP_OR_PHASE =
+            new Key<>("chosen step or phase", Optional.empty());
+
+    /** Whether each player who last guessed something guessed right. */
+    @Rule("608.2d")
+    public static final Key<Map<PlayerId, Boolean>> GUESSES = new Key<>("guesses", Map.of());
 
     /** The word to replace in a text, and the one that replaces it. */
     @Rule("612.2")

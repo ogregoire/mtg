@@ -383,4 +383,16 @@ final class Patterns {
                         && loss.left() < context.queries().count(pattern.below(), context)
                         && context.queries().players(pattern.players(), context).contains(loss.player()));
     }
+
+    /** Matches a coin that would be flipped, and one that was. */
+    @Provides
+    @Rule({"614.1", "705.1"})
+    @IntoMap(value = PatternHandler.class, key = "CoinFlip")
+    static PatternHandler coinFlip() {
+        return PatternHandler.of(EventPattern.CoinFlip.class, (pattern, event, context) -> switch (event) {
+            case GameEvent.CoinToss toss -> isOneOf(toss.player(), pattern.player(), context);
+            case GameEvent.CoinFlip flip -> isOneOf(flip.player(), pattern.player(), context);
+            default -> false;
+        });
+    }
 }

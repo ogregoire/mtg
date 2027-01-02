@@ -209,6 +209,20 @@ sealed interface Action {
     }
 
     /**
+     * A player flips one coin.
+     *
+     * @param player the player
+     * @param called whether the player calls a side, and so wins or loses the flip
+     */
+    @Rule({"705.1", "705.2"})
+    record Flip(PlayerId player, boolean called) implements Action {
+        @Override
+        public Subject affected() {
+            return player;
+        }
+    }
+
+    /**
      * Effects happen instead of an event.
      *
      * @param player the player of the event

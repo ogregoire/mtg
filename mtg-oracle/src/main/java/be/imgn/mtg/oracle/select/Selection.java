@@ -7,6 +7,7 @@ import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Quantity;
+import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 
 /** What an effect refers to. */
@@ -309,6 +310,41 @@ public sealed interface Selection extends Mention {
     record WhoFlipped(CoinSide side) implements OfPlayers {
         public WhoFlipped {
             requireNonNull(side, "side");
+        }
+    }
+
+    /**
+     * The cards that the last instruction that exiled cards put into exile, as in "the card" after "each player exiles
+     * the top card of their library". When a process is repeated, they are those of the last time.
+     */
+    @Rule("608.2c")
+    record JustExiled() implements OfObjects {}
+
+    /**
+     * The objects with the greatest value of a characteristic among several: one object, or all those that are tied for
+     * greatest.
+     *
+     * @param stat the characteristic
+     * @param among the objects to compare
+     */
+    @Rule("608.2h")
+    record Greatest(Stat stat, OfObjects among) implements OfObjects {
+        public Greatest {
+            requireNonNull(stat, "stat");
+            requireNonNull(among, "among");
+        }
+    }
+
+    /**
+     * The players who exiled cards while these instructions were followed: "the player who exiled the card with the
+     * greatest mana value".
+     *
+     * @param cards the cards
+     */
+    @Rule("608.2c")
+    record WhoExiled(OfObjects cards) implements OfPlayers {
+        public WhoExiled {
+            requireNonNull(cards, "cards");
         }
     }
 }

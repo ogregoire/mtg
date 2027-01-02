@@ -145,4 +145,17 @@ public sealed interface Amount extends Quantity, Removed {
             requireNonNull(kind, "kind");
         }
     }
+
+    /**
+     * The number of coin flips that a player won while these instructions were followed: "if you win two or more
+     * flips", "for each flip you won".
+     *
+     * @param player the player
+     */
+    @Rule("705.2")
+    record FlipsWon(Selection.OfPlayers player) implements Amount {
+        public FlipsWon {
+            requireNonNull(player, "player");
+        }
+    }
 }

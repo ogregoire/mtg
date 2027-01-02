@@ -374,4 +374,16 @@ public sealed interface EventPattern {
             requireNonNull(objects, "objects");
         }
     }
+
+    /**
+     * A player flips a coin.
+     *
+     * @param player the player
+     */
+    @Rule("705.1")
+    record CoinFlip(Selection.OfPlayers player) implements EventPattern {
+        public CoinFlip {
+            requireNonNull(player, "player");
+        }
+    }
 }

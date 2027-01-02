@@ -20,12 +20,14 @@ import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Skipped;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.event.TurnPeriodChoice;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -287,6 +289,13 @@ final class Clauses {
                         .orElse(counter);
             }));
 
+    /** A step or phase that a card names to skip it. */
+    @Rule({"500.1", "505.1"})
+    static final Parser<TurnPeriod> STEP_OR_PHASE = Parser.<TurnPeriod>anyOf(
+            phrase("draw step").thenReturn(new TurnPeriod.Step(TurnPart.DRAW)),
+            phrase("main phase").thenReturn(new TurnPeriod.MainPhase()),
+            phrase("combat phase").thenReturn(new TurnPeriod.Phase(Phase.COMBAT)));
+
     /** What "you" do, or what the controller is told to do, as in "draw a card". */
     static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> YOUR_ACTION = playerAction(Words::opening);
 
@@ -323,8 +332,16 @@ final class Clauses {
                     .map(objects -> players -> objects.map(gained -> new Effect.Apply(
                             new Continuous.Modify(gained, List.of(new Modification.ChangeController(players))),
                             Duration.Fixed.INDEFINITE))),
-            phrase("skips their next combat phase")
-                    .thenReturn(players -> Phrase.of(new Effect.SkipPhase(players, Phase.COMBAT))));
+            CardClauses.GUESSES,
+            phrase("chooses")
+                    .then(Lists.orList(STEP_OR_PHASE))
+                    .map(options -> players -> Phrase.of(new Effect.ChooseStepOrPhase(players, options))),
+            phrase("skips")
+                    .then(Parser.<Skipped>anyOf(
+                            phrase("their next").then(STEP_OR_PHASE).map(Skipped.Next::new),
+                            phrase("each instance of the chosen step or phase this turn")
+                                    .thenReturn(new Skipped.EachThisTurn(new TurnPeriodChoice.ChosenStepOrPhase()))))
+                    .map(skipped -> players -> Phrase.of(new Effect.Skip(players, skipped))));
 
     @Rule("120.1")
     static final Parser<Phrase<Damage.To>> PORTION = sequence(
@@ -380,6 +397,10 @@ final class Clauses {
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_COLOR =
             opening("choose a color").thenReturn(Phrase.of(new Effect.ChooseColor(new Selection.You())));
+
+    @Rule({"201.4", "608.2d"})
+    static final Parser<Phrase<Effect>> CHOOSE_CARD_NAME =
+            opening("choose a card name").thenReturn(Phrase.of(new Effect.ChooseCardName(new Selection.You())));
 
     @Rule({"105.3", "608.2d"})
     static final Parser<Function<Selection.OfObjects, List<Effect>>> BECOMES_CHOSEN_COLOR = phrase(
@@ -495,6 +516,7 @@ final class Clauses {
                             TAP_OR_UNTAP,
                             DamageClauses.PREVENTION,
                             CHOOSE_COLOR,
+                            CHOOSE_CARD_NAME,
                             SACRIFICE_ALL,
                             CREATE_TOKENS,
                             LAND_PLAYS,
@@ -612,19 +634,19 @@ final class Clauses {
 
     /**
      * What a player may do, and what the player then also does. It is one choice: the second part happens only with the
-     * first.
+     * first, and only if a condition that "and" adds is true as well.
      */
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> IF_DONE = sequence(
-            opening("you may")
-                    .then(YOUR_ACTIONS)
-                    .followedBy(".")
-                    .followedBy(phrase("If you do"))
-                    .followedBy(","),
+            opening("you may").then(YOUR_ACTIONS).followedBy(".").followedBy(phrase("If you do")),
+            phrase("and").then(CardClauses.GUESSED).optional().followedBy(","),
             SENTENCE,
-            (first, then) -> scope -> {
+            (first, condition, then) -> scope -> {
                 var all = new ArrayList<>(first.in(scope));
-                all.addAll(then.in(scope));
+                var also = condition.map(guessed -> guessed.in(scope));
+                var rest = then.in(scope);
+                all.addAll(also.map(guessed -> List.<Effect>of(new Effect.If(guessed, rest, List.of())))
+                        .orElse(rest));
                 return List.of(new Effect.May(new Selection.You(), all));
             });
 
@@ -653,6 +675,9 @@ final class Clauses {
                             CardClauses.DEPENDING_ON_TYPE,
                             CardClauses.NAME_AND_REVEAL,
                             Processes.COIN_FLIPS,
+                            Processes.CONTEST,
+                            Processes.FLIPS_UNTIL,
+                            Processes.IF_FLIPPED,
                             Processes.AUCTION,
                             SENTENCE.optionallyFollowedBy(ManaClauses.INSTEAD, (usual, instead) -> usual.map(instead))),
                     anyOf(
@@ -795,6 +820,10 @@ final class Clauses {
                                         phrase("your library", "their library")
                                                 .thenReturn(players -> Phrase.of(new Effect.Shuffle(players))))
                                 .orElse(players -> Phrase.of(new Effect.Shuffle(players)))),
+                verb.apply("reveal").then(phrase("your hand")).thenReturn(players -> scope -> {
+                    scope.mention(new Selection.Revealed());
+                    return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
+                }),
                 verb.apply("gain")
                         .then(Amounts.LIFE)
                         .map(amount -> players -> amount.map(life -> new Effect.GainLife(players, life))),

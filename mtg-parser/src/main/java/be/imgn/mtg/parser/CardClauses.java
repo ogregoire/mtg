@@ -20,6 +20,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.GuessOutcome;
 import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -197,6 +198,24 @@ final class CardClauses {
                                         new Effect.Move(card, new PlayerZone.Graveyard(player)),
                                         new Effect.DealDamage(source.in(scope), damage, player))));
             });
+
+    /** What a player guesses without seeing it, as in "guesses whether a card with that name is in your hand". */
+    @Rule({"201.4", "608.2d"})
+    static final Parser<Function<Selection.OfPlayers, Phrase<Effect>>> GUESSES = phrase(
+                    "guesses whether a card with that name is in your hand")
+            .thenReturn(players -> Phrase.of(new Effect.Guess(
+                    players,
+                    new Condition.Exists(new Objects(
+                            new PlayerZone.Hand(new Selection.You()),
+                            new ObjectFilter.WithName(new NameChoice.ChosenCardName()))))));
+
+    /** How the player who guessed did, as in "your opponent guessed wrong". */
+    @Rule("608.2c")
+    static final Parser<Phrase<Condition>> GUESSED = phrase("your opponent guessed")
+            .then(anyOf(
+                    phrase("right").thenReturn(GuessOutcome.RIGHT),
+                    phrase("wrong").thenReturn(GuessOutcome.WRONG)))
+            .map(outcome -> scope -> new Condition.Guessed(scope.thatPlayer(), outcome));
 
     private CardClauses() {}
 

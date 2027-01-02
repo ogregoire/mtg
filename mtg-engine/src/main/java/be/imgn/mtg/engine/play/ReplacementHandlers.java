@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -12,6 +13,7 @@ import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntUnaryOperator;
@@ -197,16 +199,29 @@ final class ReplacementHandlers {
     }
 
     @Provides
-    @Rule({"614.1a", "614.6"})
+    @Rule({"614.1a", "614.6", "705.3"})
     @IntoMap(value = ReplacementHandler.class, key = "DoInstead")
     static ReplacementHandler doInstead() {
         return ReplacementHandler.of(Replacement.DoInstead.class, (replacement, proposal) -> {
-            if (!(proposal.action() instanceof Action.Draw draw)) {
-                throw new UnsupportedElementException(replacement);
-            }
-            var frame = proposal.context().frame().during(new GameEvent.CardDraw(draw.player()));
-            return ReplacementHandler.Result.of(
-                    new Action.Instead(draw.player(), replacement.effects(), frame, Set.of()), 1);
+            var frame = proposal.context().frame();
+            return switch (proposal.action()) {
+                case Action.Draw draw ->
+                    ReplacementHandler.Result.of(
+                            new Action.Instead(
+                                    draw.player(),
+                                    replacement.effects(),
+                                    frame.during(new GameEvent.CardDraw(draw.player())),
+                                    Set.of()),
+                            1);
+                case Action.Flip flip -> {
+                    var flipping = frame.during(new GameEvent.CoinToss(flip.player()));
+                    var memory = flipping.memory().with(Memory.REPLACED_FLIP, Optional.of(flip.called()));
+                    yield ReplacementHandler.Result.of(
+                            new Action.Instead(flip.player(), replacement.effects(), flipping.with(memory), Set.of()),
+                            1);
+                }
+                default -> throw new UnsupportedElementException(replacement);
+            };
         });
     }
 }

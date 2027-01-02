@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.Counters;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -17,7 +18,6 @@ import be.imgn.mtg.oracle.select.Zone;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -35,7 +35,7 @@ final class Performer {
     private final Replacements replacements;
     private final Triggers triggers;
     private final Consistency consistency;
-    private final Arrivals arrivals;
+    private final Coins coins;
     private final Provider<Resolver> resolver;
 
     @Inject
@@ -45,7 +45,7 @@ final class Performer {
             Replacements replacements,
             Triggers triggers,
             Consistency consistency,
-            Arrivals arrivals,
+            Coins coins,
             Provider<Resolver> resolver) {
         this.state = table.state();
         this.table = table;
@@ -53,7 +53,7 @@ final class Performer {
         this.replacements = replacements;
         this.triggers = triggers;
         this.consistency = consistency;
-        this.arrivals = arrivals;
+        this.coins = coins;
         this.resolver = resolver;
     }
 
@@ -63,7 +63,7 @@ final class Performer {
      * @return what happened
      */
     Happened perform(List<? extends Action> actions) {
-        var actual = arrivals.arrange(withoutRepetition(replacements.apply(List.copyOf(actions))));
+        var actual = replacements.actual(List.copyOf(actions));
         var before = table.current();
         var found = new ArrayList<Function<Board, GameEvent>>();
         for (var action : actual) {
@@ -121,21 +121,8 @@ final class Performer {
                 .toList();
     }
 
-    /** Several causes can move, destroy, tap or untap the same object, which happens only once. */
-    @Rule("704.7")
-    private static List<Action> withoutRepetition(List<Action> actions) {
-        var once = new LinkedHashSet<Action>();
-        return actions.stream()
-                .filter(action -> switch (action) {
-                    case Action.Move _,
-                            Action.Destroy _,
-                            Action.Tap _,
-                            Action.Untap _,
-                            Action.Regenerate _,
-                            Action.Discard _ -> once.add(action);
-                    default -> true;
-                })
-                .toList();
+    Coins coins() {
+        return coins;
     }
 
     /** Keeps up with a change that is not an event. */
@@ -219,7 +206,7 @@ final class Performer {
                 yield List.of(after -> new GameEvent.BecameTapped(after.known(tap.permanent())));
             }
             case Action.Untap untap -> untap(untap.permanent());
-            case Action.PutCounters _, Action.RemoveCounters _, Action.Attach _ -> {
+            case Action.PutCounters _, Action.RemoveCounters _, Action.Attach _, Action.Flip _ -> {
                 change(action);
                 yield List.of();
             }
@@ -253,11 +240,18 @@ final class Performer {
         }
     }
 
-    /** Follows the effects that happen instead of an event. They announce their own events. */
-    @Rule({"614.5", "614.6"})
+    /**
+     * Follows the effects that happen instead of an event. They announce their own events. The coins that they flip
+     * instead of a coin are the result of that flip.
+     */
+    @Rule({"614.5", "614.6", "705.3"})
     private List<Function<Board, GameEvent>> follow(Action.Instead instead) {
         replacements.following(
-                instead.applied(), () -> resolver.get().follow(instead.effects(), instead.frame(), Map.of()));
+                instead.applied(),
+                () -> coins.add(resolver.get()
+                        .follow(instead.effects(), instead.frame(), Map.of())
+                        .memory()
+                        .get(Memory.TOSSED)));
         return List.of();
     }
 
@@ -312,12 +306,13 @@ final class Performer {
         });
     }
 
-    /** Does what no ability can trigger on. */
+    /** Does what no ability can trigger on, or what is announced once its result is known, as the flip of a coin. */
     private void change(Action action) {
         switch (action) {
             case Action.PutCounters put -> putCounters(put);
             case Action.RemoveCounters remove -> removeCounters(remove);
             case Action.Attach attach -> attach(attach);
+            case Action.Flip flip -> coins.flip(flip.player(), flip.called());
             default -> throw new IllegalArgumentException(action.toString());
         }
     }

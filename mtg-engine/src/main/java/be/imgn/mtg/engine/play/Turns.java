@@ -12,6 +12,7 @@ import be.imgn.mtg.engine.state.Turn;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.Period;
+import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Duration;
@@ -82,7 +83,7 @@ final class Turns {
         }
     }
 
-    @Rule({"500.1", "508.8", "510.4"})
+    @Rule({"500.1", "500.11", "508.8", "510.4", "614.10a"})
     private Turn next() {
         var turn = state.turn();
         return switch (turn.part()) {
@@ -91,6 +92,9 @@ final class Turns {
             case COMBAT_DAMAGE -> turn.in(combatDamage.hasSecondStep() ? turn.part() : TurnPart.END_OF_COMBAT);
             default -> {
                 var part = PARTS.get(PARTS.indexOf(turn.part()) + 1);
+                while (part.phase() == turn.part().phase() && state.skips(turn.activePlayer(), part, false)) {
+                    part = PARTS.get(PARTS.indexOf(part) + 1);
+                }
                 yield part.phase() == turn.part().phase() ? turn.in(part) : nextPhase(turn);
             }
         };
@@ -115,16 +119,16 @@ final class Turns {
     @Rule({"500.8", "500.11", "614.10a"})
     private Turn nextPhase(Turn turn) {
         var coming = new ArrayList<>(turn.coming());
-        var phase = coming.removeFirst();
-        while (state.skips(turn.activePlayer(), phase)) {
-            phase = coming.removeFirst();
+        var part = first(coming.removeFirst());
+        while (state.skips(turn.activePlayer(), part, true)) {
+            part = first(coming.removeFirst());
         }
-        var begun = phase;
-        var part = PARTS.stream()
-                .filter(first -> first.phase() == begun)
-                .findFirst()
-                .orElseThrow();
         return turn.before(coming).in(part);
+    }
+
+    /** Returns the first step of a phase, or the phase itself if it has no steps. */
+    private static TurnPart first(Phase phase) {
+        return PARTS.stream().filter(part -> part.phase() == phase).findFirst().orElseThrow();
     }
 
     @Rule({"106.4", "500.5", "511.3", "611.2a"})
@@ -156,13 +160,21 @@ final class Turns {
         Optional.ofNullable(turnBasedActions.get(part)).ifPresent(Runnable::run);
     }
 
-    @Rule({"102.1", "302.6", "305.2a", "500.1", "602.5b"})
+    /**
+     * Begins the next turn: the extra turn that was created last, or else the turn of the player who comes after the
+     * one whose turn was the last that was not an extra turn.
+     */
+    @Rule({"102.1", "302.6", "305.2a", "500.1", "500.7", "602.5b"})
     private void beginTurn() {
         var previous = state.turn();
-        var order = state.playersFrom(previous.activePlayer());
+        var regular = state.regularTurn().orElse(previous.activePlayer());
+        var order = state.playersFrom(regular);
         var isFirst = previous.number() == 0;
-        var again = isFirst || !order.getFirst().equals(previous.activePlayer());
-        var active = order.get(again ? 0 : 1);
+        var again = isFirst || !order.getFirst().equals(regular);
+        var next = order.get(again ? 0 : 1);
+        var extra = state.takeExtraTurn();
+        var active = extra.orElse(next);
+        state.setRegularTurn(extra.isPresent() ? regular : next);
         state.setTurn(new Turn(previous.number() + 1, active, TurnPart.UNTAP));
         state.forgetActivations();
         for (var player : state.players()) {

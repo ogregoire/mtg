@@ -24,6 +24,7 @@ import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Skipped;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
@@ -31,6 +32,7 @@ import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Discarded;
@@ -241,7 +243,7 @@ class EventsTest {
     @Test
     @Rule({"500.11", "614.10a"})
     void aPlayerSkipsOneCombatPhaseForEachEffect() {
-        var skip = new Effect.SkipPhase(OPPONENTS, Phase.COMBAT);
+        var skip = new Effect.Skip(OPPONENTS, new Skipped.Next(new TurnPeriod.Phase(Phase.COMBAT)));
         resolve(ALICE, skip, skip);
         assertThat(isSkipped()).isFalse();
         assertThat(isSkipped()).isTrue();

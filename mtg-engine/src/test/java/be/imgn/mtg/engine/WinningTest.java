@@ -54,8 +54,9 @@ class WinningTest {
             case Effect.Apply _, Effect.Regenerate _, Effect.Delay _, Effect.May _, Effect.If _ -> false;
             case Effect.Mill _, Effect.Search _, Effect.ShuffleInto _, Effect.Shuffle _, Effect.Reveal _ -> false;
             case Effect.ChooseOne _, Effect.ChooseValue _, Effect.ChooseSource _, Effect.ChooseCards _ -> false;
-            case Effect.Look _, Effect.SkipPhase _, Effect.AddPhases _, Effect.ChangeTarget _ -> false;
+            case Effect.Look _, Effect.Skip _, Effect.AddPhases _, Effect.ChangeTarget _ -> false;
             case Effect.FlipCoins _, Effect.Repeat _, Effect.EachInTurn _ -> false;
+            case Effect.IgnoreCoins _, Effect.HasNoEffect _, Effect.Guess _, Effect.TakeExtraTurn _ -> false;
             case Effect.Attach _, Effect.Unattach _ -> false;
         };
     }

@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.value.Amount;
 
@@ -128,5 +129,18 @@ final class Amounts {
                 (amount, context) -> context.queries().objects(amount.objects(), context).stream()
                         .mapToInt(object -> Queries.counters(amount.kind(), object))
                         .sum());
+    }
+
+    @Provides
+    @Rule("705.2")
+    @IntoMap(value = AmountHandler.class, key = "FlipsWon")
+    static AmountHandler flipsWon() {
+        return AmountHandler.of(Amount.FlipsWon.class, (amount, context) -> {
+            var players = context.queries().players(amount.player(), context);
+            return (int) context.frame().memory().get(Memory.FLIPS).stream()
+                    .filter(coin -> players.contains(coin.player())
+                            && coin.won().filter(won -> won).isPresent())
+                    .count();
+        });
     }
 }

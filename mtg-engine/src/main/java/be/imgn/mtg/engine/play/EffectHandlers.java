@@ -18,6 +18,7 @@ import be.imgn.mtg.engine.state.ResolvedEffect;
 import be.imgn.mtg.engine.state.ResolvedRule;
 import be.imgn.mtg.engine.state.Showing;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.engine.state.Toss;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
@@ -30,9 +31,13 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Skipped;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
+import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.event.TurnPeriodChoice;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Discarded;
@@ -47,7 +52,6 @@ import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
 import be.imgn.mtg.oracle.value.Quantity;
@@ -59,6 +63,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -148,7 +154,25 @@ final class EffectHandlers {
     @Rule({"400.3", "401.4", "110.2a"})
     @IntoMap(value = EffectHandler.class, key = "Move")
     static EffectHandler move() {
-        return EffectHandler.of(Effect.Move.class, (effect, resolution) -> resolution.move(moves(effect, resolution)));
+        return EffectHandler.of(Effect.Move.class, (effect, resolution) -> {
+            if (effect.destination() instanceof Destination.Exile) {
+                resolution.exile(moves(effect, resolution), exilers(effect, resolution));
+            } else {
+                resolution.move(moves(effect, resolution));
+            }
+        });
+    }
+
+    /**
+     * Returns who exiles each card. The top cards of libraries are exiled by the players whose libraries they are, as
+     * in "each player exiles the top card of their library", and anything else by the controller.
+     */
+    @Rule({"400.3", "608.2c"})
+    private static Function<ObjectId, PlayerId> exilers(Effect.Move effect, Resolution resolution) {
+        var board = resolution.context().board();
+        return effect.objects() instanceof Selection.Top
+                ? card -> board.known(card).object().owner()
+                : _ -> resolution.frame().you();
     }
 
     @Provides
@@ -403,15 +427,40 @@ final class EffectHandlers {
         }
     }
 
+    /**
+     * A step or phase that has started can no longer be skipped. Of the steps, only the upkeep and draw steps can be
+     * skipped, and of the phases, only the main phases and the combat phase: the others are not implemented.
+     */
     @Provides
-    @Rule({"500.11", "614.10a"})
-    @IntoMap(value = EffectHandler.class, key = "SkipPhase")
-    static EffectHandler skipPhase() {
-        return EffectHandler.of(
-                Effect.SkipPhase.class,
-                (effect, resolution) -> resolution
-                        .players(effect.players())
-                        .forEach(player -> resolution.state().skip(player, effect.phase())));
+    @Rule({"500.11", "614.10", "614.10a"})
+    @IntoMap(value = EffectHandler.class, key = "Skip")
+    static EffectHandler skip() {
+        return EffectHandler.of(Effect.Skip.class, (effect, resolution) -> {
+            var part = switch (effect.what()) {
+                case Skipped.Next next -> Optional.of(next.part());
+                case Skipped.EachThisTurn each ->
+                    switch (each.part()) {
+                        case TurnPeriod named -> Optional.of(named);
+                        case TurnPeriodChoice.ChosenStepOrPhase _ ->
+                            resolution.memory().get(Memory.CHOSEN_STEP_OR_PHASE);
+                    };
+            };
+            if (part.filter(skipped -> !canBeSkipped(skipped)).isPresent()) {
+                throw new UnsupportedElementException(effect);
+            }
+            var eachThisTurn = effect.what() instanceof Skipped.EachThisTurn;
+            part.ifPresent(skipped -> resolution
+                    .players(effect.players())
+                    .forEach(player -> resolution.state().skip(player, skipped, eachThisTurn)));
+        });
+    }
+
+    private static boolean canBeSkipped(TurnPeriod part) {
+        return switch (part) {
+            case TurnPeriod.Step step -> step.step() == TurnPart.UPKEEP || step.step() == TurnPart.DRAW;
+            case TurnPeriod.Phase phase -> phase.phase() != Phase.BEGINNING && phase.phase() != Phase.ENDING;
+            case TurnPeriod.MainPhase _ -> true;
+        };
     }
 
     /** Outside a main phase there is no main phase to add the phases after. */
@@ -549,12 +598,16 @@ final class EffectHandlers {
                         Duration.Fixed.UNTIL_END_OF_TURN))));
     }
 
-    /** Returns whether a condition is true, after the players that it lets pay did or did not. */
-    @Rule({"118.12", "118.12a"})
+    /** Returns whether a condition is true, after the players that it lets pay or choose did or did not. */
+    @Rule({"118.12", "118.12a", "608.2d"})
     private static boolean holds(Condition condition, Resolution resolution) {
         return switch (condition) {
             case Condition.Pays pays -> pays(pays, resolution);
             case Condition.Unless unless -> !holds(unless.condition(), resolution);
+            case Condition.AnyOf any -> any.conditions().stream().anyMatch(part -> holds(part, resolution));
+            case Condition.ChoosesToStop stop ->
+                resolution.players(stop.player()).stream()
+                        .anyMatch(player -> resolution.resolver().asker().confirm(player, Question.STOP));
             default -> resolution.context().queries().holds(condition, resolution.context());
         };
     }
@@ -738,6 +791,13 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.ChooseCardName.class, EffectHandlers::chooseValue);
     }
 
+    @Provides
+    @Rule("608.2d")
+    @IntoMap(value = EffectHandler.class, key = "ChooseStepOrPhase")
+    static EffectHandler chooseStepOrPhase() {
+        return EffectHandler.of(Effect.ChooseStepOrPhase.class, EffectHandlers::chooseValue);
+    }
+
     @Rule("608.2d")
     private static void chooseValue(Effect.ChooseValue effect, Resolution resolution) {
         for (var player : resolution.players(effect.player())) {
@@ -779,6 +839,10 @@ final class EffectHandlers {
                         Memory.CHOSEN_CREATURE_TYPE,
                         Optional.of(asker.chooseOne(player, Question.CREATURE_TYPE, List.of(CreatureType.values()))));
             case Effect.ChooseCardName _ -> memory.with(Memory.CHOSEN_CARD_NAME, Optional.of(asker.name(player)));
+            case Effect.ChooseStepOrPhase choice ->
+                memory.with(
+                        Memory.CHOSEN_STEP_OR_PHASE,
+                        Optional.of(asker.chooseOne(player, Question.STEP_OR_PHASE, choice.options())));
         };
     }
 
@@ -1010,24 +1074,110 @@ final class EffectHandlers {
         return uses == Uses.ONCE ? 1 : ResolvedRule.UNLIMITED;
     }
 
+    /**
+     * All the coins of the effect are flipped before a player chooses which ones to ignore. Coins that are flipped
+     * instead of another coin are the result of that flip, which the effect that flips it announces.
+     */
     @Provides
-    @Rule({"705.1", "705.2"})
+    @Rule({"705.1", "705.2", "705.3"})
     @IntoMap(value = EffectHandler.class, key = "FlipCoins")
     static EffectHandler flipCoins() {
         return EffectHandler.of(Effect.FlipCoins.class, (effect, resolution) -> {
-            var coins = new LinkedHashMap<PlayerId, CoinSide>();
-            for (var player : resolution.players(effect.players())) {
-                var sides = CoinSide.values();
-                coins.put(player, sides[resolution.state().random(sides.length)]);
+            var coins = resolution.resolver().performer().coins();
+            var called = resolution.callsFlips();
+            var amount = resolution.count(effect.amount());
+            var before = coins.count();
+            resolution.perform(resolution.players(effect.players()).stream()
+                    .flatMap(player -> Stream.generate(() -> new Action.Flip(player, called))
+                            .limit(amount))
+                    .toList());
+            var tossed = coins.takeAfter(before);
+            if (resolution.memory().get(Memory.REPLACED_FLIP).isPresent()) {
+                resolution.remember(resolution.memory().with(Memory.TOSSED, tossed));
+                return;
             }
-            resolution.remember(resolution.memory().with(Memory.COINS, coins));
+            var results = coins.results(tossed);
+            var flips = Stream.concat(resolution.memory().get(Memory.FLIPS).stream(), results.stream())
+                    .toList();
+            resolution.remember(resolution.memory().with(Memory.COINS, results).with(Memory.FLIPS, flips));
             resolution
                     .resolver()
                     .performer()
-                    .announce(coins.entrySet().stream()
-                            .<GameEvent>map(coin -> new GameEvent.CoinFlip(coin.getKey(), coin.getValue()))
+                    .announce(results.stream()
+                            .<GameEvent>map(coin -> new GameEvent.CoinFlip(coin.player(), coin.side(), coin.won()))
                             .toList());
         });
+    }
+
+    /**
+     * Coins are only ignored among those that are flipped instead of another coin. The player chooses which ones once
+     * every coin of the effect that flipped that coin has its result.
+     */
+    @Provides
+    @Rule({"614.6", "705.3"})
+    @IntoMap(value = EffectHandler.class, key = "IgnoreCoins")
+    static EffectHandler ignoreCoins() {
+        return EffectHandler.of(Effect.IgnoreCoins.class, (effect, resolution) -> {
+            if (resolution.memory().get(Memory.REPLACED_FLIP).isEmpty()) {
+                throw new UnsupportedElementException(effect);
+            }
+            var amount = resolution.count(effect.amount());
+            for (var player : resolution.players(effect.player())) {
+                var tossed = resolution.memory().get(Memory.TOSSED);
+                var own = tossed.stream().filter(toss -> isOf(toss, player)).toList();
+                var left = Stream.concat(
+                                tossed.stream().filter(toss -> !isOf(toss, player)),
+                                Stream.of(new Toss.Ignoring(player, own, amount)))
+                        .toList();
+                resolution.remember(resolution.memory().with(Memory.TOSSED, left));
+            }
+        });
+    }
+
+    private static boolean isOf(Toss toss, PlayerId player) {
+        return switch (toss) {
+            case Toss.One one -> one.coin().player().equals(player);
+            case Toss.Ignoring ignoring -> ignoring.player().equals(player);
+        };
+    }
+
+    /**
+     * Each player says whether the condition is true, without being shown anything. The guess is right if that is what
+     * the condition is at that moment.
+     */
+    @Provides
+    @Rule({"101.4", "608.2d"})
+    @IntoMap(value = EffectHandler.class, key = "Guess")
+    static EffectHandler guess() {
+        return EffectHandler.of(Effect.Guess.class, (effect, resolution) -> {
+            var context = resolution.context();
+            var truth = context.queries().holds(effect.whether(), context);
+            var guesses = new LinkedHashMap<PlayerId, Boolean>();
+            for (var player : resolution.players(effect.players())) {
+                guesses.put(player, resolution.resolver().asker().confirm(player, Question.GUESS) == truth);
+            }
+            resolution.remember(resolution.memory().with(Memory.GUESSES, guesses));
+        });
+    }
+
+    /** The turns are added one at a time in turn order, so that the last of these players takes the first of them. */
+    @Provides
+    @Rule({"101.4", "500.7"})
+    @IntoMap(value = EffectHandler.class, key = "TakeExtraTurn")
+    static EffectHandler takeExtraTurn() {
+        return EffectHandler.of(Effect.TakeExtraTurn.class, (effect, resolution) -> {
+            Consumer<PlayerId> add = switch (effect.after()) {
+                case THIS_TURN -> resolution.state()::addExtraTurn;
+            };
+            resolution.players(effect.players()).forEach(add);
+        });
+    }
+
+    @Provides
+    @Rule({"101.3", "608.2c"})
+    @IntoMap(value = EffectHandler.class, key = "HasNoEffect")
+    static EffectHandler hasNoEffect() {
+        return EffectHandler.of(Effect.HasNoEffect.class, (effect, resolution) -> resolution.stop());
     }
 
     /** Stops as soon as nothing can happen any more, because the rest of the process is impossible. */
@@ -1040,8 +1190,7 @@ final class EffectHandlers {
             do {
                 before = resolution.state().version();
                 resolution.follow(effect.effects());
-            } while (resolution.state().version() != before
-                    && !resolution.resolver().queries().holds(effect.until(), resolution.context()));
+            } while (resolution.state().version() != before && !holds(effect.until(), resolution));
         });
     }
 

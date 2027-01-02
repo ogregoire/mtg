@@ -6,6 +6,8 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.PhaseReference;
+import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.event.TurnReference;
 import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -463,6 +465,21 @@ public sealed interface Effect {
     }
 
     /**
+     * A player chooses a step or phase among those that the card names, as in "chooses draw step, main phase, or combat
+     * phase". {@link be.imgn.mtg.oracle.event.TurnPeriodChoice.ChosenStepOrPhase} refers to it.
+     *
+     * @param player who chooses
+     * @param options the steps and phases to choose from
+     */
+    @Rule("608.2d")
+    record ChooseStepOrPhase(Selection.OfPlayers player, List<TurnPeriod> options) implements ChooseValue {
+        public ChooseStepOrPhase {
+            requireNonNull(player, "player");
+            options = List.copyOf(options);
+        }
+    }
+
+    /**
      * A player chooses a source of damage. {@link Selection.ChosenSource} refers to it.
      *
      * @param player who chooses
@@ -510,16 +527,16 @@ public sealed interface Effect {
     }
 
     /**
-     * Players skip their next phase of a kind.
+     * Players skip steps or phases of their turns, which is the same as doing nothing instead of them.
      *
      * @param players the players
-     * @param phase the phase
+     * @param what what they skip: the next one of a kind, or each one of a kind this turn
      */
-    @Rule({"500.11", "614.10a"})
-    record SkipPhase(Selection.OfPlayers players, Phase phase) implements Effect {
-        public SkipPhase {
+    @Rule({"500.11", "614.10", "614.10a"})
+    record Skip(Selection.OfPlayers players, Skipped what) implements Effect {
+        public Skip {
             requireNonNull(players, "players");
-            requireNonNull(phase, "phase");
+            requireNonNull(what, "what");
         }
     }
 
@@ -550,16 +567,50 @@ public sealed interface Effect {
     }
 
     /**
-     * Players flip a coin. {@link Selection.WhoFlipped} refers to the results of the last flips.
+     * Players flip coins. {@link Selection.WhoFlipped} refers to the results of the last flips. Unless the instructions
+     * care only about heads and tails, each player calls a side for each coin, and wins or loses the flip.
      *
      * @param players the players
+     * @param amount how many coins each of them flips
      */
-    @Rule("705.1")
-    record FlipCoins(Selection.OfPlayers players) implements Effect {
+    @Rule({"705.1", "705.2"})
+    record FlipCoins(Selection.OfPlayers players, Amount amount) implements Effect {
         public FlipCoins {
             requireNonNull(players, "players");
+            requireNonNull(amount, "amount");
+        }
+
+        /**
+         * Creates the effect by which each player flips one coin.
+         *
+         * @param players the players
+         */
+        public FlipCoins(Selection.OfPlayers players) {
+            this(players, Amount.of(1));
         }
     }
+
+    /**
+     * A player ignores some of the coins that the player just flipped, as in "flip two coins and ignore one": those
+     * flips have no result, and nobody wins or loses them.
+     *
+     * @param player the player, who chooses which coins
+     * @param amount how many coins
+     */
+    @Rule({"614.6", "705.3"})
+    record IgnoreCoins(Selection.OfPlayers player, Amount amount) implements Effect {
+        public IgnoreCoins {
+            requireNonNull(player, "player");
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * The spell or ability has no effect: nothing that its instructions say after this happens, as in "If you lose a
+     * flip, Fiery Gambit has no effect".
+     */
+    @Rule({"101.3", "608.2c"})
+    record HasNoEffect() implements Effect {}
 
     /**
      * Effects are repeated until a condition is true after them.
@@ -614,6 +665,36 @@ public sealed interface Effect {
     record Unattach(Selection.OfObjects objects) implements Effect {
         public Unattach {
             requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * Players guess whether something is true, as in "target opponent guesses whether a card with that name is in your
+     * hand". {@link Condition.Guessed} then says how each of them guessed.
+     *
+     * @param players the players who guess
+     * @param whether what they guess, which they need not be able to see
+     */
+    @Rule("608.2d")
+    record Guess(Selection.OfPlayers players, Condition whether) implements Effect {
+        public Guess {
+            requireNonNull(players, "players");
+            requireNonNull(whether, "whether");
+        }
+    }
+
+    /**
+     * Players take an extra turn, which is added directly after a turn. Of several extra turns, the one that was
+     * created last is taken first.
+     *
+     * @param players the players
+     * @param after the turn that the extra turns follow
+     */
+    @Rule("500.7")
+    record TakeExtraTurn(Selection.OfPlayers players, TurnReference after) implements Effect {
+        public TakeExtraTurn {
+            requireNonNull(players, "players");
+            requireNonNull(after, "after");
         }
     }
 }
