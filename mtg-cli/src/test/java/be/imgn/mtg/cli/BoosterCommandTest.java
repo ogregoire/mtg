@@ -38,7 +38,7 @@ class BoosterCommandTest {
         assertThat(directory.resolve(".mtg/collection/collection.db")).exists();
 
         assertThat(run("booster", "list")).isEqualTo(Command.SUCCESS);
-        assertThat(console.out()).isEqualTo("1  8ed%n1 unopened boosters.%n".formatted());
+        assertThat(console.out()).isEqualTo("1  8ed  box 1, booster 1%n1 unopened boosters.%n".formatted());
         assertThat(run("inventory")).isEqualTo(Command.SUCCESS);
         assertThat(console.out()).endsWith("0 cards, 0 different prints.%n".formatted());
 
@@ -77,7 +77,29 @@ class BoosterCommandTest {
         run("inventory", "--player", "Ben");
         assertThat(console.out()).endsWith("15 cards, 15 different prints.%n".formatted());
         run("booster", "list", "--player", "Anna");
-        assertThat(console.out()).isEqualTo("1  8ed%n1 unopened boosters.%n".formatted());
+        assertThat(console.out()).isEqualTo("1  8ed  box 1, booster 1%n1 unopened boosters.%n".formatted());
+    }
+
+    @Test
+    void allPlayersTakeTheirBoostersFromOneBox() {
+        assertThat(run("booster", "box", "8ED")).isEqualTo(Command.SUCCESS);
+        assertThat(console.out())
+                .isEqualTo(
+                        "No box of Eighth Edition booster is open: the next booster starts a box of 36.%n".formatted());
+
+        run("booster", "acquire", "8ed", "--player", "Anna");
+        run("booster", "acquire", "8ed", "--player", "Ben");
+        run("booster", "open", "--player", "Ben");
+
+        assertThat(run("booster", "box", "8ed")).isEqualTo(Command.SUCCESS);
+        assertThat(console.out()).isEqualTo("Box 1 of Eighth Edition booster: 34 of 36 boosters left.%n".formatted());
+        run("booster", "list", "--player", "Anna");
+        assertThat(console.out()).startsWith("1  8ed  box 1, booster 1");
+
+        assertThat(run("booster", "box")).isEqualTo(Command.USAGE);
+        assertThat(console.err()).contains("Usage: ./mtg booster box <booster>");
+        assertThat(run("booster", "box", "8de")).isEqualTo(Command.USAGE);
+        assertThat(console.err()).contains("Did you mean \"8ed\"?");
     }
 
     @Test
@@ -95,6 +117,6 @@ class BoosterCommandTest {
         assertThat(run("inventory", "all")).isEqualTo(Command.USAGE);
 
         assertThat(run("booster")).isEqualTo(Command.SUCCESS);
-        assertThat(console.out()).contains("acquire <booster>", "open [<number>]", "list ");
+        assertThat(console.out()).contains("acquire <booster>", "open [<number>]", "list ", "box <booster>");
     }
 }

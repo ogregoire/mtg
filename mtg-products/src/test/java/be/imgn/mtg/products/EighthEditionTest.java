@@ -10,16 +10,19 @@ import be.imgn.mtg.carddata.Finish;
 import be.imgn.mtg.carddata.PrintData;
 import be.imgn.mtg.carddata.Rarity;
 import be.imgn.mtg.fixtures.Fixtures;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** The booster of Eighth Edition, built from the prints of the fixtures. */
 class EighthEditionTest {
     private static final int PACKS = 33_000;
+    private static final int BOXES = 300;
 
     private final BoosterCatalog catalog = new BoosterCatalog(Fixtures.printSource("8ed"));
     private final BoosterProduct product = catalog.product("8ED");
@@ -45,6 +48,7 @@ class EighthEditionTest {
         assertThat(catalog.codes()).containsExactly("8ed");
         assertThat(product.name()).isEqualTo("Eighth Edition booster");
         assertThat(product.size()).isEqualTo(15);
+        assertThat(product.boxSize()).isEqualTo(36);
         assertThat(catalog.find("zzz")).isEmpty();
         assertThatThrownBy(() -> catalog.product("zzz")).hasMessageContaining("The boosters are: 8ed");
     }
@@ -122,33 +126,7 @@ class EighthEditionTest {
         var random = new Random(8);
         var foils = 0;
         for (var pack = 0; pack < PACKS; pack++) {
-            var cards = opener.open(product, random);
-            assertThat(cards).hasSize(15);
-            var normal = cards.stream()
-                    .filter(card -> card.finish() == Finish.NONFOIL)
-                    .toList();
-            assertThat(normal.stream().map(PrintData::oracleId)).doesNotHaveDuplicates();
-            assertThat(normal.stream().map(PrintData::name)).doesNotHaveDuplicates();
-            var foil =
-                    cards.stream().filter(card -> card.finish() == Finish.FOIL).toList();
-            assertThat(foil.size()).isLessThanOrEqualTo(1);
-            // With the foil, there are as many cards of each kind as without it.
-            assertThat(count(cards, kind(Rarity.COMMON, false))).isEqualTo(10);
-            assertThat(count(cards, kind(Rarity.UNCOMMON, false))).isEqualTo(3);
-            assertThat(count(cards, kind(Rarity.RARE, false))).isEqualTo(1);
-            assertThat(count(cards, PrintData::isBasicLand)).isEqualTo(1);
-            // Commons, uncommons, the rare, the basic land, and the foil last.
-            var order = normal.stream()
-                    .map(card -> card.isBasicLand()
-                            ? 3
-                            : List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE)
-                                    .indexOf(card.rarity()))
-                    .toList();
-            assertThat(order).isSorted();
-            if (!foil.isEmpty()) {
-                foils++;
-                assertThat(cards.getLast().finish()).isEqualTo(Finish.FOIL);
-            }
+            foils += assertPack(opener.open(product, random));
         }
 
         // 3 packs of 14 have a foil.
@@ -172,6 +150,215 @@ class EighthEditionTest {
         assertFrequency(opened, content("basic lands"), PACKS / 20, 15);
         // One foil common in 7 packs, among 110.
         assertFrequency(opened, content("foil commons"), PACKS / 7 / 110, 50);
+        assertThat(opened.elementSet())
+                .filteredOn(print -> print.finish() == Finish.FOIL)
+                .hasSizeGreaterThan(300);
+    }
+
+    /** Checks what every pack must be, and returns how many foils it holds. */
+    private static int assertPack(List<PrintData> cards) {
+        assertThat(cards).hasSize(15);
+        var normal =
+                cards.stream().filter(card -> card.finish() == Finish.NONFOIL).toList();
+        assertThat(normal.stream().map(PrintData::oracleId)).doesNotHaveDuplicates();
+        assertThat(normal.stream().map(PrintData::name)).doesNotHaveDuplicates();
+        var foil = cards.stream().filter(card -> card.finish() == Finish.FOIL).toList();
+        assertThat(foil.size()).isLessThanOrEqualTo(1);
+        // With the foil, there are as many cards of each kind as without it.
+        assertThat(count(cards, kind(Rarity.COMMON, false))).isEqualTo(10);
+        assertThat(count(cards, kind(Rarity.UNCOMMON, false))).isEqualTo(3);
+        assertThat(count(cards, kind(Rarity.RARE, false))).isEqualTo(1);
+        assertThat(count(cards, PrintData::isBasicLand)).isEqualTo(1);
+        // Commons, uncommons, the rare, the basic land, and the foil last.
+        var order = normal.stream()
+                .map(card -> card.isBasicLand()
+                        ? 3
+                        : List.of(Rarity.COMMON, Rarity.UNCOMMON, Rarity.RARE).indexOf(card.rarity()))
+                .toList();
+        assertThat(order).isSorted();
+        if (!foil.isEmpty()) {
+            assertThat(cards.getLast().finish()).isEqualTo(Finish.FOIL);
+        }
+        return foil.size();
+    }
+
+    private static List<PrintData> normal(List<List<PrintData>> packs, Predicate<PrintData> kind) {
+        return packs.stream()
+                .flatMap(List::stream)
+                .filter(card -> card.finish() == Finish.NONFOIL)
+                .filter(kind)
+                .toList();
+    }
+
+    private List<PrintRun> runs() {
+        return product.sheets().stream()
+                .filter(PrintSheet.Sequenced.class::isInstance)
+                .flatMap(sheet -> ((PrintSheet.Sequenced) sheet).runs().stream())
+                .toList();
+    }
+
+    /** Checks that the cards that packs took from a run follow each other in the run, from one place. */
+    private static void assertFollowsRun(PrintRun run, List<PrintData> taken) {
+        var slots = run.slots();
+        assertThat(taken).as(run.name()).isNotEmpty();
+        assertThat(IntStream.range(0, slots.size())
+                        .filter(start -> IntStream.range(0, taken.size())
+                                .allMatch(index -> slots.get((start + index) % slots.size())
+                                        .equals(taken.get(index)))))
+                .as(
+                        "%s: %s",
+                        run.name(),
+                        taken.stream().map(PrintData::collectorNumber).toList())
+                .isNotEmpty();
+    }
+
+    @Test
+    void everyPackOfABoxHasFifteenCardsWithoutARepeatedCardAndAtMostOneFoil() {
+        var opener = new BoosterOpener();
+        var random = new Random(36);
+        var foils = 0;
+        for (var box = 0; box < BOXES; box++) {
+            var packs = opener.box(product, random).packs();
+            assertThat(packs).hasSize(36);
+            for (var pack : packs) {
+                foils += assertPack(pack);
+            }
+        }
+
+        // The foil stays a matter of each pack: 3 packs of 14 have one.
+        var all = BOXES * 36;
+        assertThat(foils).isBetween(all * 3 / 14 - all / 50, all * 3 / 14 + all / 50);
+    }
+
+    @Test
+    void noRareIsTwiceInABox() {
+        var opener = new BoosterOpener();
+        var random = new Random(110);
+        for (var box = 0; box < BOXES; box++) {
+            var rares = normal(opener.box(product, random).packs(), kind(Rarity.RARE, false));
+
+            // A pack with a foil rare has no other rare.
+            assertThat(rares).hasSizeBetween(30, 36).doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void thePacksOfABoxTakeCardsThatFollowEachOtherInEveryRun() {
+        var opener = new BoosterOpener();
+        var random = new Random(60);
+        var first = runs().getFirst();
+        for (var count = 0; count < BOXES; count++) {
+            var box = opener.box(product, random);
+
+            // In the order in which they were cut, the 36 packs are 36 cuts that follow each other on every run.
+            for (var run : runs()) {
+                assertFollowsRun(run, normal(box.packs(), run.slots()::contains));
+            }
+            // A pack continues where the pack before it stopped.
+            assertFollowsRun(first, normal(box.packs().subList(17, 19), first.slots()::contains));
+            // The packs leave the box in another order, and put back in the order of the cut they are the same.
+            var handedOut = box.handedOut();
+            assertThat(handedOut).hasSize(36).containsExactlyInAnyOrderElementsOf(box.packs());
+            var putBack = new ArrayList<>(box.packs());
+            for (var place = 0; place < 36; place++) {
+                putBack.set(box.order().get(place), handedOut.get(place));
+            }
+            assertThat(putBack).isEqualTo(box.packs());
+        }
+        assertThat(runs())
+                .extracting(PrintRun::name)
+                .containsExactly("common AC", "common B", "common D", "uncommon A", "uncommon B", "rare A", "rare B");
+    }
+
+    @Test
+    void thePackThatLeavesABoxSaysNothingAboutTheNext() {
+        var opener = new BoosterOpener();
+        var random = new Random(35);
+        var next = new int[36];
+        for (var count = 0; count < 20 * BOXES; count++) {
+            var order = opener.box(product, random).order();
+            // Where the pack that follows the first cut pack out of the box was cut; none if that pack leaves last.
+            var place = order.indexOf(0);
+            if (place < 35) {
+                next[order.get(place + 1)]++;
+            }
+        }
+
+        // It is any of the 35 other packs as often, not the pack that was cut after it.
+        assertThat(next[0]).isZero();
+        assertThat(IntStream.range(1, 36).map(index -> next[index]))
+                .allMatch(times -> Math.abs(times - 20 * BOXES / 36) < 20 * BOXES / 72);
+    }
+
+    @Test
+    void aBoxStartsAtEveryPlaceOfARunEquallyOften() {
+        var opener = new BoosterOpener();
+        var random = new Random(50);
+        var rareB = product.run("rare B").orElseThrow();
+        Multiset<PrintData> firsts = HashMultiset.create();
+        for (var box = 0; box < 20 * BOXES; box++) {
+            normal(opener.box(product, random).packs(), rareB.slots()::contains).stream()
+                    .findFirst()
+                    .ifPresent(firsts::add);
+        }
+
+        assertThat(firsts.elementSet()).hasSize(50);
+        assertThat(firsts.entrySet()).allMatch(entry -> Math.abs(entry.count() - 20 * BOXES / 50) < 20 * BOXES / 100);
+    }
+
+    @Test
+    void noBasicLandPrintComesAgainInABoxBeforeAllWereUsed() {
+        var opener = new BoosterOpener();
+        var random = new Random(20);
+        for (var box = 0; box < BOXES; box++) {
+            var lands = normal(opener.box(product, random).packs(), PrintData::isBasicLand);
+
+            // A pack with a foil basic land has no other basic land.
+            assertThat(lands).hasSizeBetween(30, 36);
+            assertThat(lands.subList(0, 20)).containsExactlyInAnyOrderElementsOf(content("basic lands"));
+            assertThat(lands.subList(20, lands.size())).doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void aDraftTableOfEightPlayersWithThreePacksEachHasNoRareTwice() {
+        var opener = new BoosterOpener();
+        var random = new Random(8);
+        for (var box = 0; box < BOXES; box++) {
+            var packs = opener.box(product, random).handedOut();
+            // The players take a pack each in turn, three times: the first 24 packs that leave the box.
+            var table = IntStream.range(0, 8)
+                    .mapToObj(player -> List.of(packs.get(player), packs.get(8 + player), packs.get(16 + player)))
+                    .toList();
+
+            assertThat(table.stream()
+                            .flatMap(List::stream)
+                            .flatMap(List::stream)
+                            .filter(card -> card.finish() == Finish.NONFOIL)
+                            .filter(kind(Rarity.RARE, false)))
+                    .hasSizeBetween(20, 24)
+                    .doesNotHaveDuplicates();
+        }
+    }
+
+    @Test
+    void everyCardIsInTheBoxesAsOftenAsItsSlotsSay() {
+        var opener = new BoosterOpener();
+        var random = new Random(2003);
+        Multiset<PrintData> opened = HashMultiset.create();
+        var packs = 0;
+        while (packs < PACKS) {
+            var box = opener.box(product, random);
+            box.packs().forEach(opened::addAll);
+            packs += box.packs().size();
+        }
+
+        // As for packs taken at random from the production: a box starts anywhere on each run.
+        assertFrequency(opened, content("commons 1", "commons 2"), packs / 11, 15);
+        assertFrequency(opened, content("uncommons 1", "uncommons 2"), packs * 3 / 110, 20);
+        assertFrequency(opened, content("rares"), packs / 110, 30);
+        assertFrequency(opened, content("basic lands"), packs / 20, 15);
+        assertFrequency(opened, content("foil commons"), packs / 7 / 110, 50);
         assertThat(opened.elementSet())
                 .filteredOn(print -> print.finish() == Finish.FOIL)
                 .hasSizeGreaterThan(300);

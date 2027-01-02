@@ -13,6 +13,7 @@ public final class BoosterCommand implements Command {
     private static final String ACQUIRE = "acquire <booster> " + Players.OPTION;
     private static final String OPEN = "open [<number>] " + Players.OPTION;
     private static final String LIST = "list " + Players.OPTION;
+    private static final String BOX = "box <booster>";
 
     private final Console console;
     private final PlayerCollections collections;
@@ -46,13 +47,17 @@ public final class BoosterCommand implements Command {
                         "booster",
                         new Subcommands.Subcommand(
                                 ACQUIRE,
-                                "Gives the player a booster, such as 8ED, which stays unopened",
+                                "Gives the player the next booster of the shared box of 8ED, which stays unopened",
                                 this::acquire),
                         new Subcommands.Subcommand(
                                 OPEN,
                                 "Opens a booster of the player, the oldest by default, and stores its cards",
                                 this::open),
-                        new Subcommands.Subcommand(LIST, "Lists the unopened boosters of the player", this::list))
+                        new Subcommands.Subcommand(LIST, "Lists the unopened boosters of the player", this::list),
+                        new Subcommands.Subcommand(
+                                BOX,
+                                "Shows the box that all players take the boosters from, and how many are left",
+                                this::box))
                 .run(console, arguments);
     }
 
@@ -106,8 +111,38 @@ public final class BoosterCommand implements Command {
             throw CommandException.usage("Usage: ./mtg booster " + LIST);
         }
         var boosters = players.run(() -> collections.unopened(selection.player()));
-        boosters.forEach(booster -> console.out().printf("%d  %s%n", booster.id(), booster.product()));
+        boosters.forEach(booster -> console.out()
+                .printf(
+                        "%d  %s%s%n",
+                        booster.id(),
+                        booster.product(),
+                        booster.place()
+                                .map(place -> "  box %d, booster %d".formatted(place.box(), place.pack()))
+                                .orElse("")));
         console.out().printf("%d unopened boosters.%n", boosters.size());
+        return SUCCESS;
+    }
+
+    private int box(List<String> arguments) {
+        if (arguments.size() != 1) {
+            throw CommandException.usage("Usage: ./mtg booster " + BOX);
+        }
+        var code = arguments.getFirst();
+        var product = players.run(() -> catalog.find(code))
+                .orElseThrow(() -> Suggestions.unknown("booster", code, catalog.codes()));
+        var supply = players.run(() -> collections.supply(product.code())).filter(box -> box.left() > 0);
+        if (supply.isPresent()) {
+            var box = supply.orElseThrow();
+            console.out()
+                    .printf(
+                            "Box %d of %s: %d of %d boosters left.%n",
+                            box.box(), product.name(), box.left(), box.packs());
+        } else {
+            console.out()
+                    .printf(
+                            "No box of %s is open: the next booster starts a box of %d.%n",
+                            product.name(), product.boxSize());
+        }
         return SUCCESS;
     }
 }

@@ -19,20 +19,30 @@ import java.util.Optional;
  * @param sheets the print sheets
  * @param slots the parts of the pack, in the order of the pack; a foil comes after all of them
  * @param foilChance the chance that a pack holds a foil
+ * @param boxSize how many packs a display box holds
  */
 public record BoosterProduct(
-        String code, String name, String set, List<PrintSheet> sheets, List<PackSlot> slots, IntFraction foilChance) {
+        String code,
+        String name,
+        String set,
+        List<PrintSheet> sheets,
+        List<PackSlot> slots,
+        IntFraction foilChance,
+        int boxSize) {
     /**
      * Creates the product.
      *
      * @throws IllegalArgumentException if a slot takes cards from a run or a sheet that does not exist, or more than
-     *     there are, or if the chance of a foil is not between 0 and 1
+     *     there are, if the chance of a foil is not between 0 and 1, or if a box holds no pack
      */
     public BoosterProduct {
         sheets = List.copyOf(sheets);
         slots = List.copyOf(slots);
         if (foilChance.signum() < 0 || foilChance.compareTo(IntFraction.ONE) > 0) {
             throw new IllegalArgumentException("The chance of a foil is not between 0 and 1: " + foilChance);
+        }
+        if (boxSize < 1) {
+            throw new IllegalArgumentException("A box holds at least one pack: " + boxSize);
         }
         for (var slot : slots) {
             for (var variant : slot.variants()) {

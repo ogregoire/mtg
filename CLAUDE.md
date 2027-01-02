@@ -29,7 +29,8 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg parse <card>` | To see the model of a card, or the text that fails; the same options, `--unparsed`, and `--model` for the text and the model of each card |
 | `./mtg test <card>` | To run the tests of a card in the engine; the same options, such as `-s <set>`. It lists the cards without a test |
 | `./mtg status` | To see how many cards of each set parse and work |
-| `./mtg booster acquire <booster>`, `open [<number>]`, `list` | To give a player a booster such as `8ED`, to open it into the inventory, and to list the unopened ones; `--player <name>` for another player |
+| `./mtg booster acquire <booster>`, `open [<number>]`, `list` | To give a player the next booster of the shared box, such as `8ED`, to open it into the inventory, and to list the unopened ones; `--player <name>` for another player |
+| `./mtg booster box <booster>` | To see the box that all players take the boosters of a product from, and how many are left |
 | `./mtg inventory` | To list the cards that a player owns, with the copies of each print |
 | `./mtg gui` | To open the window of a player: a button gets a booster, opening it shows its cards and puts them in the inventory; `--player <name>` for another player. It needs a screen, and the card database |
 | `./mtg repo check` | Before declaring a set complete, and before committing a change to the structure of the model or the grammar. The syncs run it when they bring something new |

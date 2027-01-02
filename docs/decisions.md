@@ -978,14 +978,15 @@ The model:
 - **`PrintSheet` is either `Sequenced`**, a list of `PrintRun`s whose order is known, **or `Unordered`**, of which only
   the content is known: the prints and how many times each. Both say what is on them as a multiset.
 - **A pack takes cards** (`Take`) from a run or from an unordered sheet. From a run, they are the cards that follow
-  each other from a place chosen at random: each place has the same chance, which is what a pack taken at random
-  from the production is. From an unordered sheet they are different cards, each with the chance of its copies.
+  each other from where the pack before it stopped; the first pack of a box starts at a place chosen at random, each
+  place with the same chance. From an unordered sheet they are different cards, each with the chance of its copies.
 - **A `BoosterProduct` is data**: the sheets, the parts of the pack in order (`PackSlot`), for each part the ways to
   fill it with their weights (`PackVariant`: packs are cut one after the other from runs of different lengths, so
   the number of cards from each run changes from pack to pack), and the foils. Chances are integers and fractions
   (`IntFraction` of gaia), never floating-point numbers.
-- **`BoosterOpener` opens a booster with the `RandomGenerator` that it is given**, and keeps nothing: the same
-  generator gives the same pack. Nothing uses a static source of chance.
+- **`BoosterOpener` cuts a box, or one pack, with the `RandomGenerator` that it is given**, and keeps nothing: the
+  same generator gives the same box. Nothing uses a static source of chance. The entry about display boxes says what
+  a box is.
 - **A booster is defined by a TOML file** of the module, named after its code and listed in `BoosterCatalog`, and is
   built from the prints of its set. A set whose runs are known needs a file, and no code.
 
@@ -1089,24 +1090,77 @@ of Onslaught gives commons, uncommons, the rare last, and a foil at the end. No 
 Eighth Edition was: after the rare is a choice.
 
 **No duplicate** holds by the runs: the copies of a card are further apart than what a pack takes, each card is in one
-run only, and one basic land is taken. `BoosterOpener` still checks every pack, and cuts the whole pack again if a
-card is twice, so that the packs without a repeated card keep their shares; for Eighth Edition that never happens,
-and a test proves it for every place of every run.
+run only, and one basic land is taken. `BoosterOpener` still checks every pack, and cuts the whole box again if a
+card is twice in a pack, so that the boxes without a repeated card keep their shares; for Eighth Edition that never
+happens, and a test proves it for every place of every run.
 
 ## 2027-01-02: the collections of the players are a file of their own
 
 - **A collection is the unopened boosters of a player and an inventory**, which is a multiset of `PrintId`s
   (`Multiset` of gaia): how many copies of each print. `mtg-collection` holds it, on top of `mtg-products`.
-- **The cards of a booster are decided when it is opened.** Acquiring one only adds a row. Opening removes the
-  booster, decides its cards and adds them to the inventory in one transaction: if anything fails, the booster is
-  still unopened and the inventory unchanged. The transaction takes the right to write at once, so that two programs
-  cannot open the same booster.
+- **Opening is one transaction.** It removes the booster and adds its cards to the inventory: if anything fails, the
+  booster is still unopened and the inventory unchanged. The transaction takes the right to write at once, so that
+  two programs cannot open the same booster. At first the cards of a booster were decided when it was opened; the
+  entry about display boxes replaced that.
 - **The file is `.mtg/collection/collection.db`**, in SQLite, beside the other local data and shared by the worktrees.
-  It is not in the card database, which a sync replaces. Its version is in `user_version`; a file of another version
-  is refused. `CollectionStore` takes the path, so that tests use a temporary directory.
+  It is not in the card database, which a sync replaces. Its version is in `user_version`; a file of an older
+  version that the code knows is upgraded in place, in the transaction that first uses it, and a file of any other
+  version is refused. `CollectionStore` takes the path, so that tests use a temporary directory.
 - **There is a collection for each player**, by a `PlayerId`. The commands use the player `player` unless `--player`
   names another. Nothing about a player is kept in memory: `PlayerCollections` and `CollectionStore` hold no state.
 - **A booster is free for now**: the owner asked for "just a button".
+
+## 2027-01-02: display boxes, and one supply for all players
+
+The owner, on why the sheets matter: "It's so that boosters don't have repetitions in their rare distributions, and
+booster are usable for draft play". A booster cut from its own random place of every run does not give that: two
+boosters can hold the same rare. Real packs of one box are cut one after the other. The owner decided: "One shared
+box", and then "Yes, shuffle the order of the packs".
+
+- **A display box** (`BoosterBox`) is a number of packs of one product that are cut one after the other. The number
+  is data of the product (`box-size`): 36 for Eighth Edition, as The Collation Project says of those years ("Booster
+  boxes have 36 packs", on its pages of Onslaught and Sixth Edition). `BoosterOpener.box` starts at a place chosen at
+  random on each run, and each pack continues on each run where the pack before it stopped, going back to the first
+  card after the last. The 36 packs of a box of Eighth Edition therefore hold 36 rares that follow each other on the
+  two rare runs of 60 and 50, so no rare is twice in a box, and a draft table of eight players with three packs each
+  has no rare twice. The other runs are shorter than what a box takes (180 cards of the 110 of the run AC), so a box
+  holds a common three or four times, as a real box does.
+- **What stays a matter of each pack**: which way each part is filled (3 + 2 or 2 + 3 commons of the runs B and D,
+  1 + 2 or 2 + 1 uncommons), and the foil (at most one, 3/14, a kind by 10 : 3 : 1 : 1, any foil of its sheet, which
+  may be a card of the pack or of another pack).
+- **The order in which the packs leave the box is chosen at random** when the box is cut, each order with the same
+  chance, and is a part of the box (`BoosterBox.order`, `handedOut`). The cards of a run are never shuffled; only the
+  packs are. The reason: the runs are public in this repository, so with packs handed out in the order of the cut,
+  a player who opened a booster would know the rare of the next one. Now a booster says nothing about the next,
+  except that it is another pack of the same box. No source says how the packs were put into a real box, so this
+  order is a choice.
+- **Estimates.** No source says how the two rare runs alternate inside a box: each pack takes the next card of the
+  run A with the weight 6 and of the run B with the weight 5, as before, so that every rare keeps the same share. The
+  same holds for the two ways of the commons and of the uncommons. That a foil rare or a foil basic land takes the
+  place of the normal one without using a card of the run is kept from the pack alone. The basic land sheet has no
+  known order: a box uses every copy of the sheet once, in an order chosen at random, before one comes again, which
+  is what a sheet cut into packs gives whatever its order (36 packs use the 20 prints once and 16 of them twice).
+  The foil sheets are not treated that way: a foil is rare enough that a box says nothing about their order.
+- **One supply for all players.** `PlayerCollections.acquire` gives the next pack of the current box of the product;
+  when the box has no pack left, a new box is cut. Players who acquire one after the other get different packs of
+  the same box, which is what makes a draft table work. Finding the box, cutting a new one if needed, counting the
+  pack as taken and giving it to the player are one transaction that takes the right to write at once: two programs
+  never get the same pack. `./mtg booster box <booster>` shows the box and how many boosters are left, and nothing
+  about their order.
+- **The cards of a pack are fixed when its box is cut, and stored then**: the store keeps the prints of every pack of
+  a box, in the order in which the packs leave it, and a booster is a place in that order (`BoxPlace`). They are only
+  shown when the booster is opened: nothing of `PlayerCollections` gives them before. Opening reads them, whoever
+  opens and whenever, in any order, and cannot roll again. Storing the cards was preferred to storing a seed or the
+  places on the runs, which would give other cards as soon as a run or the code that cuts changes: a sealed pack
+  keeps its cards. So when `8ed.toml` changes, the packs of the boxes that exist keep the cards of the layout they
+  were cut from, the unopened ones and those still in the box, and the next box follows the new layout. Opening
+  looks each print up on the sheets of the product; if the product no longer has one, opening fails with a message
+  that names the print, and the booster stays unopened with its cards.
+- **Storage**: version 2 of the file adds `box` (product, packs, taken), `pack_card` (box, place, position, print)
+  and the box and place of a `booster`. A file of version 1 gets the tables and the columns when it is first used.
+  Its unopened boosters have no box (`UnopenedBooster.place` is empty) and open as before: their cards are decided
+  when they are opened, as a pack taken at random from the production (`BoosterOpener.open`). They are not put into
+  a box, since a box is 36 packs cut together.
 
 ## 2027-01-02: the repository checks are built after the card tests
 

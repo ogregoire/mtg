@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param name the name of the product
  * @param set the code of the set
  * @param foilChance the chance that a pack holds a foil, as a fraction such as {@code 3/14}
+ * @param boxSize how many packs a display box holds
  * @param sheets the sheets
  * @param slots the parts of a pack, in the order of the pack
  */
@@ -35,6 +36,7 @@ public record BoosterDefinition(
         String name,
         String set,
         @TomlKey("foil-chance") String foilChance,
+        @TomlKey("box-size") int boxSize,
         @TomlKey("sheet") List<Sheet> sheets,
         @TomlKey("slot") List<Slot> slots) {
     public BoosterDefinition {
@@ -57,7 +59,8 @@ public record BoosterDefinition(
                 set,
                 sheets.stream().map(sheet -> sheet.toSheet(inBoosters)).toList(),
                 slots.stream().map(Slot::toSlot).toList(),
-                fraction(foilChance));
+                fraction(foilChance),
+                boxSize);
     }
 
     /** Reads a fraction such as {@code 3/14}. */

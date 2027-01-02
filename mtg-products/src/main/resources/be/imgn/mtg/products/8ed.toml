@@ -12,9 +12,12 @@ name = "Eighth Edition booster"
 set = "8ed"
 # One foil for 70 cards, as advertised, and at most one in a pack: 15/70.
 foil-chance = "3/14"
+# A display box holds 36 packs, as the boxes of those years (The Collation Project: "Booster boxes have 36 packs").
+# Its packs are cut one after the other: each continues on every run where the pack before it stopped.
+box-size = 36
 
-# Every common is twice on one of two sheets of 110 cards. A pack takes the cards that follow each other from a place
-# chosen at random in each run.
+# Every common is twice on one of two sheets of 110 cards. A pack takes the cards that follow each other in each run, from
+# where the pack before it in the box stopped; a box starts at a place chosen at random.
 [[sheet]]
 name = "commons 1"
 finish = "nonfoil"
