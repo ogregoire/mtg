@@ -211,6 +211,22 @@ public sealed interface Selection extends Mention {
         }
     }
 
+    /**
+     * The cards of a library from the top down to the first card of a kind, which is the last of them, as in "cards
+     * from the top of your library until you reveal a land card". If the library has no such card, these are all its
+     * cards.
+     *
+     * @param zone the library
+     * @param card the kind of card that ends them
+     */
+    @Rule({"401.1", "608.2c"})
+    record TopUntil(PlayerZone.Library zone, ObjectFilter card) implements OfObjects {
+        public TopUntil {
+            requireNonNull(zone, "zone");
+            requireNonNull(card, "card");
+        }
+    }
+
     /** What was sacrificed to pay for this spell or ability. */
     @Rule("608.2k")
     record Sacrificed() implements Reference {}

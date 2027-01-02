@@ -591,6 +591,19 @@ public sealed interface Effect {
     }
 
     /**
+     * The controllers of two permanents exchange control of them: each gains control of the permanent of the other.
+     * Nothing happens unless both permanents are there.
+     *
+     * @param objects the two permanents
+     */
+    @Rule({"701.12a", "701.12b"})
+    record ExchangeControl(Selection.OfObjects objects) implements Effect {
+        public ExchangeControl {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
      * Auras, Equipment or Fortifications are attached to an object: each is taken from where it is and put onto that
      * object. One that can't be attached to it doesn't move.
      *

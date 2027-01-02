@@ -3,10 +3,14 @@ package be.imgn.mtg.parser;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.select.Mention;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -17,6 +21,8 @@ final class Scope {
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
     private final Set<Selection.OfObjects> spells = new LinkedHashSet<>();
+    private Optional<PlayerZone.Library> revealedFrom = Optional.empty();
+    private Optional<Selection.OfObjects> lastRevealed = Optional.empty();
 
     Scope() {
         this(new ArrayList<>());
@@ -79,12 +85,47 @@ final class Scope {
     void mention(Selection.OfObjects object) {
         if (isCards(object)) {
             objects.removeIf(Scope::isCards);
+            revealedFrom = Optional.empty();
+            lastRevealed = Optional.empty();
         }
         objects.add(object);
     }
 
     void mention(Selection.OfPlayers player) {
         players.add(player);
+    }
+
+    /**
+     * Mentions the cards that are revealed from the top of a library until a card of a kind is. "That card" is then the
+     * card of that kind, and the others are "the rest".
+     */
+    @Rule({"608.2c", "701.20a"})
+    void revealUntil(PlayerZone.Library library, ObjectFilter card) {
+        mention(new Selection.Revealed());
+        revealedFrom = Optional.of(library);
+        lastRevealed = Optional.of(new Selection.Every(amongRevealed(card)));
+    }
+
+    /** Returns the library that cards were revealed from until a card of a kind was. */
+    PlayerZone.Library revealedFrom() {
+        return revealedFrom.orElseThrow(() -> new UnclearTextException("No cards were revealed from a library"));
+    }
+
+    /** Returns the cards of a kind among those that were revealed from a library and are still in it. */
+    @Rule("701.20b")
+    Objects amongRevealed(ObjectFilter cards) {
+        return new Objects(revealedFrom(), Nouns.allOf(List.of(cards, new Selection.Revealed())));
+    }
+
+    /** Returns the cards that were revealed from a library and are still in it, such as "the rest". */
+    @Rule("701.20b")
+    Selection.OfObjects stillRevealed() {
+        return new Selection.In(revealedFrom(), new Selection.Revealed());
+    }
+
+    /** Returns the cards that "that many" counts, if cards were mentioned. */
+    Optional<Selection.OfObjects> mentionedCards() {
+        return objects.stream().filter(Scope::isCards).findFirst();
     }
 
     /** Mentions a spell that is being cast, which is not a permanent while the ability is about it. */
@@ -128,6 +169,9 @@ final class Scope {
 
     /** Returns the cards that were last found, revealed, looked at or chosen, such as "that card" after a search. */
     Selection.OfObjects cards() {
+        if (lastRevealed.isPresent()) {
+            return lastRevealed.get();
+        }
         return objects.stream()
                 .filter(Scope::isCards)
                 .findFirst()

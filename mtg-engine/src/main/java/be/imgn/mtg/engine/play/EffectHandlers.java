@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Lifetime;
@@ -245,6 +246,45 @@ final class EffectHandlers {
         }
         return subtypes.contains(EnchantmentType.AURA)
                 && targeting.enchantable(attached, board).contains(destination.id());
+    }
+
+    /**
+     * Each of the two controllers gains control of the permanent of the other, with no end. Nothing happens unless both
+     * permanents are on the battlefield, or if one player controls both.
+     */
+    @Provides
+    @Rule({"611.2a", "613.1b", "701.12a", "701.12b"})
+    @IntoMap(value = EffectHandler.class, key = "ExchangeControl")
+    static EffectHandler exchangeControl() {
+        return EffectHandler.of(Effect.ExchangeControl.class, (effect, resolution) -> {
+            var context = resolution.context();
+            if (context.queries().subjects(effect.objects(), context).size() > 2) {
+                throw new UnsupportedElementException(effect);
+            }
+            var permanents = resolution.objects(effect.objects()).stream()
+                    .filter(object -> object.object().isPermanent())
+                    .toList();
+            if (permanents.size() != 2
+                    || permanents
+                            .getFirst()
+                            .controller()
+                            .equals(permanents.getLast().controller())) {
+                return;
+            }
+            var timestamp = resolution.state().nextTimestamp();
+            var lifetime = new Lifetime(Duration.Fixed.INDEFINITE, resolution.lasting());
+            for (var permanent : permanents) {
+                var other = permanent.equals(permanents.getFirst()) ? permanents.getLast() : permanents.getFirst();
+                resolution
+                        .state()
+                        .start(new ResolvedEffect(
+                                timestamp,
+                                Set.of(permanent.id()),
+                                List.of(new Change.SetController(other.controller())),
+                                lifetime));
+            }
+            resolution.resolver().performer().settle();
+        });
     }
 
     /** Only Equipment can be unattached. */
@@ -874,12 +914,21 @@ final class EffectHandlers {
             }
             resolution.remember(resolution.memory().with(Memory.CURRENT, before.get(Memory.CURRENT)));
         } else {
-            var you = resolution.frame().you();
+            var you = acting(resolution);
             resolution
                     .objects(objects, canEnter)
                     .forEach(object -> moves.add(enter(object, you, battlefield, resolution)));
         }
         return moves;
+    }
+
+    /** Returns the player who follows the instruction: the one who "may" do it, or else the controller. */
+    @Rule({"109.5", "110.2a"})
+    private static PlayerId acting(Resolution resolution) {
+        var current = resolution.memory().get(Memory.CURRENT).stream()
+                .flatMap(subject -> subject instanceof PlayerId player ? Stream.of(player) : Stream.empty())
+                .toList();
+        return current.size() == 1 ? current.getFirst() : resolution.frame().you();
     }
 
     private static Action.Move enter(

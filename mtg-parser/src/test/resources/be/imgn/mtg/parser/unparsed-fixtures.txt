@@ -2,7 +2,6 @@ Arc-Slogger
 Auriok Steelshaper
 Awe Strike
 Brown Ouphe
-Confusion in the Ranks
 Consume Spirit
 Culling Scales
 Duplicant
@@ -11,9 +10,7 @@ Extraplanar Lens
 Fatespinner
 Fiery Gambit
 Fractured Loyalty
-Gate to the Aether
 Glissa Sunseeker
-Goblin Charbelcher
 Grab the Reins
 Grim Reminder
 Isochron Scepter
@@ -29,9 +26,7 @@ Mindstorm Crown
 Mirror Golem
 Molten Rain
 Mourner's Shield
-Myr Incubator
 Promise of Power
-Proteus Staff
 Psychogenic Probe
 Quicksilver Elemental
 Quicksilver Fountain
@@ -39,12 +34,10 @@ Razor Barrier
 Reiver Demon
 Relentless Rats
 Rust Elemental
-Sculpting Steel
 Scythe of the Wretched
 Shared Fate
 Soul Foundry
 Spellweaver Helix
-Spoils of the Vault
 Taj-Nar Swordsmith
 Thought Prison
 Timesifter

@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.play;
 import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
@@ -132,6 +133,54 @@ final class ReplacementHandlers {
                 new Action.Damage(
                         damage.source(), damage.recipient(), change.applyAsInt(damage.amount()), damage.combat()),
                 1);
+    }
+
+    /** The player decides before the permanent enters. Without the player's consent, the event is not changed. */
+    @Provides
+    @Rule({"614.1c", "614.12a"})
+    @IntoMap(value = ReplacementHandler.class, key = "May")
+    static ReplacementHandler may() {
+        return ReplacementHandler.of(Replacement.May.class, (replacement, proposal) -> {
+            var context = proposal.context();
+            var players = context.queries().players(replacement.player(), context);
+            if (players.size() != 1) {
+                throw new UnsupportedElementException(replacement);
+            }
+            return proposal.asker().confirm(players.getFirst(), Question.MAY)
+                    ? proposal.replace(replacement.replacement())
+                    : ReplacementHandler.Result.of(proposal.action(), 1);
+        });
+    }
+
+    /**
+     * The controller of the permanent chooses what it copies before it enters, among the objects that are there without
+     * it. With nothing to copy, it enters as itself. Only an object that the player chooses then is implemented.
+     */
+    @Provides
+    @Rule({"614.12a", "707.2", "707.5"})
+    @IntoMap(value = ReplacementHandler.class, key = "EnterAsCopy")
+    static ReplacementHandler enterAsCopy() {
+        return ReplacementHandler.of(Replacement.EnterAsCopy.class, (replacement, proposal) -> {
+            if (!(replacement.original() instanceof Selection.Chosen chosen
+                    && chosen.quantity().equals(Amount.of(1)))) {
+                throw new UnsupportedElementException(replacement);
+            }
+            var context = proposal.context();
+            var choosers = context.queries().players(chosen.chooser(), context);
+            if (choosers.size() != 1) {
+                throw new UnsupportedElementException(replacement);
+            }
+            var entering = context.frame().source();
+            var originals = context.queries().members(chosen.objects(), context).stream()
+                    .filter(object -> !object.id().equals(entering))
+                    .toList();
+            if (originals.isEmpty()) {
+                return ReplacementHandler.Result.of(proposal.action(), 1);
+            }
+            var original = proposal.asker().chooseOne(choosers.getFirst(), Question.OBJECTS, originals);
+            var move = entering(proposal.action());
+            return ReplacementHandler.Result.of(move.apply(entry -> entry.asCopy(original.copiable())), 1);
+        });
     }
 
     /** Only a choice of a value by the player under whose control the permanent enters is implemented. */

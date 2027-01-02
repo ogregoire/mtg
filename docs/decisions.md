@@ -439,3 +439,37 @@ duration, with the first card that needs it.
 - `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
   overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
   that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.
+- "Reveal cards from the top of your library until you reveal a land card" is the `Reveal` that exists, of
+  `TopUntil[zone, card]`: the cards from the top down to the first card of the kind, or the whole library when it has
+  none (rules 701.20a and 401.1). It is a selection beside `Top[amount, zone]`, so that "exile cards from the top …
+  until" can use it too. A `Repeat` of revealing one card was refused: `Revealed[]` would be the last card only, and
+  the card has one verb. "A card with that name" is `WithName[ChosenCardName[]]` after "Choose a card name". The
+  amount of "until you reveal two land cards" is not in it: no card of the set says it, and it fails.
+- After such a revealing, "that card" and "the revealed land card" are the cards of that kind among the revealed ones,
+  `Every[Objects[Library[…], AllOf[…, Revealed[]]]]`, as "all land cards revealed this way" already was; "the number
+  of nonland cards revealed this way" counts the same way; "the rest" and "all other cards revealed this way" are
+  `In[Library[…], Revealed[]]`: the revealed cards that are still in the library (rule 701.20b). No new reference was
+  added for "that card". `In` now means the objects that are in the zone now: it took one that an earlier sentence
+  had put onto the battlefield for a card of the library.
+- "If the revealed land card was a Mountain, this artifact deals double that damage instead" makes an `If` of the
+  sentence before it, with `Times[2, …]` of its amount, as "add … instead" does for mana (rule 608.2c).
+- "The player puts that card onto the battlefield" names who puts it there, so the destination is
+  `Battlefield[entering=[UnderControlOf[…]]]` with that player, which rule 110.2a makes true: `Move` has no player
+  of its own. Where "the player may put it onto the battlefield", the `May` names the player, and the engine puts
+  the card under the control of the player who may.
+- "You may have this artifact enter as a copy of any artifact on the battlefield" is
+  `Replace[Enters[This[]], May[player, EnterAsCopy[original=Chosen[You[], 1, Objects[BATTLEFIELD, …]]]]]`.
+  `EnterAsCopy` stands beside `EnterTapped` and `EnterWithCounters` (rules 614.1c and 707.5), and `Replacement.May`
+  says "you may have". A `DoAlso` of an `Apply` of `BecomeCopy` was refused: rule 707.5 says that the permanent does
+  not enter and then become a copy, and no duration is stated. The engine gives the entering object the copiable
+  values (rule 707.2), so the "enters" abilities of the original work, and lets such an effect be chosen before the
+  others (rule 616.1c). `BecomeCopy` stays for an effect that makes a permanent a copy later; no card uses it yet.
+- "Its controller chooses target permanent" is a target whose kind is `ChosenBy[chooser, kind]`: the card says who
+  chooses, against rule 115.1 (rule 101.1), as the ability is put on the stack (rule 603.3d). A chooser in every
+  `Target` was refused: it would print `chooser=You[]` on every target of every card. "Another player controls" is
+  `ControlledBy[Except[chooser]]`, and "shares a card type with it" is `SharesWith[CARD_TYPE, …]`.
+- "Exchange control of those permanents" is `ExchangeControl[objects]`, of the two permanents (rules 701.12a and
+  701.12b). The engine does nothing unless both are on the battlefield under different players, and fails on more
+  than two objects. The exchange of life totals (rule 701.12c) will be another effect.
+- "Search your library for any number of artifact cards" is `quantity=AnyNumber[]`, and "that many", after cards
+  that were found, is `Count[Found[]]`; where no cards were mentioned it stays the number of the event.

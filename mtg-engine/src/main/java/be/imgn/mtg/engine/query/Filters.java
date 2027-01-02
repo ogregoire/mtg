@@ -404,6 +404,7 @@ final class Filters {
                 object.characteristics().types().subtypes().stream()
                         .filter(CreatureType.class::isInstance)
                         .collect(Collectors.toSet());
+            case CARD_TYPE -> object.characteristics().types().cardTypes();
             case NAME -> object.characteristics().names();
         };
     }

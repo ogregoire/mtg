@@ -3,17 +3,24 @@ package be.imgn.mtg.engine.play;
 import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.Change;
+import be.imgn.mtg.engine.state.Characteristics;
 import be.imgn.mtg.engine.state.Counters;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Lifetime;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.state.ResolvedEffect;
 import be.imgn.mtg.engine.state.Status;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.value.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -77,7 +84,19 @@ final class Zones {
         if (entry.first()) {
             state.putFirst(created);
         }
+        entry.copy().ifPresent(values -> copy(created.id(), controller, values));
         return created.id();
+    }
+
+    /** The object is a copy from the moment that it exists in its zone, for as long as it is that object. */
+    @Rule({"707.2", "707.5"})
+    private void copy(ObjectId object, PlayerId controller, Characteristics values) {
+        state.start(new ResolvedEffect(
+                state.nextTimestamp(),
+                Set.of(object),
+                List.of(new Change.Copy(values)),
+                new Lifetime(
+                        Duration.Fixed.INDEFINITE, new Frame(object, controller, List.of(), Optional.empty(), 0))));
     }
 
     @Rule("400.4a")

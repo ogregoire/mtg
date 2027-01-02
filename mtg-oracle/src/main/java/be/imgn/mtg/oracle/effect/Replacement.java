@@ -30,6 +30,34 @@ public sealed interface Replacement {
     }
 
     /**
+     * The permanent enters as a copy of another object: it has the copiable values of that object from the moment that
+     * it enters.
+     *
+     * @param original what it copies
+     */
+    @Rule({"614.1c", "707.2", "707.5"})
+    record EnterAsCopy(Selection.OfObjects original) implements Replacement {
+        public EnterAsCopy {
+            requireNonNull(original, "original");
+        }
+    }
+
+    /**
+     * A player may have something happen instead of the event, as in "you may have this artifact enter as a copy of".
+     * If the player does not, the event happens as it would.
+     *
+     * @param player who decides
+     * @param replacement what the player may have happen
+     */
+    @Rule({"614.1c", "614.12a"})
+    record May(Selection.OfPlayers player, Replacement replacement) implements Replacement {
+        public May {
+            requireNonNull(player, "player");
+            requireNonNull(replacement, "replacement");
+        }
+    }
+
+    /**
      * The object goes to another zone.
      *
      * @param zone the zone

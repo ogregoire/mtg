@@ -56,8 +56,11 @@ final class Amounts {
                                     Zone.BATTLEFIELD)))));
 
     @Rule("608.2h")
-    static final Parser<Amount> FOR_EACH =
-            phrase("for each").then(anyOf(COUNTERS_ON_THIS, Nouns.NOUN.map(Amounts::count)));
+    static final Parser<Amount> FOR_EACH = phrase("for each")
+            .then(anyOf(
+                    phrase("of the exiled cards").thenReturn(new Amount.Count(new Selection.Exiled())),
+                    COUNTERS_ON_THIS,
+                    Nouns.NOUN.map(Amounts::count)));
 
     static final Parser<Stat> STAT = anyOf(
             phrase("power").thenReturn(Stat.POWER),

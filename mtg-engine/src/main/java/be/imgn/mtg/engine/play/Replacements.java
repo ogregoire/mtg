@@ -102,7 +102,7 @@ final class Replacements {
             return all;
         }
         var chooser = affected(action);
-        var rule = asker.chooseOne(chooser, Question.REPLACEMENT, applicable);
+        var rule = asker.chooseOne(chooser, Question.REPLACEMENT, first(applicable));
         var result = result(rule, action, prospect.orElseThrow().board());
         rule.resolved().ifPresent(resolved -> state.use(resolved.timestamp(), result.used()));
         var newApplied = new LinkedHashSet<>(applied);
@@ -149,6 +149,24 @@ final class Replacements {
                 .toList();
     }
 
+    /**
+     * Returns the effects of which one must be chosen first: those that make an object enter as a copy, if there are
+     * any. Self-replacement effects and effects on the controller of what enters are not implemented, and nothing in
+     * the model makes one.
+     */
+    @Rule({"616.1c", "616.1e"})
+    private static List<ActiveRule> first(List<ActiveRule> applicable) {
+        var copies = applicable.stream()
+                .filter(rule -> rule.effect() instanceof Continuous.Replace replace && copies(replace.replacement()))
+                .toList();
+        return copies.isEmpty() ? applicable : copies;
+    }
+
+    private static boolean copies(Replacement replacement) {
+        return replacement instanceof Replacement.EnterAsCopy
+                || (replacement instanceof Replacement.May may && copies(may.replacement()));
+    }
+
     private static boolean isRegeneration(ActiveRule rule) {
         return rule.effect() instanceof Continuous.Replace replace
                 && replace.replacement() instanceof Replacement.Regenerate;
@@ -161,7 +179,12 @@ final class Replacements {
 
     private ReplacementHandler.Result result(ActiveRule rule, Action action, Board board) {
         var remaining = rule.resolved().map(ResolvedRule::remaining).orElse(ResolvedRule.UNLIMITED);
-        var proposal = new ReplacementHandler.Proposal(action, queries.context(board, rule.frame()), remaining, asker);
+        var proposal = new ReplacementHandler.Proposal(
+                action,
+                queries.context(board, rule.frame()),
+                remaining,
+                asker,
+                (contained, same) -> handlers.of(contained).replace(contained, same));
         return switch (rule.effect()) {
             case Continuous.Prevent prevention -> ReplacementHandlers.prevent(prevention, proposal);
             case Continuous.Replace replace ->

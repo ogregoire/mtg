@@ -184,6 +184,20 @@ final class Statics {
             .map(chosen -> new Continuous.Replace(
                     EventPattern.enters(ObjectFilter.self()), new Replacement.DoAlso(List.of(chosen)), Uses.ALWAYS));
 
+    /** The controller may choose something for the permanent to enter as a copy of. */
+    @Rule({"614.1c", "707.5"})
+    static final Parser<Continuous> ENTERS_AS_COPY = phrase("You may have")
+            .then(References.THIS)
+            .then(phrase("enter as a copy of any"))
+            .then(Nouns.PERMANENT)
+            .map(originals -> new Continuous.Replace(
+                    EventPattern.enters(ObjectFilter.self()),
+                    new Replacement.May(
+                            new Selection.You(),
+                            new Replacement.EnterAsCopy(new Selection.Chosen(
+                                    new Selection.You(), Amount.of(1), new Objects(Zone.BATTLEFIELD, originals)))),
+                    Uses.ALWAYS));
+
     @Rule("702.18a")
     static final Parser<Continuous> SHROUD = phrase("You have shroud")
             .thenReturn(new Continuous.PlayersHave(new Selection.You(), KeywordAbility.Simple.SHROUD));
@@ -489,6 +503,7 @@ final class Statics {
             DAMAGE_REPLACEMENT,
             CONTROL,
             CHOICE,
+            ENTERS_AS_COPY,
             SHROUD,
             MINIMUM_LIFE,
             DRAW_REPLACEMENT,

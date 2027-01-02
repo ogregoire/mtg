@@ -17,6 +17,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -328,6 +329,32 @@ final class Selections {
         });
     }
 
+    /** The cards from the top down to the first one of the kind, or the whole library if it has none. */
+    @Provides
+    @Rule({"401.1", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "TopUntil")
+    static SelectionHandler topUntil() {
+        return SelectionHandler.of(
+                Selection.TopUntil.class,
+                (selection, context) -> context
+                        .queries()
+                        .players(selection.zone().player(), context)
+                        .stream()
+                        .flatMap(player -> topUntil(selection.card(), player, context).stream())
+                        .toList());
+    }
+
+    private static List<Subject> topUntil(ObjectFilter card, PlayerId player, Context context) {
+        var cards = new ArrayList<Subject>();
+        for (var next : context.board().state().zone(Zone.LIBRARY, player)) {
+            cards.add(next);
+            if (context.queries().matches(card, context.board().known(next), context)) {
+                break;
+            }
+        }
+        return cards;
+    }
+
     @Provides
     @Rule("608.2k")
     @IntoMap(value = SelectionHandler.class, key = "Sacrificed")
@@ -398,13 +425,17 @@ final class Selections {
                 Selection.CurrentPlayer.class, (selection, context) -> current(selection, PlayerId.class, context));
     }
 
+    /** Only the objects that are in the zone now: one that left it is another object, wherever it last was. */
     @Provides
     @Rule({"109.2a", "400.7"})
     @IntoMap(value = SelectionHandler.class, key = "In")
     static SelectionHandler in() {
         return SelectionHandler.of(
                 Selection.In.class,
-                (selection, context) -> ids(context.queries().objects(selection.objects(), context).stream()
+                (selection, context) -> ids(context.queries().subjects(selection.objects(), context).stream()
+                        .flatMap(subject -> subject instanceof ObjectId id
+                                ? context.board().current(id).stream()
+                                : Stream.<ObjectView>empty())
                         .filter(object -> context.queries().isIn(selection.zone(), object, context))
                         .toList()));
     }

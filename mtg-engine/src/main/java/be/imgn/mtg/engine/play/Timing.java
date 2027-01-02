@@ -218,6 +218,7 @@ final class Timing {
                     Effect.Regenerate _,
                     Effect.Attach _,
                     Effect.Unattach _,
+                    Effect.ExchangeControl _,
                     Effect.Delay _ -> List.of();
         };
     }

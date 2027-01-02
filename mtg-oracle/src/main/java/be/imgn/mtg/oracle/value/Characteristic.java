@@ -11,6 +11,9 @@ public enum Characteristic {
     /** The creature types. */
     @Rule("205.3m")
     CREATURE_TYPE,
+    /** The card types. */
+    @Rule("205.2a")
+    CARD_TYPE,
     /** The names. */
     @Rule("201.2")
     NAME

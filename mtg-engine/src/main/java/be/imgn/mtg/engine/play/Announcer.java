@@ -18,6 +18,7 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.Target;
+import be.imgn.mtg.oracle.ability.TargetKind;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Mention;
@@ -175,13 +176,26 @@ final class Announcer {
                     .min()
                     .orElseThrow();
             targets.add(asker.choose(
-                    object.controller(),
+                    chooser(spec.kind(), object, context),
                     Question.TARGETS,
                     Quantities.minimum(spec.quantity(), context),
                     maximum,
                     candidates));
         }
         return targets;
+    }
+
+    /** Returns who chooses a target: the controller of the spell or ability, unless its text names another player. */
+    @Rule({"101.1", "115.1", "603.3d"})
+    private static PlayerId chooser(TargetKind kind, ObjectView object, Context context) {
+        if (!(kind instanceof TargetKind.ChosenBy chosen)) {
+            return object.controller();
+        }
+        var choosers = context.queries().players(chosen.chooser(), context);
+        if (choosers.size() != 1) {
+            throw new UnsupportedElementException(chosen);
+        }
+        return choosers.getFirst();
     }
 
     /** Returns how many targets can each get something of what is divided among them. */
