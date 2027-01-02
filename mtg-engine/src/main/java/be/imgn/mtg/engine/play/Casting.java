@@ -10,6 +10,7 @@ import be.imgn.mtg.engine.state.Announcement;
 import be.imgn.mtg.engine.state.ChosenMode;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
+import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
@@ -66,15 +67,57 @@ final class Casting {
     @Rule({"116.2a", "305.1", "305.2", "305.2b", "305.3"})
     List<PlayerAction.PlayLand> lands(PlayerId player) {
         return timing.isSorceryTime(player) && state.player(player).landsPlayed() < landPlays(player)
-                ? hand(player)
+                ? playable(player)
                         .filter(card -> card.characteristics().is(CardType.LAND))
                         .map(card -> new PlayerAction.PlayLand(card.id()))
                         .toList()
                 : List.of();
     }
 
-    private Stream<ObjectView> hand(PlayerId player) {
-        return state.zone(Zone.HAND, player).stream().map(table.current()::known);
+    /**
+     * Returns the cards that a player may play: those in their hand, and those that an effect lets them play from where
+     * they are. The rules about when, and about how many lands, are the same for all of them.
+     */
+    @Rule({"305.1", "601.3", "701.18b"})
+    private Stream<ObjectView> playable(PlayerId player) {
+        var board = table.current();
+        return Stream.concat(
+                state.zone(Zone.HAND, player).stream().map(board::known),
+                rules.playable(board, player).stream()
+                        .flatMap(card -> board.current(card).stream())
+                        .filter(card -> card.object().zone() != Zone.HAND)
+                        .flatMap(card -> faceUp(card, player).stream()));
+    }
+
+    /**
+     * Returns a card as it is once it is face up, which is how it is played. A card that was exiled face down can be
+     * played only by a player who can look at it.
+     */
+    @Rule({"406.3a", "406.3b", "601.3e", "601.3f"})
+    private Optional<ObjectView> faceUp(ObjectView card, PlayerId player) {
+        if (!card.object().isFaceDown()) {
+            return Optional.of(card);
+        }
+        var board = table.current();
+        if (!card.object().announcement().memory().get(Memory.LOOKERS).contains(player)
+                && !rules.mayLookAt(board, player, card.id())) {
+            return Optional.empty();
+        }
+        var snapshot = state.snapshot();
+        try {
+            state.update(card.object().remembering(Memory.FACE_DOWN, false));
+            return Optional.of(table.calculate().known(card.id()));
+        } finally {
+            snapshot.restore();
+        }
+    }
+
+    /** Turns a card that was exiled face down face up, just before it is played. */
+    @Rule("406.3a")
+    private void turnFaceUp(ObjectId card) {
+        state.object(card)
+                .filter(GameObject::isFaceDown)
+                .ifPresent(found -> state.update(found.remembering(Memory.FACE_DOWN, false)));
     }
 
     @Rule("305.2")
@@ -93,9 +136,10 @@ final class Casting {
                         .sum();
     }
 
-    @Rule({"116.2a", "305.1", "305.4"})
+    @Rule({"116.2a", "305.1", "305.4", "406.3a"})
     void playLand(PlayerId player, PlayerAction.PlayLand action) {
         require(lands(player).contains(action), player, action);
+        turnFaceUp(action.card());
         performer.perform(new Action.Move(action.card(), Zone.BATTLEFIELD, Entry.under(player)));
         state.updatePlayer(player, playing -> playing.withLandsPlayed(playing.landsPlayed() + 1));
     }
@@ -105,7 +149,7 @@ final class Casting {
      */
     @Rule({"101.2", "117.1a", "205.4e", "304.1", "305.9", "601.3", "702.8a"})
     List<PlayerAction.Cast> spells(PlayerId player) {
-        return hand(player)
+        return playable(player)
                 .filter(card -> !card.characteristics().is(CardType.LAND))
                 .filter(card -> card.characteristics().is(CardType.INSTANT)
                         || card.characteristics().has(KeywordAbility.Simple.FLASH)
@@ -140,9 +184,10 @@ final class Casting {
                                 || object.characteristics().is(CardType.PLANESWALKER)));
     }
 
-    @Rule({"118.6", "601.2", "601.2a", "601.2f", "601.2i"})
+    @Rule({"118.6", "406.3a", "601.2", "601.2a", "601.2f", "601.2i"})
     void cast(PlayerId player, PlayerAction.Cast action) {
         require(spells(player).contains(action), player, action);
+        turnFaceUp(action.card());
         var from = table.current().known(action.card()).object().zone();
         performer.perform(new Action.Move(action.card(), Zone.STACK, Entry.under(player)));
         var spell = state.zone(Zone.STACK).getLast();

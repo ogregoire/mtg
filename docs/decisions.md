@@ -661,3 +661,37 @@ These shapes were built before the owner reviewed them, and each one is open to 
   whole process was refused: each sentence has its own. A `Selection.Greatest` was built first and removed for
   `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event says who exiled a card, and
   "this way" is everything that the ability did, not the last time of a process that is repeated.
+
+## 2027-01-02: Cards exiled face down and played from exile
+
+- "Exiles the top card … face down" is `Move[…, destination=Exile[exiling=[FaceDown[]]]]`: `Exile` got the list
+  `exiling` of what the card adds to the rules, as `Battlefield` has `entering`, and it is empty for a card that is
+  exiled face up (rule 406.3). A value `facing=FACE_UP` on every exile was refused, and so was a destination
+  `ExileFaceDown`, a name with a suffix. "That player exiles" is `Exiling.By[player]` in the same list, as "the player
+  puts that card onto the battlefield" is `UnderControlOf`: `Move` has no player of its own, and later words refer to
+  the cards that the player exiled (rules 406.2 and 701.13a). Where the card names nobody, the engine keeps its rule:
+  the top card of a library is exiled by the player whose library it is, anything else by the controller.
+- "The top card of one of their opponents' libraries" is
+  `Chosen[chooser=FromEvent[PLAYER], 1, Top[1, Library[OpponentsOf[FromEvent[PLAYER]]]]]`: the player chooses one of
+  the top cards of the opponents' libraries, so an empty library is not a choice (rule 608.2d), and nothing happens
+  when every one is empty (rule 614.6). A new choice of a player, `ChosenPlayer[chooser, among]`, was refused: the
+  existing `Chosen` says it. `OpponentsOf[players]` is new, beside `ControllerOf` and `OwnerOf` (rules 102.2 and
+  102.3): `EachPlayer[OPPONENTS]` is only the opponents of "you". `Except[that player]` was refused as a paraphrase.
+- "Each player may look at cards they exiled with this enchantment" is
+  `MayLookAt[players=EachPlayer[ALL], cards=Every[Objects[EXILE, AllOf[ExiledBy[CurrentPlayer[]], ExiledWith[This[]]]]]]`
+  (rules 406.3 and 701.20e). `ExiledBy[players]` is a new filter for "they exiled", and `CurrentPlayer[]` is the one
+  player, of each, that the words are applied to, as in instructions (rule 608.2f). A field `by` in `ExiledWith` was
+  refused: it would have no value for the cards that say nobody. "You may look at the cards exiled with this
+  enchantment" is `MayLookAt[You[], ExiledWith[This[]]]`.
+- "They may play lands and cast spells from among those cards" is `MayPlay[players, cards]`, with the same cards again:
+  a static ability has no subjects to refer back to. To play lands and cast spells from among cards is to play those
+  cards (rule 701.18b), so the model has one element and no list of what may be played; "cast creature spells from"
+  will be a filter in the cards. The parser reads "they" only after "each player", and "you" only after "you".
+- The engine keeps, on the card in exile, that it is face down, who exiled it and who was ever allowed to look at it
+  (rules 110.5d and 406.3): the object that it becomes elsewhere knows nothing of it (rule 400.7). A face-down card
+  has no characteristics (rule 406.3a); whoever plays it must be able to look at it (rules 406.3b and 601.3f), sees
+  it as it is face up to know what it can be played as (rule 601.3e), and turns it face up just before playing it.
+  A card is played from exile when lands and spells are played from a hand (rules 305.1, 305.2 and 117.1a). The
+  engine fails explicitly when an effect puts a face-down card of exile onto the battlefield or the stack otherwise.
+- The card tests got `castFromExile`, `playFromExile` and `canSeeInExile`, and a face-down card has its printed name
+  in a test, which knows every card.

@@ -81,6 +81,35 @@ public final class TestGame {
         act(player, new PlayerAction.PlayLand(inHand(player, card)), answers);
     }
 
+    /**
+     * Casts a spell from exile, which an effect allows. It stays on the stack.
+     *
+     * @param player who casts it
+     * @param card the card in exile, face up or face down
+     * @param answers what players decide while it is cast
+     */
+    @Rule({"406.3a", "601.2"})
+    public void castFromExile(Player player, String card, Answer... answers) {
+        act(player, new PlayerAction.Cast(inExile(card)), answers);
+    }
+
+    /**
+     * Plays a land from exile, which an effect allows.
+     *
+     * @param player who plays it
+     * @param card the card in exile, face up or face down
+     * @param answers what players decide while it enters
+     */
+    @Rule({"116.2a", "406.3a"})
+    public void playFromExile(Player player, String card, Answer... answers) {
+        act(player, new PlayerAction.PlayLand(inExile(card)), answers);
+    }
+
+    private ObjectId inExile(String card) {
+        var exiled = objects(object -> object.object().zone() == Zone.EXILE);
+        return names.find(Reference.parse(card), exiled, "in exile", board()).id();
+    }
+
     private ObjectId inHand(Player player, String card) {
         return names.find(Reference.parse(card), in(Zone.HAND, player), "in the hand of " + player, board())
                 .id();
@@ -352,6 +381,18 @@ public final class TestGame {
     @Rule("400.2")
     public boolean canSee(Player viewer, Player owner, String card) {
         return game.canSee(viewer.id(), inHand(owner, card));
+    }
+
+    /**
+     * Returns whether a player can see a card in exile.
+     *
+     * @param viewer who looks
+     * @param card the card in exile, face up or face down
+     * @return whether the player can see it
+     */
+    @Rule({"400.2", "406.3"})
+    public boolean canSeeInExile(Player viewer, String card) {
+        return game.canSee(viewer.id(), inExile(card));
     }
 
     /**

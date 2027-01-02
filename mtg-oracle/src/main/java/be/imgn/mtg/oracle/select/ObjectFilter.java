@@ -48,6 +48,7 @@ public sealed interface ObjectFilter
                 ObjectFilter.DealtDamageBy,
                 ObjectFilter.WithExtreme,
                 ObjectFilter.FromSource,
+                ObjectFilter.ExiledBy,
                 Selection.Reference {
     /**
      * Matches only the object that has the ability.
@@ -379,6 +380,18 @@ public sealed interface ObjectFilter
     record FromSource(ObjectFilter source) implements ObjectFilter {
         public FromSource {
             requireNonNull(source, "source");
+        }
+    }
+
+    /**
+     * A card in exile that one of some players exiled, as in "cards they exiled with this enchantment".
+     *
+     * @param players the players
+     */
+    @Rule({"406.2", "607.2b"})
+    record ExiledBy(Selection.OfPlayers players) implements ObjectFilter {
+        public ExiledBy {
+            requireNonNull(players, "players");
         }
     }
 }

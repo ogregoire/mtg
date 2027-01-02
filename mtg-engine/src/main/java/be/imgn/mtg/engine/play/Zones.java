@@ -15,6 +15,7 @@ import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.ResolvedEffect;
 import be.imgn.mtg.engine.state.Status;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
@@ -37,13 +38,17 @@ final class Zones {
     }
 
     /** Moves an object, if it can move there, and returns the object that it became. An ability ceases to exist. */
-    @Rule({"400.3", "400.7", "111.8", "608.2n", "701.6a"})
+    @Rule({"400.3", "400.7", "111.8", "406.3a", "608.2n", "701.6a"})
     Optional<ObjectId> move(ObjectView before, Action.Move move) {
         var object = before.object();
         var token = object.nature().isToken();
         if (object.nature() instanceof Nature.StackAbility) {
             state.remove(before);
             return Optional.empty();
+        }
+        if (object.isFaceDown() && CONTROLLED.contains(move.to())) {
+            // It has no characteristics to enter with: whoever plays it turns it face up first (rule 406.3a)
+            throw new UnsupportedElementException(move);
         }
         if ((move.to() == Zone.BATTLEFIELD && !canEnterBattlefield(before)) || (token && !object.isPermanent())) {
             return Optional.empty();

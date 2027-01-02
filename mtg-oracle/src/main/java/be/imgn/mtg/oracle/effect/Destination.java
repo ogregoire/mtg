@@ -64,9 +64,22 @@ public sealed interface Destination
         }
     }
 
-    /** The exile zone, which all players share. */
-    @Rule("406.1")
-    record Exile() implements Destination {}
+    /**
+     * The exile zone, which all players share. Unless the card says otherwise, the object is exiled face up.
+     *
+     * @param exiling what the card says about how it is exiled
+     */
+    @Rule({"406.1", "406.3"})
+    record Exile(List<Exiling> exiling) implements Destination {
+        public Exile {
+            exiling = List.copyOf(exiling);
+        }
+
+        /** Creates the exile zone for an object that is exiled as the rules say. */
+        public Exile() {
+            this(List.of());
+        }
+    }
 
     /**
      * The battlefield. Unless the card says otherwise, the object enters untapped and under the control of the player

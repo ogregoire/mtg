@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Announcement;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.GameEvent;
@@ -30,6 +31,7 @@ import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.LibraryOrder;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
@@ -169,11 +171,24 @@ final class EffectHandlers {
     }
 
     /**
-     * Returns who exiles each card. The top cards of libraries are exiled by the players whose libraries they are, as
-     * in "each player exiles the top card of their library", and anything else by the controller.
+     * Returns who exiles each card: the player that the card names, if it names one. Otherwise the top cards of
+     * libraries are exiled by the players whose libraries they are, as in "each player exiles the top card of their
+     * library", and anything else by the controller.
      */
-    @Rule({"400.3", "608.2c"})
+    @Rule({"400.3", "406.2", "608.2c"})
     private static Function<ObjectId, PlayerId> exilers(Effect.Move effect, Resolution resolution) {
+        var named = effect.destination() instanceof Destination.Exile exile
+                ? exile.exiling().stream()
+                        .flatMap(how -> how instanceof Exiling.By by ? Stream.of(by) : Stream.empty())
+                        .findFirst()
+                : Optional.<Exiling.By>empty();
+        if (named.isPresent()) {
+            var players = resolution.players(named.get().player());
+            if (players.size() != 1) {
+                throw new UnsupportedElementException(named.get());
+            }
+            return _ -> players.getFirst();
+        }
         var board = resolution.context().board();
         return effect.objects() instanceof Selection.Top
                 ? card -> board.known(card).object().owner()
@@ -1100,7 +1115,7 @@ final class EffectHandlers {
         return switch (effect.destination()) {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
-            case Destination.Exile _ -> toOwners(objects, Zone.EXILE);
+            case Destination.Exile exile -> toExile(objects, exile, exilers(effect, resolution));
             case Destination.OnTop top -> toLibraries(objects, top.order(), resolution, List::reversed, Entry::onTop);
             case Destination.OnBottom bottom ->
                 toLibraries(objects, bottom.order(), resolution, UnaryOperator.identity(), UnaryOperator.identity());
@@ -1160,6 +1175,22 @@ final class EffectHandlers {
         return objects.stream()
                 .map(object -> new Action.Move(
                         object.id(), zone, Entry.under(object.object().owner())))
+                .toList();
+    }
+
+    /** A card in exile remembers who exiled it, and that it is face down if the card says so. */
+    @Rule({"406.2", "406.3", "607.2b"})
+    private static List<Action.Move> toExile(
+            List<ObjectView> objects, Destination.Exile exile, Function<ObjectId, PlayerId> by) {
+        var faceDown = exile.exiling().contains(new Exiling.FaceDown());
+        return objects.stream()
+                .map(object -> new Action.Move(
+                        object.id(),
+                        Zone.EXILE,
+                        Entry.under(object.object().owner())
+                                .announced(Announcement.NONE.with(Memory.NONE
+                                        .with(Memory.EXILED_BY, Optional.of(by.apply(object.id())))
+                                        .with(Memory.FACE_DOWN, faceDown)))))
                 .toList();
     }
 

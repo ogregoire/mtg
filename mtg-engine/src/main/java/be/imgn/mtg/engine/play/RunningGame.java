@@ -8,6 +8,7 @@ import be.imgn.mtg.engine.game.Outcome;
 import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -150,7 +151,7 @@ final class RunningGame implements Game {
         }
     }
 
-    @Rule({"400.2", "701.20a", "701.20e"})
+    @Rule({"400.2", "406.3", "701.20a", "701.20e"})
     @Override
     public boolean canSee(PlayerId viewer, ObjectId object) {
         var board = table.current();
@@ -164,8 +165,17 @@ final class RunningGame implements Game {
         return switch (object.object().zone()) {
             case LIBRARY -> isShown(object.id(), viewer) || isPlayedRevealed(object.id(), board);
             case HAND -> viewer.equals(owner) || isShown(object.id(), viewer) || isPlayedRevealed(object.id(), board);
-            case BATTLEFIELD, GRAVEYARD, STACK, EXILE, COMMAND -> true;
+            case EXILE -> !object.object().isFaceDown() || mayLookAtFaceDown(object, viewer, board);
+            case BATTLEFIELD, GRAVEYARD, STACK, COMMAND -> true;
         };
+    }
+
+    /** A player who was once allowed to look at a card that was exiled face down may go on looking at it. */
+    @Rule({"406.3", "701.20e"})
+    private boolean mayLookAtFaceDown(ObjectView card, PlayerId viewer, Board board) {
+        return card.object().announcement().memory().get(Memory.LOOKERS).contains(viewer)
+                || isShown(card.id(), viewer)
+                || table.rules().mayLookAt(board, viewer, card.id());
     }
 
     @Rule({"701.20a", "701.20e"})

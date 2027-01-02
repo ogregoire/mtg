@@ -54,6 +54,28 @@ public record GameObject(
     }
 
     /**
+     * Returns whether this object is a card in exile that is face down. It is not a status: only permanents have one.
+     *
+     * @return whether it was exiled face down and not turned face up since
+     */
+    @Rule({"110.5d", "406.3", "406.3a"})
+    public boolean isFaceDown() {
+        return zone == Zone.EXILE && announcement.memory().get(Memory.FACE_DOWN);
+    }
+
+    /**
+     * Returns this object with something else to remember.
+     *
+     * @param key what to change
+     * @param value its new value
+     * @param <T> its type
+     * @return the changed object
+     */
+    public <T> GameObject remembering(Memory.Key<T> key, T value) {
+        return withAnnouncement(announcement.with(announcement.memory().with(key, value)));
+    }
+
+    /**
      * Returns this object with other choices.
      *
      * @param newAnnouncement what was chosen

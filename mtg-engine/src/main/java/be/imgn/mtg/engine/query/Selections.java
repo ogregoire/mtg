@@ -185,6 +185,20 @@ final class Selections {
                         .toList());
     }
 
+    /** Without teams, the opponents of a player are all the other players. */
+    @Provides
+    @Rule({"102.2", "102.3"})
+    @IntoMap(value = SelectionHandler.class, key = "OpponentsOf")
+    static SelectionHandler opponentsOf() {
+        return SelectionHandler.of(Selection.OpponentsOf.class, (selection, context) -> {
+            var players = context.queries().players(selection.players(), context);
+            return context.board().state().players().stream()
+                    .filter(opponent -> players.stream().anyMatch(player -> !player.equals(opponent)))
+                    .<Subject>map(opponent -> opponent)
+                    .toList();
+        });
+    }
+
     @Provides
     @Rule({"109.4", "108.4a"})
     @IntoMap(value = SelectionHandler.class, key = "ControllerOf")

@@ -27,6 +27,17 @@ import java.util.stream.Collectors;
 /** Finds the characteristics that an object starts with, before any continuous effect. */
 @Rule("613.1")
 final class PrintedCharacteristics {
+    /** A card that is exiled face down has no characteristics. */
+    @Rule("406.3a")
+    static final Characteristics FACE_DOWN = new Characteristics(
+            Set.of(),
+            new PrintedCost.None(),
+            Set.of(),
+            new TypeLine(Set.of(), Set.of(), Set.of()),
+            List.of(),
+            OptionalInt.empty(),
+            OptionalInt.empty());
+
     /** An ability on the stack has no characteristics besides its text. */
     @Rule("405.4")
     private static final Characteristics ABILITY = new Characteristics(

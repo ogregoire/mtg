@@ -7,6 +7,8 @@ import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Announcement;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
@@ -26,6 +28,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -143,9 +146,12 @@ final class CostHandlers {
                         object -> removal(component, object, payment)));
     }
 
-    /** The cards on top of a library are exiled, and there must be as many as the cost says. */
+    /**
+     * The cards on top of a library are exiled, and there must be as many as the cost says. The player who pays exiles
+     * them.
+     */
     @Provides
-    @Rule({"118.3", "701.13a"})
+    @Rule({"118.3", "406.2", "701.13a"})
     @IntoMap(value = CostHandler.class, key = "Exile")
     static CostHandler exile() {
         return CostHandler.of(CostComponent.Exile.class, (component, payment) -> {
@@ -155,7 +161,11 @@ final class CostHandlers {
             var context = payment.context();
             payment.perform(context.queries().objects(component.objects(), context).stream()
                     .<Action>map(card -> new Action.Move(
-                            card.id(), Zone.EXILE, Entry.under(card.object().owner())))
+                            card.id(),
+                            Zone.EXILE,
+                            Entry.under(card.object().owner())
+                                    .announced(Announcement.NONE.with(
+                                            Memory.NONE.with(Memory.EXILED_BY, Optional.of(payment.player()))))))
                     .toList());
         });
     }

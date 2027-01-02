@@ -15,10 +15,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What a spell or ability refers to besides its targets and its event. A permanent remembers what its controller chose
- * as it entered.
+ * as it entered, and a card in exile how it was exiled.
  *
  * @param values what is remembered
  */
@@ -167,6 +168,21 @@ public record Memory(Map<Key<?>, Object> values) {
     /** For a spell, and for the permanent that it became, the zone that it was cast from. */
     @Rule({"400.7d", "601.2a"})
     public static final Key<Optional<Zone>> CAST_FROM = new Key<>("cast from", Optional.empty());
+
+    /** For a card in exile, whether it was exiled face down and not turned face up since. */
+    @Rule({"110.5d", "406.3"})
+    public static final Key<Boolean> FACE_DOWN = new Key<>("face down", false);
+
+    /** For a card in exile, the player who exiled it, if an effect or a cost had a player exile it. */
+    @Rule({"406.2", "607.2b"})
+    public static final Key<Optional<PlayerId>> EXILED_BY = new Key<>("exiled by", Optional.empty());
+
+    /**
+     * For a card that was exiled face down, the players who were allowed to look at it at some time: they may go on
+     * looking at it until it leaves exile.
+     */
+    @Rule("406.3")
+    public static final Key<Set<PlayerId>> LOOKERS = new Key<>("lookers", Set.of());
 
     public Memory {
         values = mapCopy(values);

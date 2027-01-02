@@ -6,12 +6,14 @@ import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.CombatRole;
 import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Duration;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -35,6 +37,7 @@ final class Consistency {
     /** Returns the objects that nobody in the game controls any more. */
     List<ObjectView> restore() {
         endExpiredEffects();
+        rememberLookers();
         for (var object : table.current().objects()) {
             if (object.object().isPermanent()) {
                 var changed = state.controls(object.id(), object.controller());
@@ -62,6 +65,28 @@ final class Consistency {
             state.end(lifetime -> lifetime.duration() instanceof Duration.AsLongAs duration
                     && !queries.holds(duration.condition(), queries.context(board, lifetime.frame())));
         } while (version != state.version());
+    }
+
+    /**
+     * Remembers the players whom an effect allows to look at a card that was exiled face down: they may go on looking
+     * at it when the effect no longer applies.
+     */
+    @Rule("406.3")
+    private void rememberLookers() {
+        for (var card : state.zone(Zone.EXILE)) {
+            var object = state.object(card).filter(GameObject::isFaceDown);
+            if (object.isPresent()) {
+                var board = table.current();
+                var before = object.get().announcement().memory().get(Memory.LOOKERS);
+                var lookers = new LinkedHashSet<>(before);
+                state.players().stream()
+                        .filter(player -> table.rules().mayLookAt(board, player, card))
+                        .forEach(lookers::add);
+                if (!lookers.equals(before)) {
+                    state.update(object.get().remembering(Memory.LOOKERS, Set.copyOf(lookers)));
+                }
+            }
+        }
     }
 
     @Rule("506.4")

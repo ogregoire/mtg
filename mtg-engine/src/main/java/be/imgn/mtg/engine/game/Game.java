@@ -56,12 +56,13 @@ public interface Game {
 
     /**
      * Returns whether a player can see the face of a card, or an object in a public zone. While an effect is being
-     * followed, this includes the cards that it reveals, or that it lets the player look at.
+     * followed, this includes the cards that it reveals, or that it lets the player look at. A card that was exiled
+     * face down is seen only by the players whom an effect allows, or once allowed, to look at it.
      *
      * @param viewer the player
      * @param object the object
      * @return whether the player can see it
      */
-    @Rule({"400.2", "701.20a", "701.20e"})
+    @Rule({"400.2", "406.3", "701.20a", "701.20e"})
     boolean canSee(PlayerId viewer, ObjectId object);
 }

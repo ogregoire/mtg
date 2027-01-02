@@ -27,10 +27,13 @@ import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 /** Finds the continuous effects that change the rules of the game or replace events. */
 @Singleton
@@ -106,8 +109,9 @@ final class RuleEffects {
                     Continuous.MayAssignAsUnblocked _ -> true;
             // Targeting
             case Continuous.CantBeTargeted _, Continuous.PlayersHave _ -> true;
-            // Casting
-            case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _ -> true;
+            // Casting, and playing cards from elsewhere than the hand: see playable
+            case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _, Continuous.MayPlay _ ->
+                true;
             // Paying: see the handler of mana costs. Activating: see SpellCosts.ofAbility
             case Continuous.SpendOnly _, Continuous.EquipCostLess _ -> true;
             // Casting and activating: see cantCast and cantBeActivated
@@ -119,8 +123,8 @@ final class RuleEffects {
             case Continuous.CantBeCountered _ -> true;
             // Turn-based actions
             case Continuous.DoesntUntap _, Continuous.RemoveMaximumHandSize _ -> true;
-            // Hidden information
-            case Continuous.PlayWithRevealed _ -> true;
+            // Hidden information: see mayLookAt
+            case Continuous.PlayWithRevealed _, Continuous.MayLookAt _ -> true;
         };
     }
 
@@ -196,6 +200,50 @@ final class RuleEffects {
                         case Spells.MoreThanEachTurn more -> cast >= queries.count(more.amount(), context);
                     };
         });
+    }
+
+    /** Returns whether an effect lets a player look at a card now. */
+    @Rule({"406.3", "701.20e"})
+    boolean mayLookAt(Board board, PlayerId player, ObjectId card) {
+        return permitted(
+                        board,
+                        player,
+                        effect -> effect instanceof Continuous.MayLookAt(var players, var cards)
+                                ? Optional.of(Map.entry(players, cards))
+                                : Optional.empty())
+                .contains(card);
+    }
+
+    /** Returns the cards that effects let a player play from where they are, which is not the player's hand. */
+    @Rule({"305.1", "601.3", "701.18b"})
+    Set<ObjectId> playable(Board board, PlayerId player) {
+        return permitted(
+                board,
+                player,
+                effect -> effect instanceof Continuous.MayPlay(var players, var cards)
+                        ? Optional.of(Map.entry(players, cards))
+                        : Optional.empty());
+    }
+
+    /** Returns the cards of the effects that allow something to a player, who is the current player in their words. */
+    @Rule("608.2f")
+    private Set<ObjectId> permitted(
+            Board board,
+            PlayerId player,
+            Function<Continuous, Optional<Map.Entry<Selection.OfPlayers, Selection.OfObjects>>> permission) {
+        var cards = new LinkedHashSet<ObjectId>();
+        for (var rule : all(board)) {
+            var found = permission.apply(rule.effect());
+            if (found.isPresent()) {
+                var context = queries.context(board, rule.frame());
+                if (queries.players(found.get().getKey(), context).contains(player)) {
+                    queries.subjects(found.get().getValue(), context.about(player)).stream()
+                            .flatMap(subject -> subject instanceof ObjectId id ? Stream.of(id) : Stream.empty())
+                            .forEach(cards::add);
+                }
+            }
+        }
+        return cards;
     }
 
     /**
