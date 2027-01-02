@@ -7,6 +7,7 @@ import be.imgn.mtg.db.CardSet;
 import java.nio.file.NoSuchFileException;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.List;
 
 /** Finds the cards that the arguments of a command name. */
 public final class Cards {
@@ -67,8 +68,20 @@ public final class Cards {
      * @throws CommandException if there is no such set
      */
     static CardSet set(CardDatabase database, String nameOrCode) throws SQLException {
+        return set(database.sets(), nameOrCode);
+    }
+
+    /**
+     * Finds a set.
+     *
+     * @param sets the sets to search
+     * @param nameOrCode its name or its code, whatever the case
+     * @return the set
+     * @throws CommandException if there is no such set
+     */
+    static CardSet set(List<CardSet> sets, String nameOrCode) {
         var known = new ArrayList<String>();
-        for (var set : database.sets()) {
+        for (var set : sets) {
             if (set.code().equalsIgnoreCase(nameOrCode) || set.name().equalsIgnoreCase(nameOrCode)) {
                 return set;
             }
