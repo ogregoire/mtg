@@ -31,6 +31,7 @@ Use `./mtg`, never `./mvnw`.
 | `./mtg status` | To see how many cards of each set parse and work |
 | `./mtg booster acquire <booster>`, `open [<number>]`, `list` | To give a player a booster such as `8ED`, to open it into the inventory, and to list the unopened ones; `--player <name>` for another player |
 | `./mtg inventory` | To list the cards that a player owns, with the copies of each print |
+| `./mtg gui` | To open the window of a player: a button gets a booster, opening it shows its cards and puts them in the inventory; `--player <name>` for another player. It needs a screen, and the card database |
 | `./mtg repo check` | Before declaring a set complete, and before committing a change to the structure of the model or the grammar. The syncs run it when they bring something new |
 | `./mtg rules show <number>` | To read a rule, with everything under it: `704.5a`, `704.5`, `704` |
 | `./mtg rules search "<text>"` | To find rules and glossary entries |
@@ -57,6 +58,7 @@ Run the build again only after changing something, starting with the tests that 
 | `mtg-db` | Downloads the data of Scryfall into a local database | `mtg-card-data` |
 | `mtg-products` | The print sheets of the sets, and the boosters cut from them. Start with `BoosterCatalog` and `BoosterOpener` | `mtg-card-data` |
 | `mtg-collection` | What a player owns: unopened boosters, and an inventory of prints. Start with `PlayerCollections` | `mtg-products`, `mtg-card-data` |
+| `mtg-gui` | The window of a player, with JavaFX. Start with `CollectionScreen`, which decides everything without JavaFX; `Gui` shows it | `mtg-collection`, `mtg-products`, `mtg-card-data`, `mtg-db` |
 | `mtg-cli` | The commands of `./mtg` | every module |
 | `mtg-repo` | The checks of `./mtg repo check`, only built with the Maven profile `repo` | every module |
 

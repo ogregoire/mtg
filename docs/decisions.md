@@ -1113,3 +1113,32 @@ and a test proves it for every place of every run.
 `RepositoryTest` reads the results that the card tests of `mtg-engine-tests` record during the same run. Since the
 modules that do not depend on each other are built at the same time, `mtg-repo` started before those tests had
 finished, and found cards without a result. `mtg-repo` now depends on `mtg-engine-tests`, only for the order.
+
+## 2027-01-02: the first window is JavaFX over a screen that is tested without it
+
+The owner asked for a first GUI: a button to get a booster, and opening a booster puts its cards in the inventory.
+They chose JavaFX.
+
+- **`mtg-gui` holds it, and JavaFX stays thin.** `CollectionScreen` is what the window shows and does, without any
+  type of JavaFX: its actions (`refresh`, `acquire`, `open`) call `PlayerCollections`, `BoosterCatalog` and
+  `PrintSource` and return a `ScreenState`, a record with the kinds of booster, the unopened boosters, the last
+  opened pack, the lines of the inventory and a problem in plain words. It never throws: a missing card database
+  says to run `./mtg db sync`. Its tests use the prints of the fixtures, a temporary collection and a seeded chance.
+  `CollectionWindow` only shows a state and calls an action; `Gui` opens the window.
+- **The screen keeps no collection.** The boosters and the inventory stay in the file of the collections; the screen
+  of a window only remembers what it shows, and each window has its own. Nothing of a player is in a singleton.
+- **The storage is not called on the thread of JavaFX**: each window has one background thread for its actions, and
+  the buttons are disabled until the state comes back.
+- **It starts with `./mtg gui [--player <name>]`**, a command of `mtg-cli` wired with inject like the others: the
+  module of the command line provides `Gui`. It starts JavaFX with `Platform.startup`, so that there is no
+  `Application` class that JavaFX would create itself, and it returns when the window is closed.
+- **One build for every platform.** OpenJFX 27 is pinned in the root `pom.xml`. Its jars differ by platform and are
+  named by a classifier, which profiles of the root choose from the operating system and the processor of the
+  computer that builds: Linux, macOS and Windows on x86-64, Linux and macOS on ARM. The dependencies name the jars
+  of the platform themselves, so that the analysis of the dependencies stays as strict as for the other modules.
+- **The window is tested in the build, without a screen.** Since version 26, JavaFX can draw in memory
+  (`glass.platform=Headless` with the software pipeline). `CollectionWindowTest` uses it to click the real buttons
+  and read the real tables, and leaves a picture in `mtg-gui/target/gui/after-open.png`. The command itself needs a
+  screen and is not started by a test.
+- **No pictures of cards** yet: they would have to be downloaded. A foil has a star in the column of the finish and a
+  line of another colour.

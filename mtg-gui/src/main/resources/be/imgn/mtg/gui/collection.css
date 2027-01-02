@@ -1,0 +1,31 @@
+.title {
+    -fx-font-size: 1.15em;
+    -fx-font-weight: bold;
+}
+
+#problem {
+    -fx-text-fill: #8b0000;
+    -fx-background-color: #fdecea;
+    -fx-border-color: #e0a8a2;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 8;
+}
+
+#total {
+    -fx-font-weight: bold;
+}
+
+/* A foil stands out in a list of cards. */
+.table-row-cell.foil {
+    -fx-background-color: #fff1b8;
+}
+
+.table-row-cell.foil .table-cell {
+    -fx-font-weight: bold;
+    -fx-text-fill: #6b4e00;
+}
+
+.table-row-cell.foil:selected {
+    -fx-background-color: #e6c14d;
+}

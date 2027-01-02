@@ -22,6 +22,7 @@ On Windows, use `mtg` instead of `./mtg`.
 | `./mtg test "Giant Growth"` | Runs the tests of a card in the engine |
 | `./mtg db sync` | Downloads the card data, at most once a week |
 | `./mtg rules show 704.5` | Shows a rule of the Comprehensive Rules |
+| `./mtg gui` | Opens a window to get boosters, open them and see the inventory; it needs `./mtg db sync` once |
 
 Run a command without arguments to see its subcommands and options. The settings are in [`mtg.toml`](mtg.toml).
 

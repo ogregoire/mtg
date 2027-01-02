@@ -29,6 +29,7 @@
     <module>mtg-db</module>
     <module>mtg-products</module>
     <module>mtg-collection</module>
+    <module>mtg-gui</module>
     <module>mtg-parser</module>
     <module>mtg-engine</module>
     <module>mtg-engine-testing</module>
@@ -41,6 +42,7 @@
     <dot-parse.version>11.4</dot-parse.version>
     <gaia.version>0.2.0</gaia.version>
     <inject.version>0.2.1</inject.version>
+    <javafx.version>27.0.1.1</javafx.version>
     <json.version>0.1.0</json.version>
     <sqlite-jdbc.version>3.55.0.0</sqlite-jdbc.version>
     <toml.version>0.2.0</toml.version>
@@ -103,6 +105,11 @@
       </dependency>
       <dependency>
         <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-gui</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
         <artifactId>mtg-engine</artifactId>
         <version>${project.version}</version>
       </dependency>
@@ -147,6 +154,25 @@
         <groupId>com.google.mug</groupId>
         <artifactId>mug</artifactId>
         <version>${dot-parse.version}</version>
+      </dependency>
+      <!-- JavaFX has a jar for each platform, named by the classifier that a profile below chooses. -->
+      <dependency>
+        <groupId>org.openjfx</groupId>
+        <artifactId>javafx-base</artifactId>
+        <version>${javafx.version}</version>
+        <classifier>${javafx.platform}</classifier>
+      </dependency>
+      <dependency>
+        <groupId>org.openjfx</groupId>
+        <artifactId>javafx-controls</artifactId>
+        <version>${javafx.version}</version>
+        <classifier>${javafx.platform}</classifier>
+      </dependency>
+      <dependency>
+        <groupId>org.openjfx</groupId>
+        <artifactId>javafx-graphics</artifactId>
+        <version>${javafx.version}</version>
+        <classifier>${javafx.platform}</classifier>
       </dependency>
       <dependency>
         <groupId>org.xerial</groupId>
@@ -218,6 +244,68 @@
   </build>
 
   <profiles>
+    <!-- The platform of the jars of JavaFX, for the computer that builds: the same build runs on each of them. These
+         are the platforms that OpenJFX publishes, with the conditions of its own parent. -->
+    <profile>
+      <id>javafx-linux</id>
+      <activation>
+        <os>
+          <name>linux</name>
+          <arch>amd64</arch>
+        </os>
+      </activation>
+      <properties>
+        <javafx.platform>linux</javafx.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>javafx-linux-aarch64</id>
+      <activation>
+        <os>
+          <name>linux</name>
+          <arch>aarch64</arch>
+        </os>
+      </activation>
+      <properties>
+        <javafx.platform>linux-aarch64</javafx.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>javafx-mac</id>
+      <activation>
+        <os>
+          <name>mac os x</name>
+          <arch>x86_64</arch>
+        </os>
+      </activation>
+      <properties>
+        <javafx.platform>mac</javafx.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>javafx-mac-aarch64</id>
+      <activation>
+        <os>
+          <name>mac os x</name>
+          <arch>aarch64</arch>
+        </os>
+      </activation>
+      <properties>
+        <javafx.platform>mac-aarch64</javafx.platform>
+      </properties>
+    </profile>
+    <profile>
+      <id>javafx-windows</id>
+      <activation>
+        <os>
+          <family>windows</family>
+          <arch>amd64</arch>
+        </os>
+      </activation>
+      <properties>
+        <javafx.platform>win</javafx.platform>
+      </properties>
+    </profile>
     <!-- What ./mtg compile runs: it compiles the main and the test code, and nothing else. No test runs, and there is
          no Error Prone, NullAway, Checkstyle, Spotless, enforcer or analysis of the dependencies: the profile of the
          same name in the parent switches some of them off, and this one the rest. javac keeps -Xlint:all -Werror.

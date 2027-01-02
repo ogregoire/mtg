@@ -10,6 +10,7 @@ import be.imgn.mtg.db.CardSync;
 import be.imgn.mtg.db.DatabasePrints;
 import be.imgn.mtg.db.ScryfallWeb;
 import be.imgn.mtg.fixtures.FixtureWriter;
+import be.imgn.mtg.gui.Gui;
 import be.imgn.mtg.parser.CardParser;
 import be.imgn.mtg.products.BoosterCatalog;
 import be.imgn.mtg.products.BoosterOpener;
@@ -120,6 +121,11 @@ final class CliModule {
     static PlayerCollections playerCollections(
             CollectionStore store, BoosterCatalog catalog, BoosterOpener opener, RandomGenerator random) {
         return new PlayerCollections(store, catalog, opener, random);
+    }
+
+    @Provides
+    static Gui gui(PlayerCollections collections, BoosterCatalog catalog, PrintSource prints) {
+        return new Gui(collections, catalog, prints);
     }
 
     @Provides

@@ -41,6 +41,10 @@
     </dependency>
     <dependency>
       <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-gui</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>be.imgn.mtg</groupId>
       <artifactId>mtg-oracle</artifactId>
     </dependency>
     <dependency>

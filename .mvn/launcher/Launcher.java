@@ -234,7 +234,8 @@ final class Launcher {
                 "-XX:TieredStopAtLevel=1",
                 // Measured: a sync of all cards, including the comparison with the old data, needs less than 64 MB.
                 "-Xmx512m",
-                "--enable-native-access=org.xerial.sqlitejdbc",
+                // The database and the window of ./mtg gui load libraries of the system.
+                "--enable-native-access=org.xerial.sqlitejdbc,javafx.graphics",
                 "-Dmtg.root=" + root,
                 "--module-path",
                 root.resolve("mtg-cli/target/classes") + System.getProperty("path.separator") + modulePath,

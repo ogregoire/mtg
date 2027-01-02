@@ -29,4 +29,14 @@ class CommandsTest {
         assertThat(console.out()).isEmpty();
         assertThat(console.err()).contains("Did you mean \"build\"?");
     }
+
+    @Test
+    void theWindowTakesOnlyAPlayer() {
+        assertThat(run()).isEqualTo(Command.SUCCESS);
+        assertThat(console.out()).contains("  gui ");
+
+        assertThat(run("gui", "now")).isEqualTo(Command.USAGE);
+        assertThat(run("gui", "--player")).isEqualTo(Command.USAGE);
+        assertThat(console.err()).contains("Usage: ./mtg gui [--player <name>]");
+    }
 }
