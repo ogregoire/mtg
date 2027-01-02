@@ -3,6 +3,7 @@ package be.imgn.mtg.cli;
 import be.imgn.inject.Inject;
 import be.imgn.inject.IntoMap;
 import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.db.CardDatabase;
 import be.imgn.mtg.parser.CardParser;
 import be.imgn.mtg.parser.ParseResult;
 import java.time.Instant;
@@ -50,9 +51,11 @@ public final class StatusCommand implements Command {
         }
         var byCard = results.byCard();
         var legal = new HashSet<>(cards.query(database -> database.inFormat("modern")));
+        // Listing the sets also counts their cards, which is too slow to do again for each of them.
+        var known = cards.query(CardDatabase::sets);
         console.out().println("Code  Cards  Parsed  Verified  Set");
         for (var set : SetList.read(workspace)) {
-            var selection = cards.query(database -> database.inSet(Cards.set(database, set.code()))).stream()
+            var selection = cards.query(database -> database.inSet(Cards.set(known, set.code()))).stream()
                     .filter(legal::contains)
                     .toList();
             console.out()
