@@ -9,6 +9,7 @@ import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import java.util.List;
 
@@ -187,6 +188,18 @@ public sealed interface Condition {
     }
 
     /**
+     * Something was true as the current turn began, as in "you had no cards in hand at the beginning of this turn".
+     *
+     * @param condition what was true then
+     */
+    @Rule({"500.1", "608.2i"})
+    record AtBeginningOfTurn(Condition condition) implements Condition {
+        public AtBeginningOfTurn {
+            requireNonNull(condition, "condition");
+        }
+    }
+
+    /**
      * A player lost a coin flip while these instructions were followed: "if you lose the flip", "until you lose a
      * flip".
      *
@@ -196,6 +209,22 @@ public sealed interface Condition {
     record LostFlip(Selection.OfPlayers player) implements Condition {
         public LostFlip {
             requireNonNull(player, "player");
+        }
+    }
+
+    /**
+     * A player pays a cost that the instructions tell the player to pay, as in "Sacrifice another artifact. If you
+     * can't, …". The player pays it if able. It is true once the player started to pay, and "if you can't" is
+     * {@link Unless} around it.
+     *
+     * @param player who must pay
+     * @param cost what to pay
+     */
+    @Rule({"118.3", "118.12"})
+    record MustPay(Selection.OfPlayers player, Cost cost) implements Condition {
+        public MustPay {
+            requireNonNull(player, "player");
+            requireNonNull(cost, "cost");
         }
     }
 
@@ -223,6 +252,23 @@ public sealed interface Condition {
         public Guessed {
             requireNonNull(player, "player");
             requireNonNull(outcome, "outcome");
+        }
+    }
+
+    /**
+     * A player cast the spell that an object was, or that became that permanent, from a zone: "if you cast it from your
+     * hand".
+     *
+     * @param player who cast it
+     * @param object the spell, or the permanent that it became
+     * @param from the zone that it was cast from
+     */
+    @Rule({"400.7d", "601.2a"})
+    record Cast(Selection.OfPlayers player, Selection.OfObjects object, PlayerZone from) implements Condition {
+        public Cast {
+            requireNonNull(player, "player");
+            requireNonNull(object, "object");
+            requireNonNull(from, "from");
         }
     }
 }

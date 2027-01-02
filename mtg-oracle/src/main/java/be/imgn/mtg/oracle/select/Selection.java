@@ -4,10 +4,12 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.DamageRecipients;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Quantity;
-import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 
 /** What an effect refers to. */
@@ -36,7 +38,8 @@ public sealed interface Selection extends Mention {
                     ChosenSource,
                     Exiled,
                     ExiledWith,
-                    MovedTo {}
+                    MovedTo,
+                    Created {}
 
     /** A selection of players. */
     sealed interface OfPlayers extends Selection {}
@@ -212,7 +215,26 @@ public sealed interface Selection extends Mention {
         }
     }
 
-    /** What was sacrificed to pay for this spell or ability. */
+    /**
+     * The cards of a library from the top down to the first card of a kind, which is the last of them, as in "cards
+     * from the top of your library until you reveal a land card". If the library has no such card, these are all its
+     * cards.
+     *
+     * @param zone the library
+     * @param card the kind of card that ends them
+     */
+    @Rule({"401.1", "608.2c"})
+    record TopUntil(PlayerZone.Library zone, ObjectFilter card) implements OfObjects {
+        public TopUntil {
+            requireNonNull(zone, "zone");
+            requireNonNull(card, "card");
+        }
+    }
+
+    /**
+     * What was sacrificed to pay for this spell or ability, or because its instructions said so: "the sacrificed
+     * creature", and "that creature" after "sacrifice a creature".
+     */
     @Rule("608.2k")
     record Sacrificed() implements Reference {}
 
@@ -248,6 +270,23 @@ public sealed interface Selection extends Mention {
     record ExiledWith(OfObjects object) implements Reference {
         public ExiledWith {
             requireNonNull(object, "object");
+        }
+    }
+
+    /** The copies that this spell or ability last made, as in "the copy". */
+    @Rule({"608.2c", "707.12"})
+    record TheCopy() implements OfObjects {}
+
+    /**
+     * The one card, among cards in exile, that was exiled last, as in "the last creature card exiled with it". It is
+     * nothing when none of them is in exile.
+     *
+     * @param cards the cards in exile
+     */
+    @Rule({"406.1", "607.2a"})
+    record LastExiled(Objects cards) implements OfObjects {
+        public LastExiled {
+            requireNonNull(cards, "cards");
         }
     }
 
@@ -321,17 +360,17 @@ public sealed interface Selection extends Mention {
     record JustExiled() implements OfObjects {}
 
     /**
-     * The objects with the greatest value of a characteristic among several: one object, or all those that are tied for
-     * greatest.
+     * The player whose life total is at an end of the range of all life totals, as in "the player with the lowest life
+     * total".
      *
-     * @param stat the characteristic
-     * @param among the objects to compare
+     * @param extreme which end
+     * @param chooserIfTied who chooses one of them, if two or more players are tied for it
      */
-    @Rule("608.2h")
-    record Greatest(Stat stat, OfObjects among) implements OfObjects {
-        public Greatest {
-            requireNonNull(stat, "stat");
-            requireNonNull(among, "among");
+    @Rule({"119.1", "608.2d"})
+    record WithLifeTotal(Extreme extreme, OfPlayers chooserIfTied) implements OfPlayers {
+        public WithLifeTotal {
+            requireNonNull(extreme, "extreme");
+            requireNonNull(chooserIfTied, "chooserIfTied");
         }
     }
 
@@ -347,4 +386,23 @@ public sealed interface Selection extends Mention {
             requireNonNull(cards, "cards");
         }
     }
+
+    /**
+     * The players who did something before, as in "each opponent who cast a spell this turn". The event names the
+     * players.
+     *
+     * @param did what they did
+     * @param period when
+     */
+    @Rule("608.2i")
+    record Who(EventPattern did, Period period) implements OfPlayers {
+        public Who {
+            requireNonNull(did, "did");
+            requireNonNull(period, "period");
+        }
+    }
+
+    /** The tokens that this spell or ability has created, as in "Exile them at the beginning of the next end step". */
+    @Rule({"111.1", "608.2c"})
+    record Created() implements Reference {}
 }

@@ -9,18 +9,24 @@ import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.mana.ManaCost;
+import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -35,8 +41,8 @@ final class CostHandlers {
         return CostHandler.of(CostComponent.Mana.class, (component, payment) -> {
             var player = payment.player();
             var pool = payment.state().player(player);
-            var options = ManaPayments.options(
-                    component.cost(), payment.context().frame().x(), pool);
+            var x = payment.context().frame().x();
+            var options = ManaPayments.options(component.cost(), x, pool, spendableOnX(component.cost(), x, payment));
             if (options.isEmpty()) {
                 throw new IllegalActionException(
                         "%s cannot pay %s with %s".formatted(player, component.cost(), pool.mana()));
@@ -48,6 +54,29 @@ final class CostHandlers {
                 payment.perform(List.of(new Action.LoseLife(player, chosen.life())));
             }
         });
+    }
+
+    /**
+     * Returns the types of mana that can be spent on X: all of them, unless the spell says "spend only". A cost that an
+     * effect changed no longer shows which part of it is X, so the two together are not supported.
+     */
+    @Rule({"107.3a", "601.2f", "601.2h"})
+    private static Set<ManaType> spendableOnX(ManaCost cost, int x, Payment payment) {
+        var board = payment.context().board();
+        var only = board.known(payment.context().frame().source()).characteristics().abilities().stream()
+                .flatMap(held -> held.meaning().stream())
+                .flatMap(ability -> ability instanceof Ability.Static fixed ? fixed.effects().stream() : Stream.empty())
+                .flatMap(effect -> effect instanceof Continuous.SpendOnly spend ? Stream.of(spend) : Stream.empty())
+                .toList();
+        if (only.isEmpty()) {
+            return EnumSet.allOf(ManaType.class);
+        }
+        if (x > 0 && !cost.symbols().contains(ManaSymbol.Special.X)) {
+            throw new UnsupportedElementException(only.getFirst());
+        }
+        var types = EnumSet.allOf(ManaType.class);
+        only.forEach(spend -> types.retainAll(spend.mana()));
+        return types;
     }
 
     @Provides
@@ -112,6 +141,34 @@ final class CostHandlers {
                         component,
                         payment,
                         object -> removal(component, object, payment)));
+    }
+
+    /** The cards on top of a library are exiled, and there must be as many as the cost says. */
+    @Provides
+    @Rule({"118.3", "701.13a"})
+    @IntoMap(value = CostHandler.class, key = "Exile")
+    static CostHandler exile() {
+        return CostHandler.of(CostComponent.Exile.class, (component, payment) -> {
+            if (!hasCardsToExile(component, payment)) {
+                throw new IllegalActionException("%s cannot exile %s".formatted(payment.player(), component.objects()));
+            }
+            var context = payment.context();
+            payment.perform(context.queries().objects(component.objects(), context).stream()
+                    .<Action>map(card -> new Action.Move(
+                            card.id(), Zone.EXILE, Entry.under(card.object().owner())))
+                    .toList());
+        });
+    }
+
+    /** Only the top cards of a library are implemented. */
+    @Rule("118.3")
+    private static boolean hasCardsToExile(CostComponent.Exile component, Payment payment) {
+        if (!(component.objects() instanceof Selection.Top top)) {
+            throw new UnsupportedElementException(component);
+        }
+        var context = payment.context();
+        return context.queries().objects(top, context).size()
+                == Math.max(0, context.queries().count(top.amount(), context));
     }
 
     @Rule("122.1")
@@ -200,6 +257,7 @@ final class CostHandlers {
                 either.costs().stream()
                         .anyMatch(cost -> cost.components().stream().allMatch(part -> isPossible(part, payment)));
             case CostComponent.ForEach each -> isPossible(times(each, payment.context()), payment);
+            case CostComponent.Exile exile -> hasCardsToExile(exile, payment);
         };
     }
 
@@ -245,7 +303,11 @@ final class CostHandlers {
                 among(remove.objects(), Zone.BATTLEFIELD, payment)
                         .filter(object -> hasCounters(remove, object, payment))
                         .toList();
-            case CostComponent.Mana _, CostComponent.PayLife _, CostComponent.Either _, CostComponent.ForEach _ ->
+            case CostComponent.Mana _,
+                    CostComponent.PayLife _,
+                    CostComponent.Either _,
+                    CostComponent.ForEach _,
+                    CostComponent.Exile _ ->
                 throw new IllegalArgumentException(component + " does not ask for objects");
         };
     }

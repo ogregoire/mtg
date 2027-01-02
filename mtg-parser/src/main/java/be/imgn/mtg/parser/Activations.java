@@ -14,6 +14,7 @@ import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
@@ -60,9 +61,28 @@ final class Activations {
                         trigger.followedBy(","),
                         phrase("if").then(Conditions.CONDITION).followedBy(",").orElse(new Condition.Always()),
                         INSTRUCTIONS,
-                        (event, condition, instructions) -> (Phrase<Ability>)
-                                scope -> new Ability.Triggered(event.in(scope), condition, instructions.in(scope)))
+                        (event, condition, instructions) -> (Phrase<Ability>) scope -> {
+                            var pattern = event.in(scope);
+                            mention(condition, scope);
+                            return new Ability.Triggered(pattern, condition, instructions.in(scope));
+                        })
                 .map(ability -> ability.in(new Scope()));
+    }
+
+    /**
+     * What the condition of a triggered ability is about, which its instructions can refer to. "It" in "if you cast it
+     * from your hand" must be the object with the ability, and after "if this artifact has five or more charge counters
+     * on it", "them" are those counters and "it" is this artifact.
+     */
+    @Rule({"603.4", "608.2c"})
+    private static void mention(Condition condition, Scope scope) {
+        if (condition instanceof Condition.Cast && !(scope.it() instanceof Selection.This)) {
+            throw new UnclearTextException("It is not clear what was cast");
+        }
+        if (condition instanceof Condition.Compare(Amount.CountersOn(Selection.This self, var kind), var _, var _)) {
+            scope.mention(self);
+            scope.mentionCounters(kind);
+        }
     }
 
     private static Cost oneOf(List<Cost> costs) {

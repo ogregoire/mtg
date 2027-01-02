@@ -9,15 +9,27 @@ import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
+import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ColorChoice;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.type.CreatureType;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Size;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** What each modification does, and in which layer. */
 final class Modifications {
+    private static final Characteristic POWER = Characteristic.POWER;
+    private static final Characteristic TOUGHNESS = Characteristic.TOUGHNESS;
+    private static final Set<Characteristic> SUPPORTED = Set.of(POWER, TOUGHNESS, Characteristic.CREATURE_TYPE);
+
     private Modifications() {}
 
     @Provides
@@ -50,6 +62,54 @@ final class Modifications {
         return ModificationHandler.of(
                 Modification.AddTypes.class,
                 (modification, context, origin) -> new Change.AddTypes(modification.types()));
+    }
+
+    @Provides
+    @Rule({"205.1b", "205.3d", "613.1d"})
+    @IntoMap(value = ModificationHandler.class, key = "AddSubtypes")
+    static ModificationHandler addSubtypes() {
+        return ModificationHandler.of(
+                Modification.AddSubtypes.class,
+                (modification, context, origin) -> new Change.AddSubtypes(modification.subtypes()));
+    }
+
+    /**
+     * The object has what the other object has now. Without exactly one other object, nothing changes. Power and
+     * toughness come together; any other characteristic than these and the creature types is not supported.
+     */
+    @Provides
+    @Rule({"608.2h", "613.1d", "613.4b"})
+    @IntoMap(value = ModificationHandler.class, key = "HaveCharacteristics")
+    static ModificationHandler haveCharacteristics() {
+        return ModificationHandler.ofSeveral(
+                Modification.HaveCharacteristics.class, (modification, context, origin) -> {
+                    var others = context.queries().objects(modification.of(), context);
+                    var wanted = Set.copyOf(modification.characteristics());
+                    if (!SUPPORTED.containsAll(wanted) || wanted.contains(POWER) != wanted.contains(TOUGHNESS)) {
+                        throw new UnsupportedElementException(modification);
+                    }
+                    if (others.size() != 1) {
+                        return List.of();
+                    }
+                    var other = others.getFirst().characteristics();
+                    var changes = new ArrayList<Change>();
+                    if (wanted.contains(POWER)
+                            && other.power().isPresent()
+                            && other.toughness().isPresent()) {
+                        changes.add(new Change.SetPowerToughness(
+                                Layer.SET_POWER_TOUGHNESS,
+                                other.power().getAsInt(),
+                                other.toughness().getAsInt()));
+                    }
+                    if (wanted.contains(Characteristic.CREATURE_TYPE)) {
+                        changes.add(new Change.SetCreatureTypes(
+                                other.types().subtypes().stream()
+                                        .filter(CreatureType.class::isInstance)
+                                        .collect(Collectors.toSet()),
+                                false));
+                    }
+                    return changes;
+                });
     }
 
     @Provides
@@ -93,8 +153,18 @@ final class Modifications {
     static ModificationHandler gainAbility() {
         return ModificationHandler.of(
                 Modification.GainAbility.class,
-                (modification, context, origin) ->
-                        new Change.GainAbility(new HeldAbility(modification.ability(), origin.timestamp())));
+                (modification, context, origin) -> new Change.GainAbility(
+                        new HeldAbility(chosen(modification.ability(), context), origin.timestamp())));
+    }
+
+    /** Protection from the color of a player's choice is protection from the color that was chosen. */
+    @Rule({"608.2d", "702.16a"})
+    private static WrittenAbility chosen(WrittenAbility ability, Context context) {
+        var color = context.frame().memory().get(Memory.CHOSEN_COLOR);
+        return ability instanceof KeywordAbility.Protection(ObjectFilter.OfColor(ColorChoice.ChosenColor _))
+                        && color.isPresent()
+                ? new KeywordAbility.Protection(new ObjectFilter.OfColor(color.get()))
+                : ability;
     }
 
     @Provides

@@ -7,6 +7,10 @@ import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.ArtifactType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
@@ -114,15 +118,47 @@ final class Conditions {
         });
     }
 
+    /** A cost that a player must pay is paid where instructions are followed, as one that a player may pay. */
+    @Provides
+    @Rule("118.12")
+    @IntoMap(value = ConditionHandler.class, key = "MustPay")
+    static ConditionHandler mustPay() {
+        return ConditionHandler.of(Condition.MustPay.class, (condition, _) -> {
+            throw new UnsupportedElementException(condition);
+        });
+    }
+
+    /** A permanent knows who cast the spell that it was, and from where. A card is only ever in its owner's hand. */
+    @Provides
+    @Rule({"400.7d", "601.2a"})
+    @IntoMap(value = ConditionHandler.class, key = "Cast")
+    static ConditionHandler cast() {
+        return ConditionHandler.of(Condition.Cast.class, (condition, context) -> {
+            var objects = context.queries().objects(condition.object(), context);
+            var casters = context.queries().players(condition.player(), context);
+            var owners = context.queries().players(condition.from().player(), context);
+            return !objects.isEmpty()
+                    && objects.stream().allMatch(object -> {
+                        var memory = object.object().announcement().memory();
+                        return memory.get(Memory.CAST_BY)
+                                        .filter(casters::contains)
+                                        .isPresent()
+                                && memory.get(Memory.CAST_FROM)
+                                        .filter(condition.from().zone()::equals)
+                                        .isPresent()
+                                && owners.contains(object.object().owner());
+                    });
+        });
+    }
+
     @Provides
     @Rule("608.2i")
     @IntoMap(value = ConditionHandler.class, key = "Happened")
     static ConditionHandler happened() {
         return ConditionHandler.of(
                 Condition.Happened.class,
-                (condition, context) -> context.board()
-                        .state()
-                        .historyOf(condition.period())
+                (condition, context) -> context.queries()
+                        .history(condition.period(), context)
                         .anyMatch(event -> context.queries().matches(condition.event(), event, context)));
     }
 
@@ -216,5 +252,35 @@ final class Conditions {
                             .allMatch(player -> guesses.containsKey(player)
                                     && guesses.get(player) == (condition.outcome() == GuessOutcome.RIGHT));
         });
+    }
+
+    /**
+     * The game remembers only how many cards each player had in hand as the turn began, so this is all that can be
+     * asked about that moment.
+     */
+    @Provides
+    @Rule({"500.1", "608.2i"})
+    @IntoMap(value = ConditionHandler.class, key = "AtBeginningOfTurn")
+    static ConditionHandler atBeginningOfTurn() {
+        return ConditionHandler.of(Condition.AtBeginningOfTurn.class, (condition, context) -> {
+            var cards = new ObjectFilter.Any();
+            return switch (condition.condition()) {
+                case Condition.Exists(Objects(PlayerZone.Hand(var player), var filter))
+                when filter.equals(cards) -> cardsThen(player, context) > 0;
+                case Condition.Compare(
+                        Amount.Count(Objects(PlayerZone.Hand(var player), var filter)),
+                        var comparison,
+                        Amount.Fixed(var value))
+                when filter.equals(cards) -> Queries.compare(cardsThen(player, context), comparison, value);
+                default -> throw new UnsupportedElementException(condition);
+            };
+        });
+    }
+
+    @Rule("402.1")
+    private static int cardsThen(Selection.OfPlayers players, Context context) {
+        return context.queries().players(players, context).stream()
+                .mapToInt(player -> context.board().state().cardsInHandAsTurnBegan(player))
+                .sum();
     }
 }

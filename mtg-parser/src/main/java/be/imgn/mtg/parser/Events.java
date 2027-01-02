@@ -86,8 +86,7 @@ final class Events {
             phrase("is dealt damage")
                     .thenReturn(subject ->
                             about(subject, new EventPattern.IsDealtDamage(new Objects(Zone.BATTLEFIELD, subject)))),
-            phrase("becomes the target of a spell or ability")
-                    .thenReturn(subject -> about(subject, new EventPattern.BecomesTarget(subject))),
+            phrase("becomes the target of a spell or ability").thenReturn(Events::targeted),
             phrase("becomes tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))),
             phrase("becomes untapped")
                     .thenReturn(subject -> about(subject, new EventPattern.BecomesUntapped(subject))));
@@ -101,6 +100,7 @@ final class Events {
                                     .then(Amounts.THE_NUMBER_OF)
                                     .<ObjectFilter>map(value ->
                                             new ObjectFilter.WithStat(Stat.MANA_VALUE, Comparison.EQUAL, value))
+                                    .or(Nouns.LIKE_EXILED)
                                     .orElse(new ObjectFilter.Any()),
                             (spells, value) -> Nouns.allOf(List.of(spells, value))))
                     .map(spells -> player -> cast(spells, player)),
@@ -136,6 +136,17 @@ final class Events {
                             new EventPattern.ZoneChange(
                                     permanents, Zone.BATTLEFIELD, new PlayerZone.Graveyard(new Selection.You())))))
             .map(event -> event.map(Events::byOpponent));
+
+    /** A shuffle that a spell or ability causes, which the shuffles of the rules are not. */
+    @Rule({"603.2", "701.24a"})
+    static final Parser<Phrase<EventPattern>> SHUFFLED = phrase("a spell or ability causes")
+            .then(anyOf(
+                    phrase("a player").<Selection.OfPlayers>thenReturn(new Selection.EachPlayer(PlayerGroup.ALL)),
+                    phrase("an opponent").thenReturn(new Selection.EachPlayer(PlayerGroup.OPPONENTS))))
+            .followedBy(phrase("to shuffle their library"))
+            .map(player -> player(
+                    new EventPattern.CausedBy(new EventPattern.Shuffle(player), new ObjectFilter.Any()),
+                    new Selection.FromEvent(EventRole.PLAYER)));
 
     /** An event that this card can wait for while it is in a hand. */
     @Rule("113.6k")
@@ -180,6 +191,7 @@ final class Events {
             phrase("Whenever", "When")
                     .then(anyOf(
                             CAUSED,
+                            SHUFFLED,
                             sequence(PLAYER, OF_PLAYERS, (player, event) -> event.apply(player)),
                             sequence(SUBJECT, OF_OBJECTS, (subject, event) -> event.apply(subject)))),
             phrase("When").then(Conditions.CONDITION).map(state -> Phrase.of(new EventPattern.StateHolds(state))),
@@ -207,6 +219,16 @@ final class Events {
 
     private static Selection.OfObjects mentioned(ObjectFilter subject, EventRole role) {
         return subject.equals(ObjectFilter.self()) ? new Selection.This() : new Selection.FromEvent(role);
+    }
+
+    /** An object becomes a target, and later words can refer to "that spell or ability". */
+    @Rule({"115.1", "608.2k"})
+    private static Phrase<EventPattern> targeted(ObjectFilter subject) {
+        return scope -> {
+            scope.mention(mentioned(subject, EventRole.OBJECT));
+            scope.mentionCause(new Selection.FromEvent(EventRole.SPELL_OR_ABILITY));
+            return new EventPattern.BecomesTarget(subject);
+        };
     }
 
     private static Phrase<EventPattern> blocks(ObjectFilter subject) {

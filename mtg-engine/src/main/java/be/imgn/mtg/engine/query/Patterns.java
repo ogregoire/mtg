@@ -351,14 +351,27 @@ final class Patterns {
     @IntoMap(value = PatternHandler.class, key = "CausedBy")
     static PatternHandler causedBy() {
         return PatternHandler.of(EventPattern.CausedBy.class, (pattern, event, context) -> {
-            if (!(pattern.cause() instanceof ObjectFilter.ControlledBy(var controllers))) {
-                throw new UnsupportedElementException(pattern);
-            }
-            return event.cause()
+            var isCause = switch (pattern.cause()) {
+                case ObjectFilter.Any _ -> event.cause().isPresent();
+                case ObjectFilter.ControlledBy(var controllers) ->
+                    event.cause()
                             .filter(context.queries().players(controllers, context)::contains)
-                            .isPresent()
-                    && context.queries().matches(pattern.event(), event, context);
+                            .isPresent();
+                default -> throw new UnsupportedElementException(pattern);
+            };
+            return isCause && context.queries().matches(pattern.event(), event, context);
         });
+    }
+
+    /** A library of no cards or of one card is shuffled too. */
+    @Provides
+    @Rule({"701.24a", "701.24e"})
+    @IntoMap(value = PatternHandler.class, key = "Shuffle")
+    static PatternHandler shuffle() {
+        return PatternHandler.of(
+                EventPattern.Shuffle.class,
+                (pattern, event, context) -> event instanceof GameEvent.Shuffle shuffle
+                        && context.queries().players(pattern.player(), context).contains(shuffle.player()));
     }
 
     @Provides

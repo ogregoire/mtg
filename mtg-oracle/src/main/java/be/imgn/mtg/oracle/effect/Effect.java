@@ -138,6 +138,23 @@ public sealed interface Effect {
     }
 
     /**
+     * Counters are distributed among targets, as their controller announced with the targets: "distribute three +1/+1
+     * counters among one, two, or three target creatures". Each target gets at least one.
+     *
+     * @param total how many counters in all
+     * @param kind the kind of counter
+     * @param among the targets
+     */
+    @Rule({"122.6", "601.2d"})
+    record DistributeCounters(Amount total, CounterKind kind, Selection.Subject among) implements Effect {
+        public DistributeCounters {
+            requireNonNull(total, "total");
+            requireNonNull(kind, "kind");
+            requireNonNull(among, "among");
+        }
+    }
+
+    /**
      * Counters are put on objects.
      *
      * @param objects the objects
@@ -247,11 +264,54 @@ public sealed interface Effect {
      * @param token the token
      */
     @Rule({"111.2", "701.7a"})
-    record CreateTokens(Selection.OfPlayers players, Amount amount, TokenDefinition token) implements Effect {
+    record CreateTokens(Selection.OfPlayers players, Amount amount, CreatedToken token) implements Effect {
         public CreateTokens {
             requireNonNull(players, "players");
             requireNonNull(amount, "amount");
             requireNonNull(token, "token");
+        }
+    }
+
+    /**
+     * The text gives X its value, as in "X is the mana value of that card": the controller does not choose it, and it
+     * is that amount for as long as the spell or ability is on the stack.
+     *
+     * @param amount the value of X
+     */
+    @Rule("107.3c")
+    record XIs(Amount amount) implements Effect {
+        public XIs {
+            requireNonNull(amount, "amount");
+        }
+    }
+
+    /**
+     * Objects are copied. The copy of a card is created in the zone that the card is in. {@link Selection.TheCopy} then
+     * refers to the copies.
+     *
+     * @param objects what is copied
+     */
+    @Rule({"707.2", "707.12"})
+    record Copy(Selection.OfObjects objects) implements Effect {
+        public Copy {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
+     * A player casts spells while these instructions are followed, whatever the time and the types of the spells. A
+     * spell that can't be cast stays where it is.
+     *
+     * @param player who casts
+     * @param spells the cards or copies to cast
+     * @param payment what the player pays for them
+     */
+    @Rule({"601.2", "608.2g"})
+    record Cast(Selection.OfPlayers player, Selection.OfObjects spells, SpellPayment payment) implements Effect {
+        public Cast {
+            requireNonNull(player, "player");
+            requireNonNull(spells, "spells");
+            requireNonNull(payment, "payment");
         }
     }
 
@@ -642,6 +702,19 @@ public sealed interface Effect {
     }
 
     /**
+     * The controllers of two permanents exchange control of them: each gains control of the permanent of the other.
+     * Nothing happens unless both permanents are there.
+     *
+     * @param objects the two permanents
+     */
+    @Rule({"701.12a", "701.12b"})
+    record ExchangeControl(Selection.OfObjects objects) implements Effect {
+        public ExchangeControl {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
      * Auras, Equipment or Fortifications are attached to an object: each is taken from where it is and put onto that
      * object. One that can't be attached to it doesn't move.
      *
@@ -695,6 +768,21 @@ public sealed interface Effect {
         public TakeExtraTurn {
             requireNonNull(players, "players");
             requireNonNull(after, "after");
+        }
+    }
+
+    /**
+     * Effects in which X is an amount that the text gives after them, as in "Create an X/X black Demon creature token
+     * with flying, where X is the number of cards in your hand". The amount is counted once, before the effects.
+     *
+     * @param x what X is
+     * @param effects the effects that use X
+     */
+    @Rule({"107.3c", "608.2h"})
+    record WhereX(Amount x, List<Effect> effects) implements Effect {
+        public WhereX {
+            requireNonNull(x, "x");
+            effects = List.copyOf(effects);
         }
     }
 }

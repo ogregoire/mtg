@@ -2,11 +2,17 @@ package be.imgn.mtg.parser;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Target;
+import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.select.Mention;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.value.Amount;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -17,6 +23,13 @@ final class Scope {
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
     private final Set<Selection.OfObjects> spells = new LinkedHashSet<>();
+    private final Set<Selection.OfObjects> causes = new LinkedHashSet<>();
+    private Optional<PlayerZone.Library> revealedFrom = Optional.empty();
+    private Optional<Selection.OfObjects> lastRevealed = Optional.empty();
+    private Optional<CounterKind> counters = Optional.empty();
+    private Optional<Amount> counted = Optional.empty();
+    private boolean hasCreated;
+    private boolean hasSacrificed;
 
     Scope() {
         this(new ArrayList<>());
@@ -38,6 +51,7 @@ final class Scope {
         mode.objects.addAll(objects);
         mode.players.addAll(players);
         mode.spells.addAll(spells);
+        mode.counters = counters;
         return mode;
     }
 
@@ -51,7 +65,12 @@ final class Scope {
         var later = new Scope(subjects, true);
         objects.forEach(later::mention);
         later.spells.addAll(spells);
+        later.causes.addAll(causes);
         players.forEach(later::mention);
+        later.counters = counters;
+        later.counted = counted;
+        later.hasCreated = hasCreated;
+        later.hasSacrificed = hasSacrificed;
         return later;
     }
 
@@ -79,6 +98,8 @@ final class Scope {
     void mention(Selection.OfObjects object) {
         if (isCards(object)) {
             objects.removeIf(Scope::isCards);
+            revealedFrom = Optional.empty();
+            lastRevealed = Optional.empty();
         }
         objects.add(object);
     }
@@ -87,11 +108,56 @@ final class Scope {
         players.add(player);
     }
 
+    /**
+     * Mentions the cards that are revealed from the top of a library until a card of a kind is. "That card" is then the
+     * card of that kind, and the others are "the rest".
+     */
+    @Rule({"608.2c", "701.20a"})
+    void revealUntil(PlayerZone.Library library, ObjectFilter card) {
+        mention(new Selection.Revealed());
+        revealedFrom = Optional.of(library);
+        lastRevealed = Optional.of(new Selection.Every(amongRevealed(card)));
+    }
+
+    /** Returns the library that cards were revealed from until a card of a kind was. */
+    PlayerZone.Library revealedFrom() {
+        return revealedFrom.orElseThrow(() -> new UnclearTextException("No cards were revealed from a library"));
+    }
+
+    /** Returns the cards of a kind among those that were revealed from a library and are still in it. */
+    @Rule("701.20b")
+    Objects amongRevealed(ObjectFilter cards) {
+        return new Objects(revealedFrom(), Nouns.allOf(List.of(cards, new Selection.Revealed())));
+    }
+
+    /** Returns the cards that were revealed from a library and are still in it, such as "the rest". */
+    @Rule("701.20b")
+    Selection.OfObjects stillRevealed() {
+        return new Selection.In(revealedFrom(), new Selection.Revealed());
+    }
+
+    /** Returns the cards that "that many" counts, if cards were mentioned. */
+    private Optional<Selection.OfObjects> mentionedCards() {
+        return objects.stream().filter(Scope::isCards).findFirst();
+    }
+
     /** Mentions a spell that is being cast, which is not a permanent while the ability is about it. */
     @Rule("112.1")
     void mentionSpell(Selection.OfObjects spell) {
         spells.add(spell);
         mention(spell);
+    }
+
+    /** Mentions the spell or ability that an event is caused by, which is neither "it" nor "that creature". */
+    @Rule("115.1")
+    void mentionCause(Selection.OfObjects spellOrAbility) {
+        causes.add(spellOrAbility);
+    }
+
+    /** Returns what "that spell or ability" is: the only one that was mentioned. */
+    @Rule("115.1")
+    Selection.OfObjects spellOrAbility() {
+        return then(only(causes, "that spell or ability"));
     }
 
     /** Returns what "it" is: the only object mentioned, because a guess would be a wrong model. */
@@ -128,10 +194,22 @@ final class Scope {
 
     /** Returns the cards that were last found, revealed, looked at or chosen, such as "that card" after a search. */
     Selection.OfObjects cards() {
+        if (lastRevealed.isPresent()) {
+            return lastRevealed.get();
+        }
         return objects.stream()
                 .filter(Scope::isCards)
                 .findFirst()
                 .orElseThrow(() -> new UnclearTextException("No cards were mentioned"));
+    }
+
+    /** Returns what "the copy" is: the copy that the words before made. */
+    @Rule("707.12")
+    Selection.OfObjects copy() {
+        if (!objects.contains(new Selection.TheCopy())) {
+            throw new UnclearTextException("Nothing was copied");
+        }
+        return new Selection.TheCopy();
     }
 
     /** Returns the cards that were "revealed this way". */
@@ -141,6 +219,64 @@ final class Scope {
             throw new UnclearTextException("Nothing was revealed");
         }
         return new Selection.Revealed();
+    }
+
+    /** Mentions counters of a kind, which "them" in "remove all of them" then refers to. */
+    @Rule("122.1")
+    void mentionCounters(CounterKind kind) {
+        counters = Optional.of(kind);
+    }
+
+    /** Returns the kind of the counters that were mentioned. */
+    @Rule("122.1")
+    CounterKind counters() {
+        return counters.orElseThrow(() -> new UnclearTextException("No counters were mentioned"));
+    }
+
+    /** Mentions a number that the instructions make, which "that many" then refers to. */
+    @Rule("608.2c")
+    void count(Amount amount) {
+        counted = Optional.of(amount);
+    }
+
+    /**
+     * Returns what "that many" is: the last number that the instructions made, or the number of cards that they found,
+     * or else the number of the event.
+     */
+    @Rule({"608.2c", "608.2h"})
+    Amount thatMany() {
+        return counted.or(() -> mentionedCards().map(Amount.Count::new)).orElseGet(Amount.EventAmount::new);
+    }
+
+    /** Mentions that the instructions create tokens, which "them" then refers to. */
+    @Rule("111.1")
+    void mentionCreated() {
+        hasCreated = true;
+    }
+
+    /**
+     * Returns what "them" is: the tokens that the instructions created, or the cards that they found, revealed, looked
+     * at or let a player choose. With both, it is not clear.
+     */
+    @Rule({"111.1", "608.2c"})
+    Selection.OfObjects them() {
+        var cards = mentionedCards();
+        if (hasCreated == cards.isPresent()) {
+            throw new UnclearTextException("It is not clear what \"them\" refers to");
+        }
+        return hasCreated ? then(new Selection.Created()) : cards();
+    }
+
+    /** Mentions that the instructions have a player sacrifice a permanent, which "that creature" then refers to. */
+    @Rule("701.21a")
+    void mentionSacrificed() {
+        hasSacrificed = true;
+    }
+
+    /** Returns what "that creature" is in "that creature's power": what was sacrificed, or else the other object. */
+    @Rule("608.2h")
+    Selection.OfObjects thatOne() {
+        return hasSacrificed ? new Selection.Sacrificed() : that();
     }
 
     private static boolean isCards(Selection.OfObjects object) {
@@ -157,7 +293,9 @@ final class Scope {
     /** In a delayed ability, something from the event of the words before it is a subject of those words. */
     @Rule("603.7c")
     private Selection.OfObjects then(Selection.OfObjects object) {
-        return isLater && object instanceof Selection.FromEvent ? subject(object) : object;
+        return isLater && (object instanceof Selection.FromEvent || object instanceof Selection.Created)
+                ? subject(object)
+                : object;
     }
 
     @Rule("603.7c")

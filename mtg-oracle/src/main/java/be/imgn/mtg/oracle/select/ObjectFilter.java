@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 
@@ -44,6 +45,9 @@ public sealed interface ObjectFilter
                 ObjectFilter.WithSingleTarget,
                 ObjectFilter.AttachedTo,
                 ObjectFilter.WithCounter,
+                ObjectFilter.DealtDamageBy,
+                ObjectFilter.WithExtreme,
+                ObjectFilter.FromSource,
                 Selection.Reference {
     /**
      * Matches only the object that has the ability.
@@ -212,7 +216,13 @@ public sealed interface ObjectFilter
         TOKEN,
         /** Spells. */
         @Rule("112.1")
-        SPELL
+        SPELL,
+        /** An activated ability on the stack. */
+        @Rule({"113.3b", "602.2a"})
+        ACTIVATED_ABILITY,
+        /** A triggered ability on the stack. */
+        @Rule({"113.3c", "603.3"})
+        TRIGGERED_ABILITY
     }
 
     /**
@@ -325,6 +335,50 @@ public sealed interface ObjectFilter
     record WithCounter(CounterKind kind) implements ObjectFilter {
         public WithCounter {
             requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * Was dealt damage by a source before, as in "a creature dealt damage by equipped creature this turn". The source
+     * is what the description means now, not what it meant when the damage was dealt.
+     *
+     * @param sources what dealt the damage
+     * @param period when
+     */
+    @Rule({"120.1", "608.2i"})
+    record DealtDamageBy(ObjectFilter sources, Period period) implements ObjectFilter {
+        public DealtDamageBy {
+            requireNonNull(sources, "sources");
+            requireNonNull(period, "period");
+        }
+    }
+
+    /**
+     * One of the objects of a kind, in the same zone, that no other of them is below or above in a number, as in
+     * "nonland permanent with the lowest mana value". Several objects can be tied.
+     *
+     * @param extreme which end
+     * @param stat the number
+     * @param among the kind of objects that are compared, of which this is one
+     */
+    @Rule({"109.2", "202.3"})
+    record WithExtreme(Extreme extreme, Stat stat, ObjectFilter among) implements ObjectFilter {
+        public WithExtreme {
+            requireNonNull(extreme, "extreme");
+            requireNonNull(stat, "stat");
+            requireNonNull(among, "among");
+        }
+    }
+
+    /**
+     * An ability whose source is of a kind, as in "activated ability from an artifact source".
+     *
+     * @param source what the object that the ability comes from is like
+     */
+    @Rule({"113.7", "113.7a"})
+    record FromSource(ObjectFilter source) implements ObjectFilter {
+        public FromSource {
+            requireNonNull(source, "source");
         }
     }
 }

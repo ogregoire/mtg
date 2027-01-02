@@ -68,11 +68,19 @@ final class Amounts {
     @Rule({"608.2h", "608.2i"})
     @IntoMap(value = AmountHandler.class, key = "Occurrences")
     static AmountHandler occurrences() {
-        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> (int) context.board()
-                .state()
-                .historyOf(amount.period())
+        return AmountHandler.of(Amount.Occurrences.class, (amount, context) -> (int) context.queries()
+                .history(amount.period(), context)
                 .filter(event -> context.queries().matches(amount.event(), event, context))
                 .count());
+    }
+
+    @Provides
+    @Rule({"122.1", "608.2c"})
+    @IntoMap(value = AmountHandler.class, key = "RemovedCounters")
+    static AmountHandler removedCounters() {
+        return AmountHandler.of(
+                Amount.RemovedCounters.class,
+                (amount, context) -> context.frame().memory().get(Memory.REMOVED_COUNTERS));
     }
 
     @Provides
@@ -142,5 +150,30 @@ final class Amounts {
                             && coin.won().filter(won -> won).isPresent())
                     .count();
         });
+    }
+
+    @Provides
+    @Rule("106.4")
+    @IntoMap(value = AmountHandler.class, key = "UnspentMana")
+    static AmountHandler unspentMana() {
+        return AmountHandler.of(
+                Amount.UnspentMana.class,
+                (amount, context) -> context.queries().players(amount.player(), context).stream()
+                        .flatMap(player -> context.board().state().player(player).mana().values().stream())
+                        .mapToInt(Integer::intValue)
+                        .sum());
+    }
+
+    /** Only the additional effect of a prevention effect knows how much damage was prevented. */
+    @Provides
+    @Rule("615.5")
+    @IntoMap(value = AmountHandler.class, key = "PreventedDamage")
+    static AmountHandler preventedDamage() {
+        return AmountHandler.of(
+                Amount.PreventedDamage.class,
+                (amount, context) -> context.frame()
+                        .memory()
+                        .get(Memory.PREVENTED)
+                        .orElseThrow(() -> new UnsupportedElementException(amount)));
     }
 }

@@ -196,6 +196,19 @@ public final class GameCardAssert extends AbstractAssert<GameCardAssert, GameCar
     }
 
     /**
+     * Checks that it is attached to nothing.
+     *
+     * @return this
+     */
+    public GameCardAssert isNotAttached() {
+        isNotNull();
+        Assertions.assertThat(actual.attachedTo())
+                .as("%s of %s", "what it is attached to", actual)
+                .isEmpty();
+        return this;
+    }
+
+    /**
      * Checks that it is attacking.
      *
      * @return this

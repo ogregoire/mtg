@@ -51,6 +51,7 @@ final class CardClauses {
             opening("search").then(LIBRARIES).followedBy(phrase("for")),
             Parser.<Quantity>anyOf(
                     phrase("up to").then(Amounts.NUMBER).map(Quantity.UpTo::new),
+                    phrase("any number of").thenReturn(new Quantity.AnyNumber()),
                     phrase("a", "an").thenReturn(Amount.of(1))),
             Nouns.CARD,
             (libraries, quantity, cards) -> scope -> {
@@ -115,9 +116,55 @@ final class CardClauses {
                 return new Effect.Reveal(new Selection.You(), shown);
             }));
 
+    /** The kind of card that ends a revealing, as in "until you reveal a land card". */
+    @Rule({"201.4", "608.2c"})
+    static final Parser<ObjectFilter> UNTIL_CARD = phrase("a", "an")
+            .then(Nouns.CARD)
+            .optionallyFollowedBy(
+                    phrase("with that name").thenReturn(new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
+                    (cards, name) -> Nouns.allOf(List.of(cards, name)));
+
+    /** "You" reveal cards from the top of your library until a card of a kind is revealed. */
+    @Rule({"608.2c", "701.20a"})
+    static final Parser<Phrase<Effect>> REVEAL_UNTIL = opening(
+                    "reveal cards from the top of your library until you reveal")
+            .then(UNTIL_CARD)
+            .map(card -> revealUntil(card).apply(new Selection.You()));
+
+    @Rule("201.4")
+    static final Parser<Phrase<Effect>> CHOOSE_NAME =
+            opening("choose a card name").thenReturn(Phrase.of(new Effect.ChooseCardName(new Selection.You())));
+
+    /** What happens to the cards that were revealed from a library and that are still in it. */
+    @Rule({"401.4", "701.20b"})
+    static final Parser<Phrase<Effect>> REVEALED_CARDS = anyOf(
+            opening("put the revealed cards on the bottom of your library in any order")
+                    .thenReturn(scope -> new Effect.Move(
+                            scope.revealed(), new Destination.OnBottom(new PlayerZone.Library(new Selection.You())))),
+            opening("exile all other cards revealed this way")
+                    .thenReturn(scope -> new Effect.Move(scope.stillRevealed(), new Destination.Exile())));
+
+    /**
+     * The player who revealed cards from the top of their library puts the card that ended it onto the battlefield, and
+     * so controls it, and the others on the bottom.
+     */
+    @Rule({"110.2a", "401.4", "701.20b"})
+    static final Parser<Phrase<List<Effect>>> PLAYER_SORTS = opening(
+                    "the player puts that card onto the battlefield and the rest on the bottom of their library"
+                            + " in any order")
+            .thenReturn(scope -> {
+                var library = scope.revealedFrom();
+                var card = scope.cards();
+                return List.of(
+                        new Effect.Move(
+                                card,
+                                new Destination.Battlefield(List.of(new Entering.UnderControlOf(library.player())))),
+                        new Effect.Move(scope.stillRevealed(), new Destination.OnBottom(library)));
+            });
+
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_CARD = sequence(
-            opening("you choose").then(Costs.QUANTITY),
+            anyOf(opening("you choose"), opening("choose")).then(Costs.QUANTITY),
             Nouns.CARD.followedBy(phrase("from it")),
             (quantity, cards) -> scope -> {
                 var among = scope.cards();
@@ -141,15 +188,32 @@ final class CardClauses {
                                 new Selection.In(library, scope.revealed()), new Destination.OnBottom(library)));
             });
 
+    /** What the player whom the words before are about may do with the card. */
+    @Rule({"110.2a", "608.2d"})
+    static final Parser<Phrase<Effect>> PLAYER_MAY = opening("the player may")
+            .then(FOUND_CARDS)
+            .map(action -> scope -> {
+                var player = scope.thatPlayer();
+                return new Effect.May(player, List.of(action.in(scope)));
+            });
+
     @Rule("608.2c")
     static final Parser<Phrase<List<Effect>>> DEPENDING_ON_TYPE = sequence(
             phrase("If it's a", "If it's an").then(Nouns.CARD).followedBy(","),
-            FOUND_CARDS.followedBy("."),
-            phrase("Otherwise").followedBy(",").then(FOUND_CARDS).followedBy("."),
-            (filter, then, otherwise) -> scope -> List.of(new Effect.If(
-                    new Condition.Matches(scope.cards(), filter),
-                    List.of(then.in(scope)),
-                    List.of(otherwise.in(scope)))));
+            anyOf(FOUND_CARDS, PLAYER_MAY).followedBy("."),
+            phrase("Otherwise")
+                    .followedBy(",")
+                    .then(FOUND_CARDS)
+                    .followedBy(".")
+                    .optional(),
+            (filter, then, otherwise) -> scope -> {
+                var condition = new Condition.Matches(scope.cards(), filter);
+                var first = List.of(then.in(scope));
+                return List.of(new Effect.If(
+                        condition,
+                        first,
+                        otherwise.map(effect -> List.of(effect.in(scope))).orElse(List.of())));
+            });
 
     /** Each player decides and chooses, and then all the chosen cards move at the same time. */
     @Rule({"101.4", "110.2a", "608.2d"})
@@ -218,6 +282,16 @@ final class CardClauses {
             .map(outcome -> scope -> new Condition.Guessed(scope.thatPlayer(), outcome));
 
     private CardClauses() {}
+
+    /** Players reveal cards from the top of their library until a card of a kind is revealed. */
+    @Rule({"608.2c", "701.20a"})
+    static Function<Selection.OfPlayers, Phrase<Effect>> revealUntil(ObjectFilter card) {
+        return players -> scope -> {
+            var library = new PlayerZone.Library(players);
+            scope.revealUntil(library, card);
+            return new Effect.Reveal(players, new Selection.TopUntil(library, card));
+        };
+    }
 
     private static Selection.OfObjects inYourLibrary(ObjectFilter cards) {
         return new Selection.Every(new Objects(new PlayerZone.Library(new Selection.You()), cards));

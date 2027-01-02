@@ -9,6 +9,7 @@ import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,10 +27,27 @@ final class ManaPayments {
     /** Returns every way to pay a cost with the mana in a pool. */
     @Rule({"107.4f", "119.4"})
     static List<ManaPayment> options(ManaCost cost, int x, PlayerState player) {
+        return options(cost, x, player, EnumSet.allOf(ManaType.class));
+    }
+
+    /**
+     * Returns every way to pay a cost with the mana in a pool, when only some types of mana can be spent on X.
+     *
+     * @param onX the types of mana that can be spent on X
+     */
+    @Rule({"107.3a", "107.4f", "119.4", "601.2h"})
+    static List<ManaPayment> options(ManaCost cost, int x, PlayerState player, Set<ManaType> onX) {
+        var forX = new EnumMap<ManaType, Integer>(ManaType.class);
+        player.mana().forEach((type, amount) -> {
+            if (onX.contains(type)) {
+                forX.put(type, amount);
+            }
+        });
         var payments = Set.of(NOTHING);
         for (var symbol : cost.symbols()) {
+            var pool = symbol == ManaSymbol.Special.X ? forX : player.mana();
             payments = payments.stream()
-                    .flatMap(payment -> with(payment, symbol, x, player.mana()))
+                    .flatMap(payment -> with(payment, symbol, x, pool))
                     .collect(Collectors.toCollection(LinkedHashSet::new));
         }
         return payments.stream()

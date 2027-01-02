@@ -73,6 +73,7 @@ final class StateBasedActions {
         checkWorlds(board);
         var changed = unattach(board);
         changed |= removeTokens(board);
+        changed |= removeCopies(board);
         changed |= removeCounters();
         forgetDamageAndDraws();
         changed |= performer.perform(actions).anything();
@@ -188,11 +189,22 @@ final class StateBasedActions {
     @Rule("704.5d")
     private boolean removeTokens(Board board) {
         var tokens = board.objects().stream()
-                .filter(object -> object.object().nature() instanceof Nature.Token
-                        && !object.object().isPermanent())
+                .filter(object ->
+                        object.object().nature().isToken() && !object.object().isPermanent())
                 .toList();
         tokens.forEach(state::remove);
         return !tokens.isEmpty();
+    }
+
+    @Rule({"704.5e", "707.10a"})
+    private boolean removeCopies(Board board) {
+        var copies = board.objects().stream()
+                .filter(object -> object.object().nature() instanceof Nature.CardCopy
+                        && object.object().zone() != Zone.STACK
+                        && object.object().zone() != Zone.BATTLEFIELD)
+                .toList();
+        copies.forEach(state::remove);
+        return !copies.isEmpty();
     }
 
     @Rule("704.5q")

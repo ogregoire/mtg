@@ -44,6 +44,7 @@ public final class GameState {
     private final Map<ObjectId, List<ObjectId>> exiledWith = new LinkedHashMap<>();
     private final List<PlayerId> extraTurns = new ArrayList<>();
     private final List<PlayerId> regularTurn = new ArrayList<>();
+    private final Map<PlayerId, Integer> handsAsTurnBegan = new LinkedHashMap<>();
     private Set<ObjectId> firstStrikers = Set.of();
     private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
@@ -167,9 +168,27 @@ public final class GameState {
      *
      * @param newTurn the turn and its current part
      */
+    @Rule("500.1")
     public void setTurn(Turn newTurn) {
+        if (turn == null || turn.number() != newTurn.number()) {
+            handsAsTurnBegan.clear();
+            players.keySet()
+                    .forEach(player ->
+                            handsAsTurnBegan.put(player, zone(Zone.HAND, player).size()));
+        }
         turn = newTurn;
         changed();
+    }
+
+    /**
+     * Returns how many cards a player had in hand as the current turn began.
+     *
+     * @param player the player
+     * @return the number of cards
+     */
+    @Rule({"402.1", "608.2i"})
+    public int cardsInHandAsTurnBegan(PlayerId player) {
+        return handsAsTurnBegan.getOrDefault(player, 0);
     }
 
     /**
@@ -560,6 +579,26 @@ public final class GameState {
     }
 
     /**
+     * Returns how many events the game has seen.
+     *
+     * @return the length of the history
+     */
+    public int historyLength() {
+        return history.size();
+    }
+
+    /**
+     * Returns the events after the first ones.
+     *
+     * @param length how many events to leave out
+     * @return the later events, in order
+     */
+    @Rule("608.2c")
+    public Stream<GameEvent> historySince(int length) {
+        return history.stream().skip(length).map(PastEvent::event);
+    }
+
+    /**
      * Records that something happened, during the current turn.
      *
      * @param event the event
@@ -784,6 +823,8 @@ public final class GameState {
                     case THIS_TURN -> past.turn() == turn.number();
                     case LAST_TURN -> past.turn() == turn.number() - 1;
                     case THIS_GAME -> true;
+                    case THIS_WAY ->
+                        throw new IllegalArgumentException("only the instructions know what happened this way");
                 })
                 .map(PastEvent::event);
     }
@@ -908,6 +949,7 @@ public final class GameState {
         restores.add(saved(exiledWith));
         restores.add(saved(extraTurns));
         restores.add(saved(regularTurn));
+        restores.add(saved(handsAsTurnBegan));
         var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;

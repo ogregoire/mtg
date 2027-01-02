@@ -18,6 +18,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -112,8 +113,11 @@ final class Processes {
     private Processes() {}
 
     private static List<Effect> contest(Selection.OfPlayers players, Stat stat) {
-        var greatest = new Selection.Greatest(stat, new Selection.JustExiled());
-        var winners = new Selection.WhoExiled(greatest);
+        var greatest = new Objects(
+                Zone.EXILE,
+                new ObjectFilter.WithExtreme(
+                        Extreme.GREATEST, stat, new ObjectFilter.Among(new Selection.JustExiled())));
+        var winners = new Selection.WhoExiled(new Selection.Every(greatest));
         var tied = new Condition.Compare(new Amount.Count(greatest), Comparison.AT_LEAST, Amount.of(2));
         return List.of(
                 topCardsInto(players),

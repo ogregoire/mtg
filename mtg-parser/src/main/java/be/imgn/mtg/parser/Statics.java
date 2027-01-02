@@ -28,6 +28,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ColorChoice;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -37,6 +38,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.LandType;
+import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
@@ -58,7 +60,7 @@ final class Statics {
     static final Parser<Selection.OfObjects> SUBJECT = Parser.anyOf(
             References.THIS.thenReturn(new Selection.This()),
             References.ATTACHED,
-            anyOf(opening("all").then(Nouns.PERMANENT), Nouns.PERMANENT)
+            anyOf(opening("all").then(Nouns.PERMANENT), opening("each").then(Nouns.PERMANENT), Nouns.PERMANENT)
                     .map(filter -> new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))));
 
     /**
@@ -80,6 +82,22 @@ final class Statics {
                         new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
                         List.of(Changes.forEach(size, count)));
             });
+
+    /**
+     * Permanents that are creatures besides their other types, each with a size of its own: "is an artifact creature
+     * with power and toughness each equal to its mana value".
+     */
+    @Rule({"205.1b", "608.2f", "613.4b"})
+    static final Parser<Continuous> ANIMATION_OF_EACH = phrase("Each")
+            .then(Nouns.PERMANENT)
+            .followedBy(phrase("is an artifact creature with power and toughness each equal to its mana value"))
+            .map(changed -> new Continuous.Modify(
+                    new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
+                    List.of(
+                            new Modification.AddTypes(
+                                    new TypeLine(Set.of(), Set.of(CardType.ARTIFACT, CardType.CREATURE), Set.of())),
+                            new Modification.SetPowerAndToughness(
+                                    new Size.Each(new Amount.StatOf(Stat.MANA_VALUE, new Selection.Each.It()))))));
 
     @Rule({"120.3a", "614.1a"})
     static final Parser<Continuous> MINIMUM_LIFE = sequence(
@@ -200,6 +218,20 @@ final class Statics {
             .map(chosen -> new Continuous.Replace(
                     EventPattern.enters(ObjectFilter.self()), new Replacement.DoAlso(List.of(chosen)), Uses.ALWAYS));
 
+    /** The controller may choose something for the permanent to enter as a copy of. */
+    @Rule({"614.1c", "707.5"})
+    static final Parser<Continuous> ENTERS_AS_COPY = phrase("You may have")
+            .then(References.THIS)
+            .then(phrase("enter as a copy of any"))
+            .then(Nouns.PERMANENT)
+            .map(originals -> new Continuous.Replace(
+                    EventPattern.enters(ObjectFilter.self()),
+                    new Replacement.May(
+                            new Selection.You(),
+                            new Replacement.EnterAsCopy(new Selection.Chosen(
+                                    new Selection.You(), Amount.of(1), new Objects(Zone.BATTLEFIELD, originals)))),
+                    Uses.ALWAYS));
+
     @Rule("702.18a")
     static final Parser<Continuous> SHROUD = phrase("You have shroud")
             .thenReturn(new Continuous.PlayersHave(new Selection.You(), KeywordAbility.Simple.SHROUD));
@@ -307,6 +339,13 @@ final class Statics {
                             .orElse(new Condition.Always()),
                     (mana, when) -> new Continuous.CostMore(
                             new Selection.Each(new Objects(Zone.STACK, ObjectFilter.State.SPELL)), mana, when)));
+
+    /** What the equip costs of a player cost less, whichever Equipment they are paid for. */
+    @Rule({"118.7a", "602.2b", "702.6a"})
+    static final Parser<Continuous> EQUIP_COST = phrase("Equip costs you pay cost")
+            .then(Symbols.MANA_COST)
+            .followedBy(phrase("less"))
+            .map(mana -> new Continuous.EquipCostLess(new Selection.You(), mana));
 
     @Rule("613.1b")
     static final Parser<Continuous> CONTROL = opening("you control")
@@ -505,19 +544,57 @@ final class Statics {
             DAMAGE_REPLACEMENT,
             CONTROL,
             CHOICE,
+            ENTERS_AS_COPY,
             SHROUD,
             MINIMUM_LIFE,
             DRAW_REPLACEMENT,
             COIN_REPLACEMENT,
             REVEALED_HANDS,
             CHANGE_OF_EACH,
+            ANIMATION_OF_EACH,
             COUNTERING,
             LURE,
             AS_UNBLOCKED,
-            SPELL_COST);
+            SPELL_COST,
+            EQUIP_COST);
+
+    /** A characteristic that an object has of another one. */
+    @Rule({"205.3m", "208.1"})
+    static final Parser<Characteristic> CHARACTERISTIC = anyOf(
+            phrase("power").thenReturn(Characteristic.POWER),
+            phrase("toughness").thenReturn(Characteristic.TOUGHNESS),
+            phrase("creature types").thenReturn(Characteristic.CREATURE_TYPE));
+
+    /**
+     * What this object has of the last card of a kind that its abilities exiled. The sentence after it says which
+     * subtype it keeps besides those.
+     */
+    @Rule({"205.1b", "607.2a", "613.1d", "613.4b"})
+    static final Parser<List<Continuous>> LIKE_LAST_EXILED = sequence(
+            References.THIS.then(phrase("has the")).then(Lists.andList(CHARACTERISTIC)),
+            phrase("of the last")
+                    .then(Nouns.CARD)
+                    .followedBy(phrase("exiled with it"))
+                    .followedBy("."),
+            phrase("It's still an", "It's still a")
+                    .then(Types.SUBTYPE)
+                    .followedBy(".")
+                    .optional(),
+            (characteristics, cards, still) -> {
+                var last = new Selection.LastExiled(new Objects(
+                        Zone.EXILE, Nouns.allOf(List.of(cards, new Selection.ExiledWith(new Selection.This())))));
+                var has = new Modification.HaveCharacteristics(characteristics, last);
+                return List.of(new Continuous.Modify(
+                        new Selection.This(),
+                        Stream.<Modification>concat(
+                                        Stream.of(has),
+                                        still.stream().map(subtype -> new Modification.AddSubtypes(Set.of(subtype))))
+                                .toList()));
+            });
 
     /** One sentence of effects, with the period that ends it, which an ability between quotes has of its own. */
     static final Parser<List<Continuous>> SENTENCE = anyOf(
+            LIKE_LAST_EXILED,
             References.THIS.then(ABOUT_THIS).map(List::of).followedBy("."),
             References.THIS.then(COSTLY_COMBAT).followedBy("."),
             sequence(
@@ -555,6 +632,15 @@ final class Statics {
                     anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects)),
                     (condition, effects) -> new Ability.Static(condition, effects.apply(condition))),
             SENTENCE.map(effects -> new Ability.Static(new Condition.Always(), effects)));
+
+    /** Which mana can be spent on the X of the spell that says so. */
+    @Rule({"107.3a", "601.2h"})
+    static final Parser<Ability> SPEND_ONLY = phrase("Spend only")
+            .then(Nouns.COLOR)
+            .followedBy(phrase("mana on X"))
+            .followedBy(".")
+            .map(color -> new Ability.Static(
+                    new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.of(color)), new Amount.X())));
 
     private Statics() {}
 

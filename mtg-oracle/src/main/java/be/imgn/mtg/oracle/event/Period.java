@@ -7,5 +7,7 @@ public enum Period {
     /** During the previous turn. */
     LAST_TURN,
     /** Since the game began. */
-    THIS_GAME
+    THIS_GAME,
+    /** While this spell or ability is resolving, and because of it: "this way". */
+    THIS_WAY
 }

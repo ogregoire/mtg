@@ -22,8 +22,14 @@ import java.util.Set;
 /** The descriptions of tokens. */
 @Rule("111.3")
 final class TokenTexts {
-    static final Parser<Stats> SIZE = sequence(
-            digits().map(TokenTexts::number), string("/").then(digits()).map(TokenTexts::number), Stats.Creature::new);
+    /** The size of a token, in numbers or as "X/X", where X is what the spell or ability says it is. */
+    @Rule({"107.3", "208.1"})
+    static final Parser<Stats> SIZE = Parser.anyOf(
+            sequence(
+                    digits().map(TokenTexts::number),
+                    string("/").then(digits()).map(TokenTexts::number),
+                    Stats.Creature::new),
+            phrase("X/X").thenReturn(new Stats.Creature(new PrintedNumber.Variable(), new PrintedNumber.Variable())));
 
     /** One or more colors, or "colorless". */
     @Rule("105.2")

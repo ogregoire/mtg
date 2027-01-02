@@ -114,5 +114,8 @@ public enum Question {
     GUESS,
     /** Which step or phase, among those that an effect names. */
     @Rule("608.2d")
-    STEP_OR_PHASE
+    STEP_OR_PHASE,
+    /** Which player, when an effect lets a player choose one. */
+    @Rule("608.2d")
+    PLAYER
 }

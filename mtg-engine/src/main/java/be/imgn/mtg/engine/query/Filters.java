@@ -19,6 +19,7 @@ import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.value.Characteristic;
+import be.imgn.mtg.oracle.value.Stat;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -238,6 +239,13 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "Created")
+    static FilterHandler created() {
+        return reference(Selection.Created.class);
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "ChosenSource")
     static FilterHandler chosenSource() {
         return reference(Selection.ChosenSource.class);
@@ -282,8 +290,15 @@ final class Filters {
                         context.queries().subjects(reference, context).contains(object.id()));
     }
 
+    @Rule({"113.3b", "113.3c"})
+    private static boolean isAbility(ObjectView object, Nature.StackAbility.Kind kind) {
+        return object.object().zone() == Zone.STACK
+                && object.object().nature() instanceof Nature.StackAbility ability
+                && ability.kind() == kind;
+    }
+
     @Provides
-    @Rule({"110.5", "508.1k", "509.1g", "111.1", "112.1"})
+    @Rule({"110.5", "508.1k", "509.1g", "111.1", "112.1", "113.3b", "113.3c"})
     @IntoMap(value = FilterHandler.class, key = "State")
     static FilterHandler state() {
         return FilterHandler.of(ObjectFilter.State.class, (filter, object, context) -> switch (filter) {
@@ -292,9 +307,11 @@ final class Filters {
                 object.object().isPermanent() && !object.object().status().tapped();
             case ATTACKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Attacking;
             case BLOCKING -> object.object().status().combat().orElse(null) instanceof CombatRole.Blocking;
-            case TOKEN -> object.object().nature() instanceof Nature.Token;
+            case TOKEN -> object.object().nature().isToken();
             case SPELL ->
                 object.object().zone() == Zone.STACK && !(object.object().nature() instanceof Nature.StackAbility);
+            case ACTIVATED_ABILITY -> isAbility(object, Nature.StackAbility.Kind.ACTIVATED);
+            case TRIGGERED_ABILITY -> isAbility(object, Nature.StackAbility.Kind.TRIGGERED);
         });
     }
 
@@ -351,9 +368,8 @@ final class Filters {
     static FilterHandler did() {
         return FilterHandler.of(
                 ObjectFilter.Did.class,
-                (filter, object, context) -> context.board()
-                        .state()
-                        .historyOf(filter.period())
+                (filter, object, context) -> context.queries()
+                        .history(filter.period(), context)
                         .anyMatch(event -> event.subject().equals(object.id())
                                 && context.queries().matches(filter.event(), event, context)));
     }
@@ -405,6 +421,12 @@ final class Filters {
                         .filter(CreatureType.class::isInstance)
                         .collect(Collectors.toSet());
             case NAME -> object.characteristics().names();
+            case CARD_TYPE -> object.characteristics().types().cardTypes();
+            case MANA_VALUE ->
+                Queries.stat(Stat.MANA_VALUE, object).stream().boxed().collect(Collectors.toSet());
+            case POWER -> Queries.stat(Stat.POWER, object).stream().boxed().collect(Collectors.toSet());
+            case TOUGHNESS ->
+                Queries.stat(Stat.TOUGHNESS, object).stream().boxed().collect(Collectors.toSet());
         };
     }
 
@@ -419,5 +441,58 @@ final class Filters {
                                 .mapToInt(List::size)
                                 .sum()
                         == 1);
+    }
+
+    /**
+     * The damage counts whichever object now matches the description of its source: an Equipment that moved since then
+     * makes the creature that it is attached to now the "equipped creature".
+     */
+    @Provides
+    @Rule({"120.1", "608.2i"})
+    @IntoMap(value = FilterHandler.class, key = "DealtDamageBy")
+    static FilterHandler dealtDamageBy() {
+        return FilterHandler.of(
+                ObjectFilter.DealtDamageBy.class,
+                (filter, object, context) -> context.board()
+                        .state()
+                        .historyOf(filter.period())
+                        .anyMatch(event -> event instanceof GameEvent.DamageToPermanent damage
+                                && damage.permanent().id().equals(object.id())
+                                && context.queries().matches(filter.sources(), damage.source(), context)));
+    }
+
+    /**
+     * Objects that are tied all have the lowest or the greatest number. An object without the number is not compared.
+     */
+    @Provides
+    @Rule({"109.2", "202.3"})
+    @IntoMap(value = FilterHandler.class, key = "WithExtreme")
+    static FilterHandler withExtreme() {
+        return FilterHandler.of(ObjectFilter.WithExtreme.class, (filter, object, context) -> {
+            var own = Queries.stat(filter.stat(), object);
+            if (own.isEmpty() || !context.queries().matches(filter.among(), object, context)) {
+                return false;
+            }
+            var others = context.board().objects().stream()
+                    .filter(other -> other.object().zone() == object.object().zone()
+                            && context.queries().matches(filter.among(), other, context))
+                    .flatMapToInt(other -> Queries.stat(filter.stat(), other).stream());
+            return switch (filter.extreme()) {
+                case LOWEST -> others.noneMatch(value -> value < own.getAsInt());
+                case GREATEST -> others.noneMatch(value -> value > own.getAsInt());
+            };
+        });
+    }
+
+    /** The source of an ability is the object that it comes from, as it is now or as it last was. */
+    @Provides
+    @Rule({"113.7", "113.7a"})
+    @IntoMap(value = FilterHandler.class, key = "FromSource")
+    static FilterHandler fromSource() {
+        return FilterHandler.of(
+                ObjectFilter.FromSource.class,
+                (filter, object, context) -> object.object().nature() instanceof Nature.StackAbility ability
+                        && context.queries()
+                                .matches(filter.source(), context.board().known(ability.source()), context));
     }
 }

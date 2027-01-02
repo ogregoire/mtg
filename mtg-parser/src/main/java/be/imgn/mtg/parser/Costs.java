@@ -48,7 +48,12 @@ final class Costs {
                     .then(phrase("half your life, rounded up"))
                     .thenReturn(new CostComponent.PayLife(
                             new Amount.Half(new Amount.LifeTotal(new Selection.You()), Rounding.UP))),
-            opening("pay").then(Amounts.NUMBER).followedBy(phrase("life")).map(CostComponent.PayLife::new));
+            opening("pay").then(Amounts.NUMBER).followedBy(phrase("life")).map(CostComponent.PayLife::new),
+            opening("exile the top")
+                    .then(Amounts.NUMBER)
+                    .followedBy(phrase("cards of your library"))
+                    .map(amount -> new CostComponent.Exile(
+                            new Selection.Top(amount, new PlayerZone.Library(new Selection.You())))));
 
     /** Counters to remove, of a kind or, as in "remove a counter from a permanent you control", of any kind. */
     @Rule({"118.3", "122.1"})
@@ -99,9 +104,19 @@ final class Costs {
     private Costs() {}
 
     private static Parser<Selection.OfObjects> chosen(Parser<ObjectFilter> description, Location zone) {
-        return sequence(
-                QUANTITY,
-                description,
-                (quantity, filter) -> new Selection.Chosen(new Selection.You(), quantity, new Objects(zone, filter)));
+        return Parser.anyOf(
+                sequence(
+                        QUANTITY,
+                        description,
+                        (quantity, filter) ->
+                                new Selection.Chosen(new Selection.You(), quantity, new Objects(zone, filter))),
+                phrase("another")
+                        .then(description)
+                        .map(filter -> new Selection.Chosen(
+                                new Selection.You(),
+                                Amount.of(1),
+                                new Objects(
+                                        zone,
+                                        Nouns.allOf(List.of(new ObjectFilter.Other(new Selection.This()), filter))))));
     }
 }

@@ -25,7 +25,9 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import com.google.mu.util.CharPredicate;
@@ -44,6 +46,14 @@ final class Nouns {
             opening("this")
                     .then(phrase(
                             "artifact", "Aura", "creature", "enchantment", "Equipment", "land", "permanent", "spell")));
+
+    /** What an Aura enchants, or the creature that an Equipment equips. */
+    @Rule({"303.4b", "301.5a"})
+    static final Parser<Selection.OfObjects> ATTACHED = Parser.<Selection.OfObjects>anyOf(
+            opening("enchanted")
+                    .then(phrase("artifact creature", "artifact", "creature", "enchantment", "land", "permanent"))
+                    .thenReturn(new Selection.Enchanted()),
+            opening("equipped").then(phrase("creature")).thenReturn(new Selection.Equipped()));
 
     static final Parser<Color> COLOR = anyOf(
             opening("white").thenReturn(Color.WHITE),
@@ -132,6 +142,10 @@ final class Nouns {
                             Comparison.GREATER,
                             new Amount.Count(
                                     new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())))),
+            sequence(
+                    stat().followedBy(phrase("X")),
+                    comparison(),
+                    (stat, comparison) -> new ObjectFilter.WithStat(stat, comparison, new Amount.X())),
             sequence(stat(), digits(), comparison(), Nouns::withStat),
             stat().followedBy(phrase("X"))
                     .map(stat -> new ObjectFilter.WithStat(stat, Comparison.EQUAL, new Amount.X())),
@@ -148,8 +162,49 @@ final class Nouns {
     static final Parser<ObjectFilter> COUNTER_ON_IT =
             Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")).map(ObjectFilter.WithCounter::new);
 
+    /** What dealt damage to the object that is described, as in "dealt damage by equipped creature this turn". */
+    @Rule({"120.1", "608.2i"})
+    static final Parser<ObjectFilter> DEALT_DAMAGE = phrase("dealt damage by")
+            .then(Parser.<ObjectFilter>anyOf(THIS.thenReturn(ObjectFilter.self()), ATTACHED.map(ObjectFilter::among)))
+            .followedBy(phrase("this turn"))
+            .map(sources -> new ObjectFilter.DealtDamageBy(sources, Period.THIS_TURN));
+
+    /**
+     * The end of a range that the object is at, among the objects that the words before describe: "with the lowest mana
+     * value". Those words are added when the whole description is known.
+     */
+    @Rule({"109.2", "202.3"})
+    static final Parser<ObjectFilter> EXTREME = sequence(
+            Parser.anyOf(
+                    phrase("with the lowest").thenReturn(Extreme.LOWEST),
+                    phrase("with the greatest").thenReturn(Extreme.GREATEST)),
+            stat(),
+            (extreme, stat) -> new ObjectFilter.WithExtreme(extreme, stat, new ObjectFilter.Any()));
+
+    /** One of several subtypes, after the description: "that's a Soldier or a Knight". */
+    @Rule("205.3")
+    static final Parser<ObjectFilter> THATS = string("that's")
+            .then(Lists.orList(phrase("a", "an").then(Types.SUBTYPE).<ObjectFilter>map(ObjectFilter.OfSubtype::new)))
+            .map(Nouns::oneOf);
+
+    /** What an object has in common with the card that an ability linked to this one exiled. */
+    @Rule({"109.3", "201.2a", "607.2a"})
+    static final Parser<ObjectFilter> LIKE_EXILED = anyOf(
+                    phrase("with the same name as").thenReturn(List.of(Characteristic.NAME)),
+                    phrase("that shares a color or mana value with")
+                            .thenReturn(List.of(Characteristic.COLOR, Characteristic.MANA_VALUE)),
+                    phrase("that shares a color with").thenReturn(List.of(Characteristic.COLOR)))
+            .followedBy(phrase("the exiled card"))
+            .map(characteristics -> oneOf(characteristics.stream()
+                    .<ObjectFilter>map(shared -> new ObjectFilter.SharesWith(shared, new Selection.Exiled()))
+                    .toList()));
+
     static final Parser<ObjectFilter> SUFFIX = anyOf(
+            DEALT_DAMAGE,
+            EXTREME,
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
+            THATS,
+            LIKE_EXILED,
             phrase("other than").then(THIS).thenReturn(new ObjectFilter.Other(new Selection.This())),
             phrase("that attacked this turn")
                     .thenReturn(
@@ -199,7 +254,9 @@ final class Nouns {
     static final Parser<ObjectFilter> CARD = anyOf(
                     DESCRIPTION.followedBy(CARD_WORD).map(Description::filter),
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
-            .optionallyFollowedBy(anyOf(CHOSEN_VALUE, NAMED), (filter, more) -> allOf(List.of(filter, more)));
+            .optionallyFollowedBy(
+                    anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE)),
+                    (filter, more) -> allOf(List.of(filter, more)));
 
     /** What spells are like, where the words around it already say that they are spells. */
     @Rule("109.2b")
@@ -227,9 +284,20 @@ final class Nouns {
                             phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
                             (noun, single) -> filter -> noun.apply(filter).with(single)),
             sequence(
-                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED).zeroOrMore()),
+                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE))
+                            .zeroOrMore()),
                     CARD_ZONE,
                     (chosen, zone) -> filter -> new Noun(allOf(List.of(filter, allOf(chosen))), zone)));
+
+    /** An ability on the stack, and what its source is like: "activated ability from an artifact source". */
+    @Rule({"113.3b", "113.7"})
+    static final Parser<Noun> ABILITY = phrase("activated ability")
+            .then(phrase("from an", "from a")
+                    .then(TYPE)
+                    .followedBy(phrase("source"))
+                    .<ObjectFilter>map(type -> new ObjectFilter.FromSource(new ObjectFilter.OfType(type)))
+                    .orElse(new ObjectFilter.Any()))
+            .map(source -> new Noun(allOf(List.of(ObjectFilter.State.ACTIVATED_ABILITY, source)), Zone.STACK));
 
     static final Parser<Noun> NOUN = anyOf(
             sequence(
@@ -244,7 +312,8 @@ final class Nouns {
                     .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
                     .suchThat(Optional::isPresent, "a clear description of objects")
                     .map(Optional::orElseThrow),
-            SPELL_OR_CARD.map(noun -> noun.apply(new ObjectFilter.Any())));
+            SPELL_OR_CARD.map(noun -> noun.apply(new ObjectFilter.Any())),
+            ABILITY);
 
     private Nouns() {}
 
@@ -255,8 +324,32 @@ final class Nouns {
     /** Returns what is described, or nothing if the words describe no permanents, or if they are not clear. */
     private static Optional<ObjectFilter> permanents(Description description, List<ObjectFilter> qualities) {
         return description.hasHead() && isClear(description.filter(), qualities)
-                ? Optional.of(allOf(List.of(description.filter(), allOf(qualities))))
+                ? Optional.of(compared(description.filter(), qualities))
                 : Optional.empty();
+    }
+
+    /**
+     * Returns the description with its qualities. An object "with the lowest" number is compared with the objects that
+     * the rest of the description is of, and it is one of them, so the rest is said only there.
+     */
+    @Rule("109.2")
+    private static ObjectFilter compared(ObjectFilter description, List<ObjectFilter> qualities) {
+        var extremes = qualities.stream()
+                .filter(ObjectFilter.WithExtreme.class::isInstance)
+                .map(ObjectFilter.WithExtreme.class::cast)
+                .toList();
+        if (extremes.isEmpty()) {
+            return allOf(List.of(description, allOf(qualities)));
+        }
+        if (extremes.size() > 1) {
+            throw new UnclearTextException("Objects are compared in two ways");
+        }
+        var others = qualities.stream()
+                .filter(quality -> !(quality instanceof ObjectFilter.WithExtreme))
+                .toList();
+        var extreme = extremes.getFirst();
+        return new ObjectFilter.WithExtreme(
+                extreme.extreme(), extreme.stat(), allOf(List.of(description, allOf(others))));
     }
 
     /**
@@ -280,6 +373,7 @@ final class Nouns {
         return switch (suffix) {
             case ObjectFilter.WithKeyword _, ObjectFilter.Not(ObjectFilter.WithKeyword _) -> true;
             case ObjectFilter.WithStat size -> size.stat() != Stat.MANA_VALUE;
+            case ObjectFilter.WithExtreme extreme -> extreme.stat() != Stat.MANA_VALUE;
             default -> false;
         };
     }

@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ final class Payments {
     private final Asker asker;
     private final Timing timing;
     private final Provider<Resolver> resolver;
+    private final Provider<Casting> casting;
     private final Handlers<CostHandler> handlers;
     private final Set<PlayerAction.Activate> activating = new LinkedHashSet<>();
 
@@ -52,12 +54,14 @@ final class Payments {
             Asker asker,
             Timing timing,
             Provider<Resolver> resolver,
+            Provider<Casting> casting,
             Map<String, CostHandler> handlers) {
         this.state = table.state();
         this.table = table;
         this.queries = table.queries();
         this.performer = performer;
         this.asker = asker;
+        this.casting = casting;
         this.timing = timing;
         this.resolver = resolver;
         this.handlers = new Handlers<>(handlers);
@@ -142,6 +146,12 @@ final class Payments {
         }
     }
 
+    /** Returns what casts the spells that are paid for here, also while a spell or ability resolves. */
+    @Rule("608.2g")
+    Casting casting() {
+        return casting.get();
+    }
+
     /** Activates a mana ability, which resolves immediately. */
     @Rule({"605.3b", "605.3c"})
     void activateMana(PlayerId player, PlayerAction.Activate action) {
@@ -162,8 +172,9 @@ final class Payments {
                 var memory = frame.memory().with(Memory.SACRIFICED, paid.sacrificed());
                 var before = mana();
                 resolver.get().follow(plain.effects(), frame.with(memory), paid.moved());
-                if (Timing.taps(action.ability()) && !mana().equals(before)) {
-                    tappedForMana(player, action.object());
+                var produced = produced(before, mana());
+                if (Timing.taps(action.ability()) && !produced.isEmpty()) {
+                    tappedForMana(player, action.object(), produced);
                 }
             }
         } finally {
@@ -178,10 +189,25 @@ final class Payments {
                 .toList();
     }
 
+    /** Returns the types of mana of which a mana pool has more than before. */
+    @Rule("106.12a")
+    private static Set<ManaType> produced(List<Map<ManaType, Integer>> before, List<Map<ManaType, Integer>> after) {
+        var types = EnumSet.noneOf(ManaType.class);
+        for (var i = 0; i < after.size(); i++) {
+            var had = before.get(i);
+            after.get(i).forEach((type, amount) -> {
+                if (amount > had.getOrDefault(type, 0)) {
+                    types.add(type);
+                }
+            });
+        }
+        return types;
+    }
+
     /** Announces that a permanent was tapped for mana, and resolves the mana abilities that this triggers. */
     @Rule({"106.12a", "605.4a"})
-    private void tappedForMana(PlayerId player, ObjectId permanent) {
-        performer.announce(List.of(new GameEvent.TappedForMana(table.current().known(permanent), player)));
+    private void tappedForMana(PlayerId player, ObjectId permanent, Set<ManaType> produced) {
+        performer.announce(List.of(new GameEvent.TappedForMana(table.current().known(permanent), player, produced)));
         var mana = new ArrayList<PendingTrigger>();
         for (var trigger : state.takePending()) {
             if (Timing.isManaAbility(trigger.ability())) {
@@ -211,11 +237,13 @@ final class Payments {
             case CostComponent.RemoveCounters remove -> hasX(remove.objects()) || remove.amount() instanceof Amount.X;
             case CostComponent.Either either -> either.costs().stream().anyMatch(cost -> hasX(cost.components()));
             case CostComponent.ForEach each -> each.count() instanceof Amount.X || hasX(List.of(each.cost()));
+            case CostComponent.Exile(var objects) -> hasX(objects);
         });
     }
 
     private static boolean hasX(Selection.OfObjects objects) {
-        return objects instanceof Selection.Chosen chosen && chosen.quantity() instanceof Amount.X;
+        return (objects instanceof Selection.Chosen chosen && chosen.quantity() instanceof Amount.X)
+                || (objects instanceof Selection.Top top && top.amount() instanceof Amount.X);
     }
 
     /** Mana is always possible, because the player may still activate mana abilities. */
@@ -237,6 +265,38 @@ final class Payments {
         if (!state.players().contains(player)
                 || !isPossible(player, cost, frame)
                 || !asker.confirm(player, Question.PAY)) {
+            return Optional.empty();
+        }
+        return Optional.of(pay(player, cost.components(), withX(player, cost, frame)));
+    }
+
+    /**
+     * Returns the frame with a value of X for a cost that has an X, when none was chosen yet: the controller of the
+     * spell or ability chooses it as the cost is paid. An X that another player would choose is not implemented.
+     */
+    @Rule({"107.3a", "107.3f", "107.3m"})
+    private Frame withX(PlayerId player, Cost cost, Frame frame) {
+        if (!hasX(cost.components()) || frame.memory().get(Memory.X_CHOSEN)) {
+            return frame;
+        }
+        if (!player.equals(frame.you())) {
+            throw new UnsupportedElementException(cost);
+        }
+        return frame.withX(asker.number(player, Question.X));
+    }
+
+    /**
+     * Makes a player pay a cost while something resolves, if the player has what it asks for. Mana that must be paid is
+     * not implemented: a player is never forced to activate mana abilities.
+     *
+     * @return what was paid, or empty if the player can't pay
+     */
+    @Rule({"118.3", "118.3c", "118.12"})
+    Optional<Paid> demand(PlayerId player, Cost cost, Frame frame) {
+        if (hasMana(cost.components()) || hasX(cost.components())) {
+            throw new UnsupportedElementException(cost);
+        }
+        if (!state.players().contains(player) || !isPossible(player, cost, frame)) {
             return Optional.empty();
         }
         return Optional.of(pay(player, cost.components(), frame));

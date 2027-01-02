@@ -8,6 +8,8 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -15,6 +17,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Quantity;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -28,11 +31,7 @@ final class References {
 
     /** What an Aura enchants, or the creature that an Equipment equips. */
     @Rule({"303.4b", "301.5a"})
-    static final Parser<Selection.OfObjects> ATTACHED = Parser.<Selection.OfObjects>anyOf(
-            opening("enchanted")
-                    .then(phrase("artifact creature", "artifact", "creature", "enchantment", "land", "permanent"))
-                    .thenReturn(new Selection.Enchanted()),
-            opening("equipped").then(phrase("creature")).thenReturn(new Selection.Equipped()));
+    static final Parser<Selection.OfObjects> ATTACHED = Nouns.ATTACHED;
 
     static final Parser<Phrase<Selection.OfObjects>> THAT_OBJECT = opening("that")
             .then(phrase("artifact", "card", "creature", "enchantment", "land", "permanent", "spell"))
@@ -49,6 +48,10 @@ final class References {
             phrase("opponent").thenReturn(new TargetKind.Players(PlayerGroup.OPPONENTS)));
 
     static final Parser<Quantity> TARGET_QUANTITY = anyOf(
+            Lists.orList(Amounts.NUMBER)
+                    .suchThat(numbers -> numbers.size() > 1, "several numbers")
+                    .followedBy(phrase("target"))
+                    .map(Quantity.OneOf::new),
             opening("up to").then(Amounts.NUMBER).followedBy(phrase("target")).map(Quantity.UpTo::new),
             Amounts.NUMBER.followedBy(phrase("target")),
             opening("target").thenReturn(Amount.of(1)));
@@ -131,16 +134,38 @@ final class References {
             EVERY);
 
     static final Parser<Phrase<Selection.OfPlayers>> CONTROLLER = anyOf(
+            opening("that spell or ability's controller")
+                    .<Phrase<Selection.OfPlayers>>thenReturn(
+                            scope -> new Selection.ControllerOf(scope.spellOrAbility())),
             opening("its controller")
                     .<Phrase<Selection.OfPlayers>>thenReturn(scope -> new Selection.ControllerOf(scope.it())),
             opening("that")
                     .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
                     .then(phrase("controller"))
+                    .thenReturn(scope -> new Selection.ControllerOf(scope.that())),
+            opening("the")
+                    .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
+                    .then(phrase("controller"))
                     .thenReturn(scope -> new Selection.ControllerOf(scope.that())));
+
+    /** The opponents who cast a spell earlier in the turn, which can have the name of a card that was found. */
+    @Rule({"201.2", "608.2i"})
+    static final Parser<Phrase<Selection.OfPlayers>> WHO_CAST = sequence(
+            opening("each opponent who cast a").then(Nouns.KIND_OF_SPELL).followedBy(Words.THIS_TURN),
+            phrase("with the same name as that card")
+                    .<Phrase<ObjectFilter>>thenReturn(
+                            scope -> new ObjectFilter.SharesWith(Characteristic.NAME, scope.cards()))
+                    .orElse(Phrase.of(new ObjectFilter.Any())),
+            (spells, name) -> scope -> new Selection.Who(
+                    new EventPattern.SpellCast(
+                            Nouns.allOf(List.of(spells, name.in(scope))),
+                            new Selection.EachPlayer(PlayerGroup.OPPONENTS)),
+                    Period.THIS_TURN));
 
     /** Players in the third person. */
     static final Parser<Phrase<Selection.OfPlayers>> PLAYERS = anyOf(
             TARGET_PLAYERS,
+            WHO_CAST,
             opening("that player").or(opening("the player")).thenReturn(Scope::thatPlayer),
             opening("each player").thenReturn(Phrase.of(new Selection.EachPlayer(PlayerGroup.ALL))),
             opening("each other player").thenReturn(Phrase.of(new Selection.Except(new Selection.You()))),

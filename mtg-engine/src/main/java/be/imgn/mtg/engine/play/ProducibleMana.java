@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.play;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.state.Frame;
+import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
@@ -54,11 +55,27 @@ final class ProducibleMana {
                         .toList();
             case ProducedMana.ForEach each -> types(each.mana(), context);
             case ProducedMana.AmountOf amountOf -> amountOf.mana().symbols();
-            case ProducedMana.OfColor _,
-                    ProducedMana.DifferentColors _,
-                    ProducedMana.AnyTypeProducibleBy _,
-                    ProducedMana.AnyTypeProducedBy _ -> throw new UnsupportedElementException(mana);
+            case ProducedMana.AnyTypeProducedBy by -> producedWhenTapped(by, context);
+            case ProducedMana.OfColor _, ProducedMana.DifferentColors _, ProducedMana.AnyTypeProducibleBy _ ->
+                throw new UnsupportedElementException(mana);
         };
+    }
+
+    /**
+     * Returns the types of mana that the permanent of the event produced when it was tapped for mana. Only that
+     * permanent is known to have produced mana.
+     */
+    @Rule({"106.1b", "106.12a"})
+    private static Collection<ManaType> producedWhenTapped(ProducedMana.AnyTypeProducedBy mana, Context context) {
+        return context.frame()
+                .event()
+                .filter(GameEvent.TappedForMana.class::isInstance)
+                .map(GameEvent.TappedForMana.class::cast)
+                .filter(tapped -> context.queries()
+                        .subjects(mana.permanent(), context)
+                        .equals(List.of(tapped.permanent().id())))
+                .orElseThrow(() -> new UnsupportedElementException(mana))
+                .mana();
     }
 
     /** Mana of which the amount is zero is not produced. */
@@ -71,10 +88,9 @@ final class ProducibleMana {
             case ProducedMana.AnyColorProducibleBy by -> queries.count(by.amount(), context) > 0;
             case ProducedMana.ForEach each -> queries.count(each.count(), context) > 0 && isSome(each.mana(), context);
             case ProducedMana.AmountOf amountOf -> queries.count(amountOf.amount(), context) > 0;
-            case ProducedMana.OfColor _,
-                    ProducedMana.DifferentColors _,
-                    ProducedMana.AnyTypeProducibleBy _,
-                    ProducedMana.AnyTypeProducedBy _ -> throw new UnsupportedElementException(mana);
+            case ProducedMana.AnyTypeProducedBy by -> queries.count(by.amount(), context) > 0;
+            case ProducedMana.OfColor _, ProducedMana.DifferentColors _, ProducedMana.AnyTypeProducibleBy _ ->
+                throw new UnsupportedElementException(mana);
         };
     }
 

@@ -35,6 +35,7 @@ import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.GuessOutcome;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.ArrayList;
@@ -256,8 +257,11 @@ class ChoicesOfMirrodinTest {
 
     /** "Each player exiles the top card of their library. The player who exiled the card with the greatest …" */
     private static Effect[] contest() {
-        var greatest = new Selection.Greatest(Stat.MANA_VALUE, new Selection.JustExiled());
-        var winners = new Selection.WhoExiled(greatest);
+        var greatest = new Objects(
+                Zone.EXILE,
+                new ObjectFilter.WithExtreme(
+                        Extreme.GREATEST, Stat.MANA_VALUE, new ObjectFilter.Among(new Selection.JustExiled())));
+        var winners = new Selection.WhoExiled(new Selection.Every(greatest));
         var tied = new Condition.Compare(new Amount.Count(greatest), Comparison.AT_LEAST, Amount.of(2));
         return new Effect[] {
             top(new Selection.EachPlayer(PlayerGroup.ALL)),

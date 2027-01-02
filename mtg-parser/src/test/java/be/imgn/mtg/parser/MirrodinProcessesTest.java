@@ -36,6 +36,7 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.GuessOutcome;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
@@ -244,8 +245,11 @@ class MirrodinProcessesTest {
     @Rule({"500.7", "608.2c"})
     void theTiedPlayersRepeatTheProcessBeforeAnyoneTakesTheExtraTurn() {
         var ability = (Ability.Triggered) abilities("Timesifter").getFirst();
-        var greatest = new Selection.Greatest(Stat.MANA_VALUE, new Selection.JustExiled());
-        var winners = new Selection.WhoExiled(greatest);
+        var greatest = new Objects(
+                Zone.EXILE,
+                new ObjectFilter.WithExtreme(
+                        Extreme.GREATEST, Stat.MANA_VALUE, new ObjectFilter.Among(new Selection.JustExiled())));
+        var winners = new Selection.WhoExiled(new Selection.Every(greatest));
         var tied = new Condition.Compare(new Amount.Count(greatest), Comparison.AT_LEAST, Amount.of(2));
 
         assertThat(ability.event())

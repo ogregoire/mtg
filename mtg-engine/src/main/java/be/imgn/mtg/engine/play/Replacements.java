@@ -11,6 +11,7 @@ import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -21,6 +22,7 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Zone;
@@ -47,6 +49,7 @@ final class Replacements {
     private final Asker asker;
     private final Handlers<ReplacementHandler> handlers;
     private Set<Object> inherited = Set.of();
+    private Optional<Together> together = Optional.empty();
 
     @Inject
     Replacements(Table table, Zones zones, Arrivals arrivals, Asker asker, Map<String, ReplacementHandler> handlers) {
@@ -101,9 +104,19 @@ final class Replacements {
     /** Returns what really happens. An action that consists of others is followed by these. */
     @Rule({"614.6", "616.1"})
     List<Action> apply(List<Action> actions) {
-        var happening = shieldOrder(actions).stream()
-                .flatMap(action -> apply(action, inherited).stream())
-                .toList();
+        var outer = together;
+        var simultaneous = new Together(new LinkedHashMap<>(), new LinkedHashMap<>());
+        together = Optional.of(simultaneous);
+        var happening = new ArrayList<Action>();
+        try {
+            shieldOrder(actions).forEach(action -> happening.addAll(apply(action, inherited)));
+        } finally {
+            together = outer;
+        }
+        simultaneous.used().forEach(state::use);
+        simultaneous
+                .prevented()
+                .forEach((rule, prevented) -> happening.addAll(apply(afterwards(rule, prevented), inherited)));
         return Stream.of(happening, lifeLoss(happening), lifelink(happening))
                 .flatMap(List::stream)
                 .toList();
@@ -130,14 +143,56 @@ final class Replacements {
             return all;
         }
         var chooser = affected(action);
-        var rule = asker.chooseOne(chooser, Question.REPLACEMENT, applicable);
+        var rule = asker.chooseOne(chooser, Question.REPLACEMENT, first(applicable));
         var result = result(rule, action, prospect.orElseThrow().board());
-        rule.resolved().ifPresent(resolved -> state.use(resolved.timestamp(), result.used()));
+        rule.resolved().ifPresent(resolved -> use(rule, resolved, result.used()));
+        notePrevented(rule, action, result);
         var newApplied = new LinkedHashSet<>(applied);
         newApplied.add(rule.key());
         return result.actions().stream()
                 .flatMap(changed -> apply(changed, newApplied).stream())
                 .toList();
+    }
+
+    /**
+     * Uses a shield. One for "the next time" a source would deal damage prevents all the damage that the source deals
+     * at that time, so it is used up only after all simultaneous damage.
+     */
+    @Rule("615.8")
+    private void use(ActiveRule rule, ResolvedRule resolved, int used) {
+        var isNextTime = rule.effect() instanceof Continuous.Prevent prevention
+                && prevention.uses() == Uses.ONCE
+                && prevention.amount() instanceof Prevented.All;
+        if (isNextTime && together.isPresent()) {
+            together.get().used().put(resolved.timestamp(), used);
+        } else {
+            state.use(resolved.timestamp(), used);
+        }
+    }
+
+    /** Counts the damage that a prevention effect with an additional effect prevents. */
+    @Rule("615.5")
+    private void notePrevented(ActiveRule rule, Action action, ReplacementHandler.Result result) {
+        if (rule.effect() instanceof Continuous.Prevent prevention
+                && !prevention.then().isEmpty()
+                && action instanceof Action.Damage damage
+                && together.isPresent()) {
+            var left = result.actions().stream()
+                    .mapToInt(changed -> changed instanceof Action.Damage rest ? rest.amount() : 0)
+                    .sum();
+            together.get().prevented().merge(rule, damage.amount() - left, Integer::sum);
+        }
+    }
+
+    /** Returns the additional effect of a prevention effect, which happens right after the damage was prevented. */
+    @Rule("615.5")
+    private static Action afterwards(ActiveRule rule, int prevented) {
+        var frame = rule.frame();
+        return new Action.Instead(
+                frame.you(),
+                ((Continuous.Prevent) rule.effect()).then(),
+                frame.with(frame.memory().with(Memory.PREVENTED, Optional.of(prevented))),
+                Set.of());
     }
 
     /** Returns the life that damage makes players lose. It is lost at once, so each loss counts the ones before it. */
@@ -177,6 +232,24 @@ final class Replacements {
                 .toList();
     }
 
+    /**
+     * Returns the effects of which one must be chosen first: those that make an object enter as a copy, if there are
+     * any. Self-replacement effects and effects on the controller of what enters are not implemented, and nothing in
+     * the model makes one.
+     */
+    @Rule({"616.1c", "616.1e"})
+    private static List<ActiveRule> first(List<ActiveRule> applicable) {
+        var copies = applicable.stream()
+                .filter(rule -> rule.effect() instanceof Continuous.Replace replace && copies(replace.replacement()))
+                .toList();
+        return copies.isEmpty() ? applicable : copies;
+    }
+
+    private static boolean copies(Replacement replacement) {
+        return replacement instanceof Replacement.EnterAsCopy
+                || (replacement instanceof Replacement.May may && copies(may.replacement()));
+    }
+
     private static boolean isRegeneration(ActiveRule rule) {
         return rule.effect() instanceof Continuous.Replace replace
                 && replace.replacement() instanceof Replacement.Regenerate;
@@ -189,7 +262,12 @@ final class Replacements {
 
     private ReplacementHandler.Result result(ActiveRule rule, Action action, Board board) {
         var remaining = rule.resolved().map(ResolvedRule::remaining).orElse(ResolvedRule.UNLIMITED);
-        var proposal = new ReplacementHandler.Proposal(action, queries.context(board, rule.frame()), remaining, asker);
+        var proposal = new ReplacementHandler.Proposal(
+                action,
+                queries.context(board, rule.frame()),
+                remaining,
+                asker,
+                (contained, same) -> handlers.of(contained).replace(contained, same));
         return switch (rule.effect()) {
             case Continuous.Prevent prevention -> ReplacementHandlers.prevent(prevention, proposal);
             case Continuous.Replace replace ->
@@ -460,6 +538,10 @@ final class Replacements {
                 .anyMatch(rule -> rule.effect() instanceof Continuous.Prevent prevention
                         && prevention.amount() instanceof Prevented.Total);
     }
+
+    /** What simultaneous events did to shields: how much of each was used, and how much damage each prevented. */
+    @Rule({"615.5", "615.8"})
+    private record Together(Map<Long, Integer> used, Map<ActiveRule, Integer> prevented) {}
 
     /** An event that would happen, with the board to look at and the object that would enter a zone, if any. */
     private record Prospect(GameEvent event, Board board, Optional<ObjectView> entering) {}

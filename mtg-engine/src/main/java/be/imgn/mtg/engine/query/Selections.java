@@ -17,9 +17,13 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** What each selection refers to. */
@@ -77,6 +81,7 @@ final class Selections {
             case PLAYER -> List.of(player(context.event()));
             case SOURCE -> List.of(source(context.event()));
             case OTHER_CREATURE -> List.of(otherCreature(context));
+            case SPELL_OR_ABILITY -> List.of(spellOrAbility(context.event()));
         });
     }
 
@@ -145,11 +150,13 @@ final class Selections {
         var minimum = switch (selection.quantity()) {
             case Amount amount -> Math.min(among.size(), context.queries().count(amount, context));
             case Quantity.UpTo _, Quantity.AnyNumber _ -> 0;
+            case Quantity.OneOf _ -> throw new UnsupportedElementException(selection);
         };
         var maximum = switch (selection.quantity()) {
             case Amount _ -> minimum;
             case Quantity.UpTo upTo -> Math.min(among.size(), context.queries().count(upTo.amount(), context));
             case Quantity.AnyNumber _ -> among.size();
+            case Quantity.OneOf _ -> throw new UnsupportedElementException(selection);
         };
         return ids(context.choices().choose(chooser, minimum, maximum, among));
     }
@@ -235,6 +242,13 @@ final class Selections {
     }
 
     @Provides
+    @Rule({"111.1", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "Created")
+    static SelectionHandler created() {
+        return remembered(Selection.Created.class, Memory.CREATED);
+    }
+
+    @Provides
     @Rule("608.2d")
     @IntoMap(value = SelectionHandler.class, key = "ChosenCards")
     static SelectionHandler chosenCards() {
@@ -306,6 +320,14 @@ final class Selections {
         throw new UnsupportedElementException(event);
     }
 
+    @Rule({"115.1", "603.2"})
+    private static Subject spellOrAbility(GameEvent event) {
+        if (event instanceof GameEvent.BecameTarget became) {
+            return became.by().id();
+        }
+        throw new UnsupportedElementException(event);
+    }
+
     @Rule({"603.2", "120.1"})
     private static Subject source(GameEvent event) {
         return switch (event) {
@@ -327,6 +349,32 @@ final class Selections {
                     .map(Subject.class::cast)
                     .toList();
         });
+    }
+
+    /** The cards from the top down to the first one of the kind, or the whole library if it has none. */
+    @Provides
+    @Rule({"401.1", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "TopUntil")
+    static SelectionHandler topUntil() {
+        return SelectionHandler.of(
+                Selection.TopUntil.class,
+                (selection, context) -> context
+                        .queries()
+                        .players(selection.zone().player(), context)
+                        .stream()
+                        .flatMap(player -> topUntil(selection.card(), player, context).stream())
+                        .toList());
+    }
+
+    private static List<Subject> topUntil(ObjectFilter card, PlayerId player, Context context) {
+        var cards = new ArrayList<Subject>();
+        for (var next : context.board().state().zone(Zone.LIBRARY, player)) {
+            cards.add(next);
+            if (context.queries().matches(card, context.board().known(next), context)) {
+                break;
+            }
+        }
+        return cards;
     }
 
     @Provides
@@ -399,13 +447,17 @@ final class Selections {
                 Selection.CurrentPlayer.class, (selection, context) -> current(selection, PlayerId.class, context));
     }
 
+    /** Only the objects that are in the zone now: one that left it is another object, wherever it last was. */
     @Provides
     @Rule({"109.2a", "400.7"})
     @IntoMap(value = SelectionHandler.class, key = "In")
     static SelectionHandler in() {
         return SelectionHandler.of(
                 Selection.In.class,
-                (selection, context) -> ids(context.queries().objects(selection.objects(), context).stream()
+                (selection, context) -> ids(context.queries().subjects(selection.objects(), context).stream()
+                        .flatMap(subject -> subject instanceof ObjectId id
+                                ? context.board().current(id).stream()
+                                : Stream.<ObjectView>empty())
                         .filter(object -> context.queries().isIn(selection.zone(), object, context))
                         .toList()));
     }
@@ -447,6 +499,34 @@ final class Selections {
                                 : Stream.empty())
                         .<Subject>map(card -> card)
                         .distinct()
+                        .toList());
+    }
+
+    /** The copies that were made and that still exist. */
+    @Provides
+    @Rule({"608.2c", "707.12"})
+    @IntoMap(value = SelectionHandler.class, key = "TheCopy")
+    static SelectionHandler theCopy() {
+        return SelectionHandler.of(
+                Selection.TheCopy.class,
+                (selection, context) -> context.frame().memory().get(Memory.COPIES).stream()
+                        .filter(copy -> context.board().current(copy).isPresent())
+                        .<Subject>map(copy -> copy)
+                        .toList());
+    }
+
+    /** The card that became an object in exile after all the others. */
+    @Provides
+    @Rule({"400.7", "607.2a"})
+    @IntoMap(value = SelectionHandler.class, key = "LastExiled")
+    static SelectionHandler lastExiled() {
+        return SelectionHandler.of(
+                Selection.LastExiled.class,
+                (selection, context) -> context.queries().all(selection.cards(), context).stream()
+                        .filter(card -> card.object().zone() == Zone.EXILE)
+                        .max(Comparator.comparingLong(card -> card.object().timestamp()))
+                        .<Subject>map(ObjectView::id)
+                        .stream()
                         .toList());
     }
 
@@ -526,25 +606,6 @@ final class Selections {
                         .toList());
     }
 
-    /** An object without the characteristic, such as a land without power, is not compared. */
-    @Provides
-    @Rule("608.2h")
-    @IntoMap(value = SelectionHandler.class, key = "Greatest")
-    static SelectionHandler greatest() {
-        return SelectionHandler.of(Selection.Greatest.class, (selection, context) -> {
-            var objects = context.queries().objects(selection.among(), context).stream()
-                    .filter(object -> Queries.stat(selection.stat(), object).isPresent())
-                    .toList();
-            var greatest = objects.stream()
-                    .mapToInt(object -> Queries.stat(selection.stat(), object).orElseThrow())
-                    .max();
-            return objects.stream()
-                    .filter(object -> Queries.stat(selection.stat(), object).equals(greatest))
-                    .<Subject>map(ObjectView::id)
-                    .toList();
-        });
-    }
-
     @Provides
     @Rule("608.2c")
     @IntoMap(value = SelectionHandler.class, key = "WhoExiled")
@@ -555,6 +616,49 @@ final class Selections {
                     .filter(exilers::containsKey)
                     .<Subject>map(exilers::get)
                     .distinct()
+                    .toList();
+        });
+    }
+
+    /** Several players can have the lowest or the greatest life total: then one player chooses one of them. */
+    @Provides
+    @Rule({"119.1", "608.2d"})
+    @IntoMap(value = SelectionHandler.class, key = "WithLifeTotal")
+    static SelectionHandler withLifeTotal() {
+        return SelectionHandler.of(Selection.WithLifeTotal.class, (selection, context) -> {
+            var state = context.board().state();
+            var totals = state.players().stream()
+                    .mapToInt(player -> state.player(player).life())
+                    .summaryStatistics();
+            var wanted = selection.extreme() == Extreme.LOWEST ? totals.getMin() : totals.getMax();
+            var tied = state.playersFromActive().stream()
+                    .filter(player -> state.player(player).life() == wanted)
+                    .toList();
+            if (tied.size() == 1) {
+                return List.of(tied.getFirst());
+            }
+            var choosers = context.queries().players(selection.chooserIfTied(), context);
+            if (choosers.size() != 1) {
+                throw new UnsupportedElementException(selection);
+            }
+            return List.of(context.choices().choosePlayer(choosers.getFirst(), tied));
+        });
+    }
+
+    /** The players of the events of the period that match, each once, in turn order. */
+    @Provides
+    @Rule("608.2i")
+    @IntoMap(value = SelectionHandler.class, key = "Who")
+    static SelectionHandler who() {
+        return SelectionHandler.of(Selection.Who.class, (selection, context) -> {
+            var state = context.board().state();
+            var players = state.historyOf(selection.period())
+                    .filter(event -> context.queries().matches(selection.did(), event, context))
+                    .map(Selections::player)
+                    .collect(Collectors.toSet());
+            return state.playersFromActive().stream()
+                    .filter(players::contains)
+                    .map(Subject.class::cast)
                     .toList();
         });
     }

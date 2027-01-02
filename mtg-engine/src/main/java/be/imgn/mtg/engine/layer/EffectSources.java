@@ -105,8 +105,10 @@ final class EffectSources {
 
     private List<Change> changes(StaticEffect effect, Layer layer, Board board, Frame frame) {
         var context = queries.context(board, frame);
-        return effect.modify().modifications().stream()
-                .map(modification -> modifications.of(modification).resolve(modification, context, effect.origin()))
+        return Layers.changes(
+                        effect.modify().modifications(),
+                        modification -> modifications.of(modification).resolve(modification, context, effect.origin()))
+                .stream()
                 .filter(change -> change.layer() == layer)
                 .toList();
     }
