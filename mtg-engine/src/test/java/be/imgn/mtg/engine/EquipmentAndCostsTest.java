@@ -40,6 +40,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -56,6 +57,7 @@ import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -359,8 +361,12 @@ class EquipmentAndCostsTest {
 
     /** "Choose one — Destroy all creatures; or return all creature cards from your graveyard to the battlefield." */
     private static Nature entwined(Cost cost) {
+        return entwined(Models.FREE, cost);
+    }
+
+    private static Nature entwined(PrintedCost printed, Cost cost) {
         return card(
-                Models.FREE,
+                printed,
                 new TypeLine(Set.of(), Set.of(CardType.INSTANT), Set.of()),
                 new Stats.None(),
                 new Ability.Spell(new Instructions.Modal(
@@ -372,6 +378,25 @@ class EquipmentAndCostsTest {
                                                 new Objects(new PlayerZone.Graveyard(new Selection.You()), CREATURE)),
                                         new Destination.Battlefield(List.of())))))),
                 new KeywordAbility.Entwine(cost));
+    }
+
+    @Test
+    @Rule({"118.8", "601.2f", "601.2h", "702.42a"})
+    void theManaOfACostAndOfAnAdditionalCostIsOnePayment() {
+        var spell = entwined(
+                new PrintedCost.Mana(new ManaCost(List.of(new ManaSymbol.Generic(3), ManaType.RED))),
+                new Cost(List.of(mana(new ManaSymbol.Generic(2), ManaType.RED))));
+        scenario.state().updatePlayer(ALICE, player -> player.withMana(Map.of(ManaType.RED, 2, ManaType.COLORLESS, 5)));
+        scenario.answer(
+                Question.MODES,
+                choice -> List.of(choice.options().get(0), choice.options().get(1)));
+        // Paid apart, {3}{R} could take both red mana, and {2}{R} could not be paid anymore.
+        scenario.answer(Question.MANA, choice -> List.of(choice.options().getLast()));
+
+        scenario.resolve(ALICE, scenario.hand(ALICE, spell));
+        assertThat(scenario.asked()).doesNotContain(Question.MANA);
+        assertThat(scenario.state().player(ALICE).mana()).isEmpty();
+        assertThat(scenario.size(Zone.GRAVEYARD, ALICE)).isEqualTo(1);
     }
 
     @Test

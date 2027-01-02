@@ -103,7 +103,14 @@ final class Script implements Decisions {
                 instanceof Answer.Reply.Confirmation confirmation) {
             return confirmation.agreed();
         }
-        throw unanswered(player, question, "accepting() or declining()");
+        throw unanswered(
+                player,
+                question,
+                switch (question) {
+                    case STOP -> "stopping() or continuing()";
+                    case GUESS -> "guessing(true) or guessing(false)";
+                    default -> "accepting() or declining()";
+                });
     }
 
     @Override

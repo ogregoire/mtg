@@ -25,6 +25,8 @@ import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.TokenDefinition;
+import be.imgn.mtg.oracle.effect.TokenName;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.select.EventRole;
@@ -35,6 +37,7 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
+import be.imgn.mtg.oracle.type.CreatureType;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.type.TypeLine;
 import be.imgn.mtg.oracle.value.Amount;
@@ -137,6 +140,73 @@ class LibraryAndControlTest {
                 .allSatisfy(
                         object -> assertThat(object.characteristics().power()).hasValue(3));
         assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(22);
+    }
+
+    @Test
+    @Rule({"108.2b", "111.7", "111.8", "401.4"})
+    void aTokenThatWasPutIntoALibraryIsNotACardThatIsRevealed() {
+        var token = scenario.permanent(BOB, token());
+        onTop(BOB, basicLand(LandType.FOREST));
+        var target = new Selection.Subject(0);
+        var controller = new Selection.ControllerOf(target);
+        var library = new PlayerZone.Library(controller);
+        var ordered = new ArrayList<Integer>();
+        scenario.answer(Question.OBJECT_ORDER, choice -> {
+            ordered.add(choice.options().size());
+            return choice.options();
+        });
+        var staff = Models.instant(new Instructions.Plain(
+                List.of(new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, CREATURE))),
+                List.of(
+                        new Effect.Move(
+                                target,
+                                new Destination.OnBottom(new PlayerZone.Library(new Selection.OwnerOf(target)))),
+                        revealUntil(controller, CREATURE),
+                        new Effect.GainLife(YOU, new Amount.Count(new Selection.Revealed())),
+                        new Effect.Move(
+                                new Selection.Every(new Objects(
+                                        library, new ObjectFilter.AllOf(List.of(CREATURE, new Selection.Revealed())))),
+                                new Destination.Battlefield(List.of(new Entering.UnderControlOf(controller)))),
+                        new Effect.Move(
+                                new Selection.In(library, new Selection.Revealed()),
+                                new Destination.OnBottom(library)))));
+        scenario.resolve(ALICE, scenario.hand(ALICE, staff));
+        // The twenty-one cards are revealed and ordered; the token lies below them until it ceases to exist.
+        assertThat(scenario.life(ALICE)).isEqualTo(20 + 21);
+        assertThat(ordered).containsExactly(21);
+        assertThat(scenario.battlefield(BOB)).isEmpty();
+        assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(21);
+        assertThat(scenario.find(token)).isEmpty();
+    }
+
+    @Test
+    @Rule({"108.2b", "111.7", "121.1"})
+    void aTokenOnTopOfALibraryIsNotTheCardThatIsDrawn() {
+        var token = scenario.permanent(BOB, token());
+        var target = new Selection.Subject(0);
+        var owner = new Selection.OwnerOf(target);
+        var library = new PlayerZone.Library(OPPONENTS);
+        var top = new Selection.Top(Amount.of(1), library);
+        var spell = Models.instant(new Instructions.Plain(
+                List.of(new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, CREATURE))),
+                List.of(
+                        new Effect.Move(target, new Destination.OnTop(new PlayerZone.Library(owner))),
+                        new Effect.GainLife(YOU, new Amount.Count(new Objects(library, CREATURE))),
+                        new Effect.Reveal(OPPONENTS, top),
+                        new Effect.GainLife(
+                                YOU,
+                                new Amount.Times(
+                                        2,
+                                        new Amount.Count(new Objects(
+                                                library,
+                                                new ObjectFilter.AllOf(List.of(CREATURE, new Selection.Revealed())))))),
+                        new Effect.Draw(OPPONENTS, Amount.of(1)))));
+        scenario.resolve(ALICE, scenario.hand(ALICE, spell));
+        // No creature card is in the library, the top card is a Plains, and that is what Bob draws.
+        assertThat(scenario.life(ALICE)).isEqualTo(20);
+        assertThat(scenario.size(Zone.HAND, BOB)).isEqualTo(1);
+        assertThat(scenario.size(Zone.LIBRARY, BOB)).isEqualTo(19);
+        assertThat(scenario.find(token)).isEmpty();
     }
 
     @Test
@@ -319,14 +389,16 @@ class LibraryAndControlTest {
     }
 
     @Test
-    @Rule("707.5")
-    void withNothingToCopyThePermanentEntersAsItself() {
+    @Rule({"707.5", "608.2d"})
+    void withNothingToCopyThePermanentEntersAsItselfAndThePlayerIsNotAsked() {
+        scenario.permanent(BOB, creature(2, 2));
         scenario.agree(Question.MAY);
         scenario.resolve(ALICE, scenario.hand(ALICE, copier()));
         assertThat(scenario.battlefield(ALICE))
                 .hasSize(1)
                 .allSatisfy(object ->
                         assertThat(object.characteristics().abilities()).hasSize(1));
+        assertThat(scenario.asked()).doesNotContain(Question.MAY, Question.OBJECTS);
     }
 
     @Test
@@ -359,6 +431,15 @@ class LibraryAndControlTest {
                                 new Replacement.EnterAsCopy(new Selection.Chosen(
                                         YOU, Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.ARTIFACT))))),
                         Uses.ALWAYS)));
+    }
+
+    private static Nature token() {
+        return new Nature.Token(new TokenDefinition(
+                new TokenName.FromSubtypes(),
+                Set.of(),
+                new TypeLine(Set.of(), Set.of(CardType.CREATURE), Set.of(CreatureType.SOLDIER)),
+                new Stats.Creature(new PrintedNumber.Fixed(1), new PrintedNumber.Fixed(1)),
+                List.of()));
     }
 
     private static TypeLine artifactCreature() {

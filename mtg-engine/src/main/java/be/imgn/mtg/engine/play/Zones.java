@@ -40,12 +40,11 @@ final class Zones {
     @Rule({"400.3", "400.7", "111.8", "608.2n", "701.6a"})
     Optional<ObjectId> move(ObjectView before, Action.Move move) {
         var object = before.object();
-        var token = object.nature().isToken();
         if (object.nature() instanceof Nature.StackAbility) {
             state.remove(before);
             return Optional.empty();
         }
-        if ((move.to() == Zone.BATTLEFIELD && !canEnterBattlefield(before)) || (token && !object.isPermanent())) {
+        if ((move.to() == Zone.BATTLEFIELD && !canEnterBattlefield(before)) || object.isTokenOffBattlefield()) {
             return Optional.empty();
         }
         state.remove(before);
@@ -56,15 +55,18 @@ final class Zones {
         return Optional.of(after);
     }
 
-    /** Draws a card, if there is one. */
-    @Rule({"121.1", "121.4", "704.5b"})
+    /** Draws a card, if there is one. A token that lies in the library until it ceases to exist is not a card. */
+    @Rule({"121.1", "121.4", "704.5b", "108.2b"})
     Optional<ObjectId> draw(PlayerId player, Board board) {
-        var library = state.zone(Zone.LIBRARY, player);
-        if (library.isEmpty()) {
+        var top = state.zone(Zone.LIBRARY, player).stream()
+                .map(board::known)
+                .filter(object -> !object.object().isTokenOffBattlefield())
+                .findFirst();
+        if (top.isEmpty()) {
             state.updatePlayer(player, drawing -> drawing.withDrewFromEmptyLibrary(true));
             return Optional.empty();
         }
-        var card = board.known(library.getFirst());
+        var card = top.get();
         return move(card, new Action.Move(card.id(), Zone.HAND, Entry.under(player)));
     }
 

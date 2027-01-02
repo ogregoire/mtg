@@ -1,6 +1,7 @@
 package be.imgn.mtg.engine.testing;
 
 import be.imgn.mtg.engine.state.CardId;
+import be.imgn.mtg.engine.state.Chance;
 import be.imgn.mtg.engine.state.Counters;
 import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
@@ -27,8 +28,8 @@ final class Placement {
     private final Map<ObjectId, Reference> permanents = new LinkedHashMap<>();
     private int cards;
 
-    Placement(Map<Player, PlayerSetup> players, Turn turn) {
-        state = new GameState(players.keySet().stream().map(Player::id).toList(), 1);
+    Placement(Map<Player, PlayerSetup> players, Turn turn, Chance chance) {
+        state = new GameState(players.keySet().stream().map(Player::id).toList(), chance);
         state.setTurn(turn);
         players.forEach((player, setup) -> place(player.id(), setup));
         players.values().forEach(this::attach);

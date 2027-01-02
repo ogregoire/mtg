@@ -10,6 +10,7 @@ import be.imgn.mtg.engine.game.GameFactory;
 import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.Chance;
 import be.imgn.mtg.engine.state.GameState;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
@@ -57,7 +58,11 @@ final class Scenario implements Decisions {
     }
 
     Scenario(List<PlayerId> players) {
-        state = new GameState(players, 1);
+        this(players, Chance.seeded(1));
+    }
+
+    Scenario(List<PlayerId> players, Chance chance) {
+        state = new GameState(players, chance);
         state.setTurn(new Turn(3, ALICE, TurnPart.PRECOMBAT_MAIN));
         for (var player : players) {
             for (var i = 0; i < LIBRARY; i++) {

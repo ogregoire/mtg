@@ -205,6 +205,26 @@ class ImprintTest {
     }
 
     @Test
+    @Rule({"607.2a", "608.2d", "707.12"})
+    void withoutAnExiledCardNothingIsCopiedAndThePlayerIsNotAskedToCastACopy() {
+        var copy = free(Instructions.of(new Effect.May(
+                YOU,
+                List.of(
+                        new Effect.Copy(EXILED),
+                        new Effect.May(
+                                YOU,
+                                List.of(new Effect.Cast(
+                                        YOU, new Selection.TheCopy(), SpellPayment.WITHOUT_MANA_COST)))))));
+        var scepter = scenario.permanent(ALICE, artifact(EXILE_FROM_HAND, copy));
+        scenario.agree(Question.MAY);
+        scenario.activate(ALICE, scepter, copy);
+        scenario.resolveStack();
+        assertThat(scenario.asked()).containsOnlyOnce(Question.MAY);
+        assertThat(scenario.size(Zone.EXILE, ALICE)).isZero();
+        assertThat(scenario.size(Zone.STACK, ALICE)).isZero();
+    }
+
+    @Test
     @Rule({"118.9", "608.2g", "704.5e", "707.12"})
     void aCopyOfTheExiledCardIsCastWithoutPayingItsManaCost() {
         var costly = Models.card(

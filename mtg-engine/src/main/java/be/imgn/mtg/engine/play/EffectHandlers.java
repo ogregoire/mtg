@@ -693,11 +693,15 @@ final class EffectHandlers {
         });
     }
 
+    /** A player who could not do it, because it is about spells that do not exist, is not asked. */
     @Provides
     @Rule("608.2d")
     @IntoMap(value = EffectHandler.class, key = "May")
     static EffectHandler may() {
         return EffectHandler.of(Effect.May.class, (effect, resolution) -> {
+            if (castsNothing(effect.effects(), resolution)) {
+                return;
+            }
             var asker = resolution.resolver().asker();
             var willing = resolution.players(effect.player()).stream()
                     .filter(player -> asker.confirm(player, Question.MAY))
@@ -710,6 +714,26 @@ final class EffectHandlers {
                 resolution.remember(resolution.memory().with(Memory.CURRENT, before));
             }
         });
+    }
+
+    /**
+     * Returns whether what a player may do begins with casting the copy or the cards that the instructions were to
+     * make, find, reveal, look at or let a player choose, when there is none. Casting nothing is impossible, so the
+     * player can't choose it.
+     */
+    @Rule({"608.2d", "707.12"})
+    private static boolean castsNothing(List<Effect> effects, Resolution resolution) {
+        return !effects.isEmpty()
+                && effects.getFirst() instanceof Effect.Cast cast
+                && switch (cast.spells()) {
+                    case Selection.TheCopy _,
+                            Selection.Found _,
+                            Selection.Revealed _,
+                            Selection.LookedAt _,
+                            Selection.ChosenCards _ ->
+                        resolution.objects(cast.spells()).isEmpty();
+                    default -> false;
+                };
     }
 
     @Provides
