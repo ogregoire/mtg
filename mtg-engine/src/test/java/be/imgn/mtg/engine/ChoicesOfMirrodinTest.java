@@ -368,4 +368,140 @@ class ChoicesOfMirrodinTest {
         assertThat(scenario.size(Zone.LIBRARY, BOB)).isZero();
         assertThat(scenario.state().takeExtraTurn()).isEmpty();
     }
+
+    /** Gives a player a library of these cards only, from the top: a card with mana value 2, or a land. */
+    private static void library(Scenario game, PlayerId player, boolean... spells) {
+        for (var card : List.copyOf(game.state().zone(Zone.LIBRARY, player))) {
+            game.state().remove(game.find(card).orElseThrow());
+        }
+        for (var index = spells.length - 1; index >= 0; index--) {
+            onTop(game, player, spells[index]);
+        }
+    }
+
+    /** Returns who takes the extra turns that wait, the first of them first. */
+    private static List<PlayerId> extraTurns(Scenario game) {
+        var players = new ArrayList<PlayerId>();
+        for (var next = game.state().takeExtraTurn();
+                next.isPresent();
+                next = game.state().takeExtraTurn()) {
+            players.add(next.get());
+        }
+        return players;
+    }
+
+    @Test
+    @Rule({"101.3", "609.3"})
+    void aPlayerWithoutLibraryExilesNothingAndTheOthersAreCompared() {
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        library(three, ALICE);
+        library(three, BOB, false, true);
+        library(three, CAROL, true, true);
+        three.resolve(ALICE, three.hand(ALICE, sorcery(contest())));
+
+        assertThat(three.size(Zone.EXILE, ALICE)).isZero();
+        assertThat(three.size(Zone.EXILE, BOB)).isEqualTo(1);
+        assertThat(three.size(Zone.EXILE, CAROL)).isEqualTo(1);
+        assertThat(extraTurns(three)).containsExactly(CAROL);
+    }
+
+    @Test
+    @Rule({"101.3", "609.3"})
+    void theOnlyPlayerWhoExilesACardTakesTheTurnEvenWithALand() {
+        library(scenario, ALICE);
+        library(scenario, BOB, false, true);
+        scenario.resolve(ALICE, scenario.hand(ALICE, sorcery(contest())));
+
+        assertThat(scenario.size(Zone.EXILE, BOB)).isEqualTo(1);
+        assertThat(extraTurns(scenario)).containsExactly(BOB);
+    }
+
+    @Test
+    @Rule({"101.3", "608.2c"})
+    void nobodyTakesAnExtraTurnWhenNobodyExilesACard() {
+        library(scenario, ALICE);
+        library(scenario, BOB);
+        scenario.resolve(ALICE, scenario.hand(ALICE, sorcery(contest())));
+
+        assertThat(extraTurns(scenario)).isEmpty();
+    }
+
+    @Test
+    @Rule({"101.3", "608.2c", "609.3"})
+    void aTiedPlayerWhoFailsToExileDropsOutAndTheOtherTakesTheTurn() {
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        // Alice and Bob are tied with a spell. Then Alice has no card, and the land of Bob is the greatest of that
+        // time,
+        // although it is lower than the cards of the first time and than the next card of Carol.
+        library(three, ALICE, true);
+        library(three, BOB, true, false, true);
+        library(three, CAROL, false, true);
+        three.resolve(ALICE, three.hand(ALICE, sorcery(contest())));
+
+        assertThat(three.size(Zone.EXILE, ALICE)).isEqualTo(1);
+        assertThat(three.size(Zone.EXILE, BOB)).isEqualTo(2);
+        assertThat(three.size(Zone.EXILE, CAROL)).isEqualTo(1);
+        assertThat(extraTurns(three)).containsExactly(BOB);
+    }
+
+    @Test
+    @Rule({"101.3", "608.2c", "609.3"})
+    void thePlayersWhoAreStillTiedGoOnWithoutThePlayerWhoFailedToExile() {
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        // All three are tied. Then Alice has no card and Bob and Carol are tied again, and then Carol has the greatest.
+        library(three, ALICE, true);
+        library(three, BOB, true, true, false, true);
+        library(three, CAROL, true, true, true, true);
+        three.resolve(ALICE, three.hand(ALICE, sorcery(contest())));
+
+        assertThat(three.size(Zone.EXILE, ALICE)).isEqualTo(1);
+        assertThat(three.size(Zone.EXILE, BOB)).isEqualTo(3);
+        assertThat(three.size(Zone.EXILE, CAROL)).isEqualTo(3);
+        assertThat(extraTurns(three)).containsExactly(CAROL);
+    }
+
+    @Test
+    @Rule({"101.3", "608.2c"})
+    void nobodyTakesTheTurnWhenNoneOfTheTiedPlayersCanExileACard() {
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        // Alice and Bob are tied with a spell and have no other card. Carol lost the first time and does not go on.
+        library(three, ALICE, true);
+        library(three, BOB, true);
+        library(three, CAROL, false, true);
+        three.resolve(ALICE, three.hand(ALICE, sorcery(contest())));
+
+        assertThat(three.size(Zone.EXILE, ALICE)).isEqualTo(1);
+        assertThat(three.size(Zone.EXILE, BOB)).isEqualTo(1);
+        assertThat(three.size(Zone.EXILE, CAROL)).isEqualTo(1);
+        assertThat(three.size(Zone.LIBRARY, CAROL)).isEqualTo(1);
+        assertThat(extraTurns(three)).isEmpty();
+    }
+
+    @Test
+    @Rule({"101.3", "608.2c"})
+    void nobodyTakesTheTurnWhenTheLibrariesRunOutAfterSeveralTies() {
+        // The libraries have different sizes, and the players are tied every time until the shorter one is empty: the
+        // last cards are tied too, and then nobody exiles a card.
+        library(scenario, ALICE, true, false, true);
+        library(scenario, BOB, true, false, true);
+        scenario.resolve(ALICE, scenario.hand(ALICE, sorcery(contest())));
+
+        assertThat(scenario.size(Zone.EXILE, ALICE)).isEqualTo(3);
+        assertThat(scenario.size(Zone.EXILE, BOB)).isEqualTo(3);
+        assertThat(extraTurns(scenario)).isEmpty();
+    }
+
+    @Test
+    @Rule({"500.7", "608.2c"})
+    void oneResolutionNeverGivesTwoExtraTurns() {
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        // Tied twice, and then Alice has the greatest card: the ties before give no turn.
+        library(three, ALICE, true, false, true);
+        library(three, BOB, true, false, false);
+        library(three, CAROL, true, false, false, true);
+        three.resolve(ALICE, three.hand(ALICE, sorcery(contest())));
+
+        assertThat(three.size(Zone.LIBRARY, CAROL)).isEqualTo(1);
+        assertThat(extraTurns(three)).containsExactly(ALICE);
+    }
 }

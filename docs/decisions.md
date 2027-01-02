@@ -686,6 +686,14 @@ These shapes were built before the owner reviewed them, and each one is open to 
 - The engine follows the sentence about the tie before the instruction that it stands after, because nobody is "the
   player who exiled the card with the greatest mana value" while players are tied: the model keeps the order of the
   card, and the engine does the work. The model had the extra turn last.
+- A player whose library is empty exiles nothing (rules 101.3 and 609.3), is not among the players who exiled a
+  card, and cannot take the turn, as the ruling says: "If a player fails to exile a card, they can't take the extra
+  turn." `JustExiled[]` holds only the cards of the last time, so the others are compared without that player, and a
+  tied player who fails in a repetition drops out: the greatest card of those who did exile wins, even a land, or
+  those players are tied again and go on. If none of the tied players can exile a card, the process stops, because
+  repeating it is impossible and would never end; nobody exiled a card that time, so nobody is "the player who
+  exiled the card with the greatest mana value" and nobody takes the turn. The tie gives no turn to the players who
+  were tied before. One resolution gives one extra turn at most: the turn is only given once no cards are tied.
 - The existing `Exiled` was refused: it keeps every card that the source exiled, and only the cards of the last time
   are compared. An element for the whole process was refused: each sentence has its own. A `Selection.Greatest` was
   built first and removed for `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event
