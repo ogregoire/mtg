@@ -95,6 +95,10 @@ final class Nouns {
             opening("other").thenReturn(new ObjectFilter.Other(new Selection.This())),
             phrase("another").thenReturn(new ObjectFilter.Other(new Selection.This())),
             STATE,
+            anyOf("non-", "Non-")
+                    .then(Types.SUBTYPE)
+                    .<ObjectFilter>map(ObjectFilter.OfSubtype::new)
+                    .map(ObjectFilter.Not::new),
             anyOf("non", "Non").then(QUALITY).map(ObjectFilter.Not::new),
             COLOR.map(ObjectFilter.OfColor::new),
             SUPERTYPE.map(ObjectFilter.OfSupertype::new));
@@ -286,8 +290,11 @@ final class Nouns {
             sequence(
                     CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE))
                             .zeroOrMore()),
-                    CARD_ZONE,
-                    (chosen, zone) -> filter -> new Noun(allOf(List.of(filter, allOf(chosen))), zone)));
+                    anyOf(
+                            CARD_ZONE.map(zone -> new Noun(new ObjectFilter.Any(), zone)),
+                            phrase("from a single graveyard")
+                                    .thenReturn(new Noun(new ObjectFilter.Any(), Zone.GRAVEYARD, true))),
+                    (chosen, place) -> filter -> place.with(allOf(List.of(filter, allOf(chosen))))));
 
     /** An ability on the stack, and what its source is like: "activated ability from an artifact source". */
     @Rule({"113.3b", "113.7"})

@@ -13,11 +13,13 @@ import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.support.Handlers;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /** A cost that a player is paying. */
@@ -31,6 +33,7 @@ public final class Payment {
     private final Handlers<CostHandler> handlers;
     private final Map<ObjectId, ObjectId> moved = new LinkedHashMap<>();
     private final List<ObjectId> sacrificed = new ArrayList<>();
+    private Set<ManaType> asAnyColor = Set.of();
 
     Payment(
             PlayerId player,
@@ -51,6 +54,18 @@ public final class Payment {
 
     PlayerId player() {
         return player;
+    }
+
+    /** Lets the player spend mana of some types as though it were mana of any color on this cost. */
+    @Rule("609.4b")
+    void spendAsAnyColor(Set<ManaType> types) {
+        asAnyColor = Set.copyOf(types);
+    }
+
+    /** Returns the types of mana that the player may spend as though it were mana of any color on this cost. */
+    @Rule("609.4b")
+    Set<ManaType> asAnyColor() {
+        return asAnyColor;
     }
 
     Context context() {

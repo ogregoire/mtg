@@ -9,6 +9,7 @@ import be.imgn.mtg.engine.state.HeldAbility;
 import be.imgn.mtg.engine.state.Layer;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -155,6 +156,22 @@ final class Modifications {
                 Modification.GainAbility.class,
                 (modification, context, origin) -> new Change.GainAbility(
                         new HeldAbility(chosen(modification.ability(), context), origin.timestamp())));
+    }
+
+    /**
+     * The object gains each activated ability that the other objects have now, also those that keywords stand for and
+     * those of their basic land types. The abilities say "this", so they are about the object that has them.
+     */
+    @Provides
+    @Rule({"113.3b", "201.5", "613.1f", "613.7a"})
+    @IntoMap(value = ModificationHandler.class, key = "GainActivatedAbilities")
+    static ModificationHandler gainActivatedAbilities() {
+        return ModificationHandler.ofSeveral(
+                Modification.GainActivatedAbilities.class,
+                (modification, context, origin) -> context.queries().objects(modification.of(), context).stream()
+                        .flatMap(other -> other.characteristics().abilitiesOf(Ability.Activated.class))
+                        .<Change>map(ability -> new Change.GainAbility(new HeldAbility(ability, origin.timestamp())))
+                        .toList());
     }
 
     /** Protection from the color of a player's choice is protection from the color that was chosen. */

@@ -8,13 +8,16 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** What an ability has mentioned so far, which words such as "it" and "that player" refer to. */
 final class Scope {
@@ -28,6 +31,9 @@ final class Scope {
     private Optional<Selection.OfObjects> lastRevealed = Optional.empty();
     private Optional<CounterKind> counters = Optional.empty();
     private Optional<Amount> counted = Optional.empty();
+    private Optional<Selection.OfObjects> group = Optional.empty();
+    private Optional<Objects> oneOf = Optional.empty();
+    private Optional<Selection.Reference> among = Optional.empty();
     private boolean hasCreated;
     private boolean hasSacrificed;
 
@@ -69,6 +75,7 @@ final class Scope {
         players.forEach(later::mention);
         later.counters = counters;
         later.counted = counted;
+        later.group = group;
         later.hasCreated = hasCreated;
         later.hasSacrificed = hasSacrificed;
         return later;
@@ -255,14 +262,55 @@ final class Scope {
     }
 
     /**
-     * Returns what "them" is: the tokens that the instructions created, or the cards that they found, revealed, looked
-     * at or let a player choose. With both, it is not clear.
+     * Mentions that a spell has the same name as one of the cards that an object exiled, as a condition does. That one
+     * card is then what "the other" is not.
+     */
+    @Rule({"201.2a", "607.2a"})
+    void mentionOneOf(Selection.Reference cards, Selection.OfObjects named) {
+        if (!(named instanceof Selection.FromEvent)) {
+            throw new UnclearTextException("It is not clear what has the same name as one of the cards");
+        }
+        among = Optional.of(cards);
+        oneOf = Optional.of(new Objects(
+                Zone.EXILE, Nouns.allOf(List.of(cards, new ObjectFilter.SharesWith(Characteristic.NAME, named)))));
+    }
+
+    /**
+     * Returns what "the other" is, after "one of the cards": each of those cards but one. That one is a subject,
+     * because it stays the same card, and when several cards could be it, the controller chooses.
+     */
+    @Rule({"607.3", "608.2c"})
+    Selection.OfObjects theOther() {
+        if (oneOf.isEmpty() || among.isEmpty()) {
+            throw new UnclearTextException("Nothing was mentioned that \"the other\" could be the other of");
+        }
+        var one = subject(new Selection.Chosen(new Selection.You(), Amount.of(1), oneOf.get()));
+        return new Selection.Every(
+                new Objects(Zone.EXILE, Nouns.allOf(List.of(among.get(), new ObjectFilter.Other(one)))));
+    }
+
+    /** Mentions all the objects of a description, as a condition does, which "them" then refers to. */
+    @Rule("608.2c")
+    void mentionGroup(Selection.OfObjects all) {
+        group = Optional.of(all);
+    }
+
+    /**
+     * Returns what "them" is: the tokens that the instructions created, the cards that they found, revealed, looked at
+     * or let a player choose, or all the objects that a condition is about. With more than one of these, it is not
+     * clear.
      */
     @Rule({"111.1", "608.2c"})
     Selection.OfObjects them() {
         var cards = mentionedCards();
-        if (hasCreated == cards.isPresent()) {
+        var meanings = Stream.of(hasCreated, cards.isPresent(), group.isPresent())
+                .filter(Boolean::booleanValue)
+                .count();
+        if (meanings != 1) {
             throw new UnclearTextException("It is not clear what \"them\" refers to");
+        }
+        if (group.isPresent()) {
+            return group.get();
         }
         return hasCreated ? then(new Selection.Created()) : cards();
     }

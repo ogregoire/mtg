@@ -271,4 +271,19 @@ public sealed interface Condition {
             requireNonNull(from, "from");
         }
     }
+
+    /**
+     * Every object of a description is of a kind, as in "all lands on the battlefield are Islands". It is true when
+     * there is no such object.
+     *
+     * @param objects the objects
+     * @param filter what each of them must match
+     */
+    @Rule({"109.2", "608.2h"})
+    record AllMatch(Objects objects, ObjectFilter filter) implements Condition {
+        public AllMatch {
+            requireNonNull(objects, "objects");
+            requireNonNull(filter, "filter");
+        }
+    }
 }

@@ -74,6 +74,10 @@ final class Payments {
      */
     @Rule({"601.2g", "601.2h"})
     Paid pay(PlayerId player, List<CostComponent> components, Frame frame) {
+        return pay(player, components, frame, Set.of());
+    }
+
+    private Paid pay(PlayerId player, List<CostComponent> components, Frame frame, Set<ManaType> asAnyColor) {
         var ordered = components;
         if (components.size() > 1) {
             ordered = asker.order(player, Question.COST_ORDER, components);
@@ -82,10 +86,27 @@ final class Payments {
             offerManaAbilities(player);
         }
         var payment = payment(player, frame);
+        payment.spendAsAnyColor(asAnyColor);
         for (var component : ordered) {
             handlers.of(component).pay(component, payment);
         }
         return payment.paid();
+    }
+
+    /**
+     * Pays the activation cost of an ability completely. An effect can let the player spend mana on it as though it
+     * were mana of any color.
+     *
+     * @return the objects that this moved to a public zone, with the objects that they became
+     */
+    @Rule({"602.1a", "602.2b", "609.4b"})
+    Paid payToActivate(PlayerId player, List<CostComponent> components, Frame frame) {
+        var board = table.current();
+        return pay(
+                player,
+                components,
+                frame,
+                table.rules().spendableAsAnyColor(board, player, board.known(frame.source())));
     }
 
     private Payment payment(PlayerId player, Frame frame) {
@@ -166,7 +187,7 @@ final class Payments {
                 performer.reveal(List.of(source), Optional.empty());
             }
             var frame = Frame.of(source).by(player);
-            var paid = pay(player, action.ability().cost().components(), frame);
+            var paid = payToActivate(player, action.ability().cost().components(), frame);
             state.activated(action);
             if (action.ability().instructions() instanceof Instructions.Plain plain) {
                 var memory = frame.memory().with(Memory.SACRIFICED, paid.sacrificed());

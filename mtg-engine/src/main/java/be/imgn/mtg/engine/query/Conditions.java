@@ -99,6 +99,18 @@ final class Conditions {
                 (condition, context) -> context.queries().count(new Amount.Count(condition.objects()), context) > 0);
     }
 
+    /** With no object of the description, all of them match. */
+    @Provides
+    @Rule({"109.2", "608.2h"})
+    @IntoMap(value = ConditionHandler.class, key = "AllMatch")
+    static ConditionHandler allMatch() {
+        return ConditionHandler.of(
+                Condition.AllMatch.class,
+                (condition, context) ->
+                        context.queries().objects(new Selection.Every(condition.objects()), context).stream()
+                                .allMatch(object -> context.queries().matches(condition.filter(), object, context)));
+    }
+
     @Provides
     @Rule("118.12a")
     @IntoMap(value = ConditionHandler.class, key = "Unless")

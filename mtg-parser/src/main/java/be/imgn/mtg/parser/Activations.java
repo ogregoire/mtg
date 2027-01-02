@@ -71,13 +71,21 @@ final class Activations {
 
     /**
      * What the condition of a triggered ability is about, which its instructions can refer to. "It" in "if you cast it
-     * from your hand" must be the object with the ability, and after "if this artifact has five or more charge counters
-     * on it", "them" are those counters and "it" is this artifact.
+     * from your hand" must be the object with the ability, after "if this artifact has five or more charge counters on
+     * it", "them" are those counters and "it" is this artifact, and after "if all lands on the battlefield are
+     * Islands", "them" are all those lands. After "if it has the same name as one of the cards exiled with this
+     * artifact", "the other" is the rest of those cards.
      */
     @Rule({"603.4", "608.2c"})
     private static void mention(Condition condition, Scope scope) {
         if (condition instanceof Condition.Cast && !(scope.it() instanceof Selection.This)) {
             throw new UnclearTextException("It is not clear what was cast");
+        }
+        if (condition.equals(Conditions.NAMED_AS_EXILED)) {
+            scope.mentionOneOf(new Selection.ExiledWith(new Selection.This()), scope.it());
+        }
+        if (condition instanceof Condition.AllMatch all) {
+            scope.mentionGroup(new Selection.Every(all.objects()));
         }
         if (condition instanceof Condition.Compare(Amount.CountersOn(Selection.This self, var kind), var _, var _)) {
             scope.mention(self);

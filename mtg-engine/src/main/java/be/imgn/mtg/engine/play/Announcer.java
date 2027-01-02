@@ -23,18 +23,24 @@ import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.select.Mention;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /** Lets a player choose the modes and targets of a spell or ability on the stack. */
 @GameScoped
 final class Announcer {
+    /** The zones that each player has one of. */
+    @Rule("400.1")
+    private static final Set<Zone> OWN = Set.of(Zone.LIBRARY, Zone.HAND, Zone.GRAVEYARD);
+
     private final Table table;
     private final Queries queries;
     private final Targeting targeting;
@@ -157,10 +163,68 @@ final class Announcer {
         var frame = frame(object, mode.subjects(), List.of());
         var context = queries.context(table.current(), frame);
         return mode.targets().stream()
-                .allMatch(spec -> targeting
-                                .candidates(spec.kind(), frame, object.id(), table.current())
-                                .size()
-                        >= Quantities.minimum(spec.quantity(), context));
+                .allMatch(spec ->
+                        available(spec.kind(), targeting.candidates(spec.kind(), frame, object.id(), table.current()))
+                                >= Quantities.minimum(spec.quantity(), context));
+    }
+
+    /** Returns how many of the candidates can be targets together: for a single zone, those of the fullest zone. */
+    @Rule({"115.1", "601.2c"})
+    private int available(TargetKind kind, List<Subject> candidates) {
+        if (!isInSingleZone(kind)) {
+            return candidates.size();
+        }
+        return candidates.stream()
+                .mapToInt(candidate -> together(candidate, candidates).size())
+                .max()
+                .orElse(0);
+    }
+
+    private static boolean isInSingleZone(TargetKind kind) {
+        return kind instanceof TargetKind.InSingleZone
+                || (kind instanceof TargetKind.ChosenBy chosen && isInSingleZone(chosen.kind()));
+    }
+
+    /** Returns the candidates that are in the same zone of the same player as one of them. */
+    @Rule("400.1")
+    private List<Subject> together(Subject one, List<Subject> candidates) {
+        return candidates.stream()
+                .filter(other -> place(other).equals(place(one)))
+                .toList();
+    }
+
+    /** Returns the zone that an object is in and, unless all players share that zone, its owner. */
+    @Rule({"400.1", "400.3"})
+    private List<Object> place(Subject subject) {
+        if (!(subject instanceof ObjectId id)) {
+            throw new UnsupportedElementException(subject);
+        }
+        var object = table.current().known(id).object();
+        return OWN.contains(object.zone()) ? List.of(object.zone(), object.owner()) : List.of(object.zone());
+    }
+
+    /**
+     * Lets a player choose targets that must be in a single zone: the first one among those that have enough others
+     * with them, and then the others among those that are with it.
+     */
+    @Rule({"115.1", "601.2c"})
+    private List<Subject> chooseTogether(PlayerId chooser, int minimum, int maximum, List<Subject> candidates) {
+        if (maximum == 0) {
+            return List.of();
+        }
+        var enough = candidates.stream()
+                .filter(candidate -> together(candidate, candidates).size() >= minimum)
+                .toList();
+        var first = asker.choose(chooser, Question.TARGETS, Math.min(minimum, 1), 1, enough);
+        if (first.isEmpty() || maximum == 1) {
+            return first;
+        }
+        var others = together(first.getFirst(), candidates).stream()
+                .filter(other -> !other.equals(first.getFirst()))
+                .toList();
+        var more = asker.choose(
+                chooser, Question.TARGETS, Math.max(0, minimum - 1), Math.min(maximum - 1, others.size()), others);
+        return Stream.concat(first.stream(), more.stream()).toList();
     }
 
     @Rule({"115.3", "601.2c"})
@@ -176,12 +240,12 @@ final class Announcer {
                             portions(mode, targets.size(), context))
                     .min()
                     .orElseThrow();
-            targets.add(asker.choose(
-                    chooser(spec.kind(), object, context),
-                    Question.TARGETS,
-                    Quantities.minimum(spec.quantity(), context),
-                    maximum,
-                    candidates));
+            var chooser = chooser(spec.kind(), object, context);
+            var minimum = Quantities.minimum(spec.quantity(), context);
+            targets.add(
+                    isInSingleZone(spec.kind())
+                            ? chooseTogether(chooser, minimum, maximum, candidates)
+                            : asker.choose(chooser, Question.TARGETS, minimum, maximum, candidates));
         }
         return targets;
     }

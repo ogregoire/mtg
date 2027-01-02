@@ -58,17 +58,20 @@ final class References {
 
     /** Whose objects, when the words before named a player: "target artifact that player controls". */
     @Rule("109.4")
-    static final Parser<Phrase<ObjectFilter>> OF_THAT_PLAYER =
-            phrase("that player controls").thenReturn(scope -> new ObjectFilter.ControlledBy(scope.thatPlayer()));
+    static final Parser<Phrase<ObjectFilter>> OF_THAT_PLAYER = phrase("that player controls", "they control")
+            .thenReturn(scope -> new ObjectFilter.ControlledBy(scope.thatPlayer()));
 
-    /** One or more target objects. */
-    @Rule("115.1")
+    /**
+     * One or more target objects. "Of their choice" says that the player whom the words before are about chooses them,
+     * and not the controller of the spell or ability.
+     */
+    @Rule({"101.1", "115.1", "603.3d"})
     static final Parser<Phrase<Selection.OfObjects>> TARGET_OBJECT = sequence(
-                    TARGET_QUANTITY, SUBJECTS, (quantity, noun) -> new Targeted(quantity, Phrase.of(noun)))
+                    TARGET_QUANTITY, SUBJECTS, (quantity, noun) -> new Targeted(quantity, Phrase.of(noun), false))
             .optionallyFollowedBy(OF_THAT_PLAYER, Targeted::of)
+            .optionallyFollowedBy(phrase("of their choice"), (words, _) -> words.chosenByThem())
             .map(words -> scope -> {
-                var target = scope.target(
-                        new Target(words.quantity(), words.noun().in(scope).objects()));
+                var target = scope.target(new Target(words.quantity(), words.kind(scope)));
                 scope.mention((Selection.OfObjects) target);
                 return target;
             });
@@ -189,10 +192,19 @@ final class References {
         return phrase::in;
     }
 
-    /** The words of a target: how many, and what. */
-    private record Targeted(Quantity quantity, Phrase<Noun> noun) {
+    /** The words of a target: how many, what, and whether the player that the words are about chooses it. */
+    private record Targeted(Quantity quantity, Phrase<Noun> noun, boolean isTheirChoice) {
         Targeted of(Phrase<ObjectFilter> whose) {
-            return new Targeted(quantity, scope -> noun.in(scope).with(whose.in(scope)));
+            return new Targeted(quantity, scope -> noun.in(scope).with(whose.in(scope)), isTheirChoice);
+        }
+
+        Targeted chosenByThem() {
+            return new Targeted(quantity, noun, true);
+        }
+
+        TargetKind kind(Scope scope) {
+            var kind = noun.in(scope).targets();
+            return isTheirChoice ? new TargetKind.ChosenBy(scope.thatPlayer(), kind) : kind;
         }
     }
 }

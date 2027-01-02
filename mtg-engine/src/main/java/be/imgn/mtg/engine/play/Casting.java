@@ -265,7 +265,9 @@ final class Casting {
         var total = proposed.object().nature() instanceof Nature.StackAbility
                 ? SpellCosts.ofAbility(proposed, costs, table)
                 : SpellCosts.total(proposed, withEntwine(costs, proposed, modes, player), table);
-        var paid = payments.pay(player, total, frame);
+        var paid = proposed.object().nature() instanceof Nature.StackAbility
+                ? payments.payToActivate(player, total, frame)
+                : payments.pay(player, total, frame);
         update(
                 onStack,
                 announcement -> announcement

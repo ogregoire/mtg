@@ -119,6 +119,19 @@ public sealed interface Modification {
     }
 
     /**
+     * It gains all activated abilities of other objects, as in "gains all activated abilities of target creature". An
+     * ability that names the object that it is on is then about the object that gained it.
+     *
+     * @param of the objects whose activated abilities it gains
+     */
+    @Rule({"113.3b", "201.5", "613.1f"})
+    record GainActivatedAbilities(Selection.OfObjects of) implements Modification {
+        public GainActivatedAbilities {
+            requireNonNull(of, "of");
+        }
+    }
+
+    /**
      * It loses a keyword ability.
      *
      * @param keyword the keyword

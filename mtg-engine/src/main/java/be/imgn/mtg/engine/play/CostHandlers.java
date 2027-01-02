@@ -42,7 +42,8 @@ final class CostHandlers {
             var player = payment.player();
             var pool = payment.state().player(player);
             var x = payment.context().frame().x();
-            var options = ManaPayments.options(component.cost(), x, pool, spendableOnX(component.cost(), x, payment));
+            var options = ManaPayments.options(
+                    component.cost(), x, pool, spendableOnX(component.cost(), x, payment), payment.asAnyColor());
             if (options.isEmpty()) {
                 throw new IllegalActionException(
                         "%s cannot pay %s with %s".formatted(player, component.cost(), pool.mana()));

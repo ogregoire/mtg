@@ -11,7 +11,12 @@ import java.util.List;
 /** What each target can be: {@link Objects}, players, or both. */
 @Rule("115.1")
 public sealed interface TargetKind
-        permits Objects, TargetKind.AnyTarget, TargetKind.Players, TargetKind.Either, TargetKind.ChosenBy {
+        permits Objects,
+                TargetKind.AnyTarget,
+                TargetKind.Players,
+                TargetKind.Either,
+                TargetKind.ChosenBy,
+                TargetKind.InSingleZone {
     /** A creature, player, planeswalker or battle. */
     @Rule("115.4")
     record AnyTarget() implements TargetKind {}
@@ -40,6 +45,19 @@ public sealed interface TargetKind
         public ChosenBy {
             requireNonNull(chooser, "chooser");
             requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * Objects that are all in the same zone of the same player, as in "two target sorcery cards from a single
+     * graveyard": the targets of one use of the word "target" are chosen together.
+     *
+     * @param objects what the targets can be, in any zone of that kind
+     */
+    @Rule({"115.1", "400.1", "601.2c"})
+    record InSingleZone(Objects objects) implements TargetKind {
+        public InSingleZone {
+            requireNonNull(objects, "objects");
         }
     }
 

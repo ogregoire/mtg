@@ -436,6 +436,24 @@ public sealed interface Continuous {
     }
 
     /**
+     * Players may spend mana of some types as though it were mana of any color, as in "You may spend blue mana as
+     * though it were mana of any color to pay the activation costs of this creature's abilities". The cost and the mana
+     * that is spent stay what they are.
+     *
+     * @param players who may spend mana that way
+     * @param mana the types of mana that can be spent that way
+     * @param on what that mana is then spent on
+     */
+    @Rule({"609.4", "609.4b"})
+    record SpendAsAnyColor(Selection.OfPlayers players, Set<ManaType> mana, ManaUse on) implements Continuous {
+        public SpendAsAnyColor {
+            requireNonNull(players, "players");
+            mana = Set.copyOf(mana);
+            requireNonNull(on, "on");
+        }
+    }
+
+    /**
      * The equip costs that players pay cost less mana: "Equip costs you pay cost {1} less".
      *
      * @param players who pays less
