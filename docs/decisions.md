@@ -439,6 +439,40 @@ duration, with the first card that needs it.
 - `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
   overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
   that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.
+- The imprint cards refer to "the exiled card" with the existing `Exiled[]` (rule 607.2a; "imprint" is an ability
+  word, rule 207.2c). What another object has in common with that card is the existing filter `SharesWith`, whose
+  `Characteristic` gains `CARD_TYPE`, `MANA_VALUE`, `POWER` and `TOUGHNESS`: "that shares a color with the exiled
+  card" is `SharesWith[COLOR, Exiled[]]`, "a land with the same name as the exiled card" is `SharesWith[NAME, …]`
+  (rule 201.2a: the same name is a name in common), "that shares a color or mana value with" is an `AnyOf` of two,
+  and "protection from each of the exiled card's card types" is `Protection[quality=SharesWith[CARD_TYPE,
+  Exiled[]]]` (rule 702.16a). A filter `OfTypesOf` was refused: it says the same as `SharesWith`.
+- "Has the power, toughness, and creature types of the last creature card exiled with it. It's still a Shapeshifter."
+  is `Modify[This[], [HaveCharacteristics[characteristics=[POWER, TOUGHNESS, CREATURE_TYPE], of=LastExiled[cards=…]],
+  AddSubtypes[subtypes=[SHAPESHIFTER]]]]`. `HaveCharacteristics[characteristics, of]` gives the object what another
+  object has, each in its layer (rules 613.1d and 613.4b); `LastExiled[cards]` is the card exiled last among cards in
+  exile; `AddSubtypes[subtypes]` is "it's still a …" for a subtype, which also makes the effect keep every prior type
+  (rule 205.1b). `SetPowerAndToughness` with two `StatOf` and a set of types was refused: the card names three
+  characteristics of one card in one phrase. `AddTypes` was refused for "still a Shapeshifter": a `TypeLine` needs a
+  card type for a subtype, which the card does not say. The engine implements power with toughness and the creature
+  types, and fails explicitly on the other characteristics.
+- "Create a token that's a copy of the exiled card" is `CreateTokens[…, token=CopyOf[original=Exiled[]]]`: the token
+  of `CreateTokens` is now the sealed `CreatedToken`, a `TokenDefinition` or a `CopyOf[original]` (rules 111.3 and
+  707.2). A second effect for copies was refused: the verb is "create" (pattern 1).
+- "X is the mana value of that card", after an ability whose cost has {X}, is the effect `XIs[amount]` in the order of
+  the text (rule 107.3c): the controller does not choose X, and the engine works it out when the cost is paid and
+  again when the ability resolves. Putting the amount where X was, as "where X is" does in an effect, was refused:
+  the X is a printed symbol of the cost, and symbols stay symbols. `CostComponent.ForEach` was refused: the card does
+  not say "for each".
+- "You may copy the exiled card. If you do, you may cast the copy without paying its mana cost." is `May[You[],
+  [Copy[objects=Exiled[]], May[You[], [Cast[player=You[], spells=TheCopy[], payment=WITHOUT_MANA_COST]]]]]`.
+  `Copy[objects]` creates the copy of a card in the zone of the card (rule 707.12), `TheCopy[]` is "the copy", and
+  `Cast[player, spells, payment]` casts while the ability resolves (rule 608.2g) for `SpellPayment.ITS_COSTS` or
+  `WITHOUT_MANA_COST` (rule 118.9). One `CastCopy` effect was refused: the card has two verbs and two choices. The
+  engine does not copy a spell or an ability on the stack yet (rule 707.10), nor cast a copy of a permanent card, and
+  fails explicitly on both. No card reads `ITS_COSTS` yet.
+- "Adds one mana of any type that land produced" is the existing `ProducedMana.AnyTypeProducedBy`, which the parser
+  now reads after an event that names the land, and which the engine implements: the event of tapping for mana
+  remembers the types of mana that were produced (rule 106.12a).
 
 ## 2027-01-02: What instructions did, and the last phrases of Mirrodin
 

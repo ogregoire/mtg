@@ -101,6 +101,7 @@ final class Events {
                                     .then(Amounts.THE_NUMBER_OF)
                                     .<ObjectFilter>map(value ->
                                             new ObjectFilter.WithStat(Stat.MANA_VALUE, Comparison.EQUAL, value))
+                                    .or(Nouns.LIKE_EXILED)
                                     .orElse(new ObjectFilter.Any()),
                             (spells, value) -> Nouns.allOf(List.of(spells, value))))
                     .map(spells -> player -> cast(spells, player)),

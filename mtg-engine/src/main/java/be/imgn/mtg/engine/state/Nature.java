@@ -13,6 +13,16 @@ import java.util.List;
 @Rule("109.1")
 public sealed interface Nature {
     /**
+     * Returns whether this is a token.
+     *
+     * @return whether it is one
+     */
+    @Rule("111.1")
+    default boolean isToken() {
+        return this instanceof Token || this instanceof TokenCopy;
+    }
+
+    /**
      * A card.
      *
      * @param id the physical card
@@ -35,6 +45,31 @@ public sealed interface Nature {
     record Token(TokenDefinition definition) implements Nature {
         public Token {
             requireNonNull(definition, "definition");
+        }
+    }
+
+    /**
+     * A token that was created as a copy of an object.
+     *
+     * @param values the copiable values of that object when the token was created, which are those of the token
+     */
+    @Rule({"111.3", "707.2", "707.2b"})
+    record TokenCopy(Characteristics values) implements Nature {
+        public TokenCopy {
+            requireNonNull(values, "values");
+        }
+    }
+
+    /**
+     * A copy of a card that an effect created to be cast. It is not a card and not a token, and it ceases to exist in
+     * any zone but the stack and the battlefield.
+     *
+     * @param values the copiable values of the card when the copy was created, which are those of the copy
+     */
+    @Rule({"707.2", "707.10a", "707.12"})
+    record CardCopy(Characteristics values) implements Nature {
+        public CardCopy {
+            requireNonNull(values, "values");
         }
     }
 

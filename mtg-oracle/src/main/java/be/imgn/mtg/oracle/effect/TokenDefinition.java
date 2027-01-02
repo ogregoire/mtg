@@ -22,7 +22,8 @@ import java.util.Set;
  */
 @Rule("111.3")
 public record TokenDefinition(
-        TokenName name, Set<Color> colors, TypeLine types, Stats stats, List<WrittenAbility> abilities) {
+        TokenName name, Set<Color> colors, TypeLine types, Stats stats, List<WrittenAbility> abilities)
+        implements CreatedToken {
     public TokenDefinition {
         requireNonNull(name, "name");
         colors = setCopy(colors);

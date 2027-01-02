@@ -17,12 +17,16 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
+import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.AdditionalCost;
 import be.imgn.mtg.oracle.ability.CostComponent;
+import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.card.PrintedCost;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.SpellPayment;
 import be.imgn.mtg.oracle.event.Period;
+import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.Supertype;
@@ -159,6 +163,45 @@ final class Casting {
         performer.announce(List.of(new GameEvent.SpellCast(table.current().known(spell))));
     }
 
+    /**
+     * Casts a card or a copy of one while a spell or ability resolves, at any time and whatever its type. Without
+     * paying its mana cost, the player pays no mana for it besides what is added to it, and X is 0. If it can't be
+     * cast, or if the player can't make the choices or pay for it, nothing happens.
+     *
+     * @return whether the spell was cast
+     */
+    @Rule({"107.3b", "118.9", "118.9d", "601.2", "601.2i", "608.2g", "707.12"})
+    boolean castNow(PlayerId player, ObjectId card, SpellPayment payment) {
+        var view = table.current().known(card);
+        var characteristics = view.characteristics();
+        var isPermanent = !characteristics.is(CardType.INSTANT) && !characteristics.is(CardType.SORCERY);
+        if (view.object().nature() instanceof Nature.CardCopy && isPermanent) {
+            throw new UnsupportedElementException(view.object().nature());
+        }
+        if (characteristics.is(CardType.LAND)
+                || !(characteristics.cost() instanceof PrintedCost.Mana mana)
+                || (isLegendarySpell(view) && !controlsLegend(player))
+                || rules.cantCast(table.current(), player, view, spellsCastThisTurn(player))) {
+            return false;
+        }
+        var cost = payment == SpellPayment.WITHOUT_MANA_COST ? new ManaCost(List.of()) : mana.cost();
+        var snapshot = state.snapshot();
+        try {
+            performer.perform(new Action.Move(card, Zone.STACK, Entry.under(player)));
+            var spell = state.zone(Zone.STACK).getLast();
+            propose(
+                    spell,
+                    withAdditionalCosts(
+                            new CostComponent.Mana(cost), table.current().known(spell)));
+            announceTargets(spell);
+            performer.announce(List.of(new GameEvent.SpellCast(table.current().known(spell))));
+            return true;
+        } catch (IllegalActionException _) {
+            snapshot.restore();
+            return false;
+        }
+    }
+
     /** Returns the mana cost of a spell with the costs that its text adds, which are not optional. */
     @Rule({"118.8", "601.2f"})
     private static List<CostComponent> withAdditionalCosts(CostComponent mana, ObjectView spell) {
@@ -203,7 +246,7 @@ final class Casting {
         var costs = payments.announce(
                 player, printed, Announcer.frame(table.current().known(onStack), List.of(), List.of()));
         if (Payments.hasX(costs)) {
-            var x = asker.number(player, Question.X);
+            var x = definedX(onStack).orElseGet(() -> asker.number(player, Question.X));
             update(
                     onStack,
                     announcement ->
@@ -224,6 +267,20 @@ final class Casting {
                 announcement -> announcement
                         .withMoved(paid.moved())
                         .with(announcement.memory().with(Memory.SACRIFICED, paid.sacrificed())));
+    }
+
+    /**
+     * Returns the value that the text of an ability gives to the X of its cost, which its controller then can't choose.
+     */
+    @Rule("107.3c")
+    private Optional<Integer> definedX(ObjectId onStack) {
+        var object = table.current().known(onStack);
+        return object.object().nature() instanceof Nature.StackAbility ability
+                        && ability.instructions() instanceof Instructions.Plain plain
+                ? Resolver.definedX(
+                        plain.effects(),
+                        queries.context(table.current(), Announcer.frame(object, List.of(), List.of())))
+                : Optional.empty();
     }
 
     /** Adds the entwine cost of a spell for which the player chose all modes instead of the number specified. */

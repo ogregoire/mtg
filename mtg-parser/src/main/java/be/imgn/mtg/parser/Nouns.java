@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
@@ -158,9 +159,22 @@ final class Nouns {
             .then(Lists.orList(phrase("a", "an").then(Types.SUBTYPE).<ObjectFilter>map(ObjectFilter.OfSubtype::new)))
             .map(Nouns::oneOf);
 
+    /** What an object has in common with the card that an ability linked to this one exiled. */
+    @Rule({"109.3", "201.2a", "607.2a"})
+    static final Parser<ObjectFilter> LIKE_EXILED = anyOf(
+                    phrase("with the same name as").thenReturn(List.of(Characteristic.NAME)),
+                    phrase("that shares a color or mana value with")
+                            .thenReturn(List.of(Characteristic.COLOR, Characteristic.MANA_VALUE)),
+                    phrase("that shares a color with").thenReturn(List.of(Characteristic.COLOR)))
+            .followedBy(phrase("the exiled card"))
+            .map(characteristics -> oneOf(characteristics.stream()
+                    .<ObjectFilter>map(shared -> new ObjectFilter.SharesWith(shared, new Selection.Exiled()))
+                    .toList()));
+
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
             THATS,
+            LIKE_EXILED,
             phrase("other than").then(THIS).thenReturn(new ObjectFilter.Other(new Selection.This())),
             phrase("that attacked this turn")
                     .thenReturn(
@@ -240,7 +254,8 @@ final class Nouns {
                             phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
                             (noun, single) -> filter -> noun.apply(filter).with(single)),
             sequence(
-                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED).zeroOrMore()),
+                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE))
+                            .zeroOrMore()),
                     CARD_ZONE,
                     (chosen, zone) -> filter -> new Noun(allOf(List.of(filter, allOf(chosen))), zone)));
 

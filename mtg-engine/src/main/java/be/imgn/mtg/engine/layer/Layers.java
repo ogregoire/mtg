@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** Determines the characteristics and the controller of every object, by applying all continuous effects in layers. */
@@ -67,8 +68,21 @@ public final class Layers {
     @Rule({"611.2d", "613.7b"})
     public List<Change> resolve(List<Modification> modifications, Context context, long timestamp) {
         var origin = new ModificationHandler.Origin(timestamp, false);
+        return changes(
+                modifications,
+                modification -> this.modifications.of(modification).resolve(modification, context, origin));
+    }
+
+    /**
+     * Returns what the modifications of one effect do together. When the effect says that the object is still of a
+     * subtype, the object keeps all its prior types, so the creature types that the effect gives it are added.
+     */
+    @Rule("205.1b")
+    static List<Change> changes(List<Modification> modifications, Function<Modification, List<Change>> resolve) {
+        var keeps = modifications.stream().anyMatch(Modification.AddSubtypes.class::isInstance);
         return modifications.stream()
-                .map(modification -> this.modifications.of(modification).resolve(modification, context, origin))
+                .flatMap(modification -> resolve.apply(modification).stream())
+                .map(change -> keeps && change instanceof Change.SetCreatureTypes set ? set.keepingOthers() : change)
                 .toList();
     }
 

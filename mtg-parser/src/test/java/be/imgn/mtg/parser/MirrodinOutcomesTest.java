@@ -21,6 +21,7 @@ import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
+import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.ColorChoice;
@@ -210,7 +211,7 @@ class MirrodinOutcomesTest {
         assertThat(where.x())
                 .isEqualTo(new Amount.Count(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())));
         var create = (Effect.CreateTokens) where.effects().getFirst();
-        assertThat(create.token().stats())
+        assertThat(((TokenDefinition) create.token()).stats())
                 .isEqualTo(new Stats.Creature(new PrintedNumber.Variable(), new PrintedNumber.Variable()));
         assertFails("Sorcery", "Create an X/X black Demon creature token with flying, where X is the number of.");
         assertFails(

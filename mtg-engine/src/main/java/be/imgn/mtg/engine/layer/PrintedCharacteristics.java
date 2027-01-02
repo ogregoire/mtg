@@ -44,6 +44,8 @@ final class PrintedCharacteristics {
         return switch (nature) {
             case Nature.Card card -> of(card.definition());
             case Nature.Token token -> of(token.definition());
+            case Nature.TokenCopy copy -> copy.values();
+            case Nature.CardCopy copy -> copy.values();
             case Nature.StackAbility _ -> ABILITY;
         };
     }

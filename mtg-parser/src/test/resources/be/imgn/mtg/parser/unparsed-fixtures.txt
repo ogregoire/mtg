@@ -3,8 +3,6 @@ Brown Ouphe
 Confusion in the Ranks
 Consume Spirit
 Culling Scales
-Duplicant
-Extraplanar Lens
 Fatespinner
 Fiery Gambit
 Fractured Loyalty
@@ -12,7 +10,6 @@ Gate to the Aether
 Glissa Sunseeker
 Goblin Charbelcher
 Grim Reminder
-Isochron Scepter
 Koma, Cosmos Serpent
 Krark's Thumb
 Liar's Pendulum
@@ -20,8 +17,6 @@ Loxodon Peacekeeper
 March of the Machines
 Mindslaver
 Mindstorm Crown
-Mirror Golem
-Mourner's Shield
 Myr Incubator
 Proteus Staff
 Quicksilver Elemental
@@ -30,10 +25,8 @@ Relentless Rats
 Sculpting Steel
 Scythe of the Wretched
 Shared Fate
-Soul Foundry
 Spellweaver Helix
 Spoils of the Vault
-Thought Prison
 Timesifter
 Treasure Map // Treasure Cove
 Venser, Shaper Savant

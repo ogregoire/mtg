@@ -254,6 +254,23 @@ public sealed interface Selection extends Mention {
         }
     }
 
+    /** The copies that this spell or ability last made, as in "the copy". */
+    @Rule({"608.2c", "707.12"})
+    record TheCopy() implements OfObjects {}
+
+    /**
+     * The one card, among cards in exile, that was exiled last, as in "the last creature card exiled with it". It is
+     * nothing when none of them is in exile.
+     *
+     * @param cards the cards in exile
+     */
+    @Rule({"406.1", "607.2a"})
+    record LastExiled(Objects cards) implements OfObjects {
+        public LastExiled {
+            requireNonNull(cards, "cards");
+        }
+    }
+
     /**
      * The objects that this spell or ability has put into a zone and that are still there, as in "that many cards"
      * after cards were put into a library.

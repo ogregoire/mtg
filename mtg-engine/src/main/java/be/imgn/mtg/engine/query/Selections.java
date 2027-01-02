@@ -17,6 +17,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -453,6 +454,34 @@ final class Selections {
                                 : Stream.empty())
                         .<Subject>map(card -> card)
                         .distinct()
+                        .toList());
+    }
+
+    /** The copies that were made and that still exist. */
+    @Provides
+    @Rule({"608.2c", "707.12"})
+    @IntoMap(value = SelectionHandler.class, key = "TheCopy")
+    static SelectionHandler theCopy() {
+        return SelectionHandler.of(
+                Selection.TheCopy.class,
+                (selection, context) -> context.frame().memory().get(Memory.COPIES).stream()
+                        .filter(copy -> context.board().current(copy).isPresent())
+                        .<Subject>map(copy -> copy)
+                        .toList());
+    }
+
+    /** The card that became an object in exile after all the others. */
+    @Provides
+    @Rule({"400.7", "607.2a"})
+    @IntoMap(value = SelectionHandler.class, key = "LastExiled")
+    static SelectionHandler lastExiled() {
+        return SelectionHandler.of(
+                Selection.LastExiled.class,
+                (selection, context) -> context.queries().all(selection.cards(), context).stream()
+                        .filter(card -> card.object().zone() == Zone.EXILE)
+                        .max(Comparator.comparingLong(card -> card.object().timestamp()))
+                        .<Subject>map(ObjectView::id)
+                        .stream()
                         .toList());
     }
 
