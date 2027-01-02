@@ -436,7 +436,11 @@ class MirrodinComparisonsTest {
 
     /** "At the beginning of your upkeep, the player with the lowest life total gains control of this creature." */
     private static Ability.Triggered peacekeeping() {
-        var lowest = new Selection.WithLowestLifeTotal(YOU);
+        return peacekeeping(Extreme.LOWEST);
+    }
+
+    private static Ability.Triggered peacekeeping(Extreme extreme) {
+        var lowest = new Selection.WithLifeTotal(extreme, YOU);
         return new Ability.Triggered(
                 new EventPattern.StepBegins(TurnPart.UPKEEP, YOU),
                 new Condition.Always(),
@@ -459,6 +463,20 @@ class MirrodinComparisonsTest {
         three.resolveStack();
         assertThat(three.find(keeper).orElseThrow().controller()).isEqualTo(CAROL);
         assertThat(three.asked()).doesNotContain(Question.PLAYER);
+    }
+
+    @Test
+    @Rule({"119.1", "611.2a"})
+    void thePlayerWithTheGreatestLifeTotalGainsControl() {
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        var keeper = three.permanent(ALICE, creature(4, 4, peacekeeping(Extreme.GREATEST)));
+        three.state().updatePlayer(BOB, player -> player.withLife(27));
+        three.passUntil(TurnPart.UPKEEP);
+        three.passUntil(TurnPart.UPKEEP);
+        three.passUntil(TurnPart.UPKEEP);
+
+        three.resolveStack();
+        assertThat(three.find(keeper).orElseThrow().controller()).isEqualTo(BOB);
     }
 
     @Test

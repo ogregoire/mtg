@@ -143,6 +143,34 @@ final class CostHandlers {
                         object -> removal(component, object, payment)));
     }
 
+    /** The cards on top of a library are exiled, and there must be as many as the cost says. */
+    @Provides
+    @Rule({"118.3", "701.13a"})
+    @IntoMap(value = CostHandler.class, key = "Exile")
+    static CostHandler exile() {
+        return CostHandler.of(CostComponent.Exile.class, (component, payment) -> {
+            if (!hasCardsToExile(component, payment)) {
+                throw new IllegalActionException("%s cannot exile %s".formatted(payment.player(), component.objects()));
+            }
+            var context = payment.context();
+            payment.perform(context.queries().objects(component.objects(), context).stream()
+                    .<Action>map(card -> new Action.Move(
+                            card.id(), Zone.EXILE, Entry.under(card.object().owner())))
+                    .toList());
+        });
+    }
+
+    /** Only the top cards of a library are implemented. */
+    @Rule("118.3")
+    private static boolean hasCardsToExile(CostComponent.Exile component, Payment payment) {
+        if (!(component.objects() instanceof Selection.Top top)) {
+            throw new UnsupportedElementException(component);
+        }
+        var context = payment.context();
+        return context.queries().objects(top, context).size()
+                == Math.max(0, context.queries().count(top.amount(), context));
+    }
+
     @Rule("122.1")
     private static Action removal(CostComponent.RemoveCounters component, ObjectView object, Payment payment) {
         var kind = component.kind() instanceof CounterKind.AnyKind
@@ -229,6 +257,7 @@ final class CostHandlers {
                 either.costs().stream()
                         .anyMatch(cost -> cost.components().stream().allMatch(part -> isPossible(part, payment)));
             case CostComponent.ForEach each -> isPossible(times(each, payment.context()), payment);
+            case CostComponent.Exile exile -> hasCardsToExile(exile, payment);
         };
     }
 
@@ -274,7 +303,11 @@ final class CostHandlers {
                 among(remove.objects(), Zone.BATTLEFIELD, payment)
                         .filter(object -> hasCounters(remove, object, payment))
                         .toList();
-            case CostComponent.Mana _, CostComponent.PayLife _, CostComponent.Either _, CostComponent.ForEach _ ->
+            case CostComponent.Mana _,
+                    CostComponent.PayLife _,
+                    CostComponent.Either _,
+                    CostComponent.ForEach _,
+                    CostComponent.Exile _ ->
                 throw new IllegalArgumentException(component + " does not ask for objects");
         };
     }

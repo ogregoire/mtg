@@ -374,4 +374,16 @@ public sealed interface EventPattern {
             requireNonNull(objects, "objects");
         }
     }
+
+    /**
+     * A player shuffles their library.
+     *
+     * @param player who shuffles
+     */
+    @Rule({"701.24a", "701.24e"})
+    record Shuffle(Selection.OfPlayers player) implements EventPattern {
+        public Shuffle {
+            requireNonNull(player, "player");
+        }
+    }
 }

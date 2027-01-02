@@ -208,7 +208,8 @@ class MirrodinComparisonsTest {
                 .containsExactly(new Effect.Apply(
                         new Continuous.Modify(
                                 THIS,
-                                List.of(new Modification.ChangeController(new Selection.WithLowestLifeTotal(YOU)))),
+                                List.of(new Modification.ChangeController(
+                                        new Selection.WithLifeTotal(Extreme.LOWEST, YOU)))),
                         Duration.Fixed.INDEFINITE));
         // Without the sentence about a tie, nothing says who chooses.
         assertFails(CREATURE_LINE, UPKEEP + "the player with the lowest life total gains control of this creature.");

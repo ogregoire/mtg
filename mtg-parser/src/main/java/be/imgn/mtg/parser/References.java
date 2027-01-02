@@ -142,6 +142,10 @@ final class References {
             opening("that")
                     .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
                     .then(phrase("controller"))
+                    .thenReturn(scope -> new Selection.ControllerOf(scope.that())),
+            opening("the")
+                    .then(phrase("artifact's", "creature's", "land's", "permanent's", "spell's"))
+                    .then(phrase("controller"))
                     .thenReturn(scope -> new Selection.ControllerOf(scope.that())));
 
     /** The opponents who cast a spell earlier in the turn, which can have the name of a card that was found. */

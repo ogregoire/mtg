@@ -4,8 +4,10 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.TurnPart;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.value.CoinSide;
 import java.util.Optional;
+import java.util.Set;
 
 /** Something that happened in the game. It shows the objects as they were when it happened. */
 @Rule("608.2i")
@@ -232,12 +234,14 @@ public sealed interface GameEvent {
      *
      * @param permanent the permanent
      * @param player who activated its mana ability
+     * @param mana the types of mana that it produced
      */
     @Rule({"106.12", "106.12a"})
-    record TappedForMana(ObjectView permanent, PlayerId player) implements GameEvent {
+    record TappedForMana(ObjectView permanent, PlayerId player, Set<ManaType> mana) implements GameEvent {
         public TappedForMana {
             requireNonNull(permanent, "permanent");
             requireNonNull(player, "player");
+            mana = Set.copyOf(mana);
         }
 
         @Override
@@ -504,11 +508,13 @@ public sealed interface GameEvent {
      * A player shuffled their library.
      *
      * @param player the player
+     * @param cause who controls the spell or ability that caused it, if any
      */
     @Rule("701.24a")
-    record Shuffle(PlayerId player) implements GameEvent {
+    record Shuffle(PlayerId player, Optional<PlayerId> cause) implements GameEvent {
         public Shuffle {
             requireNonNull(player, "player");
+            requireNonNull(cause, "cause");
         }
 
         @Override

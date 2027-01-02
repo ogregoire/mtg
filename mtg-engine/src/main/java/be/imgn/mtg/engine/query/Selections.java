@@ -16,7 +16,10 @@ import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Quantity;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -238,6 +241,13 @@ final class Selections {
     }
 
     @Provides
+    @Rule({"111.1", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "Created")
+    static SelectionHandler created() {
+        return remembered(Selection.Created.class, Memory.CREATED);
+    }
+
+    @Provides
     @Rule("608.2d")
     @IntoMap(value = SelectionHandler.class, key = "ChosenCards")
     static SelectionHandler chosenCards() {
@@ -340,6 +350,32 @@ final class Selections {
         });
     }
 
+    /** The cards from the top down to the first one of the kind, or the whole library if it has none. */
+    @Provides
+    @Rule({"401.1", "608.2c"})
+    @IntoMap(value = SelectionHandler.class, key = "TopUntil")
+    static SelectionHandler topUntil() {
+        return SelectionHandler.of(
+                Selection.TopUntil.class,
+                (selection, context) -> context
+                        .queries()
+                        .players(selection.zone().player(), context)
+                        .stream()
+                        .flatMap(player -> topUntil(selection.card(), player, context).stream())
+                        .toList());
+    }
+
+    private static List<Subject> topUntil(ObjectFilter card, PlayerId player, Context context) {
+        var cards = new ArrayList<Subject>();
+        for (var next : context.board().state().zone(Zone.LIBRARY, player)) {
+            cards.add(next);
+            if (context.queries().matches(card, context.board().known(next), context)) {
+                break;
+            }
+        }
+        return cards;
+    }
+
     @Provides
     @Rule("608.2k")
     @IntoMap(value = SelectionHandler.class, key = "Sacrificed")
@@ -410,13 +446,17 @@ final class Selections {
                 Selection.CurrentPlayer.class, (selection, context) -> current(selection, PlayerId.class, context));
     }
 
+    /** Only the objects that are in the zone now: one that left it is another object, wherever it last was. */
     @Provides
     @Rule({"109.2a", "400.7"})
     @IntoMap(value = SelectionHandler.class, key = "In")
     static SelectionHandler in() {
         return SelectionHandler.of(
                 Selection.In.class,
-                (selection, context) -> ids(context.queries().objects(selection.objects(), context).stream()
+                (selection, context) -> ids(context.queries().subjects(selection.objects(), context).stream()
+                        .flatMap(subject -> subject instanceof ObjectId id
+                                ? context.board().current(id).stream()
+                                : Stream.<ObjectView>empty())
                         .filter(object -> context.queries().isIn(selection.zone(), object, context))
                         .toList()));
     }
@@ -458,6 +498,34 @@ final class Selections {
                                 : Stream.empty())
                         .<Subject>map(card -> card)
                         .distinct()
+                        .toList());
+    }
+
+    /** The copies that were made and that still exist. */
+    @Provides
+    @Rule({"608.2c", "707.12"})
+    @IntoMap(value = SelectionHandler.class, key = "TheCopy")
+    static SelectionHandler theCopy() {
+        return SelectionHandler.of(
+                Selection.TheCopy.class,
+                (selection, context) -> context.frame().memory().get(Memory.COPIES).stream()
+                        .filter(copy -> context.board().current(copy).isPresent())
+                        .<Subject>map(copy -> copy)
+                        .toList());
+    }
+
+    /** The card that became an object in exile after all the others. */
+    @Provides
+    @Rule({"400.7", "607.2a"})
+    @IntoMap(value = SelectionHandler.class, key = "LastExiled")
+    static SelectionHandler lastExiled() {
+        return SelectionHandler.of(
+                Selection.LastExiled.class,
+                (selection, context) -> context.queries().all(selection.cards(), context).stream()
+                        .filter(card -> card.object().zone() == Zone.EXILE)
+                        .max(Comparator.comparingLong(card -> card.object().timestamp()))
+                        .<Subject>map(ObjectView::id)
+                        .stream()
                         .toList());
     }
 
@@ -525,19 +593,19 @@ final class Selections {
         });
     }
 
-    /** Several players can have the lowest life total: then one player chooses one of them. */
+    /** Several players can have the lowest or the greatest life total: then one player chooses one of them. */
     @Provides
     @Rule({"119.1", "608.2d"})
-    @IntoMap(value = SelectionHandler.class, key = "WithLowestLifeTotal")
-    static SelectionHandler withLowestLifeTotal() {
-        return SelectionHandler.of(Selection.WithLowestLifeTotal.class, (selection, context) -> {
+    @IntoMap(value = SelectionHandler.class, key = "WithLifeTotal")
+    static SelectionHandler withLifeTotal() {
+        return SelectionHandler.of(Selection.WithLifeTotal.class, (selection, context) -> {
             var state = context.board().state();
-            var lowest = state.players().stream()
+            var totals = state.players().stream()
                     .mapToInt(player -> state.player(player).life())
-                    .min()
-                    .orElseThrow();
+                    .summaryStatistics();
+            var wanted = selection.extreme() == Extreme.LOWEST ? totals.getMin() : totals.getMax();
             var tied = state.playersFromActive().stream()
-                    .filter(player -> state.player(player).life() == lowest)
+                    .filter(player -> state.player(player).life() == wanted)
                     .toList();
             if (tied.size() == 1) {
                 return List.of(tied.getFirst());

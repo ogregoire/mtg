@@ -25,6 +25,7 @@ import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.type.SubtypeChoice;
 import be.imgn.mtg.oracle.type.Supertype;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Stat;
@@ -141,6 +142,10 @@ final class Nouns {
                             Comparison.GREATER,
                             new Amount.Count(
                                     new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())))),
+            sequence(
+                    stat().followedBy(phrase("X")),
+                    comparison(),
+                    (stat, comparison) -> new ObjectFilter.WithStat(stat, comparison, new Amount.X())),
             sequence(stat(), digits(), comparison(), Nouns::withStat),
             stat().followedBy(phrase("X"))
                     .map(stat -> new ObjectFilter.WithStat(stat, Comparison.EQUAL, new Amount.X())),
@@ -176,10 +181,30 @@ final class Nouns {
             stat(),
             (extreme, stat) -> new ObjectFilter.WithExtreme(extreme, stat, new ObjectFilter.Any()));
 
+    /** One of several subtypes, after the description: "that's a Soldier or a Knight". */
+    @Rule("205.3")
+    static final Parser<ObjectFilter> THATS = string("that's")
+            .then(Lists.orList(phrase("a", "an").then(Types.SUBTYPE).<ObjectFilter>map(ObjectFilter.OfSubtype::new)))
+            .map(Nouns::oneOf);
+
+    /** What an object has in common with the card that an ability linked to this one exiled. */
+    @Rule({"109.3", "201.2a", "607.2a"})
+    static final Parser<ObjectFilter> LIKE_EXILED = anyOf(
+                    phrase("with the same name as").thenReturn(List.of(Characteristic.NAME)),
+                    phrase("that shares a color or mana value with")
+                            .thenReturn(List.of(Characteristic.COLOR, Characteristic.MANA_VALUE)),
+                    phrase("that shares a color with").thenReturn(List.of(Characteristic.COLOR)))
+            .followedBy(phrase("the exiled card"))
+            .map(characteristics -> oneOf(characteristics.stream()
+                    .<ObjectFilter>map(shared -> new ObjectFilter.SharesWith(shared, new Selection.Exiled()))
+                    .toList()));
+
     static final Parser<ObjectFilter> SUFFIX = anyOf(
             DEALT_DAMAGE,
             EXTREME,
             phrase("on the battlefield").thenReturn(new ObjectFilter.Any()),
+            THATS,
+            LIKE_EXILED,
             phrase("other than").then(THIS).thenReturn(new ObjectFilter.Other(new Selection.This())),
             phrase("that attacked this turn")
                     .thenReturn(
@@ -229,7 +254,9 @@ final class Nouns {
     static final Parser<ObjectFilter> CARD = anyOf(
                     DESCRIPTION.followedBy(CARD_WORD).map(Description::filter),
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
-            .optionallyFollowedBy(anyOf(CHOSEN_VALUE, NAMED), (filter, more) -> allOf(List.of(filter, more)));
+            .optionallyFollowedBy(
+                    anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE)),
+                    (filter, more) -> allOf(List.of(filter, more)));
 
     /** What spells are like, where the words around it already say that they are spells. */
     @Rule("109.2b")
@@ -257,7 +284,8 @@ final class Nouns {
                             phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
                             (noun, single) -> filter -> noun.apply(filter).with(single)),
             sequence(
-                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED).zeroOrMore()),
+                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE))
+                            .zeroOrMore()),
                     CARD_ZONE,
                     (chosen, zone) -> filter -> new Noun(allOf(List.of(filter, allOf(chosen))), zone)));
 

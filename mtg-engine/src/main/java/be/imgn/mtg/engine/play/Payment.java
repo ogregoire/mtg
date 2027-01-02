@@ -100,6 +100,6 @@ public final class Payment {
     }
 
     Paid paid() {
-        return new Paid(moved, sacrificed);
+        return new Paid(moved, sacrificed, frame.x());
     }
 }

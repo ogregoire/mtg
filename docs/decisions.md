@@ -439,6 +439,141 @@ duration, with the first card that needs it.
 - `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
   overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
   that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.
+- The imprint cards refer to "the exiled card" with the existing `Exiled[]` (rule 607.2a; "imprint" is an ability
+  word, rule 207.2c). What another object has in common with that card is the existing filter `SharesWith`, whose
+  `Characteristic` gains `CARD_TYPE`, `MANA_VALUE`, `POWER` and `TOUGHNESS`: "that shares a color with the exiled
+  card" is `SharesWith[COLOR, Exiled[]]`, "a land with the same name as the exiled card" is `SharesWith[NAME, …]`
+  (rule 201.2a: the same name is a name in common), "that shares a color or mana value with" is an `AnyOf` of two,
+  and "protection from each of the exiled card's card types" is `Protection[quality=SharesWith[CARD_TYPE,
+  Exiled[]]]` (rule 702.16a). A filter `OfTypesOf` was refused: it says the same as `SharesWith`.
+- "Has the power, toughness, and creature types of the last creature card exiled with it. It's still a Shapeshifter."
+  is `Modify[This[], [HaveCharacteristics[characteristics=[POWER, TOUGHNESS, CREATURE_TYPE], of=LastExiled[cards=…]],
+  AddSubtypes[subtypes=[SHAPESHIFTER]]]]`. `HaveCharacteristics[characteristics, of]` gives the object what another
+  object has, each in its layer (rules 613.1d and 613.4b); `LastExiled[cards]` is the card exiled last among cards in
+  exile; `AddSubtypes[subtypes]` is "it's still a …" for a subtype, which also makes the effect keep every prior type
+  (rule 205.1b). `SetPowerAndToughness` with two `StatOf` and a set of types was refused: the card names three
+  characteristics of one card in one phrase. `AddTypes` was refused for "still a Shapeshifter": a `TypeLine` needs a
+  card type for a subtype, which the card does not say. The engine implements power with toughness and the creature
+  types, and fails explicitly on the other characteristics.
+- "Create a token that's a copy of the exiled card" is `CreateTokens[…, token=CopyOf[original=Exiled[]]]`: the token
+  of `CreateTokens` is now the sealed `CreatedToken`, a `TokenDefinition` or a `CopyOf[original]` (rules 111.3 and
+  707.2). A second effect for copies was refused: the verb is "create" (pattern 1).
+- "X is the mana value of that card", after an ability whose cost has {X}, is the effect `XIs[amount]` in the order of
+  the text (rule 107.3c): the controller does not choose X, and the engine works it out when the cost is paid and
+  again when the ability resolves. Putting the amount where X was, as "where X is" does in an effect, was refused:
+  the X is a printed symbol of the cost, and symbols stay symbols. `CostComponent.ForEach` was refused: the card does
+  not say "for each".
+- "You may copy the exiled card. If you do, you may cast the copy without paying its mana cost." is `May[You[],
+  [Copy[objects=Exiled[]], May[You[], [Cast[player=You[], spells=TheCopy[], payment=WITHOUT_MANA_COST]]]]]`.
+  `Copy[objects]` creates the copy of a card in the zone of the card (rule 707.12), `TheCopy[]` is "the copy", and
+  `Cast[player, spells, payment]` casts while the ability resolves (rule 608.2g) for `SpellPayment.ITS_COSTS` or
+  `WITHOUT_MANA_COST` (rule 118.9). One `CastCopy` effect was refused: the card has two verbs and two choices. The
+  engine does not copy a spell or an ability on the stack yet (rule 707.10), nor cast a copy of a permanent card, and
+  fails explicitly on both. No card reads `ITS_COSTS` yet.
+- "Adds one mana of any type that land produced" is the existing `ProducedMana.AnyTypeProducedBy`, which the parser
+  now reads after an event that names the land, and which the engine implements: the event of tapping for mana
+  remembers the types of mana that were produced (rule 106.12a).
+
+## 2027-01-02: What instructions did, and the last phrases of Mirrodin
+
+These shapes were built before the owner reviewed them, and each one is open to that review.
+
+- "Equip costs you pay cost {1} less" is `Continuous.EquipCostLess[players=You[], mana]` (rules 118.7a, 602.2b and
+  702.6a). Giving `CostLess` a second kind of thing was refused: its field is `spells`, and an equip cost belongs to
+  an activated ability. Three Modern cards say "… costs you pay cost" (equip, unlock, dash): when the second comes,
+  the keyword becomes a sealed value of one element.
+- "Each creature you control that's a Soldier or a Knight" is the existing `AllOf` with `AnyOf[OfSubtype, OfSubtype]`:
+  "that's a" adds nothing but the subtypes.
+- "If that land was nonbasic" is the existing `If[Matches[Subject[0], Not[OfSupertype[BASIC]]], …]`. "Was" is the
+  last known information of a permanent that left (rule 608.2h), which `Matches` already uses. "The land's
+  controller" is `ControllerOf[Subject[0]]`.
+- "If it's an artifact creature, this spell deals 4 damage to it instead" is `If[Matches[it, filter], [DealDamage 4],
+  [DealDamage 2]]`, which replaces the sentence before it (rule 608.2c), as "add … instead" already does. The
+  sentence before must be one `DealDamage` from the same source to the same object, or the text fails. A replacement
+  effect was refused: nothing is replaced, the spell has one instruction that depends on a condition.
+- "Target player discards two cards unless they discard an artifact card" is `If[Unless[Pays[player, Cost[Discard[
+  Chosen[player, 1, artifact card in that player's hand]]]]], [Discard two], []]` (rule 118.12a).
+- "Sacrifice another artifact. If you can't, …" is `If[Unless[MustPay[You[], Cost[Sacrifice[…]]]], effects, []]`.
+  Rule 118.12 says that the action is a cost paid on resolution, and that "if you can't" checks whether the player
+  started to pay it. `Condition.MustPay[player, cost]` is the sibling of `Pays` for a cost that is not optional; the
+  player is not asked. A boolean on `Pays` was refused: prefer an element to a boolean. An `Effect.Sacrifice`
+  followed by a condition "nothing was sacrificed" was refused: the rule says that it is a cost. Mana that must be
+  paid, and a cost with X, fail explicitly.
+- "Exile the top ten cards of your library", as a cost, is `CostComponent.Exile[Top[10, Library[You[]]]]` (rules 118.3
+  and 701.13a). It cannot be paid with fewer cards. Any other selection fails explicitly in the engine.
+- "You may pay {X}. If you do, … with mana value X or less" is the existing `If[Pays[You[], {X}], …]` and
+  `WithStat[MANA_VALUE, AT_MOST, X[]]`. The controller chooses X as the cost is paid (rule 107.3f), and the
+  instructions that follow use it. An X that another player would choose fails explicitly.
+- "Create an X/X … token, where X is the number of cards in your hand" is `WhereX[x=Count[…], effects=[CreateTokens[…
+  stats=Creature[Variable[], Variable[]]]]]` (rules 107.3c and 608.2h): X is counted once, and the token is created
+  with those numbers. A `PrintedNumber` that holds an `Amount` was refused: a printed number is what is printed, and
+  the card prints X. Putting the amount on `CreateTokens` was refused: "where X is" can define the X of any
+  instruction. An "X/X" token without "where X is" takes the X of its spell or ability (rule 107.3a); "where X is"
+  after a token that has no X fails.
+- "Remove all of them from it and create that many … tokens" is `RemoveCounters[This[], All[], CHARGE]` and
+  `CreateTokens[You[], RemovedCounters[], …]`. "Them" are the counters that the condition of the ability names.
+  `Amount.RemovedCounters[]` is how many counters the instructions removed (rules 122.1 and 608.2c). Counting the
+  counters again was refused: they are gone. `EventAmount` was refused: the event of the ability is the upkeep.
+- "Exile them at the beginning of the next end step" refers to the tokens that the sentence before created: the
+  instructions have the subject `Created[]`, and the delayed ability says `Move[Subject[0], Exile[]]`, as the
+  pattern for what is referred to later says (rules 111.1 and 603.7c). `Selection.Created` is a reference, like
+  `Found` and `Sacrificed`.
+- "Until end of turn, you gain control of target creature and it gains haste" is two `Apply[Modify[…],
+  UNTIL_END_OF_TURN]`, one with `ChangeController[You[]]` and one with `GainAbility[HASTE]`: the existing elements.
+- "Sacrifice a creature. This spell deals damage equal to that creature's power" is `Effect.Sacrifice` and
+  `StatOf[POWER, Sacrificed[]]`. `Sacrificed` was only what a cost sacrificed; it is now also what the instructions
+  had a player sacrifice, with its last known information (rule 608.2h). A chosen subject was refused: the creature
+  is chosen as the instruction is followed, not before (rule 701.21a).
+- "Gains protection from artifacts or from the color of your choice" is `ChooseOne[You[], [[protection from
+  artifacts], [ChooseColor[You[]], protection from OfColor[ChosenColor[]]]]]`: a choice is an effect and a reference
+  to what was chosen (rules 608.2d and 702.16a). A quality "artifacts or a chosen color" was refused: it would be
+  protection from both.
+- "If you cast it from your hand" is `Condition.Cast[player=You[], object=This[], from=Hand[You[]]]` (rules 400.7d and
+  601.2a). The permanent remembers who cast the spell that it was, and from which zone; a permanent that was put
+  onto the battlefield was not cast. A `Happened[SpellCast[…]]` was refused: the event pattern does not say where
+  the spell was cast from, and the object is another one now.
+- "If that player discards an artifact card this way" is `Happened[Discard[player, artifact], THIS_WAY]`.
+  `Period.THIS_WAY` is the time since these instructions began (rules 608.2c and 608.2i). A reference to the
+  discarded card was refused: the card says what happened, not which card. Outside instructions that are being
+  followed, `THIS_WAY` fails explicitly.
+- "Whenever a spell or ability causes a player to shuffle their library" is `CausedBy[Shuffle[EachPlayer[ALL]],
+  Any[]]` (rules 701.24a and 701.24e). `EventPattern.Shuffle[player]` is new; `CausedBy` existed, and its cause is
+  now any spell or ability, or one that some players control. "That player" is `FromEvent[PLAYER]`. Every shuffle
+  that the engine performs today is caused by a spell or an ability, except those of the start of the game.
+- "Reveal cards from the top of your library until you reveal a land card" is the `Reveal` that exists, of
+  `TopUntil[zone, card]`: the cards from the top down to the first card of the kind, or the whole library when it has
+  none (rules 701.20a and 401.1). It is a selection beside `Top[amount, zone]`, so that "exile cards from the top …
+  until" can use it too. A `Repeat` of revealing one card was refused: `Revealed[]` would be the last card only, and
+  the card has one verb. "A card with that name" is `WithName[ChosenCardName[]]` after "Choose a card name". The
+  amount of "until you reveal two land cards" is not in it: no card of the set says it, and it fails.
+- After such a revealing, "that card" and "the revealed land card" are the cards of that kind among the revealed ones,
+  `Every[Objects[Library[…], AllOf[…, Revealed[]]]]`, as "all land cards revealed this way" already was; "the number
+  of nonland cards revealed this way" counts the same way; "the rest" and "all other cards revealed this way" are
+  `In[Library[…], Revealed[]]`: the revealed cards that are still in the library (rule 701.20b). No new reference was
+  added for "that card". `In` now means the objects that are in the zone now: it took one that an earlier sentence
+  had put onto the battlefield for a card of the library.
+- "If the revealed land card was a Mountain, this artifact deals double that damage instead" makes an `If` of the
+  sentence before it, with `Times[2, …]` of its amount, as "add … instead" does for mana (rule 608.2c).
+- "The player puts that card onto the battlefield" names who puts it there, so the destination is
+  `Battlefield[entering=[UnderControlOf[…]]]` with that player, which rule 110.2a makes true: `Move` has no player
+  of its own. Where "the player may put it onto the battlefield", the `May` names the player, and the engine puts
+  the card under the control of the player who may.
+- "You may have this artifact enter as a copy of any artifact on the battlefield" is
+  `Replace[Enters[This[]], May[player, EnterAsCopy[original=Chosen[You[], 1, Objects[BATTLEFIELD, …]]]]]`.
+  `EnterAsCopy` stands beside `EnterTapped` and `EnterWithCounters` (rules 614.1c and 707.5), and `Replacement.May`
+  says "you may have". A `DoAlso` of an `Apply` of `BecomeCopy` was refused: rule 707.5 says that the permanent does
+  not enter and then become a copy, and no duration is stated. The engine gives the entering object the copiable
+  values (rule 707.2), so the "enters" abilities of the original work, and lets such an effect be chosen before the
+  others (rule 616.1c). `BecomeCopy` stays for an effect that makes a permanent a copy later; no card uses it yet.
+- "Its controller chooses target permanent" is a target whose kind is `ChosenBy[chooser, kind]`: the card says who
+  chooses, against rule 115.1 (rule 101.1), as the ability is put on the stack (rule 603.3d). A chooser in every
+  `Target` was refused: it would print `chooser=You[]` on every target of every card. "Another player controls" is
+  `ControlledBy[Except[chooser]]`, and "shares a card type with it" is `SharesWith[CARD_TYPE, …]`.
+- "Exchange control of those permanents" is `ExchangeControl[objects]`, of the two permanents (rules 701.12a and
+  701.12b). The engine does nothing unless both are on the battlefield under different players, and fails on more
+  than two objects. The exchange of life totals (rule 701.12c) will be another effect.
+- "Search your library for any number of artifact cards" is `quantity=AnyNumber[]`, and "that many", after cards
+  that were found, is `Count[Found[]]`; where no cards were mentioned it stays the number of the event.
 - "A creature dealt damage by equipped creature this turn" is the filter `DealtDamageBy[sources, period]` (rules 120.1
   and 608.2i). The source is whatever its description means now: the Equipment may have moved since the damage.
   `Did[event=DealsDamage[…]]` was refused: it reads as if the creature had dealt the damage.
@@ -459,9 +594,11 @@ duration, with the first card that needs it.
   to the damage prevented this way" (rule 615.5). A second effect after the `Apply` was refused: the life is gained
   when the damage is prevented, not when the spell resolves. A shield for "the next time" a source would deal damage
   prevents all the damage that the source deals at that time (rule 615.8), and the life is gained once for all of it.
-- "The player with the lowest life total" is `WithLowestLifeTotal[chooserIfTied]` (rules 119.1 and 608.2d). The
-  sentence "if two or more players are tied for lowest life total, you choose one of them" is its field; without
-  that sentence the text fails, because nothing says who would choose. The name of the field is accepted for now.
+- "The player with the lowest life total" is `WithLifeTotal[extreme=LOWEST, chooserIfTied]` (rules 119.1 and
+  608.2d), with the `Extreme` of `WithExtreme`: one word of the cards, one value. The sentence "if two or more
+  players are tied for lowest life total, you choose one of them" is the field `chooserIfTied`; without that sentence
+  the text fails, because nothing says who would choose. The name of the field is accepted for now. The parser reads
+  only "lowest". A `WithLowestLifeTotal` was refused: "highest life total" would need a twin.
 - "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value" is a
   `Modify` of `Each[…]` with `AddTypes` and `SetPowerAndToughness[Each[StatOf[MANA_VALUE, It[]]]]`: "artifact
   creature" keeps the other types (rule 205.1b), and the artifacts that it applied to in layer 4 are the ones whose

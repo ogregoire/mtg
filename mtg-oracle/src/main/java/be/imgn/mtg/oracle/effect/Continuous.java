@@ -5,6 +5,7 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
@@ -431,6 +432,20 @@ public sealed interface Continuous {
         public SpendOnly {
             mana = Set.copyOf(mana);
             requireNonNull(on, "on");
+        }
+    }
+
+    /**
+     * The equip costs that players pay cost less mana: "Equip costs you pay cost {1} less".
+     *
+     * @param players who pays less
+     * @param mana how much less, as the card prints it
+     */
+    @Rule({"118.7a", "602.2b", "702.6a"})
+    record EquipCostLess(Selection.OfPlayers players, ManaCost mana) implements Continuous {
+        public EquipCostLess {
+            requireNonNull(players, "players");
+            requireNonNull(mana, "mana");
         }
     }
 }

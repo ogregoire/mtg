@@ -9,6 +9,7 @@ import be.imgn.mtg.oracle.mana.ProducedMana;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** Which mana a player adds, once the player chose what the card leaves open. */
 @Rule({"106.4", "106.5"})
@@ -32,25 +33,24 @@ final class ManaProduction {
                 }
                 yield added;
             }
-            case ProducedMana.ForEach each -> {
-                var added = new ArrayList<ManaType>();
-                for (var i = 0; i < resolution.count(each.count()); i++) {
-                    added.addAll(of(each.mana(), player, resolution));
-                }
-                yield added;
-            }
-            case ProducedMana.AmountOf amountOf -> {
-                var added = new ArrayList<ManaType>();
-                for (var i = 0; i < resolution.count(amountOf.amount()); i++) {
-                    added.addAll(printed(amountOf.mana(), player, resolution));
-                }
-                yield added;
-            }
-            case ProducedMana.OfColor _,
-                    ProducedMana.DifferentColors _,
-                    ProducedMana.AnyTypeProducibleBy _,
-                    ProducedMana.AnyTypeProducedBy _ -> throw new UnsupportedElementException(mana);
+            case ProducedMana.ForEach each ->
+                repeated(resolution.count(each.count()), () -> of(each.mana(), player, resolution));
+            case ProducedMana.AmountOf amountOf ->
+                repeated(resolution.count(amountOf.amount()), () -> printed(amountOf.mana(), player, resolution));
+            case ProducedMana.AnyTypeProducedBy by ->
+                sameType(resolution.count(by.amount()), ProducibleMana.types(by, context), player, resolution);
+            case ProducedMana.OfColor _, ProducedMana.DifferentColors _, ProducedMana.AnyTypeProducibleBy _ ->
+                throw new UnsupportedElementException(mana);
         };
+    }
+
+    /** Adds mana several times, with its choices each time. */
+    private static List<ManaType> repeated(int times, Supplier<List<ManaType>> once) {
+        var added = new ArrayList<ManaType>();
+        for (var i = 0; i < times; i++) {
+            added.addAll(once.get());
+        }
+        return added;
     }
 
     /** A choice between single symbols is a choice of a type of mana. */

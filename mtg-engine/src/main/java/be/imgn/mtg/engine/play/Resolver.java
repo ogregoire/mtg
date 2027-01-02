@@ -3,10 +3,12 @@ package be.imgn.mtg.engine.play;
 import be.imgn.inject.Inject;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.layer.Layers;
+import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.ChosenMode;
 import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameState;
+import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -92,7 +94,8 @@ final class Resolver {
         var before = state.cause();
         var shown = state.showings();
         state.setCause(Optional.of(frame.you()));
-        new Resolution(this, frame, moved).follow(effects);
+        var since = frame.memory().with(Memory.SINCE, Optional.of(state.historyLength()));
+        new Resolution(this, frame.with(since), moved).follow(effects);
         state.setCause(before);
         state.keepShowing(shown);
     }
@@ -108,14 +111,33 @@ final class Resolver {
             } else {
                 var texts = StackText.of(object).modes();
                 for (var mode : modes) {
+                    var effects = texts.get(mode.index()).effects();
                     follow(
-                            texts.get(mode.index()).effects(),
-                            Announcer.frame(object, mode),
+                            effects,
+                            defined(effects, Announcer.frame(object, mode)),
                             object.object().announcement().moved());
                 }
             }
         }
         leaveStack(object);
+    }
+
+    /** Returns the frame in which X is what the text says it is now, if the text defines it. */
+    @Rule("107.3c")
+    private Frame defined(List<Effect> effects, Frame frame) {
+        return definedX(effects, queries.context(table.current(), frame))
+                .map(frame::withX)
+                .orElse(frame);
+    }
+
+    /** Returns the value that instructions give to X, if they define it. */
+    @Rule("107.3c")
+    static Optional<Integer> definedX(List<Effect> effects, Context context) {
+        return effects.stream()
+                .filter(Effect.XIs.class::isInstance)
+                .map(Effect.XIs.class::cast)
+                .findFirst()
+                .map(x -> context.queries().count(x.amount(), context));
     }
 
     @Rule({"603.4", "608.2a"})

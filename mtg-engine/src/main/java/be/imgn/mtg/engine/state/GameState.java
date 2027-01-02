@@ -577,6 +577,26 @@ public final class GameState {
     }
 
     /**
+     * Returns how many events the game has seen.
+     *
+     * @return the length of the history
+     */
+    public int historyLength() {
+        return history.size();
+    }
+
+    /**
+     * Returns the events after the first ones.
+     *
+     * @param length how many events to leave out
+     * @return the later events, in order
+     */
+    @Rule("608.2c")
+    public Stream<GameEvent> historySince(int length) {
+        return history.stream().skip(length).map(PastEvent::event);
+    }
+
+    /**
      * Records that something happened, during the current turn.
      *
      * @param event the event
@@ -801,6 +821,8 @@ public final class GameState {
                     case THIS_TURN -> past.turn() == turn.number();
                     case LAST_TURN -> past.turn() == turn.number() - 1;
                     case THIS_GAME -> true;
+                    case THIS_WAY ->
+                        throw new IllegalArgumentException("only the instructions know what happened this way");
                 })
                 .map(PastEvent::event);
     }

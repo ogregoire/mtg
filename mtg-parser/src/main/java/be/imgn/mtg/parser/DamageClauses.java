@@ -63,7 +63,20 @@ final class DamageClauses {
                             .followedBy(phrase("source of your choice")),
                     phrase("source of your choice of the chosen color")
                             .thenReturn(new ObjectFilter.OfColor(new ColorChoice.ChosenColor())),
+                    phrase("source of your choice").then(Nouns.LIKE_EXILED),
                     phrase("source of your choice").thenReturn(new ObjectFilter.Any())));
+
+    /** All the damage of a source that is chosen as the prevention effect is created. */
+    @Rule({"609.7a", "615.1a"})
+    static final Parser<Phrase<List<Effect>>> PREVENT_ALL_FROM_SOURCE = opening(
+                    "prevent all damage that would be dealt this turn by")
+            .then(SOURCE_OF_CHOICE)
+            .map(filter -> Phrase.of(List.of(
+                    new Effect.ChooseSource(new Selection.You(), filter),
+                    preventing(
+                            new EventPattern.DealsDamage(
+                                    CHOSEN_SOURCE, DamageRecipients.Anything.ANYTHING, DamageKind.ANY),
+                            new Prevented.All()))));
 
     static final Parser<Phrase<List<Effect>>> PREVENT_FROM_SOURCE = opening("the next time")
             .then(SOURCE_OF_CHOICE)

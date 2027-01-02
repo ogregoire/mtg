@@ -80,6 +80,17 @@ public record Frame(
     }
 
     /**
+     * Returns this frame with another value of X.
+     *
+     * @param newX the value
+     * @return the changed frame
+     */
+    @Rule({"107.3c", "107.3f"})
+    public Frame withX(int newX) {
+        return new Frame(source, you, targets, event, newX, memory);
+    }
+
+    /**
      * Returns this frame with something else to remember.
      *
      * @param newMemory what to remember

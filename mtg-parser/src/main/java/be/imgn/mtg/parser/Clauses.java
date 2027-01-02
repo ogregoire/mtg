@@ -9,10 +9,15 @@ import static com.google.common.labs.parse.Parser.string;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.ability.TargetKind;
+import be.imgn.mtg.oracle.card.PrintedNumber;
+import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.CreatedToken;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -20,8 +25,11 @@ import be.imgn.mtg.oracle.effect.Entering;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.SpellPayment;
+import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
@@ -35,9 +43,11 @@ import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Duration;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Size;
 import be.imgn.mtg.oracle.value.Stat;
@@ -83,8 +93,11 @@ final class Clauses {
                     opening("return").then(References.OBJECTS),
                     TO,
                     (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))),
+            opening("exile")
+                    .then(phrase("them"))
+                    .thenReturn(scope -> new Effect.Move(scope.them(), new Destination.Exile())),
             sequence(
-                    opening("exile").then(References.OBJECTS),
+                    opening("exile").then(anyOf(References.OBJECTS, References.CHOSEN)),
                     phrase("and all")
                             .then(Nouns.PERMANENT)
                             .followedBy(phrase("attached to it"))
@@ -115,6 +128,8 @@ final class Clauses {
             phrase("onto the battlefield").thenReturn(_ -> new Destination.Battlefield()),
             phrase("on the bottom of your library")
                     .thenReturn(_ -> new Destination.OnBottom(new PlayerZone.Library(new Selection.You()))),
+            phrase("on the bottom of its owner's library")
+                    .thenReturn(moved -> new Destination.OnBottom(new PlayerZone.Library(ownerOf(moved)))),
             phrase("on top of its owner's library")
                     .thenReturn(moved -> new Destination.OnTop(new PlayerZone.Library(ownerOf(moved)))),
             phrase("on top of their owners' libraries", "on top of their owner's library")
@@ -135,12 +150,51 @@ final class Clauses {
     @Rule({"111.3", "111.4", "701.7a"})
     static final Parser<Phrase<Effect>> CREATE_TOKENS = sequence(
             opening("create")
-                    .then(Parser.anyOf(
-                            phrase("a", "an").thenReturn(Amount.of(1)),
-                            phrase("that many").thenReturn(new Amount.EventAmount()),
-                            Amounts.NUMBER)),
+                    .then(Parser.<Phrase<Amount>>anyOf(
+                            phrase("a", "an").thenReturn(Phrase.of(Amount.of(1))),
+                            phrase("that many").thenReturn(Scope::thatMany),
+                            Amounts.NUMBER.map(Phrase::of))),
             TokenTexts.CREATURE,
-            (amount, token) -> Phrase.of(new Effect.CreateTokens(new Selection.You(), amount, token)));
+            string(",").then(phrase("where X is")).then(Amounts.THE_NUMBER_OF).optional(),
+            (amount, token, x) -> scope -> {
+                scope.mentionCreated();
+                return whereX(new Effect.CreateTokens(new Selection.You(), amount.in(scope), token), x);
+            });
+
+    /** A token that has the copiable values of another object, which the next sentence can call "that card". */
+    @Rule({"707.2", "701.7a"})
+    static final Parser<Phrase<Effect>> CREATE_COPY = opening("create a token that's a copy of")
+            .then(References.OBJECTS)
+            .map(objects -> scope -> {
+                var original = objects.in(scope);
+                scope.mention(original);
+                return new Effect.CreateTokens(new Selection.You(), Amount.of(1), new CreatedToken.CopyOf(original));
+            });
+
+    /** The value that the text gives to the X of a cost. */
+    @Rule("107.3c")
+    static final Parser<Phrase<Effect>> X_IS = sequence(
+            opening("X is the").then(Amounts.STAT).followedBy(phrase("of")),
+            References.OBJECTS,
+            (stat, objects) -> objects.map(measured -> new Effect.XIs(new Amount.StatOf(stat, measured))));
+
+    /** A copy of a card, which later words call "the copy". */
+    @Rule("707.12")
+    static final Parser<Phrase<List<Effect>>> COPY_CARD = opening("copy")
+            .then(References.EXILED)
+            .map(card -> scope -> {
+                scope.mention(new Selection.TheCopy());
+                return List.of(new Effect.Copy(card));
+            });
+
+    /** Casting the copy that the words before made, while the ability resolves. */
+    @Rule({"118.9", "608.2g", "707.12"})
+    static final Parser<Phrase<Effect>> CAST_COPY = sequence(
+            opening("cast the copy"),
+            phrase("without paying its mana cost")
+                    .thenReturn(SpellPayment.WITHOUT_MANA_COST)
+                    .orElse(SpellPayment.ITS_COSTS),
+            (_, payment) -> scope -> new Effect.Cast(new Selection.You(), scope.copy(), payment));
 
     @Rule({"701.19a", "701.19b"})
     static final Parser<Phrase<Effect>> REGENERATE = onObjects("regenerate", Effect.Regenerate::new);
@@ -181,6 +235,16 @@ final class Clauses {
             References.TARGET_OBJECT,
             (total, kind, targets) ->
                     targets.map(among -> new Effect.DistributeCounters(total, kind, (Selection.Subject) among)));
+
+    /** The counters that the condition of the ability is about, all removed: "remove all of them from it". */
+    @Rule({"122.1", "608.2c"})
+    static final Parser<Phrase<Effect>> REMOVE_THEM = opening("remove all of them from")
+            .then(References.OBJECTS)
+            .map(objects -> scope -> {
+                var from = objects.in(scope);
+                scope.count(new Amount.RemovedCounters());
+                return new Effect.RemoveCounters(from, new Removed.All(), scope.counters());
+            });
 
     @Rule("122.1")
     static final Parser<Phrase<Effect>> REMOVE_COUNTERS = sequence(
@@ -256,6 +320,21 @@ final class Clauses {
             (objects, changes) -> objects.map(changed -> List.of(
                     new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN))));
 
+    /** Control of a permanent for this turn, and what it gains for as long: "and it gains haste". */
+    @Rule({"611.2a", "613.1b", "613.1f"})
+    static final Parser<Phrase<List<Effect>>> CONTROL_THIS_TURN = sequence(
+            opening("until end of turn")
+                    .followedBy(",")
+                    .then(phrase("you gain control of"))
+                    .then(References.OBJECTS),
+            phrase("and it").then(Changes.GAINS).optional(),
+            (objects, abilities) -> objects.map(gained -> Stream.concat(
+                            Stream.of(List.<Modification>of(new Modification.ChangeController(new Selection.You()))),
+                            abilities.stream())
+                    .<Effect>map(changes ->
+                            new Effect.Apply(new Continuous.Modify(gained, changes), Duration.Fixed.UNTIL_END_OF_TURN))
+                    .toList()));
+
     /** Creatures that must block a creature this turn, whichever creatures these are by then. */
     @Rule({"509.1c", "611.2c"})
     static final Parser<Phrase<Effect>> MUST_BLOCK = opening("all creatures able to block")
@@ -308,10 +387,14 @@ final class Clauses {
             phrase("discards all cards of that color")
                     .thenReturn(players -> Phrase.of(new Effect.Discard(
                             players, inHand(players, new ObjectFilter.OfColor(new ColorChoice.ChosenColor()))))),
-            phrase("reveals their hand").thenReturn(players -> scope -> {
+            phrase("reveals the top card of their library").thenReturn(players -> scope -> {
                 scope.mention(new Selection.Revealed());
-                return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
+                return new Effect.Reveal(players, new Selection.Top(Amount.of(1), new PlayerZone.Library(players)));
             }),
+            phrase("reveals cards from the top of their library until they reveal")
+                    .then(CardClauses.UNTIL_CARD)
+                    .map(CardClauses::revealUntil),
+            phrase("reveals their hand").thenReturn(players -> scope -> revealHand(players, scope)),
             phrase("puts").then(COUNTERS_ON).map(counters -> _ -> counters),
             phrase("exiles a")
                     .then(Nouns.CARD)
@@ -371,11 +454,31 @@ final class Clauses {
                     PORTIONS.map(portions ->
                             source -> scope -> new Effect.DealDamage(source.in(scope), damage(portions.in(scope)))),
                     sequence(
+                            phrase("damage equal to the number of")
+                                    .then(Nouns.CARD)
+                                    .followedBy(phrase("revealed this way to")),
+                            References.RECIPIENT,
+                            (cards, recipient) -> source -> scope -> {
+                                var dealer = source.in(scope);
+                                var amount = new Amount.Count(scope.amongRevealed(cards));
+                                return new Effect.DealDamage(dealer, amount, recipient.in(scope));
+                            }),
+                    sequence(
                             phrase("damage equal to").then(Amounts.STAT_OF).followedBy(phrase("to")),
                             References.RECIPIENT,
                             (amount, recipient) -> source -> scope -> {
                                 var dealer = source.in(scope);
                                 return new Effect.DealDamage(dealer, amount.apply(dealer), recipient.in(scope));
+                            }),
+                    sequence(
+                            phrase("damage equal to that creature's")
+                                    .then(Amounts.STAT)
+                                    .followedBy(phrase("to")),
+                            References.RECIPIENT,
+                            (stat, recipient) -> source -> scope -> {
+                                var dealer = source.in(scope);
+                                var amount = new Amount.StatOf(stat, scope.thatOne());
+                                return new Effect.DealDamage(dealer, amount, recipient.in(scope));
                             }),
                     sequence(
                             phrase("damage to").then(References.RECIPIENT),
@@ -385,6 +488,45 @@ final class Clauses {
                                 var dealtTo = recipient.in(scope);
                                 return new Effect.DealDamage(dealer, amount.in(scope), dealtTo);
                             })));
+
+    /** What follows damage of which twice as much is dealt if the card that ended a revealing is of a kind. */
+    @Rule({"120.1", "608.2c"})
+    static final Parser<Phrase<UnaryOperator<List<Effect>>>> DOUBLED = sequence(
+            phrase("If the revealed").then(Nouns.CARD),
+            phrase("was a", "was an").then(Types.SUBTYPE_NOUN).followedBy(","),
+            References.THIS
+                    .followedBy(phrase("deals double that damage instead"))
+                    .followedBy("."),
+            (cards, subtype, _) -> scope -> {
+                var condition = new Condition.Matches(
+                        new Selection.Every(scope.amongRevealed(cards)), new ObjectFilter.OfSubtype(subtype));
+                return usual -> doubled(usual, condition);
+            });
+
+    /** A player other than the controller chooses a target for the ability, among what another player controls. */
+    @Rule({"101.1", "115.1d", "603.3d"})
+    static final Parser<Phrase<List<Effect>>> CHOOSES_TARGET = sequence(
+            References.CONTROLLER.followedBy(phrase("chooses target")),
+            Nouns.PERMANENT
+                    .followedBy(phrase("another player controls"))
+                    .followedBy(phrase("that shares a card type with it")),
+            (controller, permanents) -> scope -> {
+                var chooser = controller.in(scope);
+                var it = scope.it();
+                var kind = new Objects(
+                        Zone.BATTLEFIELD,
+                        Nouns.allOf(List.of(
+                                permanents,
+                                new ObjectFilter.ControlledBy(new Selection.Except(chooser)),
+                                new ObjectFilter.SharesWith(Characteristic.CARD_TYPE, it))));
+                var target = scope.target(new Target(Amount.of(1), new TargetKind.ChosenBy(chooser, kind)));
+                scope.mention((Selection.OfObjects) target);
+                return List.of();
+            });
+
+    @Rule({"701.12a", "701.12b"})
+    static final Parser<Phrase<Effect>> EXCHANGE = opening("exchange control of those permanents")
+            .thenReturn(scope -> new Effect.ExchangeControl(scope.both()));
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_COLOR =
@@ -401,6 +543,21 @@ final class Clauses {
                                     List.of(new Modification.SetColors(Set.of(new ColorChoice.ChosenColor())))),
                             Duration.Fixed.UNTIL_END_OF_TURN)));
 
+    /** Protection from a quality that the card names, or from a color that the controller chooses then. */
+    @Rule({"608.2d", "702.16a"})
+    static final Parser<Function<Selection.OfObjects, List<Effect>>> PROTECTION_OF_CHOICE = phrase(
+                    "gains protection from")
+            .then(Parser.<ObjectFilter>anyOf(
+                    Nouns.COLOR.map(ObjectFilter.OfColor::new), Nouns.TYPE.map(ObjectFilter.OfType::new)))
+            .followedBy(phrase("or from the color of your choice until end of turn"))
+            .map(quality -> changed -> List.of(new Effect.ChooseOne(
+                    new Selection.You(),
+                    List.of(
+                            List.of(protection(changed, quality)),
+                            List.of(
+                                    new Effect.ChooseColor(new Selection.You()),
+                                    protection(changed, new ObjectFilter.OfColor(new ColorChoice.ChosenColor())))))));
+
     /**
      * Everything that objects do, or that happens to them, after their description. What a permanent becomes without a
      * duration, it is until the end of the game.
@@ -410,6 +567,7 @@ final class Clauses {
             References.OBJECTS,
             Parser.<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>>anyOf(
                     DAMAGE.map(damage -> source -> damage.apply(source).map(List::of)),
+                    PROTECTION_OF_CHOICE.map(effects -> objects -> objects.map(effects)),
                     anyOf(CHANGE, CANT_BLOCK)
                             .map(effect -> objects -> objects.map(effect).map(List::of)),
                     BECOMES_CHOSEN_COLOR.map(effects -> objects -> objects.map(effects)),
@@ -465,6 +623,10 @@ final class Clauses {
                     phrase("adds")
                             .then(anyOf(ManaClauses.FOR_EACH_OF_THEIRS, ManaClauses.MANA))
                             .map(add -> players -> players.map(add)),
+                    phrase("adds")
+                            .then(ManaClauses.OF_TYPE_PRODUCED)
+                            .map(add -> players ->
+                                    scope -> add.apply(players.in(scope)).in(scope)),
                     CardClauses.REPLACE_HAND.map(replace -> players -> players.map(replace)),
                     actions(THEIR_ACTION).map(actions -> players -> sameSubject(players, actions))),
             (players, clause) -> clause.apply(players));
@@ -496,16 +658,24 @@ final class Clauses {
                             PUT,
                             COUNTERS,
                             DISTRIBUTE,
+                            REMOVE_THEM,
                             REMOVE_COUNTERS,
                             SACRIFICE_OBJECT,
                             CardClauses.SEARCH,
                             CardClauses.FOUND_CARDS,
                             CardClauses.SHOW,
+                            CardClauses.REVEAL_UNTIL,
+                            CardClauses.REVEALED_CARDS,
+                            CardClauses.CHOOSE_NAME,
+                            EXCHANGE,
                             CardClauses.CHOOSE_CARD,
                             TAP_OR_UNTAP,
                             DamageClauses.PREVENTION,
                             CHOOSE_COLOR,
                             SACRIFICE_ALL,
+                            CREATE_COPY,
+                            X_IS,
+                            CAST_COPY,
                             CREATE_TOKENS,
                             LAND_PLAYS,
                             GROUP_CHANGE,
@@ -513,10 +683,14 @@ final class Clauses {
                     .map(effect -> effect.map(List::of)),
             ManaClauses.ADD.map(Phrase::of),
             BECOMES_THIS_TURN,
+            CONTROL_THIS_TURN,
             PHASES,
             CardClauses.SORT_CARDS,
+            CardClauses.PLAYER_SORTS,
+            CHOOSES_TARGET,
             DamageClauses.PREVENT_FROM_SOURCE,
             DamageClauses.PREVENT_FROM_TARGET,
+            DamageClauses.PREVENT_ALL_FROM_SOURCE,
             DamageClauses.REDIRECT,
             OBJECT_CLAUSE,
             CHANGE_TEXT,
@@ -532,7 +706,9 @@ final class Clauses {
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> HAVE = sequence(
             phrase("have").then(References.PLAYERS),
-            playerAction(Words::phrase),
+            anyOf(
+                    playerAction(Words::phrase),
+                    phrase("reveal their hand").thenReturn(players -> scope -> revealHand(players, scope))),
             (players, action) -> sameSubject(players, List.of(action)));
 
     /**
@@ -570,6 +746,18 @@ final class Clauses {
                 return List.of(unless(new Selection.ControllerOf(scope.it()), cost, otherwise));
             });
 
+    /** What follows effects on a player that happen only if that player does not discard a card of a kind. */
+    @Rule("118.12a")
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_THEY_DISCARD = sequence(
+            phrase("unless they discard").then(Costs.QUANTITY),
+            Nouns.CARD,
+            (quantity, cards) -> effects -> scope -> {
+                var otherwise = effects.in(scope);
+                var player = scope.thatPlayer();
+                var discarded = new Selection.Chosen(player, quantity, new Objects(new PlayerZone.Hand(player), cards));
+                return List.of(unless(player, new Cost(List.of(new CostComponent.Discard(discarded))), otherwise));
+            });
+
     /** What follows effects that happen only if something is not true, as in "unless an opponent was dealt damage". */
     @Rule("608.2c")
     static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_TRUE = phrase("unless")
@@ -581,7 +769,7 @@ final class Clauses {
      * What follows effects that happen only if something is true, as in "destroy target artifact if its mana value".
      */
     @Rule("608.2c")
-    static final Parser<UnaryOperator<Phrase<List<Effect>>>> IF_TRUE = phrase("if")
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> ONLY_IF = phrase("if")
             .then(Conditions.AFTER)
             .map(condition -> effects -> scope -> {
                 var then = effects.in(scope);
@@ -607,7 +795,7 @@ final class Clauses {
     static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(
             MAY,
             SIMPLE.optionallyFollowedBy(
-                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, UNLESS_TRUE, IF_TRUE, DELAYED),
+                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, UNLESS_THEY_DISCARD, UNLESS_TRUE, ONLY_IF, DELAYED),
                     (effects, change) -> change.apply(effects)));
 
     /** One or more instructions. "Then" says only that they are followed in order, which they always are. */
@@ -639,7 +827,7 @@ final class Clauses {
     @Rule("608.2d")
     static final Parser<Phrase<List<Effect>>> IF_DONE = sequence(
             opening("you may")
-                    .then(YOUR_ACTIONS)
+                    .then(anyOf(HAVE, COPY_CARD, YOUR_ACTIONS))
                     .followedBy(".")
                     .followedBy(phrase("If you do"))
                     .followedBy(","),
@@ -648,6 +836,57 @@ final class Clauses {
                 var all = new ArrayList<>(first.in(scope));
                 all.addAll(then.in(scope));
                 return List.of(new Effect.May(new Selection.You(), all));
+            });
+
+    /**
+     * What a player is told to do, and what happens if the player can't: the action is a cost, which the player pays if
+     * able.
+     */
+    @Rule({"118.3", "118.12"})
+    static final Parser<Phrase<List<Effect>>> IF_YOU_CANT = sequence(
+            Costs.ACTION.followedBy(".").followedBy(phrase("If you can't")).followedBy(","),
+            SENTENCE,
+            (cost, effects) -> scope -> {
+                var paid = new Condition.MustPay(new Selection.You(), new Cost(List.of(cost.in(scope))));
+                return List.of(new Effect.If(new Condition.Unless(paid), effects.in(scope), List.of()));
+            });
+
+    /**
+     * What can be true when a sentence is followed: what an object was like, as in "that land was nonbasic", or what
+     * these instructions made happen, as in "that player discards an artifact card this way".
+     */
+    @Rule({"608.2c", "608.2h", "608.2i"})
+    static final Parser<Phrase<Condition>> OUTCOME = anyOf(
+            sequence(
+                    References.THAT_OBJECT.followedBy(phrase("was")),
+                    Nouns.ADJECTIVE,
+                    (object, quality) -> object.map(that -> new Condition.Matches(that, quality))),
+            sequence(
+                    References.PLAYERS.followedBy(phrase("discards a", "discards an")),
+                    Nouns.CARD.followedBy(phrase("this way")),
+                    (players, cards) -> players.map(player ->
+                            new Condition.Happened(new EventPattern.Discard(player, cards), Period.THIS_WAY))));
+
+    /** A sentence that is followed only if something is true by then. */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> IF_TRUE =
+            sequence(phrase("If").then(OUTCOME).followedBy(","), SENTENCE, (condition, effects) -> scope -> {
+                var outcome = condition.in(scope);
+                return List.of(new Effect.If(outcome, effects.in(scope), List.of()));
+            });
+
+    /**
+     * What follows damage to an object, and deals other damage to it if it is of a kind: "If it's an artifact creature,
+     * this spell deals 4 damage to it instead". "It" is what the sentence before deals damage to.
+     */
+    @Rule({"120.1", "608.2c"})
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> DAMAGE_INSTEAD = sequence(
+            phrase("If it's a", "If it's an").then(Nouns.PERMANENT).followedBy(","),
+            References.THIS_OBJECT.followedBy(phrase("deals")),
+            Amounts.NUMBER.followedBy(phrase("damage to it instead")).followedBy("."),
+            (kind, source, amount) -> usual -> scope -> {
+                var first = usual.in(scope);
+                return List.of(otherDamage(first, kind, source.in(scope), amount));
             });
 
     /** Permanents become creatures, and keep their other types. */
@@ -703,7 +942,7 @@ final class Clauses {
                 if (!objects.equals(again.in(scope))) {
                     throw new UnclearTextException("The player that is chosen gains control of something else");
                 }
-                var player = new Selection.WithLowestLifeTotal(new Selection.You());
+                var player = new Selection.WithLifeTotal(Extreme.LOWEST, new Selection.You());
                 return List.of(new Effect.Apply(
                         new Continuous.Modify(objects, List.of(new Modification.ChangeController(player))),
                         Duration.Fixed.INDEFINITE));
@@ -714,13 +953,17 @@ final class Clauses {
                     anyOf(
                             IF_PAID,
                             IF_DONE,
+                            IF_YOU_CANT,
+                            IF_TRUE,
                             ANIMATION,
                             CardClauses.DEPENDING_ON_TYPE,
                             CardClauses.NAME_AND_REVEAL,
                             Processes.COIN_FLIPS,
                             Processes.AUCTION,
                             LOWEST_LIFE,
-                            SENTENCE.optionallyFollowedBy(ManaClauses.INSTEAD, (usual, instead) -> usual.map(instead))),
+                            SENTENCE.optionallyFollowedBy(ManaClauses.INSTEAD, (usual, instead) -> usual.map(instead))
+                                    .optionallyFollowedBy(DOUBLED, Clauses::instead)
+                                    .optionallyFollowedBy(DAMAGE_INSTEAD, (usual, instead) -> instead.apply(usual))),
                     anyOf(
                                     NO_REGENERATION.thenReturn(Following.NO_REGENERATION),
                                     EXILE_INSTEAD.thenReturn(Following.EXILE))
@@ -746,6 +989,69 @@ final class Clauses {
                         new Selection.Every(new Objects(new PlayerZone.Hand(players), new ObjectFilter.Any())),
                         new Selection.Every(new Objects(new PlayerZone.Graveyard(players), new ObjectFilter.Any())))),
                 new PlayerZone.Library(players));
+    }
+
+    /** Applies a sentence that changes the instructions before it, which are read first. */
+    @Rule("608.2c")
+    private static Phrase<List<Effect>> instead(
+            Phrase<List<Effect>> usual, Phrase<UnaryOperator<List<Effect>>> instead) {
+        return scope -> {
+            var effects = usual.in(scope);
+            return instead.in(scope).apply(effects);
+        };
+    }
+
+    /** Returns instructions that deal twice the damage of their last sentence if a condition is true. */
+    @Rule({"120.1", "608.2c"})
+    private static List<Effect> doubled(List<Effect> usual, Condition condition) {
+        if (usual.isEmpty()
+                || !(usual.getLast() instanceof Effect.DealDamage(var source, Damage.To(var amount, var recipients)))) {
+            throw new UnclearTextException("It is not clear which damage \"that damage\" is");
+        }
+        var twice = new Effect.DealDamage(source, new Damage.To(new Amount.Times(2, amount), recipients));
+        var all = new ArrayList<>(usual.subList(0, usual.size() - 1));
+        all.add(new Effect.If(condition, List.of(twice), List.of(usual.getLast())));
+        return all;
+    }
+
+    /** Returns effects in which X is what the text says after them, which they must then use. */
+    @Rule("107.3")
+    private static Effect whereX(Effect.CreateTokens create, Optional<Amount> x) {
+        if (x.isEmpty()) {
+            return create;
+        }
+        var variable = new PrintedNumber.Variable();
+        if (!(create.token() instanceof TokenDefinition token
+                        && token.stats() instanceof Stats.Creature(var power, var toughness))
+                || !(power.equals(variable) || toughness.equals(variable))) {
+            throw new UnclearTextException("X is defined but not used");
+        }
+        return new Effect.WhereX(x.get(), List.of(create));
+    }
+
+    @Rule({"611.2a", "702.16a"})
+    private static Effect protection(Selection.OfObjects changed, ObjectFilter quality) {
+        return new Effect.Apply(
+                new Continuous.Modify(
+                        changed, List.of(new Modification.GainAbility(new KeywordAbility.Protection(quality)))),
+                Duration.Fixed.UNTIL_END_OF_TURN);
+    }
+
+    /**
+     * Returns damage that is other damage if what it is dealt to is of a kind. The sentence before must deal damage
+     * from the same source to one object, which is "it".
+     */
+    @Rule({"120.1", "608.2c"})
+    private static Effect otherDamage(
+            List<Effect> usual, ObjectFilter kind, Selection.OfObjects source, Amount amount) {
+        if (usual.size() != 1
+                || !(usual.getFirst() instanceof Effect.DealDamage(var dealer, Damage.To(var _, var recipients)))
+                || !(recipients instanceof Selection.OfObjects it)
+                || !dealer.equals(source)) {
+            throw new UnclearTextException("It is not clear what the other damage is dealt to instead");
+        }
+        return new Effect.If(
+                new Condition.Matches(it, kind), List.of(new Effect.DealDamage(source, amount, it)), usual);
     }
 
     /** Returns instructions that counter a spell, which is exiled if it is countered that way. */
@@ -880,6 +1186,12 @@ final class Clauses {
         return opening(verb).then(References.OBJECTS).map(objects -> objects.map(effect));
     }
 
+    @Rule("701.20a")
+    private static Effect revealHand(Selection.OfPlayers players, Scope scope) {
+        scope.mention(new Selection.Revealed());
+        return new Effect.Reveal(players, inHand(players, new ObjectFilter.Any()));
+    }
+
     private static Amount cardsInHand(Selection.OfPlayers player) {
         return new Amount.Count(new Objects(new PlayerZone.Hand(player), new ObjectFilter.Any()));
     }
@@ -924,8 +1236,10 @@ final class Clauses {
     }
 
     private static Function<Selection.OfPlayers, Phrase<Effect>> sacrifice(Quantity quantity, ObjectFilter permanents) {
-        return players ->
-                Phrase.of(new Effect.Sacrifice(players, new Sacrificable.PermanentsOfChoice(quantity, permanents)));
+        return players -> scope -> {
+            scope.mentionSacrificed();
+            return new Effect.Sacrifice(players, new Sacrificable.PermanentsOfChoice(quantity, permanents));
+        };
     }
 
     /** Adds that what the sentence before destroys can't be regenerated. */
