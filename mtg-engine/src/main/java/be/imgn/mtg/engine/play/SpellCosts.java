@@ -8,6 +8,7 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.CostChange;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.select.Selection;
@@ -29,10 +30,10 @@ final class SpellCosts {
             var context = queries.context(board, rule.frame());
             if (rule.effect() instanceof Continuous.CostMore change
                     && applies(change.spells(), change.when(), spell, context)) {
-                more += generic(change.mana());
+                more += generic(change.mana(), context.about(spell.id()));
             } else if (rule.effect() instanceof Continuous.CostLess change
                     && applies(change.spells(), change.when(), spell, context)) {
-                less += generic(change.mana());
+                less += generic(change.mana(), context.about(spell.id()));
             }
         }
         less += affinity(spell, table);
@@ -76,6 +77,16 @@ final class SpellCosts {
         return queries.objects(spells, context).stream()
                         .anyMatch(one -> one.id().equals(spell.id()))
                 && queries.holds(when, context.about(spell.id()));
+    }
+
+    /** What is counted for a change is counted for the spell that is cast: it is "it". */
+    @Rule({"601.2f", "608.2h"})
+    private static int generic(CostChange change, Context context) {
+        return switch (change) {
+            case ManaCost mana -> generic(mana);
+            case CostChange.ForEach each ->
+                Math.max(0, context.queries().count(each.count(), context)) * generic(each.mana());
+        };
     }
 
     /** Only a change of generic mana is implemented. */

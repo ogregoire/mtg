@@ -21,6 +21,8 @@ import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.event.DamageKind;
+import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.Color;
@@ -162,6 +164,26 @@ class CombatTest {
         scenario.passUntil(TurnPart.END_OF_COMBAT);
         assertThat(scenario.life(BOB)).isEqualTo(17);
         assertThat(scenario.isOnBattlefield(blocker)).isFalse();
+    }
+
+    /**
+     * "Whenever this creature deals combat damage": the text names no recipient, and all combat damage is dealt at
+     * once, so that what a trampling creature deals to its blocker and to the player is one event and one trigger.
+     */
+    @Test
+    @Rule({"510.2", "603.2c", "702.19b"})
+    void combatDamageToABlockerAndAPlayerAtOnceTriggersOnce() {
+        var gain = new Ability.Triggered(
+                new EventPattern.DealsDamage(self(), DamageRecipients.Anything.ANYTHING, DamageKind.COMBAT),
+                new Condition.Always(),
+                Instructions.of(new Effect.GainLife(new Selection.You(), Amount.of(1))));
+        var attacker = attacker(5, 5, KeywordAbility.Simple.TRAMPLE, gain);
+        var blocker = blocker(attacker, 0, 2);
+        scenario.assign(attacker, Map.of(blocker, 2, BOB, 3));
+        fight();
+
+        assertThat(scenario.life(BOB)).isEqualTo(17);
+        assertThat(scenario.life(ALICE)).isEqualTo(21);
     }
 
     @Test

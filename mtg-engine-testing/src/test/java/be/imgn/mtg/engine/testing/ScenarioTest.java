@@ -183,6 +183,19 @@ class ScenarioTest {
     }
 
     @Test
+    void describesASpellThatWasCountered() {
+        var game = scenario.player(ALICE, p -> p.hand(BEARS).mana("{G}{G}"))
+                .player(BOB, p -> p.hand("Remove Soul").mana("{U}{U}"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+        game.cast(ALICE, BEARS);
+        game.pass();
+        game.cast(BOB, "Remove Soul", targeting(BEARS));
+        game.resolve();
+        assertThat(game.events()).contains(BEARS + " is countered");
+        assertThat(scenario.describe()).contains(BEARS + " is countered");
+    }
+
+    @Test
     void explainsWhatAReferenceMayBe() {
         assertThat(Reference.parse("3 Forest").toString()).isEqualTo("Forest");
         assertThat(Reference.parse("Circle of Protection: Red#one: 2"))

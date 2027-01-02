@@ -230,6 +230,16 @@ final class Patterns {
     }
 
     @Provides
+    @Rule({"603.2e", "701.26b"})
+    @IntoMap(value = PatternHandler.class, key = "BecomesUntapped")
+    static PatternHandler becomesUntapped() {
+        return PatternHandler.of(
+                EventPattern.BecomesUntapped.class,
+                (pattern, event, context) -> event instanceof GameEvent.BecameUntapped untapped
+                        && context.queries().matches(pattern.objects(), untapped.permanent(), context));
+    }
+
+    @Provides
     @Rule("603.2e")
     @IntoMap(value = PatternHandler.class, key = "BecomesTapped")
     static PatternHandler becomesTapped() {
@@ -318,8 +328,22 @@ final class Patterns {
     static PatternHandler isDealtDamage() {
         return PatternHandler.of(
                 EventPattern.IsDealtDamage.class,
-                (pattern, event, context) -> event instanceof GameEvent.DamageTaken damage
-                        && context.queries().matches(pattern.recipients(), damage.permanent(), context));
+                (pattern, event, context) -> isDealtTo(pattern.recipients(), event, context));
+    }
+
+    /** All the damage that a permanent or a player is dealt at once is one event. */
+    @Rule({"120.1", "603.2c"})
+    private static boolean isDealtTo(DamageRecipients recipients, GameEvent event, Context context) {
+        return switch (recipients) {
+            case Objects(var zone, var filter) ->
+                event instanceof GameEvent.DamageTaken damage
+                        && context.queries().isIn(zone, damage.permanent(), context)
+                        && context.queries().matches(filter, damage.permanent(), context);
+            case DamageRecipients.Players(var players) ->
+                event instanceof GameEvent.DamageTakenByPlayer damage && isOneOf(damage.player(), players, context);
+            case DamageRecipients.Either(var parts) -> parts.stream().anyMatch(part -> isDealtTo(part, event, context));
+            case Selection.Subject _, DamageRecipients.Anything _ -> throw new UnsupportedElementException(recipients);
+        };
     }
 
     @Provides

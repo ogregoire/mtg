@@ -39,6 +39,13 @@ final class ManaProduction {
                 }
                 yield added;
             }
+            case ProducedMana.AmountOf amountOf -> {
+                var added = new ArrayList<ManaType>();
+                for (var i = 0; i < resolution.count(amountOf.amount()); i++) {
+                    added.addAll(printed(amountOf.mana(), player, resolution));
+                }
+                yield added;
+            }
             case ProducedMana.OfColor _,
                     ProducedMana.DifferentColors _,
                     ProducedMana.AnyTypeProducibleBy _,

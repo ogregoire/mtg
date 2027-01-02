@@ -53,6 +53,7 @@ final class ProducibleMana {
                         .filter(type -> type != ManaType.COLORLESS)
                         .toList();
             case ProducedMana.ForEach each -> types(each.mana(), context);
+            case ProducedMana.AmountOf amountOf -> amountOf.mana().symbols();
             case ProducedMana.OfColor _,
                     ProducedMana.DifferentColors _,
                     ProducedMana.AnyTypeProducibleBy _,
@@ -69,6 +70,7 @@ final class ProducibleMana {
             case ProducedMana.AnyCombination combination -> queries.count(combination.amount(), context) > 0;
             case ProducedMana.AnyColorProducibleBy by -> queries.count(by.amount(), context) > 0;
             case ProducedMana.ForEach each -> queries.count(each.count(), context) > 0 && isSome(each.mana(), context);
+            case ProducedMana.AmountOf amountOf -> queries.count(amountOf.amount(), context) > 0;
             case ProducedMana.OfColor _,
                     ProducedMana.DifferentColors _,
                     ProducedMana.AnyTypeProducibleBy _,

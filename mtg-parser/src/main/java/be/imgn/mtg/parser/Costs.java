@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.value.Quantity;
 import be.imgn.mtg.oracle.value.Rounding;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.function.Function;
 
 /** The costs of activated abilities, and those that an effect asks for. */
 @Rule("602.1a")
@@ -75,7 +76,20 @@ final class Costs {
     static final Parser<Phrase<Cost>> COST =
             COMPONENT.atLeastOnceDelimitedBy(",").map(parts -> Phrase.all(parts).map(Cost::new));
 
-    static final Parser<Cost> MANA = Symbols.MANA_COST.map(cost -> new Cost(List.of(new CostComponent.Mana(cost))));
+    /** Mana, once or for each of something: "{3}" and "{1} for each artifact you control". */
+    @Rule({"118.1", "608.2h"})
+    static final Parser<Cost> MANA = Symbols.MANA_COST
+            .<CostComponent>map(CostComponent.Mana::new)
+            .optionallyFollowedBy(Amounts.FOR_EACH, (mana, count) -> new CostComponent.ForEach(count, mana))
+            .map(component -> new Cost(List.of(component)));
+
+    /** Mana for each counter of a kind on the object that the sentence is about, which the caller knows. */
+    @Rule({"118.1", "122.1"})
+    static final Parser<Function<Selection.OfObjects, Cost>> MANA_FOR_ITS_COUNTERS = sequence(
+            Symbols.MANA_COST.followedBy(phrase("for each")),
+            Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
+            (mana, kind) -> it -> new Cost(
+                    List.of(new CostComponent.ForEach(new Amount.CountersOn(it, kind), new CostComponent.Mana(mana)))));
 
     /** The cost of a keyword: mana, or after a dash anything else, which then ends with a period. */
     @Rule("702.1")

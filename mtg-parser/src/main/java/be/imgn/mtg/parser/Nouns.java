@@ -9,6 +9,7 @@ import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
+import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.mana.Color;
@@ -27,6 +28,7 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
+import com.google.mu.util.CharPredicate;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -182,11 +184,22 @@ final class Nouns {
             sequence(ADJECTIVE.optionallyFollowedBy(",").atLeastOnce(), HEAD.optional(), Description::of),
             HEAD.map(head -> new Description(head, true)));
 
+    /**
+     * The name of a card after "named". Every word of it begins with a capital letter here: a name with a word that
+     * does not is not read.
+     */
+    @Rule({"201.2", "201.3"})
+    private static final Parser<ObjectFilter> NAMED = phrase("named")
+            .then(Parser.consecutive(CharPredicate.WORD.or('\'').or('-'), "a name")
+                    .suchThat(word -> Character.isUpperCase(word.charAt(0)), "a name")
+                    .atLeastOnce())
+            .map(words -> new ObjectFilter.WithName(new Named(String.join(" ", words))));
+
     /** Cards, without the zone that they are in. */
     static final Parser<ObjectFilter> CARD = anyOf(
                     DESCRIPTION.followedBy(CARD_WORD).map(Description::filter),
                     CARD_WORD.thenReturn(new ObjectFilter.Any()))
-            .optionallyFollowedBy(CHOSEN_VALUE, (filter, chosen) -> allOf(List.of(filter, chosen)));
+            .optionallyFollowedBy(anyOf(CHOSEN_VALUE, NAMED), (filter, more) -> allOf(List.of(filter, more)));
 
     /** What spells are like, where the words around it already say that they are spells. */
     @Rule("109.2b")
@@ -214,7 +227,7 @@ final class Nouns {
                             phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
                             (noun, single) -> filter -> noun.apply(filter).with(single)),
             sequence(
-                    CARD_WORD.then(CHOSEN_VALUE.zeroOrMore()),
+                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED).zeroOrMore()),
                     CARD_ZONE,
                     (chosen, zone) -> filter -> new Noun(allOf(List.of(filter, allOf(chosen))), zone)));
 

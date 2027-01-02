@@ -93,6 +93,7 @@ final class Payments {
     private static boolean hasMana(List<CostComponent> components) {
         return components.stream()
                 .anyMatch(component -> component instanceof CostComponent.Mana
+                        || (component instanceof CostComponent.ForEach each && hasMana(List.of(each.cost())))
                         || (component instanceof CostComponent.Either either
                                 && either.costs().stream().anyMatch(cost -> hasMana(cost.components()))));
     }
@@ -209,6 +210,7 @@ final class Payments {
             case CostComponent.Tap(var objects) -> hasX(objects);
             case CostComponent.RemoveCounters remove -> hasX(remove.objects()) || remove.amount() instanceof Amount.X;
             case CostComponent.Either either -> either.costs().stream().anyMatch(cost -> hasX(cost.components()));
+            case CostComponent.ForEach each -> each.count() instanceof Amount.X || hasX(List.of(each.cost()));
         });
     }
 

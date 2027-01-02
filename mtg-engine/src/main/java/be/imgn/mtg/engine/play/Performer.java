@@ -82,10 +82,13 @@ final class Performer {
         return perform(List.of(action));
     }
 
-    /** Adds, for each source and each damaged permanent, all the damage that it dealt or was dealt together. */
+    /**
+     * Adds, for each source and each damaged permanent or player, all the damage that it dealt or was dealt together.
+     */
     @Rule({"120.9", "603.2c"})
     private static List<GameEvent> withDamageTogether(List<GameEvent> events) {
         var taken = new LinkedHashMap<ObjectId, GameEvent.DamageTaken>();
+        var takenByPlayers = new LinkedHashMap<PlayerId, GameEvent.DamageTakenByPlayer>();
         var dealt = new LinkedHashMap<List<Object>, GameEvent.DamageDealt>();
         for (var event : events) {
             var part = switch (event) {
@@ -101,13 +104,19 @@ final class Performer {
                         new GameEvent.DamageTaken(damage.permanent(), damage.amount()),
                         (one, other) -> new GameEvent.DamageTaken(one.permanent(), one.amount() + other.amount()));
             }
+            if (event instanceof GameEvent.DamageToPlayer damage) {
+                takenByPlayers.merge(
+                        damage.player(),
+                        new GameEvent.DamageTakenByPlayer(damage.player(), damage.amount()),
+                        (one, other) -> new GameEvent.DamageTakenByPlayer(one.player(), one.amount() + other.amount()));
+            }
             part.ifPresent(found -> dealt.merge(
                     List.of(found.source().id(), found.combat()),
                     found,
                     (one, other) ->
                             new GameEvent.DamageDealt(one.source(), one.amount() + other.amount(), one.combat())));
         }
-        return Stream.of(events, dealt.values(), taken.values())
+        return Stream.of(events, dealt.values(), taken.values(), takenByPlayers.values())
                 .<GameEvent>flatMap(Collection::stream)
                 .toList();
     }
@@ -209,7 +218,8 @@ final class Performer {
                 update(tap.permanent(), status -> status.withTapped(true));
                 yield List.of(after -> new GameEvent.BecameTapped(after.known(tap.permanent())));
             }
-            case Action.Untap _, Action.PutCounters _, Action.RemoveCounters _, Action.Attach _ -> {
+            case Action.Untap untap -> untap(untap.permanent());
+            case Action.PutCounters _, Action.RemoveCounters _, Action.Attach _ -> {
                 change(action);
                 yield List.of();
             }
@@ -305,7 +315,6 @@ final class Performer {
     /** Does what no ability can trigger on. */
     private void change(Action action) {
         switch (action) {
-            case Action.Untap untap -> update(untap.permanent(), status -> status.withTapped(false));
             case Action.PutCounters put -> putCounters(put);
             case Action.RemoveCounters remove -> removeCounters(remove);
             case Action.Attach attach -> attach(attach);
@@ -320,6 +329,15 @@ final class Performer {
             var moved = found.withStatus(found.status().withAttachedTo(attach.to()));
             state.update(attach.to().isPresent() ? moved.withTimestamp(state.nextTimestamp()) : moved);
         });
+    }
+
+    /** Only a permanent that was tapped becomes untapped. */
+    @Rule({"603.2e", "701.26b"})
+    private List<Function<Board, GameEvent>> untap(ObjectId permanent) {
+        var wasTapped =
+                state.object(permanent).filter(found -> found.status().tapped()).isPresent();
+        update(permanent, status -> status.withTapped(false));
+        return wasTapped ? List.of(after -> new GameEvent.BecameUntapped(after.known(permanent))) : List.of();
     }
 
     @Rule("701.19a")

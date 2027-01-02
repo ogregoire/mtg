@@ -15,6 +15,7 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.ActivatedAbilities;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.CostChange;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
@@ -263,6 +264,21 @@ final class Statics {
 
     @Rule("601.2f")
     static final Parser<Continuous> SPELL_COST = Parser.<Continuous>anyOf(
+            sequence(
+                    phrase("Each").then(Nouns.KIND_OF_SPELL).followedBy(phrase("costs")),
+                    Symbols.MANA_COST.followedBy(phrase("more to cast for each")),
+                    Nouns.PERMANENT.followedBy(phrase("its controller controls")),
+                    (spells, mana, counted) -> new Continuous.CostMore(
+                            new Selection.Each(
+                                    new Objects(Zone.STACK, Nouns.allOf(List.of(ObjectFilter.State.SPELL, spells)))),
+                            new CostChange.ForEach(
+                                    new Amount.Count(new Objects(
+                                            Zone.BATTLEFIELD,
+                                            Nouns.allOf(List.of(
+                                                    counted,
+                                                    new ObjectFilter.ControlledBy(
+                                                            new Selection.ControllerOf(new Selection.Each.It())))))),
+                                    mana))),
             phrase("this spell costs")
                     .then(Symbols.MANA_COST)
                     .followedBy(phrase("less to cast"))
@@ -383,6 +399,17 @@ final class Statics {
                                     new Continuous.CantBeBlocked(others, new Blockers.Matching(creatures)),
                                     new Continuous.CantBeBlocked(creatures, new Blockers.Matching(others)))));
 
+    /** What this creature can only do if its controller pays, each time, as in "unless you pay {1} for each". */
+    @Rule({"508.1h", "509.1d"})
+    static final Parser<List<Continuous>> COSTLY_COMBAT = phrase("can't attack or block unless you pay")
+            .then(Costs.MANA_FOR_ITS_COUNTERS)
+            .map(cost -> {
+                var unpaid = unless(new Condition.Pays(new Selection.You(), cost.apply(new Selection.This())));
+                return List.of(
+                        new Continuous.CantAttack(ObjectFilter.self(), unpaid),
+                        new Continuous.CantBlock(ObjectFilter.self(), unpaid));
+            });
+
     /** What only this object can say about itself, after its description. */
     static final Parser<Continuous> ABOUT_THIS = anyOf(
             ENTERS_TAPPED,
@@ -475,6 +502,7 @@ final class Statics {
     /** One sentence of effects, with the period that ends it, which an ability between quotes has of its own. */
     static final Parser<List<Continuous>> SENTENCE = anyOf(
             References.THIS.then(ABOUT_THIS).map(List::of).followedBy("."),
+            References.THIS.then(COSTLY_COMBAT).followedBy("."),
             sequence(
                     SUBJECT,
                     anyOf(

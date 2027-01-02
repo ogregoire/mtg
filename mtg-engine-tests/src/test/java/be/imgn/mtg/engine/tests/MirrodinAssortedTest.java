@@ -160,7 +160,7 @@ class MirrodinAssortedTest {
         game.cast(ALICE, card);
         game.resolve();
 
-        if (card.equals("Myr Mindservant")) {
+        if ("Myr Mindservant".equals(card)) {
             game.assertIllegal(SICK, () -> game.activate(ALICE, card));
         } else {
             game.assertIllegal(SICK, () -> game.activate(ALICE, card, targeting(target)));
@@ -1131,7 +1131,7 @@ class MirrodinAssortedTest {
 
         assertThat(game.events()).contains(top + " is revealed").doesNotContain("Island is revealed");
         assertThat(game.library(ALICE)).containsExactly("Island", "Swamp");
-        if (zone.equals("hand")) {
+        if ("hand".equals(zone)) {
             assertThat(game.hand(ALICE)).containsExactly(top);
             assertThat(game.graveyard(ALICE)).isEmpty();
         } else {
@@ -1621,7 +1621,7 @@ class MirrodinAssortedTest {
         assertThat(game.mana(ALICE)).isEmpty();
         game.resolve();
 
-        if (target.equals("Shock")) {
+        if ("Shock".equals(target)) {
             assertThat(game.exile(BOB)).containsExactly("Shock");
             assertThat(game.graveyard(BOB)).containsExactly("Forest");
             assertThat(game.graveyard(ALICE)).containsExactly("Plains", "Island", "Scrabbling Claws");
@@ -1710,9 +1710,9 @@ class MirrodinAssortedTest {
         game.resolve();
 
         assertThat(game.events()).contains(event);
-        assertThat(game.life(BOB)).isEqualTo(target.equals("Bob") ? 19 : 20);
-        assertThat(game.life(ALICE)).isEqualTo(target.equals("Alice") ? 19 : 20);
-        assertThat(game.permanent("Grizzly Bears")).hasDamage(target.equals("Grizzly Bears") ? 1 : 0);
+        assertThat(game.life(BOB)).isEqualTo("Bob".equals(target) ? 19 : 20);
+        assertThat(game.life(ALICE)).isEqualTo("Alice".equals(target) ? 19 : 20);
+        assertThat(game.permanent("Grizzly Bears")).hasDamage("Grizzly Bears".equals(target) ? 1 : 0);
     }
 
     @CardTest("Spikeshot Goblin")

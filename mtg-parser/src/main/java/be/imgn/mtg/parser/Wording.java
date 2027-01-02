@@ -75,7 +75,7 @@ final class Wording {
                 case Mention.ThisEquipment _, Mention.Equipped _ ->
                     types.subtypes().contains(ArtifactType.EQUIPMENT);
                 case Mention.ThisPermanent _ -> types.cardTypes().stream().allMatch(Wording::isPermanentType);
-                case Mention.Enchanted(var named) -> enchanted(abilities).equals(Set.copyOf(named));
+                case Mention.Enchanted(var named) -> enchanted(abilities).contains(Set.copyOf(named));
                 case Mention.All _ -> true;
                 case Mention.Still(var type) -> subject.equals(Optional.of(type));
             };
@@ -102,25 +102,41 @@ final class Wording {
         return type != CardType.INSTANT && type != CardType.SORCERY;
     }
 
-    /** Returns the types that an Aura can enchant. */
-    @Rule("702.5a")
-    private static Set<CardType> enchanted(List<WrittenAbility> abilities) {
+    /**
+     * Returns the types of each kind of object that an Aura can enchant. "Enchant artifact creature" names one kind
+     * with two types; "Enchant creature or Vehicle" names two kinds, and "enchanted creature" is one of them.
+     */
+    @Rule({"303.4a", "702.5a"})
+    private static Set<Set<CardType>> enchanted(List<WrittenAbility> abilities) {
         return abilities.stream()
                 .flatMap(ability ->
                         ability instanceof KeywordAbility.Enchant enchant && enchant.target() instanceof Objects objects
-                                ? types(objects.filter())
+                                ? kinds(objects.filter())
                                 : Stream.empty())
                 .collect(Collectors.toSet());
     }
 
-    private static Stream<CardType> types(ObjectFilter filter) {
+    private static Stream<Set<CardType>> kinds(ObjectFilter filter) {
         return switch (filter) {
-            case ObjectFilter.OfType(var type) -> Stream.of(type);
-            case ObjectFilter.OfSubtype(Subtype subtype) -> subtype.cardTypes().stream();
-            case ObjectFilter.AllOf(var filters) -> filters.stream().flatMap(Wording::types);
-            case ObjectFilter.AnyOf(var filters) -> filters.stream().flatMap(Wording::types);
-            default -> Stream.empty();
+            case ObjectFilter.OfType(var type) -> Stream.of(Set.of(type));
+            case ObjectFilter.OfSubtype(Subtype subtype) -> Stream.of(Set.copyOf(subtype.cardTypes()));
+            case ObjectFilter.AnyOf(var filters) -> filters.stream().flatMap(Wording::kinds);
+            case ObjectFilter.AllOf(var filters) ->
+                filters.stream()
+                        .map(part -> kinds(part).toList())
+                        .reduce(List.of(Set.of()), Wording::combined)
+                        .stream();
+            default -> Stream.of(Set.of());
         };
+    }
+
+    /** Returns every kind that is one of the first kinds and also one of the others. */
+    private static List<Set<CardType>> combined(List<Set<CardType>> first, List<Set<CardType>> others) {
+        return first.stream()
+                .flatMap(kind -> others.stream()
+                        .map(other ->
+                                Stream.concat(kind.stream(), other.stream()).collect(Collectors.toSet())))
+                .toList();
     }
 
     /** Words that must agree with the rest of the card. */

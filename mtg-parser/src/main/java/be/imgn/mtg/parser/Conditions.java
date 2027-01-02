@@ -6,10 +6,14 @@ import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.ActivationLimit;
+import be.imgn.mtg.oracle.event.DamageRecipients;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
@@ -56,6 +60,11 @@ final class Conditions {
                     .followedBy(phrase("or less life"))
                     .map(amount -> new Condition.Compare(
                             new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, amount)),
+            phrase("an opponent was dealt damage this turn")
+                    .thenReturn(new Condition.Happened(
+                            new EventPattern.IsDealtDamage(
+                                    new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
+                            Period.THIS_TURN)),
             phrase("it's your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())));
 
     @Rule("602.1b")

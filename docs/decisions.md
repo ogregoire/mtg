@@ -406,5 +406,36 @@ duration, with the first card that needs it.
   a 3/3 creature that's still a land" without a duration is an `Apply` with `INDEFINITE` (rule 611.2a). "Where X is
   this creature's power" puts the `StatOf` where X was. "You may have target opponent lose 1 life" is a `May` of
   "you" around what the opponent does.
-- "At the beginning of each upkeep" is not read yet: it means the same as "each player's upkeep", and `ExactnessTest`
-  then reports the word "player's" of three cards as ignored. Whether that word is redundant is for the owner.
+- "At the beginning of each upkeep", "each end step" and "the end step" are `StepBegins[step, player=ActivePlayer[]]`:
+  the text names no player, and a step belongs to the turn of the active player (rule 102.1). "Each player's upkeep"
+  and "each opponent's upkeep" keep `EachPlayer[group]`, so the word "player's" changes the model, and "that player"
+  is only known there. Reading both as `EachPlayer[ALL]` was refused: `ExactnessTest` then reports "player's" as
+  ignored. "Each player's first main phase" is `PhaseBegins[PRECOMBAT_MAIN, EachPlayer[ALL]]` (rule 505.1a).
+- "Whenever you're dealt damage" and "whenever an opponent is dealt damage" are `IsDealtDamage[recipients]`, whose
+  field is now `DamageRecipients`, as in `DealsDamage`: `Players[players]`, or `Objects[BATTLEFIELD, filter]` for a
+  permanent. All that one player is dealt at once is one event, and "that many" is its total (rule 603.2c). A second
+  element for players was refused: the card uses the same words for both.
+- "Unless an opponent was dealt damage this turn" is `Unless[Happened[event, period]]`. `Condition.Happened` is the
+  sibling of the filter `Did[event, period]` for an event that is not about the object described (rule 608.2i). A
+  `Compare` of a count of events with 1 was refused: the card counts nothing.
+- "Pays {1} for each artifact you control" and "pay {1} for each +1/+1 counter on it" are
+  `CostComponent.ForEach[count, cost]`, counted when the cost is paid (rules 118.1 and 608.2h). "Costs {1} more to
+  cast for each artifact its controller controls" is `CostMore[spells, mana=CostChange.ForEach[count, mana]]`:
+  `CostChange` is a `ManaCost` or a `ForEach` of one, counted for each spell (rule 601.2f). "Add an amount of {G}
+  equal to this creature's power" is `ProducedMana.AmountOf[amount, mana]` (rule 106.4). Reusing
+  `ProducedMana.ForEach` was refused: the card says "an amount of … equal to", not "for each", and `ForEach` counts
+  objects. "Adds {C} for each artifact they control" reuses `ProducedMana.ForEach`.
+- "This creature can't attack or block unless you pay …" is `CantAttack[This[], when=Unless[Pays[You[], cost]]]` and
+  the same `CantBlock`. The engine asks for the cost as attackers and blockers are declared (rules 508.1h and
+  509.1d), and a creature that would cost something need not attack or block to satisfy a requirement (rules 508.1d
+  and 509.1c). A new restriction with a cost was refused: `Unless[Pays]` already says it.
+- "Whenever a permanent becomes untapped" is `BecomesUntapped[objects]`, the sibling of `BecomesTapped` (rules 603.2e
+  and 701.26b): only a permanent that was tapped becomes untapped. "Target card named Groffskithur" is the existing
+  `WithName[Named[…]]` (rule 201.2); the grammar reads a name whose words all begin with a capital letter, and fails
+  on any other.
+- "Untap it", after "whenever you cast an instant or sorcery spell, this creature gets +1/+1", is about the creature:
+  only a permanent can be untapped (rule 701.26b), so the spell that was cast is not a candidate for "it". "Enchanted
+  creature" is accepted when the Aura can enchant a creature, as in "Enchant creature or Vehicle" (rule 303.4a).
+- `CantWin` still changes nothing: the only way in which the engine lets a player win is rule 104.2a, which
+  overrides it. Every way to win goes through `RuleEffects.canWin(board, player, Victory)`, an exhaustive switch, so
+  that an effect of rule 104.2b cannot be added without deciding there what `CantWin` does.

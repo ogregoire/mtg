@@ -110,8 +110,8 @@ final class RuleEffects {
             case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _ -> true;
             // Casting and activating: see cantCast and cantBeActivated
             case Continuous.CantCast _, Continuous.CantBeActivated _ -> true;
-            // Losing: see cantLose. No effect of the model makes a player win, and a player whose opponents all left
-            // wins whatever an effect says: rule 104.2a
+            // Losing: see cantLose. Winning: see canWin. No effect of the model makes a player win yet, and a player
+            // whose opponents all left wins whatever an effect says: rule 104.2a
             case Continuous.CantLose _, Continuous.CantWin _ -> true;
             // Countering
             case Continuous.CantBeCountered _ -> true;
@@ -196,6 +196,28 @@ final class RuleEffects {
         });
     }
 
+    /**
+     * Returns whether a player can win the game in a certain way. Whatever makes a player win asks this first, so a new
+     * way of winning cannot be added without deciding here what an effect such as "your opponents can't win the game"
+     * does to it.
+     */
+    @Rule({"101.2", "104.2a", "104.2b"})
+    boolean canWin(Board board, PlayerId player, Victory how) {
+        return switch (how) {
+            // This overrides all effects that would preclude that player from winning the game.
+            case OPPONENTS_LEFT -> true;
+        };
+    }
+
+    /** Returns whether an effect keeps a player from winning the game, for every way that effects can preclude. */
+    @Rule({"101.2", "104.2b"})
+    boolean cantWin(Board board, PlayerId player) {
+        return all(board).stream()
+                .anyMatch(rule -> rule.effect() instanceof Continuous.CantWin cant
+                        && queries.players(cant.players(), queries.context(board, rule.frame()))
+                                .contains(player));
+    }
+
     /** Returns whether an effect keeps a player from losing the game. */
     @Rule({"101.2", "104.3b"})
     boolean cantLose(Board board, PlayerId player) {
@@ -244,4 +266,11 @@ final class RuleEffects {
     }
 
     private record Key(ObjectId object, int ability, Continuous effect) {}
+
+    /** The ways in which this engine lets a player win the game. */
+    @Rule({"104.2a", "104.2b"})
+    enum Victory {
+        /** All the opponents of the player left the game. */
+        OPPONENTS_LEFT
+    }
 }

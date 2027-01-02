@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class CardListTest {
     private static final List<CardData> CARDS =
-            List.of(Fixtures.card("Squadron Hawk"), Fixtures.card("Shock"), Fixtures.card("Giant Growth"));
+            List.of(Fixtures.card("Venser, Shaper Savant"), Fixtures.card("Shock"), Fixtures.card("Giant Growth"));
 
     private static List<String> shown(String... arguments) {
         return CardList.parse(List.of(arguments), Option.RAW).shown(CARDS).stream()
@@ -27,8 +27,9 @@ class CardListTest {
 
     @Test
     void sortsByNameOrSize() {
-        assertThat(shown("-f", "modern")).containsExactly("Giant Growth", "Shock", "Squadron Hawk");
-        assertThat(shown("-f", "modern", "--by-size")).containsExactly("Shock", "Giant Growth", "Squadron Hawk");
+        assertThat(shown("-f", "modern")).containsExactly("Giant Growth", "Shock", "Venser, Shaper Savant");
+        assertThat(shown("-f", "modern", "--by-size"))
+                .containsExactly("Shock", "Giant Growth", "Venser, Shaper Savant");
     }
 
     @Test
@@ -40,7 +41,7 @@ class CardListTest {
 
     @Test
     void keepsTheCardsThatDoNotParse() {
-        assertThat(shown("-s", "8ed", "--unparsed")).containsExactly("Squadron Hawk");
+        assertThat(shown("-s", "8ed", "--unparsed")).containsExactly("Venser, Shaper Savant");
     }
 
     @Test

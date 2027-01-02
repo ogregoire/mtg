@@ -3,6 +3,7 @@ package be.imgn.mtg.parser;
 import static be.imgn.mtg.parser.Words.number;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
+import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -74,6 +75,11 @@ final class Amounts {
                     .then(phrase("artifact's", "creature's", "land's", "permanent's"))
                     .then(STAT)
                     .map(stat -> _ -> new Amount.StatOf(stat, new Selection.Sacrificed())));
+
+    /** A numeric characteristic of the object that has the ability, as in "this creature's power". */
+    @Rule("608.2h")
+    static final Parser<Amount> STAT_OF_THIS =
+            Nouns.THIS.then(string("'s")).then(STAT).map(stat -> new Amount.StatOf(stat, new Selection.This()));
 
     static final Parser<Stat> ITS_STAT = anyOf(
             phrase("its power").thenReturn(Stat.POWER),

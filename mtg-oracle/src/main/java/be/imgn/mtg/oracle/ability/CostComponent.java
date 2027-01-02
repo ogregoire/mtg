@@ -102,4 +102,18 @@ public sealed interface CostComponent {
             requireNonNull(kind, "kind");
         }
     }
+
+    /**
+     * A cost as many times as something is counted, as in "{1} for each artifact you control".
+     *
+     * @param count how many times
+     * @param cost the cost each time
+     */
+    @Rule({"118.1", "608.2h"})
+    record ForEach(Amount count, CostComponent cost) implements CostComponent {
+        public ForEach {
+            requireNonNull(count, "count");
+            requireNonNull(cost, "cost");
+        }
+    }
 }

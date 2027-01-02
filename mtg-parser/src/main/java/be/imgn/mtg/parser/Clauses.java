@@ -30,7 +30,6 @@ import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
-import be.imgn.mtg.oracle.select.PlayerGroup;
 import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
@@ -454,7 +453,9 @@ final class Clauses {
                                     CardClauses.MAY_PUT_FROM_HAND.map(put -> players -> players.map(put)),
                                     YOUR_ACTION.map(action -> players -> may(players, action)))),
                     ManaClauses.ADDITIONAL.map(add -> players -> players.map(add)),
-                    phrase("adds").then(ManaClauses.MANA).map(add -> players -> players.map(add)),
+                    phrase("adds")
+                            .then(anyOf(ManaClauses.FOR_EACH_OF_THEIRS, ManaClauses.MANA))
+                            .map(add -> players -> players.map(add)),
                     CardClauses.REPLACE_HAND.map(replace -> players -> players.map(replace)),
                     actions(THEIR_ACTION).map(actions -> players -> sameSubject(players, actions))),
             (players, clause) -> clause.apply(players));
@@ -474,7 +475,10 @@ final class Clauses {
                             ATTACHMENT,
                             onObjects("tap", Effect.Tap::new),
                             opening("untap")
-                                    .then(anyOf(References.OBJECTS, References.CHOSEN))
+                                    .then(anyOf(
+                                            phrase("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::permanent),
+                                            References.OBJECTS,
+                                            References.CHOSEN))
                                     .map(objects -> objects.<Effect>map(Effect.Untap::new)),
                             COUNTER_SPELL,
                             onObjects("change the target of", Effect.ChangeTarget::new),
@@ -555,6 +559,13 @@ final class Clauses {
                 return List.of(unless(new Selection.ControllerOf(scope.it()), cost, otherwise));
             });
 
+    /** What follows effects that happen only if something is not true, as in "unless an opponent was dealt damage". */
+    @Rule("608.2c")
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> UNLESS_TRUE = phrase("unless")
+            .then(Conditions.CONDITION)
+            .map(condition -> effects ->
+                    effects.map(all -> List.of(new Effect.If(new Condition.Unless(condition), all, List.of()))));
+
     /** The moment at which a delayed triggered ability does something. */
     @Rule({"511.2", "513.1", "603.7a"})
     static final Parser<TurnPart> LATER = anyOf(
@@ -565,7 +576,7 @@ final class Clauses {
         var delayed = effects.in(scope.later());
         return List.of(new Effect.Delay(
                 new Ability.Triggered(
-                        new EventPattern.StepBegins(part, new Selection.EachPlayer(PlayerGroup.ALL)),
+                        new EventPattern.StepBegins(part, new Selection.ActivePlayer()),
                         new Condition.Always(),
                         new Instructions.Plain(List.of(), delayed)),
                 new Duration.None()));
@@ -574,7 +585,8 @@ final class Clauses {
     static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(
             MAY,
             SIMPLE.optionallyFollowedBy(
-                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, DELAYED), (effects, change) -> change.apply(effects)));
+                    anyOf(UNLESS_YOU, UNLESS_ITS_CONTROLLER, UNLESS_TRUE, DELAYED),
+                    (effects, change) -> change.apply(effects)));
 
     /** One or more instructions. "Then" says only that they are followed in order, which they always are. */
     @Rule("608.2c")

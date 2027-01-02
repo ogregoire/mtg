@@ -60,9 +60,18 @@ final class Sentences {
         return switch (event) {
             case GameEvent.TurnPartBegan began -> "begins " + Labels.word(began.part());
             case GameEvent.DamageTaken damage -> "is dealt %d damage in all".formatted(damage.amount());
+            case GameEvent.DamageTakenByPlayer damage -> "is dealt %d damage in all".formatted(damage.amount());
             case GameEvent.CardDraw _ -> "draws a card";
             case GameEvent.Shuffle _ -> "shuffles their library";
+            default -> undergone(event);
+        };
+    }
+
+    /** What is done to the subject of an event. */
+    private static String undergone(GameEvent event) {
+        return switch (event) {
             case GameEvent.SpellCast _ -> "is cast";
+            case GameEvent.Countered _ -> "is countered";
             case GameEvent.Destruction _ -> "is destroyed";
             case GameEvent.Discard _ -> "is discarded";
             case GameEvent.Reveal _ -> "is revealed";
@@ -74,6 +83,7 @@ final class Sentences {
     private static String newState(GameEvent event) {
         return switch (event) {
             case GameEvent.BecameTapped _ -> "tapped";
+            case GameEvent.BecameUntapped _ -> "untapped";
             case GameEvent.BecameBlocking _ -> "a blocker";
             case GameEvent.BecameBlocked _ -> "blocked";
             case GameEvent.BecameTarget _ -> "a target";

@@ -7,6 +7,7 @@ import be.imgn.mtg.engine.query.ActiveRule;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.query.ZoneChanges;
+import be.imgn.mtg.engine.state.Frame;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.GameObject;
 import be.imgn.mtg.engine.state.GameState;
@@ -337,7 +338,7 @@ final class Replacements {
      * Returns the replacement effects that apply to an event. An object that enters the battlefield replaces that
      * itself only with effects about nothing but itself.
      */
-    @Rule({"614.12", "616.2"})
+    @Rule({"107.3m", "614.12", "616.2"})
     private List<ActiveRule> applicable(Prospect prospect, Set<Object> applied) {
         var candidates = new ArrayList<>(rules.all(table.current()));
         prospect.entering()
@@ -346,6 +347,7 @@ final class Replacements {
                                 && ZoneChanges.of(replace.event())
                                         .filter(change -> change.objects().equals(ObjectFilter.self()))
                                         .isPresent())
+                        .map(rule -> withXOfSpell(rule, object))
                         .forEach(candidates::add));
         return candidates.stream()
                 .filter(rule -> !applied.contains(rule.key()))
@@ -355,6 +357,21 @@ final class Replacements {
                                         pattern, event, queries.context(prospect.board(), rule.frame()))))
                         .isPresent())
                 .toList();
+    }
+
+    /**
+     * For a replacement effect of the object that enters, X is the value that was chosen for the spell that becomes
+     * that object, although X is 0 for the permanent itself.
+     */
+    @Rule("107.3m")
+    private static ActiveRule withXOfSpell(ActiveRule rule, ObjectView entering) {
+        var frame = rule.frame();
+        var x = entering.object().announcement().x();
+        return new ActiveRule(
+                rule.key(),
+                new Frame(frame.source(), frame.you(), frame.targets(), frame.event(), x, frame.memory()),
+                rule.effect(),
+                rule.resolved());
     }
 
     /** The events that a replacement or prevention effect watches for. */

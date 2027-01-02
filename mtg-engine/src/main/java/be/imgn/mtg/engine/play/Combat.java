@@ -32,15 +32,17 @@ final class Combat {
     private final Decisions decisions;
     private final Attacks attacks;
     private final Blocks blocks;
+    private final CombatCosts costs;
 
     @Inject
-    Combat(Table table, Performer performer, Decisions decisions, Attacks attacks, Blocks blocks) {
+    Combat(Table table, Performer performer, Decisions decisions, Attacks attacks, Blocks blocks, CombatCosts costs) {
         this.state = table.state();
         this.table = table;
         this.performer = performer;
         this.decisions = decisions;
         this.attacks = attacks;
         this.blocks = blocks;
+        this.costs = costs;
     }
 
     /** Returns the creatures on the battlefield with a certain role in combat. */
@@ -54,7 +56,7 @@ final class Combat {
                 .toList();
     }
 
-    @Rule({"508.1", "508.1a", "508.1b", "508.1f", "508.1k", "508.1m", "802.1", "802.2"})
+    @Rule({"508.1", "508.1a", "508.1b", "508.1f", "508.1h", "508.1k", "508.1m", "802.1", "802.2"})
     void declareAttackers() {
         var player = state.turn().activePlayer();
         var options = attacks.options(player);
@@ -68,6 +70,7 @@ final class Combat {
                         !table.current().known(attacker).characteristics().has(KeywordAbility.Simple.VIGILANCE))
                 .map(Action.Tap::new)
                 .toList());
+        costs.payToAttack(chosen.keySet());
         chosen.forEach(
                 (attacker, attacked) -> setRole(attacker, new CombatRole.Attacking(Optional.of(attacked), false)));
         var board = table.current();
@@ -115,7 +118,7 @@ final class Combat {
     }
 
     /** Lets each defending player declare blockers. */
-    @Rule({"509.1", "509.1g", "509.1h", "509.1i", "802.4"})
+    @Rule({"509.1", "509.1d", "509.1g", "509.1h", "509.1i", "802.4"})
     void declareBlockers() {
         var declared = new LinkedHashMap<ObjectId, List<ObjectId>>();
         for (var defender : state.playersFromActive()) {
@@ -123,6 +126,7 @@ final class Combat {
             if (!options.isEmpty()) {
                 var chosen = legalBlocks(options, decisions.blockers(defender, options, table.current()));
                 blocks.check(options, chosen);
+                costs.payToBlock(chosen.keySet());
                 declared.putAll(chosen);
             }
         }

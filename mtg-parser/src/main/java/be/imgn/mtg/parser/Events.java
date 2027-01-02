@@ -3,6 +3,7 @@ package be.imgn.mtg.parser;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
+import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.DamageKind;
@@ -82,10 +83,14 @@ final class Events {
                     .thenReturn(subject -> about(
                             subject,
                             new EventPattern.TappedForMana(subject, new Selection.EachPlayer(PlayerGroup.ALL)))),
-            phrase("is dealt damage").thenReturn(subject -> about(subject, new EventPattern.IsDealtDamage(subject))),
+            phrase("is dealt damage")
+                    .thenReturn(subject ->
+                            about(subject, new EventPattern.IsDealtDamage(new Objects(Zone.BATTLEFIELD, subject)))),
             phrase("becomes the target of a spell or ability")
                     .thenReturn(subject -> about(subject, new EventPattern.BecomesTarget(subject))),
-            phrase("becomes tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))));
+            phrase("becomes tapped").thenReturn(subject -> about(subject, new EventPattern.BecomesTapped(subject))),
+            phrase("becomes untapped")
+                    .thenReturn(subject -> about(subject, new EventPattern.BecomesUntapped(subject))));
 
     static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> OF_PLAYERS = anyOf(
             phrase("casts", "cast")
@@ -112,6 +117,10 @@ final class Events {
                     .map(permanents -> player -> player(
                             new EventPattern.TappedForMana(permanents, player),
                             new Selection.ControllerOf(new Selection.FromEvent(EventRole.OBJECT)))),
+            anyOf(string("'re dealt damage"), phrase("is dealt damage"))
+                    .thenReturn(player -> player(
+                            new EventPattern.IsDealtDamage(new DamageRecipients.Players(player)),
+                            new Selection.FromEvent(EventRole.PLAYER))),
             phrase("gains life", "gain life")
                     .thenReturn(player ->
                             player(new EventPattern.LifeGain(player), new Selection.FromEvent(EventRole.PLAYER))));
@@ -141,7 +150,11 @@ final class Events {
             phrase("draw step").thenReturn(TurnPart.DRAW),
             phrase("end step").thenReturn(TurnPart.END));
 
-    @Rule({"505.1a", "603.2b"})
+    /**
+     * A step that is named without a player, as in "each upkeep" and "the end step", is the step of whoever is the
+     * active player by then; "each player's upkeep" names the players.
+     */
+    @Rule({"102.1", "505.1a", "603.2b"})
     static final Parser<Phrase<EventPattern>> BEGINNING = phrase("the beginning of")
             .then(anyOf(
                     phrase("your").then(STEP).map(part -> begins(part, new Selection.You())),
@@ -155,8 +168,13 @@ final class Events {
                     phrase("each opponent's")
                             .then(STEP)
                             .map(part -> begins(part, new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
-                    phrase("the end step", "each end step")
-                            .thenReturn(begins(TurnPart.END, new Selection.EachPlayer(PlayerGroup.ALL)))));
+                    phrase("each player's first main phase")
+                            .thenReturn(player(
+                                    new EventPattern.PhaseBegins(
+                                            Phase.PRECOMBAT_MAIN, new Selection.EachPlayer(PlayerGroup.ALL)),
+                                    new Selection.FromEvent(EventRole.PLAYER))),
+                    phrase("each").then(STEP).map(part -> begins(part, new Selection.ActivePlayer())),
+                    phrase("the end step").thenReturn(begins(TurnPart.END, new Selection.ActivePlayer()))));
 
     static final Parser<Phrase<EventPattern>> TRIGGER = anyOf(
             phrase("Whenever", "When")
@@ -255,7 +273,7 @@ final class Events {
     @Rule("608.2k")
     private static Phrase<EventPattern> cast(ObjectFilter spells, Selection.OfPlayers player) {
         return scope -> {
-            scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OBJECT));
+            scope.mentionSpell(new Selection.FromEvent(EventRole.OBJECT));
             scope.mention((Selection.OfPlayers) new Selection.FromEvent(EventRole.PLAYER));
             return new EventPattern.SpellCast(spells, player);
         };

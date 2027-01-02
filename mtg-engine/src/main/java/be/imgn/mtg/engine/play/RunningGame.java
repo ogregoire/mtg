@@ -59,7 +59,10 @@ final class RunningGame implements Game {
         var players = state.players();
         return switch (players.size()) {
             case 0 -> Optional.of(new Outcome.Draw());
-            case 1 -> Optional.of(new Outcome.Won(players.getFirst()));
+            case 1 ->
+                Optional.of(players.getFirst())
+                        .filter(last -> table.rules().canWin(table.current(), last, RuleEffects.Victory.OPPONENTS_LEFT))
+                        .map(Outcome.Won::new);
             default -> Optional.empty();
         };
     }

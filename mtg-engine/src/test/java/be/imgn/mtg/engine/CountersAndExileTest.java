@@ -238,7 +238,7 @@ class CountersAndExileTest {
     }
 
     @Test
-    @Rule({"400.7", "607.2a"})
+    @Rule({"400.7", "607.2a", "608.2h"})
     void anObjectThatBecomesANewObjectForgetsTheCardsThatItExiled() {
         var exile = free(Instructions.of(new Effect.Move(
                 new Selection.Top(Amount.of(1), new PlayerZone.Library(YOU)), new Destination.Exile())));
@@ -255,8 +255,9 @@ class CountersAndExileTest {
         assertThat(scenario.battlefield(ALICE)).hasSize(1);
         var again = scenario.battlefield(ALICE).getFirst().id();
         assertThat(again).isNotEqualTo(source);
-        assertThat(scenario.state().exiledWith(source)).isEmpty();
+        // The new object exiled nothing. What the old one exiled is still known, for its abilities on the stack.
         assertThat(scenario.state().exiledWith(again)).isEmpty();
+        assertThat(scenario.state().exiledWith(source)).hasSize(1);
         assertThat(scenario.size(Zone.EXILE, ALICE)).isEqualTo(1);
     }
 

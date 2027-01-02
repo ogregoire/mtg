@@ -210,6 +210,24 @@ public sealed interface GameEvent {
     }
 
     /**
+     * A player was dealt damage by one or more sources at once.
+     *
+     * @param player the player
+     * @param amount all the damage together
+     */
+    @Rule({"120.1", "603.2c"})
+    record DamageTakenByPlayer(PlayerId player, int amount) implements GameEvent {
+        public DamageTakenByPlayer {
+            requireNonNull(player, "player");
+        }
+
+        @Override
+        public Subject subject() {
+            return player;
+        }
+    }
+
+    /**
      * A permanent was tapped for mana.
      *
      * @param permanent the permanent
@@ -352,6 +370,23 @@ public sealed interface GameEvent {
         @Override
         public Subject subject() {
             return player;
+        }
+    }
+
+    /**
+     * A permanent that was tapped became untapped.
+     *
+     * @param permanent the permanent
+     */
+    @Rule({"603.2e", "701.26b"})
+    record BecameUntapped(ObjectView permanent) implements GameEvent {
+        public BecameUntapped {
+            requireNonNull(permanent, "permanent");
+        }
+
+        @Override
+        public Subject subject() {
+            return permanent.id();
         }
     }
 

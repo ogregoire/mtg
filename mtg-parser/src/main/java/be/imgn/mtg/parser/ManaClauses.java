@@ -8,7 +8,10 @@ import static com.google.common.labs.parse.Parser.sequence;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.mana.ProducedMana;
+import be.imgn.mtg.oracle.select.ObjectFilter;
+import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
+import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
@@ -42,6 +45,10 @@ final class ManaClauses {
 
     /** Mana that is added once, whatever follows it. */
     static final Parser<ProducedMana> ONCE = Parser.<ProducedMana>anyOf(
+            sequence(
+                    phrase("an amount of").then(SYMBOLS).followedBy(phrase("equal to")),
+                    Amounts.STAT_OF_THIS,
+                    (mana, amount) -> new ProducedMana.AmountOf(amount, mana)),
             sequence(Amounts.NUMBER, OF_CHOICE, (amount, mana) -> mana.apply(amount)),
             sequence(
                     SYMBOLS,
@@ -56,6 +63,19 @@ final class ManaClauses {
 
     static final Parser<Function<Selection.OfPlayers, List<Effect>>> MANA =
             PRODUCED.map(mana -> player -> List.of(new Effect.AddMana(player, mana)));
+
+    /** Mana for each permanent of the player who adds it, as in "adds {C} for each artifact they control". */
+    @Rule({"106.4", "109.4"})
+    static final Parser<Function<Selection.OfPlayers, List<Effect>>> FOR_EACH_OF_THEIRS = sequence(
+            ONCE,
+            phrase("for each").then(Nouns.PERMANENT).followedBy(phrase("they control")),
+            (mana, filter) -> player -> List.of(new Effect.AddMana(
+                    player,
+                    new ProducedMana.ForEach(
+                            new Amount.Count(new Objects(
+                                    Zone.BATTLEFIELD,
+                                    Nouns.allOf(List.of(filter, new ObjectFilter.ControlledBy(player))))),
+                            mana))));
 
     static final Parser<List<Effect>> ADD = opening("add").then(MANA).map(mana -> mana.apply(new Selection.You()));
 

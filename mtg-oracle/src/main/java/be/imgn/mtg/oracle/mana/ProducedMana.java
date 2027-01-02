@@ -154,6 +154,20 @@ public sealed interface ProducedMana {
         }
     }
 
+    /**
+     * An amount of the printed mana, as in "an amount of {G} equal to this creature's power".
+     *
+     * @param amount how many times the mana is added
+     * @param mana the printed symbols
+     */
+    @Rule({"106.4", "608.2h"})
+    record AmountOf(Amount amount, Symbols mana) implements ProducedMana {
+        public AmountOf {
+            requireNonNull(amount, "amount");
+            requireNonNull(mana, "mana");
+        }
+    }
+
     /** Any of the five colors, as in "any combination of colors". */
     @Rule("105.1")
     record AnyColor() implements CombinationOf {}

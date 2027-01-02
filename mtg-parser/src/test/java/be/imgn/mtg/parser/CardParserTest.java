@@ -390,8 +390,7 @@ class CardParserTest {
                                         List.of(new Effect.Delay(
                                                 new Ability.Triggered(
                                                         new EventPattern.StepBegins(
-                                                                TurnPart.END_OF_COMBAT,
-                                                                new Selection.EachPlayer(PlayerGroup.ALL)),
+                                                                TurnPart.END_OF_COMBAT, new Selection.ActivePlayer()),
                                                         ALWAYS,
                                                         Instructions.of(new Effect.Destroy(new Selection.Subject(0)))),
                                                 new Duration.None())))));

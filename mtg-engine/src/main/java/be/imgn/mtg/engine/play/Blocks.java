@@ -80,13 +80,15 @@ final class Blocks {
                         && forbids(rule, blocker, attacker, board));
     }
 
-    /** Returns whether an effect says that this creature can't block that one. */
-    @Rule("509.1b")
+    /** Returns whether an effect says that this creature can't block that one. A cost to block is not a restriction. */
+    @Rule({"509.1b", "509.1d"})
     private boolean forbids(ActiveRule rule, ObjectView blocker, ObjectView attacker, Board board) {
         var context = queries.context(board, rule.frame());
         return switch (rule.effect()) {
             case Continuous.CantBlock cant ->
-                queries.holds(cant.when(), context) && queries.matches(cant.affected(), blocker, context);
+                CombatCosts.cost(cant.when()).isEmpty()
+                        && queries.holds(cant.when(), context)
+                        && queries.matches(cant.affected(), blocker, context);
             case Continuous.CantBeBlocked cant ->
                 queries.matches(cant.affected(), attacker, context) && isOneOf(cant.by(), blocker, context);
             default -> false;
@@ -139,8 +141,11 @@ final class Blocks {
         var obeyed = chosen.entrySet().stream()
                 .mapToInt(block -> obeyed(block.getKey(), block.getValue(), active, board))
                 .sum();
+        var costly = CombatCosts.costlyBlockers(options.keySet(), table);
+        var required = new LinkedHashMap<>(options);
+        required.keySet().removeIf(blocker -> costly.contains(blocker) && !chosen.containsKey(blocker));
         var requirements = new Requirements<ObjectId>(
-                options,
+                required,
                 limits,
                 (blocker, attacker) -> obeyed(blocker, List.of(attacker), active, board),
                 blocks -> isAllowed(blocks, active, board));

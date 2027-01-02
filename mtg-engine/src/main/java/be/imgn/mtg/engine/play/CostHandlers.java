@@ -5,12 +5,15 @@ import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.IllegalActionException;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.query.Context;
 import be.imgn.mtg.engine.query.Queries;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
+import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Removed;
+import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.Selection;
@@ -153,6 +156,33 @@ final class CostHandlers {
                 CostComponent.Either.class, (component, payment) -> payment.pay(payment.chooseOneOf(component)));
     }
 
+    /** A cost for each of something is that cost as many times as there are such things when it is paid. */
+    @Provides
+    @Rule({"118.1", "608.2h"})
+    @IntoMap(value = CostHandler.class, key = "ForEach")
+    static CostHandler forEach() {
+        return CostHandler.of(
+                CostComponent.ForEach.class,
+                (component, payment) -> payment.pay(new Cost(List.of(times(component, payment.context())))));
+    }
+
+    /** Returns one cost that is a cost as many times as something is counted. Only mana and life are implemented. */
+    @Rule({"118.1", "608.2h"})
+    static CostComponent times(CostComponent.ForEach component, Context context) {
+        var count = Math.max(0, context.queries().count(component.count(), context));
+        return switch (component.cost()) {
+            case CostComponent.Mana mana ->
+                new CostComponent.Mana(
+                        new ManaCost(Stream.generate(() -> mana.cost().symbols())
+                                .limit(count)
+                                .flatMap(List::stream)
+                                .toList()));
+            case CostComponent.PayLife life ->
+                new CostComponent.PayLife(Amount.of(count * context.queries().count(life.amount(), context)));
+            default -> throw new UnsupportedElementException(component);
+        };
+    }
+
     /** Returns whether the player has what a component asks for. Mana can still be produced, so it is possible. */
     @Rule("118.3")
     static boolean isPossible(CostComponent component, Payment payment) {
@@ -169,6 +199,7 @@ final class CostHandlers {
             case CostComponent.Either either ->
                 either.costs().stream()
                         .anyMatch(cost -> cost.components().stream().allMatch(part -> isPossible(part, payment)));
+            case CostComponent.ForEach each -> isPossible(times(each, payment.context()), payment);
         };
     }
 
@@ -214,7 +245,7 @@ final class CostHandlers {
                 among(remove.objects(), Zone.BATTLEFIELD, payment)
                         .filter(object -> hasCounters(remove, object, payment))
                         .toList();
-            case CostComponent.Mana _, CostComponent.PayLife _, CostComponent.Either _ ->
+            case CostComponent.Mana _, CostComponent.PayLife _, CostComponent.Either _, CostComponent.ForEach _ ->
                 throw new IllegalArgumentException(component + " does not ask for objects");
         };
     }

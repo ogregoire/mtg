@@ -4,6 +4,8 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Cost;
+import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -155,6 +157,20 @@ public sealed interface Condition {
     record IsEquipped(Selection.OfObjects object) implements Condition {
         public IsEquipped {
             requireNonNull(object, "object");
+        }
+    }
+
+    /**
+     * Something happened at least once in a period, as in "an opponent was dealt damage this turn".
+     *
+     * @param event what happened
+     * @param period when
+     */
+    @Rule("608.2i")
+    record Happened(EventPattern event, Period period) implements Condition {
+        public Happened {
+            requireNonNull(event, "event");
+            requireNonNull(period, "period");
         }
     }
 }

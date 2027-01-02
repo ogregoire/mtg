@@ -4,6 +4,7 @@ import be.imgn.inject.IntoMap;
 import be.imgn.inject.Provides;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.state.CombatRole;
+import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Memory;
 import be.imgn.mtg.engine.state.Nature;
 import be.imgn.mtg.engine.state.ObjectView;
@@ -357,14 +358,32 @@ final class Filters {
                                 && context.queries().matches(filter.event(), event, context)));
     }
 
+    /**
+     * An object is also not "another" when it is what the other object became as the ability triggered: the card in the
+     * graveyard of a creature whose ability triggered when it died is that same creature card.
+     */
     @Provides
-    @Rule("109.2")
+    @Rule({"109.2", "400.7", "603.10a"})
     @IntoMap(value = FilterHandler.class, key = "Other")
     static FilterHandler other() {
         return FilterHandler.of(
                 ObjectFilter.Other.class,
                 (filter, object, context) -> context.queries().objects(filter.than(), context).stream()
-                        .noneMatch(than -> than.id().equals(object.id())));
+                        .noneMatch(
+                                than -> than.id().equals(object.id()) || becameAsItTriggered(than, object, context)));
+    }
+
+    /** Returns whether the event of the ability moved one object to another zone, where it is the other object. */
+    @Rule({"400.7", "603.10a"})
+    private static boolean becameAsItTriggered(ObjectView before, ObjectView after, Context context) {
+        return context.frame().event().stream()
+                .anyMatch(event -> event instanceof GameEvent.ZoneChange change
+                        && change.before()
+                                .filter(moved -> moved.id().equals(before.id()))
+                                .isPresent()
+                        && change.after()
+                                .filter(moved -> moved.id().equals(after.id()))
+                                .isPresent());
     }
 
     @Provides

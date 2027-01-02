@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Which creatures can attack, and which declarations of attackers are legal. */
 @GameScoped
@@ -82,17 +83,27 @@ final class Attacks {
                         Optional.ofNullable(chosen.get(creature)).stream().toList()));
         Combat.require(isAllowed(declared, active, board), "a restriction forbids this attack: " + chosen);
 
+        var required = withoutUnpaid(options, chosen.keySet());
         var limits = new LinkedHashMap<ObjectId, Integer>();
-        options.keySet().forEach(creature -> limits.put(creature, 1));
+        required.keySet().forEach(creature -> limits.put(creature, 1));
         var obeyed = declared.entrySet().stream()
                 .mapToInt(attack -> obeyed(attack.getKey(), attack.getValue(), active, board))
                 .sum();
         var requirements = new Requirements<Subject>(
-                options,
+                required,
                 limits,
                 (creature, attacked) -> obeyed(creature, List.of(attacked), active, board),
                 attacks -> isAllowed(attacks, active, board));
         Combat.require(!requirements.canObeyMoreThan(obeyed), "more creatures must attack than " + chosen);
+    }
+
+    /** A player is not required to pay for a creature to attack, so such a creature is only counted if it attacks. */
+    @Rule("508.1d")
+    private Map<ObjectId, List<Subject>> withoutUnpaid(Map<ObjectId, List<Subject>> options, Set<ObjectId> declared) {
+        var costly = CombatCosts.costlyAttackers(options.keySet(), table);
+        var required = new LinkedHashMap<>(options);
+        required.keySet().removeIf(creature -> costly.contains(creature) && !declared.contains(creature));
+        return required;
     }
 
     @Rule("508.1d")
@@ -106,8 +117,11 @@ final class Attacks {
                         .count();
     }
 
-    /** A condition such as "unless" is about the attack itself, so it is checked as if the creatures attacked. */
-    @Rule("508.1c")
+    /**
+     * A condition such as "unless" is about the attack itself, so it is checked as if the creatures attacked. A cost to
+     * attack is not a restriction: it is paid after the declaration.
+     */
+    @Rule({"508.1c", "508.1h"})
     private boolean isAllowed(Map<ObjectId, List<Subject>> attacks, List<ActiveRule> active, Board board) {
         var declared = board;
         for (var attack : attacks.entrySet()) {
@@ -117,7 +131,9 @@ final class Attacks {
         }
         for (var rule : active) {
             var context = queries.context(declared, rule.frame());
-            if (rule.effect() instanceof Continuous.CantAttack cant && queries.holds(cant.when(), context)) {
+            if (rule.effect() instanceof Continuous.CantAttack cant
+                    && CombatCosts.cost(cant.when()).isEmpty()
+                    && queries.holds(cant.when(), context)) {
                 for (var attack : attacks.entrySet()) {
                     if (!attack.getValue().isEmpty()
                             && queries.matches(cant.affected(), declared.known(attack.getKey()), context)) {

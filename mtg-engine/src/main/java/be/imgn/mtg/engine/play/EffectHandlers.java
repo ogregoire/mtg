@@ -804,13 +804,20 @@ final class EffectHandlers {
         });
     }
 
-    /** A player can't choose something impossible, such as tapping what is already tapped. */
-    @Rule({"608.2d", "701.26a", "701.26b"})
+    /**
+     * A player can't choose something impossible, such as tapping what is already tapped, or removing a counter from
+     * what has none. A counter can be put on any object that is still there.
+     */
+    @Rule({"608.2d", "122.1", "122.6", "701.26a", "701.26b"})
     private static boolean isPossible(Effect effect, Resolution resolution) {
         return switch (effect) {
             case Effect.Tap tap -> resolution.objects(tap.objects()).stream().anyMatch(object -> !isTapped(object));
             case Effect.Untap untap ->
                 resolution.objects(untap.objects()).stream().anyMatch(EffectHandlers::isTapped);
+            case Effect.PutCounters put -> !resolution.objects(put.objects()).isEmpty();
+            case Effect.RemoveCounters remove ->
+                resolution.objects(remove.objects()).stream()
+                        .anyMatch(object -> Queries.counters(remove.kind(), object) > 0);
             default -> throw new UnsupportedElementException(effect);
         };
     }
@@ -835,9 +842,6 @@ final class EffectHandlers {
     @Rule({"110.2a", "110.5b", "400.3"})
     private static List<Action.Move> moves(Effect.Move effect, Resolution resolution) {
         if (effect.destination() instanceof Destination.Battlefield battlefield) {
-            if (effect.objects() instanceof Selection.In) {
-                throw new UnsupportedElementException(effect);
-            }
             return entering(effect.objects(), battlefield, resolution);
         }
         var objects = resolution.objects(effect.objects());

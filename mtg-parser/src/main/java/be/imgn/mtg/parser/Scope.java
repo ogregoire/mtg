@@ -16,6 +16,7 @@ final class Scope {
     private final boolean isLater;
     private final Set<Selection.OfObjects> objects = new LinkedHashSet<>();
     private final Set<Selection.OfPlayers> players = new LinkedHashSet<>();
+    private final Set<Selection.OfObjects> spells = new LinkedHashSet<>();
 
     Scope() {
         this(new ArrayList<>());
@@ -36,6 +37,7 @@ final class Scope {
         var mode = new Scope();
         mode.objects.addAll(objects);
         mode.players.addAll(players);
+        mode.spells.addAll(spells);
         return mode;
     }
 
@@ -48,6 +50,7 @@ final class Scope {
     Scope later() {
         var later = new Scope(subjects, true);
         objects.forEach(later::mention);
+        later.spells.addAll(spells);
         players.forEach(later::mention);
         return later;
     }
@@ -84,9 +87,26 @@ final class Scope {
         players.add(player);
     }
 
+    /** Mentions a spell that is being cast, which is not a permanent while the ability is about it. */
+    @Rule("112.1")
+    void mentionSpell(Selection.OfObjects spell) {
+        spells.add(spell);
+        mention(spell);
+    }
+
     /** Returns what "it" is: the only object mentioned, because a guess would be a wrong model. */
     Selection.OfObjects it() {
         return then(only(objects, "it"));
+    }
+
+    /**
+     * Returns what "it" is where only a permanent can be meant, as in "untap it": the only object mentioned that is not
+     * a spell.
+     */
+    @Rule({"110.1", "701.26b"})
+    Selection.OfObjects permanent() {
+        return then(
+                only(objects.stream().filter(object -> !spells.contains(object)).collect(Collectors.toSet()), "it"));
     }
 
     /** Returns what "that creature" is: the only object mentioned besides the one with the ability. */

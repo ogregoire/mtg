@@ -354,7 +354,6 @@ public final class GameState {
         order(last.object().zone()).remove(last.id());
         controllers.remove(last.id());
         steady.remove(last.id());
-        exiledWith.remove(last.id());
         showings.removeIf(
                 showing -> showing.card().equals(last.id()) || showing.until().equals(Optional.of(last.id())));
         lastKnown.put(last.id(), last);
@@ -362,12 +361,13 @@ public final class GameState {
     }
 
     /**
-     * Remembers that the abilities of an object exiled a card. It is forgotten when the object becomes a new object.
+     * Remembers that the abilities of an object exiled a card. The object that it becomes in another zone is a new
+     * object, which exiled nothing, but an ability of the old one that is still on the stack keeps finding its cards.
      *
      * @param source the object, which still exists
      * @param card the card in exile
      */
-    @Rule({"400.7", "607.2a"})
+    @Rule({"400.7", "607.2a", "608.2h"})
     public void exiledWith(ObjectId source, ObjectId card) {
         if (objects.containsKey(source)) {
             exiledWith.merge(

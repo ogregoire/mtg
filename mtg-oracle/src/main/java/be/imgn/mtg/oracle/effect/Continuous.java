@@ -5,7 +5,6 @@ import static java.util.Objects.requireNonNull;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.event.EventPattern;
-import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
@@ -292,11 +291,11 @@ public sealed interface Continuous {
      * Spells cost more mana to cast.
      *
      * @param spells the spells; {@link Selection.Each} when the condition is about each of them
-     * @param mana how much more, as the card prints it, such as {3}
+     * @param mana how much more, as the card prints it, such as {3}, or as much for each of something
      * @param when when they do, as in "except during its controller's turn"
      */
     @Rule("601.2f")
-    record CostMore(Selection.OfObjects spells, ManaCost mana, Condition when) implements Continuous {
+    record CostMore(Selection.OfObjects spells, CostChange mana, Condition when) implements Continuous {
         public CostMore {
             requireNonNull(spells, "spells");
             requireNonNull(mana, "mana");
@@ -309,7 +308,7 @@ public sealed interface Continuous {
          * @param spells the spells
          * @param mana how much more
          */
-        public CostMore(Selection.OfObjects spells, ManaCost mana) {
+        public CostMore(Selection.OfObjects spells, CostChange mana) {
             this(spells, mana, new Condition.Always());
         }
     }
@@ -318,11 +317,11 @@ public sealed interface Continuous {
      * Spells cost less mana to cast.
      *
      * @param spells the spells; {@link Selection.Each} when the condition is about each of them
-     * @param mana how much less, as the card prints it, such as {3}
+     * @param mana how much less, as the card prints it, such as {3}, or as much for each of something
      * @param when when they do, as in "except during its controller's turn"
      */
     @Rule({"118.7a", "601.2f"})
-    record CostLess(Selection.OfObjects spells, ManaCost mana, Condition when) implements Continuous {
+    record CostLess(Selection.OfObjects spells, CostChange mana, Condition when) implements Continuous {
         public CostLess {
             requireNonNull(spells, "spells");
             requireNonNull(mana, "mana");
@@ -335,7 +334,7 @@ public sealed interface Continuous {
          * @param spells the spells
          * @param mana how much less
          */
-        public CostLess(Selection.OfObjects spells, ManaCost mana) {
+        public CostLess(Selection.OfObjects spells, CostChange mana) {
             this(spells, mana, new Condition.Always());
         }
     }

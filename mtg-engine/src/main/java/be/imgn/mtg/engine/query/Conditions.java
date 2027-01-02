@@ -111,6 +111,18 @@ final class Conditions {
     }
 
     @Provides
+    @Rule("608.2i")
+    @IntoMap(value = ConditionHandler.class, key = "Happened")
+    static ConditionHandler happened() {
+        return ConditionHandler.of(
+                Condition.Happened.class,
+                (condition, context) -> context.board()
+                        .state()
+                        .historyOf(condition.period())
+                        .anyMatch(event -> context.queries().matches(condition.event(), event, context)));
+    }
+
+    @Provides
     @Rule("604.1")
     @IntoMap(value = ConditionHandler.class, key = "AllOf")
     static ConditionHandler allOf() {

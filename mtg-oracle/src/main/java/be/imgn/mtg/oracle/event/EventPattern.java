@@ -223,6 +223,18 @@ public sealed interface EventPattern {
     }
 
     /**
+     * A permanent becomes untapped. One that was already untapped does not become untapped.
+     *
+     * @param objects which permanents
+     */
+    @Rule({"603.2e", "701.26b"})
+    record BecomesUntapped(ObjectFilter objects) implements EventPattern {
+        public BecomesUntapped {
+            requireNonNull(objects, "objects");
+        }
+    }
+
+    /**
      * A permanent becomes tapped.
      *
      * @param objects which permanents
@@ -297,12 +309,13 @@ public sealed interface EventPattern {
     }
 
     /**
-     * A permanent is dealt damage, by one or more sources at once.
+     * A permanent or a player is dealt damage, by one or more sources at once, as in "Whenever this creature is dealt
+     * damage" and "Whenever you're dealt damage".
      *
-     * @param recipients the permanents
+     * @param recipients the permanents or the players
      */
     @Rule({"120.1", "603.2c"})
-    record IsDealtDamage(ObjectFilter recipients) implements EventPattern {
+    record IsDealtDamage(DamageRecipients recipients) implements EventPattern {
         public IsDealtDamage {
             requireNonNull(recipients, "recipients");
         }

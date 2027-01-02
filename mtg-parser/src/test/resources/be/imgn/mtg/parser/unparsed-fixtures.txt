@@ -1,7 +1,6 @@
 Arc-Slogger
 Auriok Steelshaper
 Awe Strike
-Blinkmoth Urn
 Brown Ouphe
 Confusion in the Ranks
 Consume Spirit
@@ -17,8 +16,6 @@ Glissa Sunseeker
 Goblin Charbelcher
 Grab the Reins
 Grim Reminder
-Groffskithur
-Hum of the Radix
 Isochron Scepter
 Koma, Cosmos Serpent
 Krark's Thumb
@@ -27,15 +24,12 @@ Lightning Coils
 Loxodon Peacekeeper
 Lumengrid Augur
 March of the Machines
-Mesmeric Orb
 Mindslaver
 Mindstorm Crown
 Mirror Golem
 Molten Rain
 Mourner's Shield
 Myr Incubator
-Myr Prototype
-Override
 Promise of Power
 Proteus Staff
 Psychogenic Probe
@@ -51,14 +45,10 @@ Shared Fate
 Soul Foundry
 Spellweaver Helix
 Spoils of the Vault
-Squadron Hawk
-Sun Droplet
 Taj-Nar Swordsmith
 Thought Prison
 Timesifter
 Treasure Map // Treasure Cove
 Venser, Shaper Savant
-Viridian Joiner
-War Elemental
 Wrench Mind
 Wurmskin Forger
