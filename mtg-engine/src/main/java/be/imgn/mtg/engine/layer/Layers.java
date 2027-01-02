@@ -98,7 +98,9 @@ public final class Layers {
         var board = new Board(
                 state,
                 state.objects().stream()
-                        .map(object -> printed(object, printed.of(object.nature())))
+                        .map(object -> printed(
+                                object,
+                                object.isFaceDown() ? PrintedCharacteristics.FACE_DOWN : printed.of(object.nature())))
                         .toList());
         var sources = new EffectSources(modifications, queries);
         for (var layer : Layer.values()) {

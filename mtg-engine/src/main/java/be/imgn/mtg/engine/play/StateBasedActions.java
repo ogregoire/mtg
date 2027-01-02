@@ -189,8 +189,7 @@ final class StateBasedActions {
     @Rule("704.5d")
     private boolean removeTokens(Board board) {
         var tokens = board.objects().stream()
-                .filter(object ->
-                        object.object().nature().isToken() && !object.object().isPermanent())
+                .filter(object -> object.object().isTokenOffBattlefield())
                 .toList();
         tokens.forEach(state::remove);
         return !tokens.isEmpty();

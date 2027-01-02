@@ -16,7 +16,9 @@ import be.imgn.mtg.oracle.effect.ActivatedAbilities;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CostChange;
+import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
@@ -145,6 +147,65 @@ final class Statics {
                                 refusal)),
                         Uses.ALWAYS);
             });
+
+    /**
+     * A card of an opponent that the player exiles instead of drawing. The player chooses the library by choosing one
+     * of the top cards of the opponents' libraries.
+     */
+    @Rule({"121.6", "406.3", "608.2d", "614.1a"})
+    static final Parser<Continuous> DRAW_FROM_OPPONENT = phrase("If a player would draw a card, that player exiles"
+                    + " the top card of one of their opponents' libraries")
+            .then(phrase("face down")
+                    .<Exiling>thenReturn(new Exiling.FaceDown())
+                    .optional())
+            .followedBy(phrase("instead"))
+            .map(faceDown -> {
+                var drawing = new Selection.FromEvent(EventRole.PLAYER);
+                var tops = new Selection.Top(Amount.of(1), new PlayerZone.Library(new Selection.OpponentsOf(drawing)));
+                var exiling = Stream.concat(Stream.of(new Exiling.By(drawing)), faceDown.stream())
+                        .toList();
+                return new Continuous.Replace(
+                        new EventPattern.CardDraw(new Selection.EachPlayer(PlayerGroup.ALL)),
+                        new Replacement.DoInstead(List.of(new Effect.Move(
+                                new Selection.Chosen(drawing, Amount.of(1), tops), new Destination.Exile(exiling)))),
+                        Uses.ALWAYS);
+            });
+
+    /** The cards that the abilities of this object exiled, for "you", or for each player those that they exiled. */
+    @Rule({"406.3", "607.2b"})
+    static final Parser<Permitted> MAY_LOOK = anyOf(
+            phrase("Each player may look at")
+                    .then(phrase("the").optional())
+                    .then(phrase("cards they exiled with"))
+                    .then(References.THIS)
+                    .thenReturn(new Permitted(
+                            new Selection.EachPlayer(PlayerGroup.ALL),
+                            new Selection.Every(new Objects(
+                                    Zone.EXILE,
+                                    new ObjectFilter.AllOf(List.of(
+                                            new ObjectFilter.ExiledBy(new Selection.CurrentPlayer()),
+                                            new Selection.ExiledWith(new Selection.This()))))),
+                            "they")),
+            phrase("You may look at")
+                    .then(phrase("the").optional())
+                    .then(phrase("cards exiled with"))
+                    .then(References.THIS)
+                    .thenReturn(
+                            new Permitted(new Selection.You(), new Selection.ExiledWith(new Selection.This()), "you")));
+
+    /**
+     * Cards in exile that players may look at, and that they may play if the sentence goes on: to play lands and cast
+     * spells from among cards is to play those cards.
+     */
+    @Rule({"406.3", "601.3", "701.18b", "701.20e"})
+    static final Parser<List<Continuous>> LOOK_AND_PLAY = MAY_LOOK.flatMap(permitted -> string(",")
+            .then(phrase("and"))
+            .then(phrase(permitted.pronoun()))
+            .then(phrase("may play lands and cast spells from among those cards"))
+            .<List<Continuous>>thenReturn(List.of(
+                    new Continuous.MayLookAt(permitted.players(), permitted.cards()),
+                    new Continuous.MayPlay(permitted.players(), permitted.cards())))
+            .orElse(List.of(new Continuous.MayLookAt(permitted.players(), permitted.cards()))));
 
     /** Coins that are flipped instead of one coin, some of which are ignored. */
     @Rule({"614.1a", "705.3"})
@@ -549,6 +610,7 @@ final class Statics {
             SHROUD,
             MINIMUM_LIFE,
             DRAW_REPLACEMENT,
+            DRAW_FROM_OPPONENT,
             COIN_REPLACEMENT,
             REVEALED_HANDS,
             CHANGE_OF_EACH,
@@ -596,6 +658,7 @@ final class Statics {
     /** One sentence of effects, with the period that ends it, which an ability between quotes has of its own. */
     static final Parser<List<Continuous>> SENTENCE = anyOf(
             LIKE_LAST_EXILED,
+            LOOK_AND_PLAY.followedBy("."),
             References.THIS.then(ABOUT_THIS).map(List::of).followedBy("."),
             References.THIS.then(COSTLY_COMBAT).followedBy("."),
             sequence(
@@ -688,4 +751,7 @@ final class Statics {
     private static ObjectFilter filter(Selection.OfObjects objects) {
         return objects instanceof Selection.Every(var every) ? every.filter() : ObjectFilter.among(objects);
     }
+
+    /** Who may do something with which cards, and the word that the rest of the sentence calls them. */
+    record Permitted(Selection.OfPlayers players, Selection.OfObjects cards, String pronoun) {}
 }

@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.Board;
 import be.imgn.mtg.engine.query.Queries;
+import be.imgn.mtg.engine.state.Announcement;
 import be.imgn.mtg.engine.state.Change;
 import be.imgn.mtg.engine.state.DelayedTrigger;
 import be.imgn.mtg.engine.state.GameEvent;
@@ -30,6 +31,7 @@ import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.LibraryOrder;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
@@ -43,6 +45,7 @@ import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.event.TurnPeriodChoice;
+import be.imgn.mtg.oracle.event.TurnReference;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Discarded;
@@ -169,11 +172,24 @@ final class EffectHandlers {
     }
 
     /**
-     * Returns who exiles each card. The top cards of libraries are exiled by the players whose libraries they are, as
-     * in "each player exiles the top card of their library", and anything else by the controller.
+     * Returns who exiles each card: the player that the card names, if it names one. Otherwise the top cards of
+     * libraries are exiled by the players whose libraries they are, as in "each player exiles the top card of their
+     * library", and anything else by the controller.
      */
-    @Rule({"400.3", "608.2c"})
+    @Rule({"400.3", "406.2", "608.2c"})
     private static Function<ObjectId, PlayerId> exilers(Effect.Move effect, Resolution resolution) {
+        var named = effect.destination() instanceof Destination.Exile exile
+                ? exile.exiling().stream()
+                        .flatMap(how -> how instanceof Exiling.By by ? Stream.of(by) : Stream.empty())
+                        .findFirst()
+                : Optional.<Exiling.By>empty();
+        if (named.isPresent()) {
+            var players = resolution.players(named.get().player());
+            if (players.size() != 1) {
+                throw new UnsupportedElementException(named.get());
+            }
+            return _ -> players.getFirst();
+        }
         var board = resolution.context().board();
         return effect.objects() instanceof Selection.Top
                 ? card -> board.known(card).object().owner()
@@ -693,11 +709,15 @@ final class EffectHandlers {
         });
     }
 
+    /** A player who could not do it, because it is about spells that do not exist, is not asked. */
     @Provides
     @Rule("608.2d")
     @IntoMap(value = EffectHandler.class, key = "May")
     static EffectHandler may() {
         return EffectHandler.of(Effect.May.class, (effect, resolution) -> {
+            if (castsNothing(effect.effects(), resolution)) {
+                return;
+            }
             var asker = resolution.resolver().asker();
             var willing = resolution.players(effect.player()).stream()
                     .filter(player -> asker.confirm(player, Question.MAY))
@@ -710,6 +730,26 @@ final class EffectHandlers {
                 resolution.remember(resolution.memory().with(Memory.CURRENT, before));
             }
         });
+    }
+
+    /**
+     * Returns whether what a player may do begins with casting the copy or the cards that the instructions were to
+     * make, find, reveal, look at or let a player choose, when there is none. Casting nothing is impossible, so the
+     * player can't choose it.
+     */
+    @Rule({"608.2d", "707.12"})
+    private static boolean castsNothing(List<Effect> effects, Resolution resolution) {
+        return !effects.isEmpty()
+                && effects.getFirst() instanceof Effect.Cast cast
+                && switch (cast.spells()) {
+                    case Selection.TheCopy _,
+                            Selection.Found _,
+                            Selection.Revealed _,
+                            Selection.LookedAt _,
+                            Selection.ChosenCards _ ->
+                        resolution.objects(cast.spells()).isEmpty();
+                    default -> false;
+                };
     }
 
     @Provides
@@ -1100,7 +1140,7 @@ final class EffectHandlers {
         return switch (effect.destination()) {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
-            case Destination.Exile _ -> toOwners(objects, Zone.EXILE);
+            case Destination.Exile exile -> toExile(objects, exile, exilers(effect, resolution));
             case Destination.OnTop top -> toLibraries(objects, top.order(), resolution, List::reversed, Entry::onTop);
             case Destination.OnBottom bottom ->
                 toLibraries(objects, bottom.order(), resolution, UnaryOperator.identity(), UnaryOperator.identity());
@@ -1160,6 +1200,22 @@ final class EffectHandlers {
         return objects.stream()
                 .map(object -> new Action.Move(
                         object.id(), zone, Entry.under(object.object().owner())))
+                .toList();
+    }
+
+    /** A card in exile remembers who exiled it, and that it is face down if the card says so. */
+    @Rule({"406.2", "406.3", "607.2b"})
+    private static List<Action.Move> toExile(
+            List<ObjectView> objects, Destination.Exile exile, Function<ObjectId, PlayerId> by) {
+        var faceDown = exile.exiling().contains(new Exiling.FaceDown());
+        return objects.stream()
+                .map(object -> new Action.Move(
+                        object.id(),
+                        Zone.EXILE,
+                        Entry.under(object.object().owner())
+                                .announced(Announcement.NONE.with(Memory.NONE
+                                        .with(Memory.EXILED_BY, Optional.of(by.apply(object.id())))
+                                        .with(Memory.FACE_DOWN, faceDown)))))
                 .toList();
     }
 
@@ -1365,8 +1421,33 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.TakeExtraTurn.class, (effect, resolution) -> {
             Consumer<PlayerId> add = switch (effect.after()) {
                 case THIS_TURN -> resolution.state()::addExtraTurn;
+                case THEIR_NEXT_TURN -> throw new UnsupportedElementException("an extra turn after " + effect.after());
             };
             resolution.players(effect.players()).forEach(add);
+        });
+    }
+
+    /**
+     * The effect waits for the next turn that each of the players takes, and replaces the one that waited for it. The
+     * controller is one player.
+     */
+    @Provides
+    @Rule({"724.1", "724.1a", "724.1b", "724.9"})
+    @IntoMap(value = EffectHandler.class, key = "ControlPlayer")
+    static EffectHandler controlPlayer() {
+        return EffectHandler.of(Effect.ControlPlayer.class, (effect, resolution) -> {
+            var controllers = resolution.players(effect.controller());
+            if (controllers.size() > 1) {
+                throw new UnsupportedElementException("several players who control one player: " + controllers);
+            }
+            if (effect.during() != TurnReference.THEIR_NEXT_TURN) {
+                throw new UnsupportedElementException("control of a player during " + effect.during());
+            }
+            for (var controller : controllers) {
+                resolution
+                        .players(effect.players())
+                        .forEach(controlled -> resolution.state().controlDuringNextTurn(controller, controlled));
+            }
         });
     }
 

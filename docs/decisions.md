@@ -662,6 +662,82 @@ These shapes were built before the owner reviewed them, and each one is open to 
   `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event says who exiled a card, and
   "this way" is everything that the ability did, not the last time of a process that is repeated.
 
+## 2027-01-02: Chance is given to a game, and a card test fixes its coins
+
+Everything random in a game comes from a `Chance` that the state of the game receives when it is created: a seed for a
+real game (`Chance.seeded`), as before. A coin is flipped with `GameState.flip()`, which asks the chance for the side
+of that flip, by its number. A chance keeps nothing of the game, so a return to a snapshot gives the same coins again.
+The card tests give their games a chance whose coins land as `Scenario.coins("heads", "tails")` says; a flip more
+than that fails, and so does a coin that was fixed and never flipped. Nothing about tests is in the state of a game,
+and nothing is kept in a singleton.
+
+Three rulings of the engine from the card tests of Mirrodin:
+
+- A token that left the battlefield lies in its new zone until state-based actions are checked (rule 111.7), and it
+  can't move from there (rule 111.8). It is not a card (rule 108.2b): "the top cards of a library", "reveal cards
+  until" and "a creature card in a graveyard" (rule 109.2a) do not see it, and it is not drawn.
+- A player is not asked "you may" about something impossible (rule 608.2d): entering as a copy without anything to
+  copy, and casting a copy or a card that does not exist. "You may copy the exiled card" without an exiled card is
+  still asked, and copies nothing: this is what the card test of Isochron Scepter expects, and it is not consistent
+  with the other two.
+- The mana of a cost and of its additional costs, such as an entwine cost, is one payment (rules 601.2f and 601.2h).
+  Paid one after the other, the first could take the mana that only the second can use.
+## 2027-01-02: Controlling another player
+
+- "You control target player during that player's next turn" is
+  `ControlPlayer[controller=You[], players=Subject[index=0], during=THEIR_NEXT_TURN]` (rules 724.1 and 724.1b).
+  `THEIR_NEXT_TURN` is a second `TurnReference`, beside `THIS_TURN` of "after this one": "that player's next turn" and
+  "their next turn" are the next turn that each of the players actually takes. `Condition.DuringNext` with the player
+  named again was refused: it names a step or phase, and it could say a turn of somebody else, which rule 724.1 does
+  not know. An `Apply` of a continuous effect was refused: the effect has no duration of rule 611.2, and nothing in the
+  layers. The engine fails explicitly on an extra turn "after their next turn", on control during "this turn", and on
+  several controllers for one player.
+- The engine and `Decisions` keep naming the player whom the rules allow or tell to decide, and one place says who
+  makes that decision: `GameState.decider`, which `Game.decider` shows (rules 724.5, 724.8 and 724.9). So the
+  decisions of a controlled player are paid with that player's own resources (rule 724.5a), that player is still the
+  active player and has priority (rule 724.3), and conceding, which is not asked through `Decisions`, stays with the
+  player (rule 724.6). Passing the controller as the player of each question was refused: a question would no longer
+  say whose decision it is, and the controller also decides for themselves. `Game.canSee` shows a controller what the
+  controlled player can see (rule 724.4); the engine has no cards outside the game. The effect waits in the state for
+  the beginning of a turn of the player, where the last one created replaced the others (rule 724.1a), it ends when
+  the next turn begins, and it ends when the controller leaves the game (rule 800.4a).
+- In a card test, `by(ALICE, answer)` is an answer that Alice gives, also for a player whom she controls, and
+  `by(ALICE, BOB, answer)` is one that she gives for Bob. An answer `by(BOB, …)` is not used while Alice controls Bob.
+
+## 2027-01-02: Cards exiled face down and played from exile
+
+- "Exiles the top card … face down" is `Move[…, destination=Exile[exiling=[FaceDown[]]]]`: `Exile` got the list
+  `exiling` of what the card adds to the rules, as `Battlefield` has `entering`, and it is empty for a card that is
+  exiled face up (rule 406.3). A value `facing=FACE_UP` on every exile was refused, and so was a destination
+  `ExileFaceDown`, a name with a suffix. "That player exiles" is `Exiling.By[player]` in the same list, as "the player
+  puts that card onto the battlefield" is `UnderControlOf`: `Move` has no player of its own, and later words refer to
+  the cards that the player exiled (rules 406.2 and 701.13a). Where the card names nobody, the engine keeps its rule:
+  the top card of a library is exiled by the player whose library it is, anything else by the controller.
+- "The top card of one of their opponents' libraries" is
+  `Chosen[chooser=FromEvent[PLAYER], 1, Top[1, Library[OpponentsOf[FromEvent[PLAYER]]]]]`: the player chooses one of
+  the top cards of the opponents' libraries, so an empty library is not a choice (rule 608.2d), and nothing happens
+  when every one is empty (rule 614.6). A new choice of a player, `ChosenPlayer[chooser, among]`, was refused: the
+  existing `Chosen` says it. `OpponentsOf[players]` is new, beside `ControllerOf` and `OwnerOf` (rules 102.2 and
+  102.3): `EachPlayer[OPPONENTS]` is only the opponents of "you". `Except[that player]` was refused as a paraphrase.
+- "Each player may look at cards they exiled with this enchantment" is
+  `MayLookAt[players=EachPlayer[ALL], cards=Every[Objects[EXILE, AllOf[ExiledBy[CurrentPlayer[]], ExiledWith[This[]]]]]]`
+  (rules 406.3 and 701.20e). `ExiledBy[players]` is a new filter for "they exiled", and `CurrentPlayer[]` is the one
+  player, of each, that the words are applied to, as in instructions (rule 608.2f). A field `by` in `ExiledWith` was
+  refused: it would have no value for the cards that say nobody. "You may look at the cards exiled with this
+  enchantment" is `MayLookAt[You[], ExiledWith[This[]]]`.
+- "They may play lands and cast spells from among those cards" is `MayPlay[players, cards]`, with the same cards again:
+  a static ability has no subjects to refer back to. To play lands and cast spells from among cards is to play those
+  cards (rule 701.18b), so the model has one element and no list of what may be played; "cast creature spells from"
+  will be a filter in the cards. The parser reads "they" only after "each player", and "you" only after "you".
+- The engine keeps, on the card in exile, that it is face down, who exiled it and who was ever allowed to look at it
+  (rules 110.5d and 406.3): the object that it becomes elsewhere knows nothing of it (rule 400.7). A face-down card
+  has no characteristics (rule 406.3a); whoever plays it must be able to look at it (rules 406.3b and 601.3f), sees
+  it as it is face up to know what it can be played as (rule 601.3e), and turns it face up just before playing it.
+  A card is played from exile when lands and spells are played from a hand (rules 305.1, 305.2 and 117.1a). The
+  engine fails explicitly when an effect puts a face-down card of exile onto the battlefield or the stack otherwise.
+- The card tests got `castFromExile`, `playFromExile` and `canSeeInExile`, and a face-down card has its printed name
+  in a test, which knows every card.
+
 ## 2027-01-02: Flood counters, a single graveyard, the other card and borrowed abilities
 
 - "That player puts a flood counter on target non-Island land they control of their choice" is a target whose kind

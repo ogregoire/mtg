@@ -59,6 +59,7 @@ class WinningTest {
                     Effect.Repeat _,
                     Effect.EachInTurn _,
                     Effect.IgnoreCoins _,
+                    Effect.ControlPlayer _,
                     Effect.TakeExtraTurn _ -> false;
             case Effect.Attach _, Effect.Unattach _, Effect.WhereX _, Effect.DistributeCounters _ -> false;
             case Effect.XIs _, Effect.Copy _, Effect.Cast _, Effect.ExchangeControl _, Effect.HasNoEffect _ -> false;

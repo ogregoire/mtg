@@ -181,6 +181,18 @@ public sealed interface Selection extends Mention {
         }
     }
 
+    /**
+     * The opponents of players, as in "one of their opponents' libraries".
+     *
+     * @param players the players whose opponents they are
+     */
+    @Rule({"102.2", "102.3"})
+    record OpponentsOf(OfPlayers players) implements OfPlayers {
+        public OpponentsOf {
+            requireNonNull(players, "players");
+        }
+    }
+
     /** The player whose turn it is. */
     @Rule("102.1")
     record ActivePlayer() implements OfPlayers {}

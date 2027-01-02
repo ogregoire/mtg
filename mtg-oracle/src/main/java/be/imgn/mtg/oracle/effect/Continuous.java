@@ -466,4 +466,37 @@ public sealed interface Continuous {
             requireNonNull(mana, "mana");
         }
     }
+
+    /**
+     * Players may look at cards that they could not see otherwise, for as long as the effect lasts, as in "You may look
+     * at cards exiled with this creature". Where each player has cards of their own, as in "each player may look at
+     * cards they exiled", {@link Selection.CurrentPlayer} is that player.
+     *
+     * @param players the players
+     * @param cards the cards
+     */
+    @Rule({"406.3", "701.20e"})
+    record MayLookAt(Selection.OfPlayers players, Selection.OfObjects cards) implements Continuous {
+        public MayLookAt {
+            requireNonNull(players, "players");
+            requireNonNull(cards, "cards");
+        }
+    }
+
+    /**
+     * Players may play cards from where they are, as in "may play lands and cast spells from among those cards": to
+     * play a card is to play it as a land or to cast it as a spell. The rules about when, and about how many lands,
+     * apply as they do to the cards in a hand, and the costs are paid. Where each player has cards of their own,
+     * {@link Selection.CurrentPlayer} is that player.
+     *
+     * @param players the players
+     * @param cards the cards
+     */
+    @Rule({"305.1", "601.3", "701.18b"})
+    record MayPlay(Selection.OfPlayers players, Selection.OfObjects cards) implements Continuous {
+        public MayPlay {
+            requireNonNull(players, "players");
+            requireNonNull(cards, "cards");
+        }
+    }
 }

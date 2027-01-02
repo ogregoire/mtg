@@ -8,6 +8,7 @@ import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.state.Subject;
+import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.card.Named;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,10 +31,18 @@ final class Names {
         return object.object().nature() instanceof Nature.Card card ? labels.getOrDefault(card.id(), "") : "";
     }
 
-    /** Returns the name of an object. An ability on the stack is named after its source. */
+    /**
+     * Returns the name of an object. An ability on the stack is named after its source, and a card that was exiled face
+     * down has the name that is printed on it, which the game does not show.
+     */
     String name(ObjectView object, Board board) {
         if (object.object().nature() instanceof Nature.StackAbility ability) {
             return "ability of " + name(board.known(ability.source()), board);
+        }
+        if (object.object().isFaceDown()
+                && object.object().nature() instanceof Nature.Card card
+                && card.definition().layout() instanceof Layout.Normal normal) {
+            return normal.face().name().name();
         }
         return object.characteristics().names().stream().map(Named::name).collect(Collectors.joining(" and "));
     }

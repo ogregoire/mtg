@@ -16,6 +16,7 @@ public final class Scenario {
     private static final int FIRST_TURN = 3;
 
     private final Map<Player, PlayerSetup> players = new EnumMap<>(Player.class);
+    private FixedCoins coins = new FixedCoins(List.of());
     private Optional<TestGame> game = Optional.empty();
 
     Scenario() {}
@@ -43,6 +44,20 @@ public final class Scenario {
     }
 
     /**
+     * Says how the coins of the game land, from the first flip to the last one, whoever flips them. Every one of them
+     * must be flipped, and a flip after the last one fails. Without this, the coins land as the seed of the game
+     * decides, which a test cannot rely on.
+     *
+     * @param sides the side that each coin shows: "heads" or "tails"
+     * @return this
+     */
+    @Rule("705.1")
+    public Scenario coins(String... sides) {
+        coins = new FixedCoins(List.of(sides));
+        return this;
+    }
+
+    /**
      * Starts the game in a step. The active player gets priority. The step began before that, so abilities that trigger
      * at its beginning do not trigger.
      *
@@ -53,12 +68,17 @@ public final class Scenario {
      */
     @Rule("117.3a")
     public TestGame startAt(Player active, Step step, Answer... answers) {
-        var placement = new Placement(players, new Turn(FIRST_TURN, active.id(), step.part()));
+        var placement = new Placement(players, new Turn(FIRST_TURN, active.id(), step.part()), coins);
         var script = new Script(placement.names());
         var resumed = script.during(List.of(answers), () -> GAMES.resume(placement.state(), script));
         var started = new TestGame(resumed, script, placement.names());
         game = Optional.of(started);
         return started;
+    }
+
+    /** Fails if the test said how more coins land than the game flipped. */
+    void checkCoins() {
+        coins.checkAllFlipped(game.map(TestGame::flips).orElse(0));
     }
 
     /** Describes the game, if it started. */

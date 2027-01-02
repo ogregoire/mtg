@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
+import be.imgn.mtg.engine.state.Chance;
 import be.imgn.mtg.engine.state.Coin;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.PlayerId;
@@ -85,6 +86,39 @@ class CoinsTest {
                     .findFirst()
                     .orElse(coins.getFirst()));
         });
+    }
+
+    @Test
+    @Rule({"705.1", "734.1"})
+    void theChanceOfTheGameDecidesHowEachCoinLandsAlsoAfterAReturnToAnEarlierState() {
+        var sides = List.of(CoinSide.TAILS, CoinSide.TAILS, CoinSide.HEADS);
+        Chance fixed = new Chance() {
+            @Override
+            public int number(int use, int bound) {
+                return 0;
+            }
+
+            @Override
+            public CoinSide coin(int flip, int use) {
+                return sides.get(flip - 1);
+            }
+        };
+        var scenario = new Scenario(List.of(ALICE, BOB), fixed);
+        var state = scenario.state();
+        assertThat(state.flip()).isEqualTo(CoinSide.TAILS);
+        var snapshot = state.snapshot();
+        assertThat(List.of(state.flip(), state.flip())).containsExactly(CoinSide.TAILS, CoinSide.HEADS);
+        assertThat(state.coinFlips()).isEqualTo(3);
+        snapshot.restore();
+        assertThat(state.coinFlips()).isEqualTo(1);
+
+        scenario.answer(Question.COIN_CALL, CoinSide.TAILS);
+        scenario.resolve(ALICE, scenario.hand(ALICE, sorcery(flip())));
+        scenario.resolve(ALICE, scenario.hand(ALICE, sorcery(flip())));
+        assertThat(flips(scenario))
+                .extracting(GameEvent.CoinFlip::side)
+                .containsExactly(CoinSide.TAILS, CoinSide.HEADS);
+        assertThat(scenario.life(ALICE)).isEqualTo(20 + 1 - 1);
     }
 
     @Test

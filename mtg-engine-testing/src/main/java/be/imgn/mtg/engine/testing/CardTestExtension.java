@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.Extension;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ParameterContext;
@@ -61,7 +62,7 @@ public final class CardTestExtension implements TestTemplateInvocationContextPro
 
     /** One run of a test. */
     private record Run(List<String> row, Scenario scenario)
-            implements ParameterResolver, TestExecutionExceptionHandler, AfterEachCallback {
+            implements ParameterResolver, TestExecutionExceptionHandler, AfterTestExecutionCallback, AfterEachCallback {
         @Override
         public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
             return parameter.getIndex() == 0 || parameter.getIndex() <= row.size();
@@ -75,6 +76,14 @@ public final class CardTestExtension implements TestTemplateInvocationContextPro
             var text = row.get(parameter.getIndex() - 1);
             var type = parameter.getParameter().getType();
             return type == int.class ? (Object) Integer.parseInt(text) : text;
+        }
+
+        /** A test that passed must have flipped every coin for which it said how it lands. */
+        @Override
+        public void afterTestExecution(ExtensionContext context) {
+            if (context.getExecutionException().isEmpty()) {
+                scenario.checkCoins();
+            }
         }
 
         @Override

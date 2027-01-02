@@ -1,10 +1,13 @@
 package be.imgn.mtg.engine.state;
 
+import static java.util.Objects.requireNonNull;
+
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.value.CoinSide;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -15,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.SplittableRandom;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -25,7 +27,7 @@ import java.util.stream.Stream;
 public final class GameState {
     private static final int STARTING_LIFE = 20;
 
-    private final long seed;
+    private final Chance chance;
     private final List<PlayerId> seats;
     private final Map<PlayerId, PlayerState> players = new LinkedHashMap<>();
     private final Map<ObjectId, GameObject> objects = new LinkedHashMap<>();
@@ -45,6 +47,8 @@ public final class GameState {
     private final List<PlayerId> extraTurns = new ArrayList<>();
     private final List<PlayerId> regularTurn = new ArrayList<>();
     private final Map<PlayerId, Integer> handsAsTurnBegan = new LinkedHashMap<>();
+    private final Map<PlayerId, PlayerId> comingPlayerControl = new LinkedHashMap<>();
+    private final Map<PlayerId, PlayerId> playerControl = new LinkedHashMap<>();
     private Set<ObjectId> firstStrikers = Set.of();
     private Optional<PlayerId> cause = Optional.empty();
     private int damageSteps;
@@ -54,6 +58,7 @@ public final class GameState {
     private int lastObject;
     private long lastTimestamp;
     private int randomUses;
+    private int coinFlips;
     private long lastVersion;
     private long version;
 
@@ -65,8 +70,19 @@ public final class GameState {
      */
     @Rule({"103.4", "103.8"})
     public GameState(List<PlayerId> players, long seed) {
+        this(players, Chance.seeded(seed));
+    }
+
+    /**
+     * Creates the state of a game that is about to start.
+     *
+     * @param players the players in turn order, of whom the first one takes the first turn
+     * @param chance decides everything random in the game
+     */
+    @Rule({"103.4", "103.8"})
+    public GameState(List<PlayerId> players, Chance chance) {
         this.seats = List.copyOf(players);
-        this.seed = seed;
+        this.chance = requireNonNull(chance, "chance");
         this.turn = new Turn(0, players.getFirst(), TurnPart.CLEANUP);
         for (var player : players) {
             this.players.put(player, new PlayerState(STARTING_LIFE, Map.of(), 0, false));
@@ -291,7 +307,7 @@ public final class GameState {
     }
 
     /**
-     * Returns a random number. The same seed and the same course of the game always give the same numbers.
+     * Returns a random number. The same chance and the same course of the game always give the same numbers.
      *
      * @param bound the number of possible results
      * @return a number from 0 up to, but not including, the bound
@@ -299,7 +315,30 @@ public final class GameState {
     public int random(int bound) {
         randomUses++;
         changed();
-        return new SplittableRandom(seed ^ new SplittableRandom(randomUses).nextLong()).nextInt(bound);
+        return chance.number(randomUses, bound);
+    }
+
+    /**
+     * Returns how many coins were flipped in the game.
+     *
+     * @return the number of flips
+     */
+    @Rule("705.1")
+    public int coinFlips() {
+        return coinFlips;
+    }
+
+    /**
+     * Flips a coin. The same chance and the same course of the game always give the same sides.
+     *
+     * @return the side that the coin shows
+     */
+    @Rule("705.1")
+    public CoinSide flip() {
+        randomUses++;
+        coinFlips++;
+        changed();
+        return chance.coin(coinFlips, randomUses);
     }
 
     /**
@@ -767,12 +806,16 @@ public final class GameState {
     }
 
     /**
-     * Ends the effects that give a player control of objects.
+     * Ends the effects that give a player control of objects or of players.
      *
      * @param player the player, who leaves the game
      */
     @Rule("800.4a")
     public void endControl(PlayerId player) {
+        for (var control : List.of(comingPlayerControl, playerControl)) {
+            control.remove(player);
+            control.values().removeIf(player::equals);
+        }
         var control = new Change.SetController(player);
         effects.replaceAll(effect -> new ResolvedEffect(
                 effect.timestamp(),
@@ -884,6 +927,64 @@ public final class GameState {
     }
 
     /**
+     * Lets a player control a player during the next turn that the controlled player actually takes. It overwrites an
+     * effect that was waiting for that turn. A player can be given control of themselves.
+     *
+     * @param controller who controls
+     * @param controlled who is controlled
+     */
+    @Rule({"724.1", "724.1a", "724.1b", "724.9"})
+    public void controlDuringNextTurn(PlayerId controller, PlayerId controlled) {
+        comingPlayerControl.put(controlled, controller);
+        changed();
+    }
+
+    /**
+     * Begins a turn for the control of players: the control of the turn before ends, and the effect that waited for a
+     * turn of this player starts. It lasts until the next turn begins, so through the cleanup step.
+     *
+     * @param active whose turn begins
+     */
+    @Rule({"724.1", "724.1b"})
+    public void beginTurnUnderControl(PlayerId active) {
+        playerControl.clear();
+        Optional.ofNullable(comingPlayerControl.remove(active))
+                .ifPresent(controller -> playerControl.put(active, controller));
+        changed();
+    }
+
+    /**
+     * Returns who makes the choices and decisions that a player is allowed or told to make: the player who controls
+     * them now, or else the player. Every such decision is still the decision of the player who is named here, made
+     * with that player's own resources. Conceding is not one of them: only the player can do that.
+     *
+     * @param player the player who has something to decide
+     * @return who decides it
+     */
+    @Rule({"724.5", "724.5a", "724.6", "724.8", "724.9"})
+    public PlayerId decider(PlayerId player) {
+        return playerControl.getOrDefault(player, player);
+    }
+
+    /**
+     * Returns the players whose decisions a player makes: the player, and those whom that player controls now. A player
+     * who is controlled by another player still makes no decision, but sees everything as before.
+     *
+     * @param controller the player
+     * @return the player, then the controlled players
+     */
+    @Rule({"724.4", "724.8"})
+    public List<PlayerId> controlledBy(PlayerId controller) {
+        return Stream.concat(
+                        Stream.of(controller),
+                        playerControl.entrySet().stream()
+                                .filter(control -> control.getValue().equals(controller))
+                                .map(Map.Entry::getKey))
+                .distinct()
+                .toList();
+    }
+
+    /**
      * Returns whose turn was the last one that was not an extra turn, after which the turn order goes on.
      *
      * @return the player, or empty if no turn began yet that the state knows about
@@ -950,6 +1051,8 @@ public final class GameState {
         restores.add(saved(extraTurns));
         restores.add(saved(regularTurn));
         restores.add(saved(handsAsTurnBegan));
+        restores.add(saved(comingPlayerControl));
+        restores.add(saved(playerControl));
         var oldCause = cause;
         var oldFirstStrikers = firstStrikers;
         var oldDamageSteps = damageSteps;
@@ -959,6 +1062,7 @@ public final class GameState {
         var oldObject = lastObject;
         var oldTimestamp = lastTimestamp;
         var oldRandomUses = randomUses;
+        var oldCoinFlips = coinFlips;
         var oldVersion = version;
         return () -> {
             restores.forEach(Snapshot::restore);
@@ -971,6 +1075,7 @@ public final class GameState {
             lastObject = oldObject;
             lastTimestamp = oldTimestamp;
             randomUses = oldRandomUses;
+            coinFlips = oldCoinFlips;
             version = oldVersion;
         };
     }

@@ -136,6 +136,22 @@ final class Filters {
                         .contains(object.object().owner()));
     }
 
+    /** A card that nobody was said to exile matches no player. */
+    @Provides
+    @Rule({"406.2", "607.2b"})
+    @IntoMap(value = FilterHandler.class, key = "ExiledBy")
+    static FilterHandler exiledBy() {
+        return FilterHandler.of(
+                ObjectFilter.ExiledBy.class,
+                (filter, object, context) -> object.object().zone() == Zone.EXILE
+                        && object.object()
+                                .announcement()
+                                .memory()
+                                .get(Memory.EXILED_BY)
+                                .filter(context.queries().players(filter.players(), context)::contains)
+                                .isPresent());
+    }
+
     @Provides
     @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "Among")

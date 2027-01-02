@@ -36,6 +36,7 @@ import be.imgn.mtg.oracle.event.PhaseReference;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.event.TurnPeriodChoice;
+import be.imgn.mtg.oracle.event.TurnReference;
 import be.imgn.mtg.oracle.mana.ColorChoice;
 import be.imgn.mtg.oracle.select.Discarded;
 import be.imgn.mtg.oracle.select.ObjectFilter;
@@ -340,6 +341,16 @@ final class Clauses {
                     .<Effect>map(changes ->
                             new Effect.Apply(new Continuous.Modify(gained, changes), Duration.Fixed.UNTIL_END_OF_TURN))
                     .toList()));
+
+    /** Control of a player during the next turn that the player takes. */
+    @Rule({"724.1", "724.1b"})
+    static final Parser<Phrase<Effect>> CONTROL_PLAYER = References.YOU
+            .then(phrase("control"))
+            .then(References.TARGET_PLAYERS)
+            .followedBy(phrase("during"))
+            .followedBy(phrase("that player's next turn", "their next turn"))
+            .map(players -> players.map(controlled ->
+                    new Effect.ControlPlayer(new Selection.You(), controlled, TurnReference.THEIR_NEXT_TURN)));
 
     /** Creatures that must block a creature this turn, whichever creatures these are by then. */
     @Rule({"509.1c", "611.2c"})
@@ -737,7 +748,8 @@ final class Clauses {
                             CREATE_TOKENS,
                             LAND_PLAYS,
                             GROUP_CHANGE,
-                            MUST_BLOCK)
+                            MUST_BLOCK,
+                            CONTROL_PLAYER)
                     .map(effect -> effect.map(List::of)),
             ManaClauses.ADD.map(Phrase::of),
             BECOMES_THIS_TURN,

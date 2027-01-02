@@ -81,6 +81,35 @@ public final class TestGame {
         act(player, new PlayerAction.PlayLand(inHand(player, card)), answers);
     }
 
+    /**
+     * Casts a spell from exile, which an effect allows. It stays on the stack.
+     *
+     * @param player who casts it
+     * @param card the card in exile, face up or face down
+     * @param answers what players decide while it is cast
+     */
+    @Rule({"406.3a", "601.2"})
+    public void castFromExile(Player player, String card, Answer... answers) {
+        act(player, new PlayerAction.Cast(inExile(card)), answers);
+    }
+
+    /**
+     * Plays a land from exile, which an effect allows.
+     *
+     * @param player who plays it
+     * @param card the card in exile, face up or face down
+     * @param answers what players decide while it enters
+     */
+    @Rule({"116.2a", "406.3a"})
+    public void playFromExile(Player player, String card, Answer... answers) {
+        act(player, new PlayerAction.PlayLand(inExile(card)), answers);
+    }
+
+    private ObjectId inExile(String card) {
+        var exiled = objects(object -> object.object().zone() == Zone.EXILE);
+        return names.find(Reference.parse(card), exiled, "in exile", board()).id();
+    }
+
     private ObjectId inHand(Player player, String card) {
         return names.find(Reference.parse(card), in(Zone.HAND, player), "in the hand of " + player, board())
                 .id();
@@ -211,7 +240,8 @@ public final class TestGame {
     }
 
     /**
-     * Checks that the rules forbid something. The game stays as it was.
+     * Checks that the rules forbid something. The game returns to what it was before the action, also when the action
+     * is several steps of which the last one is forbidden, as in {@code advanceTo} with an illegal attack.
      *
      * @param reason a part of the message that says why, so that it does not fail for another reason
      * @param action what a player tries, through this game
@@ -220,9 +250,11 @@ public final class TestGame {
     @Rule("734.1")
     public void assertIllegal(String reason, Runnable action) {
         var before = board().state().version();
+        var snapshot = board().state().snapshot();
         try {
             action.run();
         } catch (IllegalActionException | NotPossibleError e) {
+            snapshot.restore();
             if (!e.toString().contains(reason)) {
                 throw new AssertionError("It is illegal, but for another reason than \"%s\"".formatted(reason), e);
             }
@@ -355,12 +387,36 @@ public final class TestGame {
     }
 
     /**
+     * Returns whether a player can see a card in exile.
+     *
+     * @param viewer who looks
+     * @param card the card in exile, face up or face down
+     * @return whether the player can see it
+     */
+    @Rule({"400.2", "406.3"})
+    public boolean canSeeInExile(Player viewer, String card) {
+        return game.canSee(viewer.id(), inExile(card));
+    }
+
+    /**
      * Returns whose turn it is.
      *
      * @return the active player
      */
     public Player activePlayer() {
         return Player.of(board().state().turn().activePlayer());
+    }
+
+    /**
+     * Returns who makes the choices and decisions of a player now: the player who controls them during this turn, or
+     * else the player.
+     *
+     * @param player the player
+     * @return who decides for that player
+     */
+    @Rule("724.5")
+    public Player decider(Player player) {
+        return Player.of(game.decider(player.id()));
     }
 
     /**
@@ -386,6 +442,11 @@ public final class TestGame {
                 .toList();
     }
 
+    /** Returns how many coins were flipped. */
+    int flips() {
+        return board().state().coinFlips();
+    }
+
     /** Describes the whole game, for when a test fails. */
     String describe() {
         var text = new StringBuilder();
@@ -401,6 +462,9 @@ public final class TestGame {
         for (var id : state.players()) {
             var player = Player.of(id);
             text.append("%s: %d life %s%n".formatted(player, life(player), mana(player)));
+            if (decider(player) != player) {
+                text.append("  controlled by %s%n".formatted(decider(player)));
+            }
             text.append("  hand %s, library %d, graveyard %s, exile %s%n"
                     .formatted(hand(player), library(player).size(), graveyard(player), exile(player)));
             permanents().stream()

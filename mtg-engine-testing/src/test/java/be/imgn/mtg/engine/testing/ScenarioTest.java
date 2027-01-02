@@ -3,6 +3,7 @@ package be.imgn.mtg.engine.testing;
 import static be.imgn.mtg.engine.testing.Answers.accepting;
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.blocking;
+import static be.imgn.mtg.engine.testing.Answers.by;
 import static be.imgn.mtg.engine.testing.Answers.choosing;
 import static be.imgn.mtg.engine.testing.Answers.discarding;
 import static be.imgn.mtg.engine.testing.Answers.paying;
@@ -205,5 +206,55 @@ class ScenarioTest {
         assertThat(choosing("blue").toString()).isEqualTo("choosing(blue)");
         assertThat(accepting().toString()).isEqualTo("accepting()");
         assertThat(spending("{G}").toString()).isEqualTo("spending({G})");
+    }
+
+    private TestGame control() {
+        var game = scenario.player(ALICE, p -> p.battlefield("Mindslaver", "4 Forest"))
+                .player(BOB, p -> p.hand(SHOCK).battlefield("Mountain", BEARS, GIANT))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+        game.activate(ALICE, "Mindslaver", paying("4 Forest"), targeting(BOB));
+        game.resolve();
+        return game;
+    }
+
+    @Test
+    @Rule({"724.1", "724.3", "724.4", "724.5"})
+    void letsAPlayerDecideForAPlayerWhomTheyControl() {
+        var game = control();
+        assertThat(game.decider(BOB)).isEqualTo(BOB);
+        assertThat(game.canSee(ALICE, BOB, SHOCK)).isFalse();
+
+        game.advanceTo(BOB, PRECOMBAT_MAIN);
+        assertThat(game.activePlayer()).isEqualTo(BOB);
+        assertThat(game.decider(BOB)).isEqualTo(ALICE);
+        assertThat(game.decider(ALICE)).isEqualTo(ALICE);
+        assertThat(game.canSee(ALICE, BOB, SHOCK)).isTrue();
+        assertThat(scenario.describe()).contains("controlled by Alice");
+
+        game.cast(BOB, SHOCK, by(ALICE, BOB, paying("Mountain")), by(ALICE, BOB, targeting(BEARS)));
+        game.resolve();
+        assertThat(game.graveyard(BOB)).containsExactly(SHOCK, BEARS);
+        game.advanceTo(COMBAT_DAMAGE, by(ALICE, attacking(GIANT)));
+        assertThat(game.life(ALICE)).isEqualTo(17);
+
+        game.advanceTo(ALICE, UPKEEP);
+        assertThat(game.decider(BOB)).isEqualTo(BOB);
+        assertThat(game.canSee(ALICE, BOB, "Plains")).isFalse();
+    }
+
+    @Test
+    @Rule("724.5")
+    void failsWhenAnAnswerIsFromAPlayerWhoDoesNotDecide() {
+        var game = control();
+        game.advanceTo(BOB, PRECOMBAT_MAIN);
+
+        assertFails(
+                "what Alice, who controls Bob, decides for TARGETS",
+                () -> game.cast(BOB, SHOCK, by(ALICE, BOB, paying("Mountain")), by(BOB, targeting(BEARS))));
+        assertFails(
+                "what Alice, who controls Bob, decides for TARGETS",
+                () -> game.cast(BOB, SHOCK, by(ALICE, BOB, paying("Mountain")), by(ALICE, ALICE, targeting(BEARS))));
+        assertFails("Nobody had to decide this", () -> game.advanceTo(ALICE, UPKEEP, by(BOB, attacking(GIANT))));
+        assertThat(game.hand(BOB)).contains(SHOCK);
     }
 }

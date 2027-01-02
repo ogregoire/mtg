@@ -283,4 +283,26 @@ class MirrodinProcessesTest {
                         + " cards are tied for greatest, the tied players repeat this process until the tie is"
                         + " broken.");
     }
+
+    @Test
+    @Rule({"724.1", "724.1b"})
+    void controllingAPlayerDuringTheirNextTurnIsAnEffectOnTheTarget() {
+        var ability = (Ability.Activated) abilities("Mindslaver").getFirst();
+
+        assertThat(instructions(ability).subjects())
+                .containsExactly(new Target(Amount.of(1), new TargetKind.Players(PlayerGroup.ALL)));
+        assertThat(instructions(ability).effects())
+                .containsExactly(
+                        new Effect.ControlPlayer(YOU, new Selection.Subject(0), TurnReference.THEIR_NEXT_TURN));
+    }
+
+    @Test
+    @Rule("724.1")
+    void controlOfAPlayerNeedsTheTurnOfThatPlayer() {
+        assertParses("Sorcery", "You control target opponent during their next turn.");
+        assertFails("Sorcery", "You control target player during your next turn.");
+        assertFails("Sorcery", "You control target player during that player's next upkeep.");
+        assertFails("Sorcery", "You control target player.");
+        assertFails("Sorcery", "Target player controls you during that player's next turn.");
+    }
 }

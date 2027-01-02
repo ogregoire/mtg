@@ -119,7 +119,8 @@ battlefield".
 - No wrapper that adds nothing. A reference to objects is itself a description of them: `Enters[objects=This[]]`,
   `CantBeBlocked[affected=Enchanted[], …]`. References to players are not.
 - What a card may add goes in a list that is empty when it adds nothing: `Battlefield[entering=[]]` for "onto the
-  battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped".
+  battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped"; `Exile[exiling=[]]` for
+  "exile", `Exile[exiling=[FaceDown[]]]` for "exile … face down".
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
 - No step that only the engine needs. The engine does that work from the rules: a source "of your choice" is named once,
   and the engine checks its colour again when it would deal damage (rule 609.7b).
