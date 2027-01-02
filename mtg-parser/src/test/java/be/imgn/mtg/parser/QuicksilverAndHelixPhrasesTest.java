@@ -16,7 +16,6 @@ import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -155,8 +154,7 @@ class QuicksilverAndHelixPhrasesTest {
                                         Amount.of(2),
                                         new TargetKind.InSingleZone(new Objects(
                                                 Zone.GRAVEYARD, new ObjectFilter.OfType(CardType.SORCERY))))),
-                                List.of(new Effect.May(
-                                        YOU, List.of(new Effect.Move(FIRST, new Destination.Exile())))))));
+                                List.of(new Effect.May(YOU, List.of(new Effect.Exile(FIRST)))))));
 
         var enters = "When this artifact enters, you may exile two target sorcery cards ";
         assertParses("Artifact", enters + "from a single graveyard.");

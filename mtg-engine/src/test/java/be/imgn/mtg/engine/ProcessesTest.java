@@ -96,7 +96,7 @@ class ProcessesTest {
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));
         return new Effect[] {
-            new Effect.Move(permanents(), new Destination.Exile()),
+            new Effect.Exile(permanents()),
             new Effect.Repeat(
                     List.of(new Effect.EachInTurn(YOU, List.of(turn))),
                     new Condition.Compare(new Amount.Count(exiled), Comparison.EQUAL, Amount.of(0)))
@@ -141,7 +141,7 @@ class ProcessesTest {
                         .orElseThrow()
                         .withStatus(Status.INITIAL.withAttachedTo(Optional.of(other))));
         var effects = auction();
-        effects[0] = new Effect.Move(permanents(type(CardType.ENCHANTMENT)), new Destination.Exile());
+        effects[0] = new Effect.Exile(permanents(type(CardType.ENCHANTMENT)));
         alone.resolve(
                 ALICE,
                 alone.hand(

@@ -13,7 +13,6 @@ import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CreatedToken;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.SpellPayment;
@@ -131,7 +130,7 @@ class ImprintPhrasesTest {
                 .isInstanceOfSatisfying(
                         Effect.May.class,
                         may -> assertThat(may.effects().getLast())
-                                .isEqualTo(new Effect.Move(new Selection.ChosenCards(), new Destination.Exile())));
+                                .isEqualTo(new Effect.Exile(new Selection.ChosenCards())));
         assertFails("Whenever a player casts a spell that shares a color or power with the exiled card, this"
                 + " artifact deals 2 damage to that player.");
     }

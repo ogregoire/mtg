@@ -17,7 +17,6 @@ import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.mana.ManaCost;
@@ -137,9 +136,8 @@ class EquipmentAndCostsTest {
         assertThat(effects(abilities("Disarm").getFirst()))
                 .containsExactly(new Effect.Unattach(attachedTo(new Selection.Subject(0))));
         assertThat(effects(abilities("Soul Nova").getFirst()))
-                .containsExactly(new Effect.Move(
-                        new Selection.Together(List.of(new Selection.Subject(0), attachedTo(new Selection.Subject(0)))),
-                        new Destination.Exile()));
+                .containsExactly(new Effect.Exile(new Selection.Together(
+                        List.of(new Selection.Subject(0), attachedTo(new Selection.Subject(0))))));
         assertThat(parse("Instant", "Unattach all Equipment target creature.")).isInstanceOf(ParseResult.Failed.class);
         assertThat(parse("Instant", "Attach all Equipment on the battlefield.")).isInstanceOf(ParseResult.Failed.class);
     }
@@ -155,7 +153,7 @@ class EquipmentAndCostsTest {
                         new Selection.FromEvent(EventRole.OBJECT),
                         new Selection.FromEvent(EventRole.OTHER_CREATURE)))));
         assertThat(effects(abilities("Sword of Kaldra").get(1)))
-                .containsExactly(new Effect.Move(new Selection.FromEvent(EventRole.OBJECT), new Destination.Exile()));
+                .containsExactly(new Effect.Exile(new Selection.FromEvent(EventRole.OBJECT)));
         assertThat(effects(abilities("Worldslayer").getFirst()))
                 .containsExactly(new Effect.Destroy(new Selection.Every(
                         new Objects(Zone.BATTLEFIELD, new ObjectFilter.Other(new Selection.This())))));

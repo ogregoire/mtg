@@ -131,9 +131,8 @@ final class Processes {
     /** Players each exile the top card of their own library. */
     @Rule({"406.2", "701.13a"})
     private static Effect exileTopCards(Selection.OfPlayers players) {
-        return new Effect.Move(
-                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)),
-                new Destination.Exile(List.of(new Exiling.By(players))));
+        return new Effect.Exile(
+                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)), List.of(new Exiling.By(players)));
     }
 
     private static List<Effect> auction(ObjectFilter filter) {
@@ -143,7 +142,7 @@ final class Processes {
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));
         return List.of(
-                new Effect.Move(new Selection.Every(new Objects(Zone.BATTLEFIELD, filter)), new Destination.Exile()),
+                new Effect.Exile(new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))),
                 new Effect.Repeat(
                         List.of(new Effect.EachInTurn(new Selection.You(), List.of(turn))),
                         new Condition.Compare(new Amount.Count(exiled), Comparison.EQUAL, Amount.of(0))));

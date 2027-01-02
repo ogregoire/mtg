@@ -240,7 +240,7 @@ class MirrodinOutcomesTest {
         var later = new Ability.Triggered(
                 new EventPattern.StepBegins(TurnPart.END, new Selection.ActivePlayer()),
                 new Condition.Always(),
-                Instructions.of(new Effect.Move(TARGET, new Destination.Exile())));
+                Instructions.of(new Effect.Exile(TARGET)));
         var instructions = new Instructions.Plain(
                 List.of(new Selection.Created()),
                 List.of(

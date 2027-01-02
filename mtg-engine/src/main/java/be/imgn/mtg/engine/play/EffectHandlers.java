@@ -158,17 +158,25 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.CantBeRegenerated.class, (effect, resolution) -> {});
     }
 
+    /**
+     * Exiles objects from wherever they are, and remembers which cards these instructions just exiled and which player
+     * exiled each of them.
+     */
+    @Provides
+    @Rule({"406.2", "406.3", "701.13a"})
+    @IntoMap(value = EffectHandler.class, key = "Exile")
+    static EffectHandler exile() {
+        return EffectHandler.of(Effect.Exile.class, (effect, resolution) -> {
+            var by = exilers(effect, resolution);
+            resolution.exile(toExile(resolution.objects(effect.objects()), effect.exiling(), by), by);
+        });
+    }
+
     @Provides
     @Rule({"400.3", "401.4", "110.2a"})
     @IntoMap(value = EffectHandler.class, key = "Move")
     static EffectHandler move() {
-        return EffectHandler.of(Effect.Move.class, (effect, resolution) -> {
-            if (effect.destination() instanceof Destination.Exile) {
-                resolution.exile(moves(effect, resolution), exilers(effect, resolution));
-            } else {
-                resolution.move(moves(effect, resolution));
-            }
-        });
+        return EffectHandler.of(Effect.Move.class, (effect, resolution) -> resolution.move(moves(effect, resolution)));
     }
 
     /**
@@ -177,12 +185,8 @@ final class EffectHandlers {
      * names nobody, the controller of the spell or ability exiles.
      */
     @Rule({"400.3", "406.2", "608.2c"})
-    private static Function<ObjectId, PlayerId> exilers(Effect.Move effect, Resolution resolution) {
-        var named = effect.destination() instanceof Destination.Exile exile
-                ? exile.exiling().stream()
-                        .flatMap(how -> how instanceof Exiling.By by ? Stream.of(by) : Stream.empty())
-                        .findFirst()
-                : Optional.<Exiling.By>empty();
+    private static Function<ObjectId, PlayerId> exilers(Effect.Exile effect, Resolution resolution) {
+        var named = namedExiler(effect);
         if (named.isEmpty()) {
             return _ -> resolution.frame().you();
         }
@@ -198,6 +202,13 @@ final class EffectHandlers {
             }
             return owner;
         };
+    }
+
+    /** Returns the player whom the card names as the one who exiles, if it names one. */
+    static Optional<Exiling.By> namedExiler(Effect.Exile effect) {
+        return effect.exiling().stream()
+                .flatMap(how -> how instanceof Exiling.By by ? Stream.of(by) : Stream.empty())
+                .findFirst();
     }
 
     @Provides
@@ -1201,7 +1212,6 @@ final class EffectHandlers {
         return switch (effect.destination()) {
             case PlayerZone.Hand _ -> toOwners(objects, Zone.HAND);
             case PlayerZone.Graveyard _ -> toOwners(objects, Zone.GRAVEYARD);
-            case Destination.Exile exile -> toExile(objects, exile, exilers(effect, resolution));
             case Destination.OnTop top -> toLibraries(objects, top.order(), resolution, List::reversed, Entry::onTop);
             case Destination.OnBottom bottom ->
                 toLibraries(objects, bottom.order(), resolution, UnaryOperator.identity(), UnaryOperator.identity());
@@ -1265,19 +1275,23 @@ final class EffectHandlers {
     }
 
     /** A card in exile remembers who exiled it, and that it is face down if the card says so. */
-    @Rule({"406.2", "406.3", "607.2b"})
-    private static List<Action.Move> toExile(
-            List<ObjectView> objects, Destination.Exile exile, Function<ObjectId, PlayerId> by) {
-        var faceDown = exile.exiling().contains(new Exiling.FaceDown());
+    @Rule({"406.2", "406.3", "607.2b", "701.13a"})
+    static List<Action.Move> toExile(List<ObjectView> objects, List<Exiling> exiling, Function<ObjectId, PlayerId> by) {
         return objects.stream()
-                .map(object -> new Action.Move(
-                        object.id(),
-                        Zone.EXILE,
-                        Entry.under(object.object().owner())
-                                .announced(Announcement.NONE.with(Memory.NONE
-                                        .with(Memory.EXILED_BY, Optional.of(by.apply(object.id())))
-                                        .with(Memory.FACE_DOWN, faceDown)))))
+                .map(object -> toExile(object.id(), object.object().owner(), exiling, by.apply(object.id())))
                 .toList();
+    }
+
+    /** Returns the exiling of one object of an owner by a player. */
+    @Rule({"400.3", "406.2", "406.3", "701.13a"})
+    static Action.Move toExile(ObjectId object, PlayerId owner, List<Exiling> exiling, PlayerId by) {
+        return new Action.Move(
+                object,
+                Zone.EXILE,
+                Entry.under(owner)
+                        .announced(Announcement.NONE.with(Memory.NONE
+                                .with(Memory.EXILED_BY, Optional.of(by))
+                                .with(Memory.FACE_DOWN, exiling.contains(new Exiling.FaceDown())))));
     }
 
     /** Several objects can each enter under the control of their own owner. */

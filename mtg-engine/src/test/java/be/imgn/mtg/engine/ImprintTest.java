@@ -26,7 +26,6 @@ import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CreatedToken;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.SpellPayment;
@@ -64,12 +63,11 @@ class ImprintTest {
     private static final Selection.Exiled EXILED = new Selection.Exiled();
     private static final ObjectFilter CREATURE = new ObjectFilter.OfType(CardType.CREATURE);
     private static final Effect GAIN = new Effect.GainLife(YOU, Amount.of(1));
-    private static final Ability.Activated EXILE_FROM_HAND = free(Instructions.of(new Effect.Move(
-            new Selection.Chosen(YOU, Amount.of(1), new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
-            new Destination.Exile())));
+    private static final Ability.Activated EXILE_FROM_HAND = free(Instructions.of(new Effect.Exile(
+            new Selection.Chosen(YOU, Amount.of(1), new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())))));
     private static final Ability.Activated EXILE_CREATURE = free(new Instructions.Plain(
             List.of(new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, CREATURE))),
-            List.of(new Effect.Move(new Selection.Subject(0), new Destination.Exile()))));
+            List.of(new Effect.Exile(new Selection.Subject(0)))));
 
     private final Scenario scenario = new Scenario();
 

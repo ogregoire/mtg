@@ -841,3 +841,25 @@ Three rulings of the engine from the card tests of Mirrodin:
   any color" for X, and when an effect changes the cost of a spell that says "spend only … on X", because the changed
   cost no longer shows its X. Colorless is not a color, so blue mana does not pay for {C}. "Mana of any type" is
   another effect, which fails.
+
+## 2027-01-02: Exile is an effect of its own
+
+- "Exile" is a keyword action: "To exile an object, move it to the exile zone from wherever it is" (rule 701.13a, and
+  rule 406.2). It is the effect `Exile[objects, exiling]`, as `Destroy`, `Discard`, `Sacrifice` and `Mill` are: "Exile
+  target creature." is `Exile[objects=Subject[index=0], exiling=[]]`, where it was
+  `Move[objects=Subject[index=0], destination=Exile[exiling=[]]]`, a composition for a word that the rules have
+  (pattern 4). About 145 instructions of the Modern cards that parse changed, 21 of them in Mirrodin.
+- `exiling` keeps its meaning and its values: `FaceDown[]`, and `By[player]` where the card names who exiles. "That
+  player exiles the top card … face down" (Shared Fate) is `Exile[objects=…, exiling=[By[…], FaceDown[]]]`. A field
+  `player` was refused: most cards name nobody, and the list is empty when the card adds nothing (pattern 5).
+- The destination `Exile` is removed: no card of Modern that parses puts something "into exile" with other words
+  than the verb. `Move` keeps the destinations that a card names: a hand, a graveyard, the top or the bottom of a
+  library, and the battlefield.
+- "Exile it instead of putting it into its owner's graveyard" is
+  `Replace[event=Countered[objects=Subject[index=0]], replacement=DoInstead[effects=[Exile[objects=Subject[index=0],
+  exiling=[]]]], uses=ONCE]`: the same effect, in the replacement that "instead" already has for draws and coins
+  (rules 614.1a and 614.6). The replacement `MoveTo[zone]` is removed: the five cards with these words were its only
+  use. The engine turns the event into the exiling of its object, which must be what the effect names, and fails
+  explicitly on other instructions instead of such an event.
+- One handler exiles, through `Performer`: it remembers the cards as `Exiled`, `JustExiled` and `ExiledWith`, and who
+  exiled them, as it did for `Move`.

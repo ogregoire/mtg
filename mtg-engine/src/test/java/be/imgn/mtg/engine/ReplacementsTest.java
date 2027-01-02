@@ -20,12 +20,14 @@ import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.DamageKind;
 import be.imgn.mtg.oracle.event.DamageRecipients;
 import be.imgn.mtg.oracle.event.EventPattern;
+import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -108,7 +110,7 @@ class ReplacementsTest {
     @Rule({"614.1a", "614.6", "603.2"})
     void aCreatureThatIsExiledInsteadDoesNotDie() {
         var dies = EventPattern.dies(type(CardType.CREATURE));
-        scenario.permanent(BOB, enchantment(replace(dies, new Replacement.MoveTo(Zone.EXILE))));
+        scenario.permanent(BOB, enchantment(replace(dies, exiledInstead())));
         scenario.permanent(
                 BOB,
                 enchantment(new Ability.Triggered(
@@ -185,15 +187,23 @@ class ReplacementsTest {
     @Rule({"616.1", "614.5"})
     void theAffectedPlayerChoosesBetweenReplacements() {
         var dies = EventPattern.dies(type(CardType.CREATURE));
-        scenario.permanent(BOB, enchantment(replace(dies, new Replacement.MoveTo(Zone.EXILE))));
-        scenario.permanent(BOB, enchantment(replace(dies, new Replacement.MoveTo(Zone.HAND))));
+        scenario.permanent(BOB, enchantment(replace(dies, exiledInstead())));
+        scenario.permanent(BOB, enchantment(replace(dies, exiledInstead(new Exiling.FaceDown()))));
         scenario.permanent(ALICE, creature(2, 2));
         scenario.answer(Question.REPLACEMENT, choice -> {
             assertThat(choice.player()).isEqualTo(ALICE);
             return List.of(choice.options().getLast());
         });
         resolve(new Effect.Destroy(CREATURES));
-        assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(1);
+        assertThat(scenario.size(Zone.EXILE, ALICE)).isEqualTo(1);
+        assertThat(scenario.find(scenario.state().zone(Zone.EXILE).getLast()))
+                .get()
+                .matches(card -> card.object().isFaceDown());
+    }
+
+    private static Replacement exiledInstead(Exiling... exiling) {
+        return new Replacement.DoInstead(
+                List.of(new Effect.Exile(new Selection.FromEvent(EventRole.OBJECT), List.of(exiling))));
     }
 
     @Test

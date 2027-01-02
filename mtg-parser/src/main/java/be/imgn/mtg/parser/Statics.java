@@ -16,7 +16,6 @@ import be.imgn.mtg.oracle.effect.ActivatedAbilities;
 import be.imgn.mtg.oracle.effect.Blockers;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CostChange;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.ManaUse;
@@ -166,8 +165,8 @@ final class Statics {
                         .toList();
                 return new Continuous.Replace(
                         new EventPattern.CardDraw(new Selection.EachPlayer(PlayerGroup.ALL)),
-                        new Replacement.DoInstead(List.of(new Effect.Move(
-                                new Selection.Chosen(drawing, Amount.of(1), tops), new Destination.Exile(exiling)))),
+                        new Replacement.DoInstead(
+                                List.of(new Effect.Exile(new Selection.Chosen(drawing, Amount.of(1), tops), exiling))),
                         Uses.ALWAYS);
             });
 

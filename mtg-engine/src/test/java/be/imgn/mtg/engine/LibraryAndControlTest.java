@@ -220,13 +220,10 @@ class LibraryAndControlTest {
                 ALICE,
                 revealUntil(YOU, CREATURE),
                 new Effect.Move(new Selection.LastRevealed(), new PlayerZone.Hand(YOU)),
-                new Effect.Move(
-                        new Selection.Every(new Objects(
-                                library,
-                                new ObjectFilter.AllOf(List.of(
-                                        new Selection.Revealed(),
-                                        new ObjectFilter.Other(new Selection.LastRevealed()))))),
-                        new Destination.Exile()),
+                new Effect.Exile(new Selection.Every(new Objects(
+                        library,
+                        new ObjectFilter.AllOf(List.of(
+                                new Selection.Revealed(), new ObjectFilter.Other(new Selection.LastRevealed())))))),
                 new Effect.LoseLife(YOU, new Amount.Count(new Selection.Exiled())));
         assertThat(scenario.life(ALICE)).isEqualTo(18);
         assertThat(scenario.size(Zone.EXILE, ALICE)).isEqualTo(2);
@@ -292,7 +289,7 @@ class LibraryAndControlTest {
         resolve(
                 ALICE,
                 new Effect.Search(YOU, new PlayerZone.Library(YOU), new Quantity.AnyNumber(), CREATURE),
-                new Effect.Move(new Selection.Found(), new Destination.Exile()),
+                new Effect.Exile(new Selection.Found()),
                 new Effect.GainLife(YOU, new Amount.Count(new Selection.Found())),
                 new Effect.Shuffle(YOU));
         assertThat(scenario.life(ALICE)).isEqualTo(22);

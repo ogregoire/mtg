@@ -357,7 +357,7 @@ class StackTest {
         var flicker = instant(new Instructions.Plain(
                 List.of(CREATURE),
                 List.of(
-                        new Effect.Move(TARGET, new Destination.Exile()),
+                        new Effect.Exile(TARGET),
                         new Effect.Delay(
                                 new Ability.Triggered(
                                         new EventPattern.StepBegins(

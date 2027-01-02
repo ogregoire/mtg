@@ -28,7 +28,6 @@ import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Modification;
@@ -115,7 +114,7 @@ class QuicksilverAndHelixTest {
                     Amount.of(2),
                     new TargetKind.InSingleZone(
                             new Objects(Zone.GRAVEYARD, new ObjectFilter.OfType(CardType.SORCERY))))),
-            List.of(new Effect.Move(FIRST, new Destination.Exile()))));
+            List.of(new Effect.Exile(FIRST))));
 
     /** "Whenever a player casts a card, if it has the same name as one of the cards exiled with this artifact, …". */
     private static final Ability COPIES_THE_OTHER = new Ability.Triggered(
@@ -360,7 +359,7 @@ class QuicksilverAndHelixTest {
     void withOnlyOneExiledCardThereIsNoOtherToCopy() {
         var exileOne = free(new Instructions.Plain(
                 List.of(new Target(Amount.of(1), new Objects(Zone.GRAVEYARD, new ObjectFilter.Any()))),
-                List.of(new Effect.Move(FIRST, new Destination.Exile()))));
+                List.of(new Effect.Exile(FIRST))));
         var helix = scenario.permanent(ALICE, artifact(exileOne, COPIES_THE_OTHER));
         scenario.put(Zone.GRAVEYARD, ALICE, fire());
         scenario.activate(ALICE, helix, exileOne);

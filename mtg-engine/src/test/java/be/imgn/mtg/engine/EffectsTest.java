@@ -386,7 +386,7 @@ class EffectsTest {
     @Rule({"603.2", "603.7a", "603.7c"})
     void aDelayedAbilityRemembersTheEarlierEvent() {
         var died = new Selection.FromEvent(EventRole.OBJECT);
-        var bury = new Effect.Move(new Selection.Subject(0), new Destination.Exile());
+        var bury = new Effect.Exile(new Selection.Subject(0));
         scenario.permanent(
                 ALICE,
                 enchantment(new Ability.Triggered(

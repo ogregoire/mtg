@@ -126,7 +126,8 @@ class CountersAndRestrictionsTest {
     void readsWhatHappensToACounteredSpellInstead() {
         assertThat(model("Assert Authority"))
                 .contains("effects=[Counter[objects=Subject[index=0]], Apply[effect=Replace["
-                        + "event=Countered[objects=Subject[index=0]], replacement=MoveTo[zone=EXILE], uses=ONCE], "
+                        + "event=Countered[objects=Subject[index=0]], replacement=DoInstead[effects=["
+                        + "Exile[objects=Subject[index=0], exiling=[]]]], uses=ONCE], "
                         + "duration=None[]]]");
         fails(
                 "Instant",

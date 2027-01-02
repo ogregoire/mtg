@@ -154,7 +154,7 @@ class LibraryAndControlPhrasesTest {
                         new Effect.ChooseCardName(YOU),
                         new Effect.Reveal(YOU, new Selection.TopUntil(YOUR_LIBRARY, named)),
                         new Effect.Move(new Selection.LastRevealed(), new PlayerZone.Hand(YOU)),
-                        new Effect.Move(theRest(YOUR_LIBRARY), new Destination.Exile()),
+                        new Effect.Exile(theRest(YOUR_LIBRARY)),
                         new Effect.LoseLife(YOU, new Amount.Count(new Selection.Exiled())));
         assertFails("Instant", "Exile all other cards revealed this way.");
         assertFails("Instant", "Choose a card. Draw a card.");
@@ -196,7 +196,7 @@ class LibraryAndControlPhrasesTest {
                                 YOUR_LIBRARY,
                                 new Quantity.AnyNumber(),
                                 new ObjectFilter.OfType(CardType.ARTIFACT)),
-                        new Effect.Move(new Selection.Found(), new Destination.Exile()));
+                        new Effect.Exile(new Selection.Found()));
         assertThat(effects.get(2))
                 .isInstanceOfSatisfying(
                         Effect.CreateTokens.class,

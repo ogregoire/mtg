@@ -16,7 +16,6 @@ public sealed interface Destination
                 PlayerZone.Graveyard,
                 Destination.OnTop,
                 Destination.OnBottom,
-                Destination.Exile,
                 Destination.Battlefield {
     /**
      * On top of a library.
@@ -61,23 +60,6 @@ public sealed interface Destination
          */
         public OnBottom(PlayerZone.Library zone) {
             this(zone, LibraryOrder.ANY);
-        }
-    }
-
-    /**
-     * The exile zone, which all players share. Unless the card says otherwise, the object is exiled face up.
-     *
-     * @param exiling what the card says about how it is exiled
-     */
-    @Rule({"406.1", "406.3"})
-    record Exile(List<Exiling> exiling) implements Destination {
-        public Exile {
-            exiling = List.copyOf(exiling);
-        }
-
-        /** Creates the exile zone for an object that is exiled as the rules say. */
-        public Exile() {
-            this(List.of());
         }
     }
 

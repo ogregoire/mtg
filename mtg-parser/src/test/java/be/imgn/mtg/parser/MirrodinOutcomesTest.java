@@ -17,7 +17,6 @@ import be.imgn.mtg.oracle.card.PrintedNumber;
 import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
@@ -237,7 +236,7 @@ class MirrodinOutcomesTest {
         assertThat(((Effect.CreateTokens) instructions.effects().get(1)).amount())
                 .isEqualTo(new Amount.RemovedCounters());
         var later = ((Effect.Delay) instructions.effects().get(2)).ability();
-        assertThat(effects(later)).containsExactly(new Effect.Move(TARGET, new Destination.Exile()));
+        assertThat(effects(later)).containsExactly(new Effect.Exile(TARGET));
 
         var upkeep = "At the beginning of your upkeep, ";
         assertFails(

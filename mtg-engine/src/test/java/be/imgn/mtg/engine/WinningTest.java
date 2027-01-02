@@ -47,8 +47,8 @@ class WinningTest {
     @Rule({"104.2a", "104.2b"})
     private static boolean saysThatAPlayerWins(Effect effect) {
         return switch (effect) {
-            case Effect.DealDamage _, Effect.Destroy _, Effect.CantBeRegenerated _, Effect.Move _ -> false;
-            case Effect.Sacrifice _, Effect.Tap _, Effect.Untap _, Effect.Counter _ -> false;
+            case Effect.DealDamage _, Effect.Destroy _, Effect.CantBeRegenerated _, Effect.Exile _ -> false;
+            case Effect.Move _, Effect.Sacrifice _, Effect.Tap _, Effect.Untap _, Effect.Counter _ -> false;
             case Effect.PutCounters _, Effect.RemoveCounters _, Effect.Draw _, Effect.Discard _ -> false;
             case Effect.GainLife _, Effect.LoseLife _, Effect.AddMana _, Effect.CreateTokens _ -> false;
             case Effect.Apply _, Effect.Regenerate _, Effect.Delay _, Effect.May _, Effect.If _ -> false;

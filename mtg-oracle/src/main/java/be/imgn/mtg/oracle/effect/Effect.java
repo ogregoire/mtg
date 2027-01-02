@@ -74,12 +74,36 @@ public sealed interface Effect {
     }
 
     /**
-     * Objects are put into a zone, as in "exile" and "return to its owner's hand".
+     * Objects are exiled: they are put into the exile zone, which all players share, from wherever they are. Unless the
+     * card says otherwise, they are exiled face up.
+     *
+     * @param objects the objects, which say where they are
+     * @param exiling what the card says about how they are exiled
+     */
+    @Rule({"406.1", "406.2", "406.3", "701.13a"})
+    record Exile(Selection.OfObjects objects, List<Exiling> exiling) implements Effect {
+        public Exile {
+            requireNonNull(objects, "objects");
+            exiling = List.copyOf(exiling);
+        }
+
+        /**
+         * Creates the effect for objects that are exiled as the rules say.
+         *
+         * @param objects the objects, which say where they are
+         */
+        public Exile(Selection.OfObjects objects) {
+            this(objects, List.of());
+        }
+    }
+
+    /**
+     * Objects are put into a zone, as in "return to its owner's hand" and "put on top of your library".
      *
      * @param objects the objects, which say where they are
      * @param destination where they go
      */
-    @Rule({"400.7", "701.13a"})
+    @Rule({"400.3", "400.7"})
     record Move(Selection.OfObjects objects, Destination destination) implements Effect {
         public Move {
             requireNonNull(objects, "objects");

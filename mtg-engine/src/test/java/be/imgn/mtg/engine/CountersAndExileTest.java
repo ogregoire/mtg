@@ -201,8 +201,8 @@ class CountersAndExileTest {
     void anAbilityFindsTheCardsThatAnotherAbilityOfItsObjectExiled() {
         var creatures =
                 new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, new ObjectFilter.OfType(CardType.CREATURE)));
-        var exile = free(new Instructions.Plain(
-                List.of(creatures), List.of(new Effect.Move(new Selection.Subject(0), new Destination.Exile()))));
+        var exile =
+                free(new Instructions.Plain(List.of(creatures), List.of(new Effect.Exile(new Selection.Subject(0)))));
         var back =
                 free(Instructions.of(new Effect.Move(new Selection.ExiledWith(THIS), new Destination.Battlefield())));
         var count = free(Instructions.of(new Effect.GainLife(YOU, new Amount.Count(new Selection.Exiled()))));
@@ -240,8 +240,8 @@ class CountersAndExileTest {
     @Test
     @Rule({"400.7", "607.2a", "608.2h"})
     void anObjectThatBecomesANewObjectForgetsTheCardsThatItExiled() {
-        var exile = free(Instructions.of(new Effect.Move(
-                new Selection.Top(Amount.of(1), new PlayerZone.Library(YOU)), new Destination.Exile())));
+        var exile =
+                free(Instructions.of(new Effect.Exile(new Selection.Top(Amount.of(1), new PlayerZone.Library(YOU)))));
         var source = scenario.permanent(ALICE, artifact(exile));
         scenario.activate(ALICE, source, exile);
         scenario.resolveStack();

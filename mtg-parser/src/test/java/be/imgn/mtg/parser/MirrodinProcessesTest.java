@@ -14,7 +14,6 @@ import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -258,17 +257,17 @@ class MirrodinProcessesTest {
         assertThat(instructions(ability).subjects()).isEmpty();
         assertThat(instructions(ability).effects())
                 .containsExactly(
-                        new Effect.Move(
+                        new Effect.Exile(
                                 new Selection.Top(Amount.of(1), new PlayerZone.Library(everyone)),
-                                new Destination.Exile(List.of(new Exiling.By(everyone)))),
+                                List.of(new Exiling.By(everyone))),
                         new Effect.TakeExtraTurn(
                                 new Selection.WhoExiled(new Selection.Every(greatest)), new TurnReference.ThisTurn()),
                         new Effect.If(
                                 tied,
                                 List.of(new Effect.Repeat(
-                                        List.of(new Effect.Move(
+                                        List.of(new Effect.Exile(
                                                 new Selection.Top(Amount.of(1), new PlayerZone.Library(tiedPlayers)),
-                                                new Destination.Exile(List.of(new Exiling.By(tiedPlayers))))),
+                                                List.of(new Exiling.By(tiedPlayers)))),
                                         new Condition.Unless(tied))),
                                 List.of()));
         var start = "At the beginning of each upkeep, each player exiles the top card of their library. The player who"
@@ -292,18 +291,18 @@ class MirrodinProcessesTest {
         var player = new Selection.Subject(0);
 
         assertThat(instructions(ability).effects())
-                .containsExactly(new Effect.Move(
+                .containsExactly(new Effect.Exile(
                         new Selection.Chosen(
                                 player,
                                 Amount.of(1),
                                 new Objects(new PlayerZone.Graveyard(player), new ObjectFilter.Any())),
-                        new Destination.Exile(List.of(new Exiling.By(player)))));
+                        List.of(new Exiling.By(player))));
         // "Exile target card from a graveyard" names nobody.
         assertThat(instructions((Ability.Activated)
                                 abilities("Scrabbling Claws").get(1))
                         .effects()
                         .getFirst())
-                .isEqualTo(new Effect.Move(player, new Destination.Exile()));
+                .isEqualTo(new Effect.Exile(player));
         assertFails("Artifact", "{T}: Target player exiles a card from graveyard.");
     }
 

@@ -10,7 +10,6 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.Layout;
 import be.imgn.mtg.oracle.effect.Continuous;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -59,8 +58,8 @@ class FaceDownExilePhrasesTest {
         var tops = new Selection.Top(Amount.of(1), new PlayerZone.Library(new Selection.OpponentsOf(DRAWING)));
         return new Continuous.Replace(
                 new EventPattern.CardDraw(ALL),
-                new Replacement.DoInstead(List.of(new Effect.Move(
-                        new Selection.Chosen(DRAWING, Amount.of(1), tops), new Destination.Exile(List.of(exiling))))),
+                new Replacement.DoInstead(
+                        List.of(new Effect.Exile(new Selection.Chosen(DRAWING, Amount.of(1), tops), List.of(exiling)))),
                 Uses.ALWAYS);
     }
 

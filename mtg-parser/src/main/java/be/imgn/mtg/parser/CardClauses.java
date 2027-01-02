@@ -142,7 +142,7 @@ final class CardClauses {
                     .thenReturn(scope -> new Effect.Move(
                             scope.revealed(), new Destination.OnBottom(new PlayerZone.Library(new Selection.You())))),
             opening("exile all other cards revealed this way")
-                    .thenReturn(scope -> new Effect.Move(scope.otherRevealed(), new Destination.Exile())));
+                    .thenReturn(scope -> new Effect.Exile(scope.otherRevealed())));
 
     /**
      * The player who revealed cards from the top of their library puts the card that ended it onto the battlefield, and

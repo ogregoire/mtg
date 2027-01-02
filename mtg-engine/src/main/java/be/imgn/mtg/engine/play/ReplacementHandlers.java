@@ -6,12 +6,15 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
+import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
@@ -44,31 +47,6 @@ final class ReplacementHandlers {
             var count = Math.max(0, count(replacement.amount(), proposal));
             var move = entering(proposal.action());
             return ReplacementHandler.Result.of(move.apply(entry -> entry.with(replacement.kind(), count)), 1);
-        });
-    }
-
-    @Provides
-    @Rule("614.1a")
-    @IntoMap(value = ReplacementHandler.class, key = "MoveTo")
-    static ReplacementHandler moveTo() {
-        return ReplacementHandler.of(Replacement.MoveTo.class, (replacement, proposal) -> switch (proposal.action()) {
-            case Action.Move move ->
-                ReplacementHandler.Result.of(
-                        new Action.Move(
-                                move.object(),
-                                replacement.zone(),
-                                Entry.under(move.entry().controller())),
-                        1);
-            case Action.Counter counter -> {
-                var spell = proposal.context().board().known(counter.spell());
-                yield ReplacementHandler.Result.of(
-                        new Action.Move(
-                                spell.id(),
-                                replacement.zone(),
-                                Entry.under(spell.object().owner())),
-                        1);
-            }
-            default -> throw new UnsupportedElementException(replacement);
         });
     }
 
@@ -290,8 +268,56 @@ final class ReplacementHandlers {
                             new Action.Instead(flip.player(), replacement.effects(), flipping.with(memory), Set.of()),
                             1);
                 }
+                case Action.Move move -> {
+                    var exile = exile(replacement);
+                    if (!exile.objects().equals(new Selection.FromEvent(EventRole.OBJECT))) {
+                        throw new UnsupportedElementException(replacement);
+                    }
+                    yield exiled(move.object(), move.entry().controller(), exile, proposal);
+                }
+                case Action.Counter counter -> {
+                    var exile = exile(replacement);
+                    var spell = proposal.context().board().known(counter.spell());
+                    var countering = proposal.context()
+                            .queries()
+                            .context(proposal.context().board(), frame.during(new GameEvent.Countered(spell)));
+                    if (!countering
+                            .queries()
+                            .objects(exile.objects(), countering)
+                            .equals(List.of(spell))) {
+                        throw new UnsupportedElementException(replacement);
+                    }
+                    yield exiled(spell.id(), spell.object().owner(), exile, proposal);
+                }
                 default -> throw new UnsupportedElementException(replacement);
             };
         });
+    }
+
+    /** Returns the one instruction of a replacement that exiles an object instead of putting it somewhere else. */
+    @Rule({"614.1a", "701.13a"})
+    private static Effect.Exile exile(Replacement.DoInstead replacement) {
+        if (replacement.effects().size() == 1 && replacement.effects().getFirst() instanceof Effect.Exile exile) {
+            return exile;
+        }
+        throw new UnsupportedElementException(replacement);
+    }
+
+    /**
+     * Exiles the object of an event instead of what would happen to it. It is one event with the others that happen at
+     * the same time, and the player who exiles is the one whom the card names, or else the controller of the effect.
+     */
+    @Rule({"406.2", "614.1a", "614.6", "701.13a"})
+    private static ReplacementHandler.Result exiled(
+            ObjectId object, PlayerId owner, Effect.Exile exile, ReplacementHandler.Proposal proposal) {
+        var context = proposal.context();
+        var named = EffectHandlers.namedExiler(exile);
+        var players = named.map(by -> context.queries().players(by.player(), context))
+                .orElseGet(() -> List.of(context.frame().you()));
+        if (players.size() != 1) {
+            throw new UnsupportedElementException(exile);
+        }
+        return ReplacementHandler.Result.of(
+                EffectHandlers.toExile(object, owner, exile.exiling(), players.getFirst()), 1);
     }
 }

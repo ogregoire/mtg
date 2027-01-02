@@ -196,7 +196,9 @@ class RestrictionsTest {
     void aSpellThatIsCounteredIsExiledInsteadIfTheNextSentenceSaysSo() {
         var exile = new Effect.Apply(
                 new Continuous.Replace(
-                        new EventPattern.Countered(TARGET), new Replacement.MoveTo(Zone.EXILE), Uses.ONCE),
+                        new EventPattern.Countered(TARGET),
+                        new Replacement.DoInstead(List.of(new Effect.Exile(TARGET))),
+                        Uses.ONCE),
                 new Duration.None());
         var gain = scenario.hand(ALICE, instant(GAIN));
         var counter = scenario.hand(BOB, instant(countering(exile)));

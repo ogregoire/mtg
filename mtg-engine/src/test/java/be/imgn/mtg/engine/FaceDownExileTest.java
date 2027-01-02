@@ -50,8 +50,7 @@ class FaceDownExileTest {
     private final Scenario scenario = new Scenario();
 
     private static Effect exileTop(Selection.OfPlayers of, Exiling... exiling) {
-        return new Effect.Move(
-                new Selection.Top(Amount.of(1), new PlayerZone.Library(of)), new Destination.Exile(List.of(exiling)));
+        return new Effect.Exile(new Selection.Top(Amount.of(1), new PlayerZone.Library(of)), List.of(exiling));
     }
 
     private static Ability allowing(Continuous... effects) {

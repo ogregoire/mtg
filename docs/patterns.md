@@ -136,10 +136,11 @@ battlefield".
 - No wrapper that adds nothing. A reference to objects is itself a description of them: `Enters[objects=This[]]`,
   `CantBeBlocked[affected=Enchanted[], …]`. References to players are not.
 - What a card may add goes in a list that is empty when it adds nothing: `Battlefield[entering=[]]` for "onto the
-  battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped"; `Exile[exiling=[]]` for
-  "exile", `Exile[exiling=[FaceDown[]]]` for "exile … face down".
-- Who exiles is in the same list, wherever the card names the player: `Exile[exiling=[By[player=Subject[index=0]]]]` for
-  "target player exiles a card from their graveyard", and nothing for "exile target card".
+  battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped"; `Exile[objects=…, exiling=[]]` for
+  "exile", `Exile[objects=…, exiling=[FaceDown[]]]` for "exile … face down".
+- Who exiles is in the same list, wherever the card names the player:
+  `Exile[objects=…, exiling=[By[player=Subject[index=0]]]]` for "target player exiles a card from their graveyard", and
+  nothing for "exile target card".
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
 - No step that only the engine needs. The engine does that work from the rules: a source "of your choice" is named once,
   and the engine checks its colour again when it would deal damage (rule 609.7b).
@@ -151,7 +152,9 @@ battlefield".
 ## 6. Name the thing itself
 
 - A zone is named with its player: `Library[player=You[]]`, `Hand[player=…]`, `Top[amount=…, zone=Library[…]]`.
-- An effect has the name of its verb in the rules: `Counter` (rule 701.6a), not `CounterSpell`. A continuous effect
+- An effect has the name of its verb in the rules: `Counter` (rule 701.6a), not `CounterSpell`; `Exile[objects, exiling]`
+  (rule 701.13a), not `Move[objects, destination=Exile[…]]`. `Move[objects, destination]` is for the words that name a
+  zone: "return … to its owner's hand", "put … on top of your library", "put … onto the battlefield". A continuous effect
   is named after what it does: `RemoveMaximumHandSize`, not `NoMaximumHandSize`; `PlayWithRevealed[cards=…]`, not
   `HandsRevealed`.
 - Two events have two names: `StepBegins[step=UPKEEP, …]` and `PhaseBegins[phase=COMBAT, …]`. A value that can be of

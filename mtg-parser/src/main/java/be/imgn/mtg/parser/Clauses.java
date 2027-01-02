@@ -98,18 +98,15 @@ final class Clauses {
                     opening("return").then(References.OBJECTS),
                     TO,
                     (objects, destination) -> objects.<Effect>map(moved -> move(moved, destination))),
-            opening("exile")
-                    .then(phrase("them"))
-                    .thenReturn(scope -> new Effect.Move(scope.them(), new Destination.Exile())),
+            opening("exile").then(phrase("them")).thenReturn(scope -> new Effect.Exile(scope.them())),
             sequence(
                     opening("exile").then(anyOf(References.OBJECTS, References.CHOSEN)),
                     phrase("and all")
                             .then(Nouns.PERMANENT)
                             .followedBy(phrase("attached to it"))
                             .optional(),
-                    (objects, attached) -> objects.map(moved -> new Effect.Move(
-                            attached.map(filter -> withAttached(moved, filter)).orElse(moved),
-                            new Destination.Exile()))));
+                    (objects, attached) -> objects.map(moved -> new Effect.Exile(
+                            attached.map(filter -> withAttached(moved, filter)).orElse(moved)))));
 
     /** Attaching and unattaching Auras and Equipment. */
     @Rule({"701.3a", "701.3d"})
@@ -447,10 +444,10 @@ final class Clauses {
             phrase("exiles a")
                     .then(Nouns.CARD)
                     .followedBy(phrase("from their graveyard"))
-                    .map(cards -> players -> Phrase.of(new Effect.Move(
+                    .map(cards -> players -> Phrase.of(new Effect.Exile(
                             new Selection.Chosen(
                                     players, Amount.of(1), new Objects(new PlayerZone.Graveyard(players), cards)),
-                            new Destination.Exile(List.of(new Exiling.By(players)))))),
+                            List.of(new Exiling.By(players))))),
             phrase("puts a")
                     .then(Nouns.CARD)
                     .followedBy(phrase("from their hand on top of their library"))
@@ -1150,7 +1147,7 @@ final class Clauses {
                     new Effect.Apply(
                             new Continuous.Replace(
                                     new EventPattern.Countered(ObjectFilter.among(spell)),
-                                    new Replacement.MoveTo(Zone.EXILE),
+                                    new Replacement.DoInstead(List.of(new Effect.Exile(spell))),
                                     Uses.ONCE),
                             new Duration.None()));
         });

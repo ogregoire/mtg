@@ -15,7 +15,6 @@ import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Instructions;
 import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.card.Named;
-import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Skipped;
@@ -273,9 +272,8 @@ class ChoicesOfMirrodinTest {
     }
 
     private static Effect top(Selection.OfPlayers players) {
-        return new Effect.Move(
-                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)),
-                new Destination.Exile(List.of(new Exiling.By(players))));
+        return new Effect.Exile(
+                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)), List.of(new Exiling.By(players)));
     }
 
     /** Puts a card with mana value 2 on top of a library, or a land if it is not a spell. */

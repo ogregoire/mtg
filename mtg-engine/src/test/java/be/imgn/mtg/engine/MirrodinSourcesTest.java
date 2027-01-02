@@ -103,9 +103,8 @@ class MirrodinSourcesTest {
                 ALICE,
                 scenario.hand(
                         ALICE,
-                        instant(new Effect.Move(
-                                new Selection.Every(new Objects(Zone.GRAVEYARD, new ObjectFilter.Any())),
-                                new Destination.Exile()))));
+                        instant(new Effect.Exile(
+                                new Selection.Every(new Objects(Zone.GRAVEYARD, new ObjectFilter.Any()))))));
         scenario.resolveStack();
 
         assertThat(scenario.isOnBattlefield(bear)).isFalse();
@@ -214,7 +213,7 @@ class MirrodinSourcesTest {
                 new Cost(List.of()),
                 new Instructions.Plain(
                         List.of(new Target(Amount.of(1), new Objects(Zone.BATTLEFIELD, type(CardType.CREATURE)))),
-                        List.of(new Effect.Move(TARGET, new Destination.Exile()))),
+                        List.of(new Effect.Exile(TARGET))),
                 List.of());
         var returning = new Ability.Activated(
                 new Cost(List.of(new CostComponent.Sacrifice(THIS))),

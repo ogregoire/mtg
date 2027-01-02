@@ -4,7 +4,6 @@ import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.select.Selection;
-import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import java.util.List;
 
@@ -57,18 +56,6 @@ public sealed interface Replacement {
         }
     }
 
-    /**
-     * The object goes to another zone.
-     *
-     * @param zone the zone
-     */
-    @Rule("614.1a")
-    record MoveTo(Zone zone) implements Replacement {
-        public MoveTo {
-            requireNonNull(zone, "zone");
-        }
-    }
-
     /** The permanent is regenerated instead of being destroyed. */
     @Rule("701.19b")
     record Regenerate() implements Replacement {}
@@ -110,7 +97,7 @@ public sealed interface Replacement {
     }
 
     /**
-     * Effects happen instead of the event.
+     * Effects happen instead of the event, as in "exile it instead of putting it into its owner's graveyard".
      *
      * @param effects the effects
      */

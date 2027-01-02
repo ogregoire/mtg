@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -79,13 +80,22 @@ final class Timing {
         }
         return ability.instructions() instanceof Instructions.Plain plain
                 ? all(plain.effects())
-                        .flatMap(effect -> effect instanceof Effect.Move move
-                                        && move.objects() instanceof Selection.In(var from, Selection.This _)
+                        .flatMap(effect -> moved(effect).stream())
+                        .flatMap(moved -> moved instanceof Selection.In(var from, Selection.This _)
                                 ? Stream.of(from.zone())
                                 : Stream.empty())
                         .findFirst()
                         .orElse(Zone.BATTLEFIELD)
                 : Zone.BATTLEFIELD;
+    }
+
+    /** Returns the objects that an effect moves to another zone, or nothing for any other effect. */
+    private static Optional<Selection.OfObjects> moved(Effect effect) {
+        return switch (effect) {
+            case Effect.Move move -> Optional.of(move.objects());
+            case Effect.Exile exile -> Optional.of(exile.objects());
+            default -> Optional.empty();
+        };
     }
 
     @Rule({"302.6", "602.5", "602.5a"})
@@ -188,6 +198,7 @@ final class Timing {
             case Effect.DealDamage _,
                     Effect.Destroy _,
                     Effect.CantBeRegenerated _,
+                    Effect.Exile _,
                     Effect.Move _,
                     Effect.Sacrifice _,
                     Effect.Tap _,
