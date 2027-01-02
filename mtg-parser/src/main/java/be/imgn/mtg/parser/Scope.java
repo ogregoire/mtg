@@ -134,6 +134,15 @@ final class Scope {
                 .orElseThrow(() -> new UnclearTextException("No cards were mentioned"));
     }
 
+    /** Returns what "the copy" is: the copy that the words before made. */
+    @Rule("707.12")
+    Selection.OfObjects copy() {
+        if (!objects.contains(new Selection.TheCopy())) {
+            throw new UnclearTextException("Nothing was copied");
+        }
+        return new Selection.TheCopy();
+    }
+
     /** Returns the cards that were "revealed this way". */
     @Rule("701.20a")
     Selection.OfObjects revealed() {

@@ -57,6 +57,7 @@ class WinningTest {
             case Effect.Look _, Effect.SkipPhase _, Effect.AddPhases _, Effect.ChangeTarget _ -> false;
             case Effect.FlipCoins _, Effect.Repeat _, Effect.EachInTurn _ -> false;
             case Effect.Attach _, Effect.Unattach _ -> false;
+            case Effect.XIs _, Effect.Copy _, Effect.Cast _ -> false;
         };
     }
 

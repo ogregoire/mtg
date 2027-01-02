@@ -21,6 +21,7 @@ import be.imgn.mtg.engine.state.Subject;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.CreatedToken;
 import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -30,6 +31,7 @@ import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
+import be.imgn.mtg.oracle.effect.TokenDefinition;
 import be.imgn.mtg.oracle.effect.Uses;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
@@ -440,11 +442,80 @@ final class EffectHandlers {
     static EffectHandler createTokens() {
         return EffectHandler.of(Effect.CreateTokens.class, (effect, resolution) -> {
             var amount = resolution.count(effect.amount());
+            var token = token(effect, resolution);
+            if (token.isEmpty()) {
+                return;
+            }
             resolution.perform(resolution.players(effect.players()).stream()
-                    .flatMap(player -> Stream.generate(() -> new Action.Create(effect.token(), Entry.under(player)))
+                    .flatMap(player -> Stream.generate(() -> new Action.Create(token.get(), Entry.under(player)))
                             .limit(amount))
                     .toList());
         });
+    }
+
+    /**
+     * Returns what the tokens are. A copy has the copiable values that its original has now, or last had; without an
+     * original, no token is created.
+     */
+    @Rule({"111.3", "608.2h", "707.2", "707.2b"})
+    private static Optional<Nature> token(Effect.CreateTokens effect, Resolution resolution) {
+        return switch (effect.token()) {
+            case TokenDefinition definition -> Optional.of(new Nature.Token(definition));
+            case CreatedToken.CopyOf copy -> {
+                var context = resolution.context();
+                var originals = context.queries().objects(copy.original(), context);
+                if (originals.size() > 1) {
+                    throw new UnsupportedElementException(effect);
+                }
+                yield originals.stream().findFirst().map(original -> new Nature.TokenCopy(original.copiable()));
+            }
+        };
+    }
+
+    /**
+     * Creates a copy of each card, in the zone that the card is in. Its controller owns it. Copying a spell or an
+     * ability on the stack is not implemented.
+     */
+    @Provides
+    @Rule({"707.2", "707.2b", "707.12"})
+    @IntoMap(value = EffectHandler.class, key = "Copy")
+    static EffectHandler copy() {
+        return EffectHandler.of(Effect.Copy.class, (effect, resolution) -> {
+            var you = resolution.context().frame().you();
+            var copies = new ArrayList<ObjectId>();
+            for (var original : resolution.objects(effect.objects())) {
+                var zone = original.object().zone();
+                if (zone == Zone.STACK || zone == Zone.BATTLEFIELD) {
+                    throw new UnsupportedElementException(effect);
+                }
+                var copy = resolution.state().create(new Nature.CardCopy(original.copiable()), you, you, zone);
+                copies.add(copy.id());
+            }
+            resolution.remember(resolution.memory().with(Memory.COPIES, copies));
+        });
+    }
+
+    /** Each spell is cast at once, if it can be: no player receives priority in between. */
+    @Provides
+    @Rule({"601.2", "608.2g", "707.12"})
+    @IntoMap(value = EffectHandler.class, key = "Cast")
+    static EffectHandler cast() {
+        return EffectHandler.of(Effect.Cast.class, (effect, resolution) -> {
+            var spells = resolution.objects(effect.spells());
+            for (var player : resolution.players(effect.player())) {
+                for (var spell : spells) {
+                    resolution.resolver().payments().casting().castNow(player, spell.id(), effect.payment());
+                }
+            }
+        });
+    }
+
+    /** The value of X was determined when the spell or ability began to resolve. */
+    @Provides
+    @Rule("107.3c")
+    @IntoMap(value = EffectHandler.class, key = "XIs")
+    static EffectHandler xIs() {
+        return EffectHandler.of(Effect.XIs.class, (effect, resolution) -> {});
     }
 
     @Provides

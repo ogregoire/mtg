@@ -44,6 +44,9 @@ public record Memory(Map<Key<?>, Object> values) {
     public static final Key<List<ObjectId>> LOOKED_AT = new Key<>("looked at", List.of());
 
     /** The cards that a player last chose. */
+    @Rule("707.12")
+    public static final Key<List<ObjectId>> COPIES = new Key<>("copies", List.of());
+
     @Rule("608.2d")
     public static final Key<List<ObjectId>> CHOSEN_CARDS = new Key<>("chosen cards", List.of());
 

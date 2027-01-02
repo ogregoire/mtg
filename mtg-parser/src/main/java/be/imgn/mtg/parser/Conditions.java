@@ -48,6 +48,11 @@ final class Conditions {
                             Zone.BATTLEFIELD,
                             Nouns.allOf(
                                     List.of(filter, new ObjectFilter.ControlledBy(new Selection.DefendingPlayer())))))),
+            sequence(
+                    phrase("a card exiled with").then(References.THIS),
+                    phrase("is an", "is a").then(Nouns.CARD),
+                    (_, cards) -> new Condition.Exists(new Objects(
+                            Zone.EXILE, Nouns.allOf(List.of(new Selection.ExiledWith(new Selection.This()), cards))))),
             References.THIS
                     .then(phrase("is untapped"))
                     .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),

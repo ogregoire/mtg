@@ -77,6 +77,13 @@ final class ManaClauses {
                                     Nouns.allOf(List.of(filter, new ObjectFilter.ControlledBy(player))))),
                             mana))));
 
+    /** Mana of a type that the permanent of the event produced, as in "one mana of any type that land produced". */
+    @Rule({"106.1", "106.12a"})
+    static final Parser<Function<Selection.OfPlayers, Phrase<List<Effect>>>> OF_TYPE_PRODUCED = Amounts.NUMBER
+            .followedBy(phrase("mana of any type that land produced"))
+            .map(amount -> player -> scope ->
+                    List.of(new Effect.AddMana(player, new ProducedMana.AnyTypeProducedBy(amount, scope.that()))));
+
     static final Parser<List<Effect>> ADD = opening("add").then(MANA).map(mana -> mana.apply(new Selection.You()));
 
     /** What a triggered mana ability adds to the mana of another ability. */

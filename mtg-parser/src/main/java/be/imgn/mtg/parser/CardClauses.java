@@ -116,7 +116,7 @@ final class CardClauses {
 
     @Rule("608.2d")
     static final Parser<Phrase<Effect>> CHOOSE_CARD = sequence(
-            opening("you choose").then(Costs.QUANTITY),
+            anyOf(opening("you choose"), opening("choose")).then(Costs.QUANTITY),
             Nouns.CARD.followedBy(phrase("from it")),
             (quantity, cards) -> scope -> {
                 var among = scope.cards();
