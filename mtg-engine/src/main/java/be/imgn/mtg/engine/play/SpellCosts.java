@@ -49,8 +49,9 @@ final class SpellCosts {
      */
     @Rule({"118.7a", "602.2b", "702.6a"})
     static List<CostComponent> ofAbility(ObjectView ability, List<CostComponent> costs, Table table) {
+        var x = ability.object().announcement().x();
         if (!isEquip(ability, table.current())) {
-            return costs;
+            return allChanged(costs, x, 0, 0);
         }
         var less = 0;
         var board = table.current();
@@ -62,7 +63,7 @@ final class SpellCosts {
                 less += generic(change.mana());
             }
         }
-        return allChanged(costs, ability.object().announcement().x(), 0, less);
+        return allChanged(costs, x, 0, less);
     }
 
     /** An ability on the stack is an equip ability if an equip keyword of its source stands for it. */
@@ -76,10 +77,14 @@ final class SpellCosts {
                                 && activated.instructions().equals(onStack.instructions()));
     }
 
-    /** Puts all the mana of a cost together, and changes its generic mana. */
-    @Rule({"118.7", "601.2f"})
+    /**
+     * Puts all the mana of a cost together, and changes its generic mana. The mana of a cost and of an additional cost
+     * is one payment: paid one after the other, the first could take the mana that only the second can use.
+     */
+    @Rule({"118.7", "118.8", "601.2f", "601.2h"})
     private static List<CostComponent> allChanged(List<CostComponent> costs, int x, int more, int less) {
-        if (more == 0 && less == 0) {
+        var parts = costs.stream().filter(CostComponent.Mana.class::isInstance).count();
+        if (more == 0 && less == 0 && parts < 2) {
             return costs;
         }
         var mana = new ArrayList<ManaSymbol>();
@@ -91,7 +96,8 @@ final class SpellCosts {
                 total.add(cost);
             }
         }
-        total.addFirst(new CostComponent.Mana(changed(new ManaCost(mana), x, more, less)));
+        var together = new ManaCost(mana);
+        total.addFirst(new CostComponent.Mana(more == 0 && less == 0 ? together : changed(together, x, more, less)));
         return total;
     }
 

@@ -28,10 +28,10 @@ final class Coins {
     /** Flips one coin. The player calls a side before the flip, if the flip is one that a player wins or loses. */
     @Rule({"705.1", "705.2"})
     void flip(PlayerId player, boolean called) {
-        var sides = List.of(CoinSide.values());
-        Optional<CoinSide> call =
-                called ? Optional.of(asker.chooseOne(player, Question.COIN_CALL, sides)) : Optional.empty();
-        tossed.add(new Toss.One(new Coin(player, sides.get(state.random(sides.size())), call)));
+        Optional<CoinSide> call = called
+                ? Optional.of(asker.chooseOne(player, Question.COIN_CALL, List.of(CoinSide.values())))
+                : Optional.empty();
+        tossed.add(new Toss.One(new Coin(player, state.flip(), call)));
     }
 
     /** Adds coins that were flipped instead of one coin, and that are its result. */

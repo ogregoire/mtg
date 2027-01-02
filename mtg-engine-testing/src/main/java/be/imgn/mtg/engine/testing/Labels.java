@@ -1,17 +1,20 @@
 package be.imgn.mtg.engine.testing;
 
+import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Choice;
 import be.imgn.mtg.engine.game.ManaPayment;
 import be.imgn.mtg.engine.game.PlayerAction;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.query.ActiveRule;
 import be.imgn.mtg.engine.query.Board;
+import be.imgn.mtg.engine.state.Coin;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.ObjectId;
 import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.state.PendingTrigger;
 import be.imgn.mtg.engine.state.PlayerId;
 import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.mana.ManaType;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -64,6 +67,11 @@ final class Labels {
                 .flatMap(option -> object(option, board).stream())
                 .toList();
         names.checkAlike(reference, objects, board);
+        if (matching.stream().anyMatch(Coin.class::isInstance)
+                && matching.stream().distinct().count() > 1) {
+            throw new AssertionError("%s can mean several different coins of %s. Say which, as in \"%s\""
+                    .formatted(reference, describe(choice), describeOption(matching.getFirst(), choice)));
+        }
         if (matching.stream().distinct().count() > 1
                 && objects.stream().distinct().count() == 1) {
             throw new AssertionError("%s can mean several of %s. Give a number, as in \"%s: 1\""
@@ -98,7 +106,8 @@ final class Labels {
         }
         return object.map(found -> names.matches(reference, found, board)
                         && (reference.ability() == 0 || isNumber(reference.ability(), option, found, choice)))
-                .orElseGet(() -> describeOption(option, choice).equalsIgnoreCase(reference.name()));
+                .orElseGet(() -> describeOption(option, choice).equalsIgnoreCase(reference.name())
+                        || (option instanceof Coin coin && word(coin.side()).equalsIgnoreCase(reference.name())));
     }
 
     /** Returns whether an option is the ability of an object with a number, or the option about it with a number. */
@@ -134,10 +143,29 @@ final class Labels {
                     case PlayerId player -> Player.of(player).toString();
                     case CounterKind kind -> CounterNames.describe(kind);
                     case Enum<?> word -> word(word);
+                    case Coin coin -> coin(coin);
+                    case TurnPeriod period -> period(period);
                     case ManaPayment payment -> mana(payment.mana());
                     case Integer index when choice.question() == Question.MODES -> Integer.toString(index + 1);
                     default -> Integer.toString(choice.options().indexOf(option) + 1);
                 });
+    }
+
+    /** A coin is the side that it shows, with whether the player who called the flip won it. */
+    @Rule("705.2")
+    private static String coin(Coin coin) {
+        return word(coin.side())
+                + coin.won().map(won -> won ? ", won" : ", lost").orElse("");
+    }
+
+    /** A step or phase has the words of a card: "draw step", "combat phase", "main phase". */
+    @Rule("500.1")
+    private static String period(TurnPeriod period) {
+        return switch (period) {
+            case TurnPeriod.Step step -> word(step.step()) + " step";
+            case TurnPeriod.Phase phase -> word(phase.phase()) + " phase";
+            case TurnPeriod.MainPhase _ -> "main phase";
+        };
     }
 
     static String word(Enum<?> value) {

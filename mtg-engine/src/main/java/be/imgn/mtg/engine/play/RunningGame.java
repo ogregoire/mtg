@@ -87,7 +87,7 @@ final class RunningGame implements Game {
         return actions;
     }
 
-    @Rule({"117.3b", "117.3c", "117.3d", "734.1"})
+    @Rule({"117.3b", "117.3c", "117.3d", "724.5", "724.6", "734.1"})
     @Override
     public void act(PlayerId player, PlayerAction action) {
         var snapshot = state.snapshot();
@@ -151,12 +151,19 @@ final class RunningGame implements Game {
         }
     }
 
-    @Rule({"400.2", "406.3", "701.20a", "701.20e"})
+    @Rule({"724.5", "724.6", "724.8", "724.9"})
+    @Override
+    public PlayerId decider(PlayerId player) {
+        return state.decider(player);
+    }
+
+    /** A player sees what they could see themselves, and what the players whom they control could see. */
+    @Rule({"400.2", "406.3", "701.20a", "701.20e", "724.4"})
     @Override
     public boolean canSee(PlayerId viewer, ObjectId object) {
         var board = table.current();
         return board.current(object)
-                .filter(found -> isVisible(found, viewer, board))
+                .filter(found -> state.controlledBy(viewer).stream().anyMatch(eyes -> isVisible(found, eyes, board)))
                 .isPresent();
     }
 

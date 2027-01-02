@@ -1,5 +1,6 @@
 package be.imgn.mtg.engine.testing;
 
+import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import java.util.Arrays;
 import java.util.List;
@@ -142,7 +143,8 @@ public final class Answers {
 
     /**
      * Chooses anything else that is asked for: objects, a color, a creature type, another word, one of several costs,
-     * or what to remove counters from and which kind. Options without a name have a number, from 1.
+     * what to remove counters from and which kind, a player by name, as in "Bob", or a step or phase by the words of
+     * the card, as in "draw step", "main phase" and "combat phase". Options without a name have a number, from 1.
      *
      * @param names what to choose
      * @return the answer
@@ -161,8 +163,71 @@ public final class Answers {
                         Question.REMOVE_COUNTERS,
                         Question.COUNTER_KIND,
                         Question.TRIGGER_EVENT,
-                        Question.REPLACEMENT),
+                        Question.REPLACEMENT,
+                        Question.STEP_OR_PHASE,
+                        Question.PLAYER),
                 names);
+    }
+
+    /**
+     * Chooses a player, when an effect lets a player choose one.
+     *
+     * @param player the chosen player
+     * @return the answer
+     */
+    public static Answer choosing(Player player) {
+        return choosing(player.toString());
+    }
+
+    /**
+     * Calls a side of a coin before it is flipped. The player wins the flip if the coin shows that side: see
+     * {@link Scenario#coins}.
+     *
+     * @param side the side: "heads" or "tails"
+     * @return the answer
+     */
+    public static Answer calling(String side) {
+        return options("calling", Set.of(Question.COIN_CALL), side);
+    }
+
+    /**
+     * Chooses which of the coins that a player flipped have no result. A coin is the side that it shows, "heads" or
+     * "tails". If the player called the flips and that does not say which coin it is, it is "heads, won" or "tails,
+     * lost".
+     *
+     * @param coins the coins to ignore, as in "tails" or "2 heads"
+     * @return the answer
+     */
+    public static Answer ignoring(String... coins) {
+        return options("ignoring", Set.of(Question.IGNORED_COINS), coins);
+    }
+
+    /**
+     * Stops doing what an effect repeats until the player chooses to stop.
+     *
+     * @return the answer
+     */
+    public static Answer stopping() {
+        return new Answer(Set.of(Question.STOP), new Answer.Reply.Confirmation(true), "stopping()");
+    }
+
+    /**
+     * Goes on doing what an effect repeats until the player chooses to stop.
+     *
+     * @return the answer
+     */
+    public static Answer continuing() {
+        return new Answer(Set.of(Question.STOP), new Answer.Reply.Confirmation(false), "continuing()");
+    }
+
+    /**
+     * Guesses whether what an effect asks about is true, as in "guesses whether a card with that name is in your hand".
+     *
+     * @param isTrue what the player guesses: that it is true, or that it is not
+     * @return the answer
+     */
+    public static Answer guessing(boolean isTrue) {
+        return new Answer(Set.of(Question.GUESS), new Answer.Reply.Confirmation(isTrue), "guessing(" + isTrue + ")");
     }
 
     /**
@@ -293,7 +358,8 @@ public final class Answers {
     }
 
     /**
-     * Limits an answer to the decisions of one player, for when several players decide the same thing.
+     * Limits an answer to the decisions that one player makes, for when several players decide the same thing. A player
+     * who controls another player makes the decisions of both, and a player who is controlled makes none.
      *
      * @param player the player
      * @param answer the answer
@@ -301,6 +367,19 @@ public final class Answers {
      */
     public static Answer by(Player player, Answer answer) {
         return answer.by(player);
+    }
+
+    /**
+     * Limits an answer to the decisions that a player makes for another player, whom they control during this turn.
+     *
+     * @param controller who decides
+     * @param controlled the player whose decision it is
+     * @param answer the answer
+     * @return the answer of the controller for that player
+     */
+    @Rule("724.5")
+    public static Answer by(Player controller, Player controlled, Answer answer) {
+        return answer.by(controller, controlled);
     }
 
     private static Answer options(String description, Set<Question> questions, String... names) {

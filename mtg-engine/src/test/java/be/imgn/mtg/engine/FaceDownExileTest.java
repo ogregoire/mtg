@@ -19,6 +19,7 @@ import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Exiling;
+import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -221,5 +222,44 @@ class FaceDownExileTest {
         assertThat(three.life(ALICE)).isEqualTo(20);
         assertThat(three.life(BOB)).isEqualTo(19);
         assertThat(three.life(CAROL)).isEqualTo(19);
+    }
+
+    @Test
+    @Rule({"406.3", "406.3a", "724.4", "724.5"})
+    void aPlayerWhoControlsAnotherSeesAndPlaysTheFaceDownCardsOfThatPlayer() {
+        scenario.permanent(
+                ALICE,
+                enchantment(allowing(
+                        new Continuous.MayLookAt(OPPONENTS, ALL_EXILED),
+                        new Continuous.MayPlay(OPPONENTS, ALL_EXILED))));
+        scenario.resolve(ALICE, scenario.hand(ALICE, instant(exileTop(OPPONENTS, new Exiling.FaceDown()))));
+        var card = exiled(scenario);
+        assertThat(scenario.game().canSee(BOB, card)).isTrue();
+        assertThat(scenario.game().canSee(ALICE, card)).isFalse();
+
+        scenario.state().controlDuringNextTurn(ALICE, BOB);
+        scenario.passUntil(TurnPart.PRECOMBAT_MAIN);
+
+        assertThat(scenario.state().turn().activePlayer()).isEqualTo(BOB);
+        assertThat(scenario.game().decider(BOB)).isEqualTo(ALICE);
+        // Alice sees what Bob may look at, and Bob still sees it.
+        assertThat(scenario.game().canSee(ALICE, card)).isTrue();
+        assertThat(scenario.game().canSee(BOB, card)).isTrue();
+        // Alice decides, and Bob plays the card: Alice herself still may not.
+        assertThat(scenario.game().actions()).contains(new PlayerAction.PlayLand(card));
+        scenario.play(BOB, card);
+        assertThat(scenario.battlefield(BOB))
+                .singleElement()
+                .satisfies(land ->
+                        assertThat(land.characteristics().is(CardType.LAND)).isTrue());
+
+        // The control ends with the turn, and Alice no longer sees what only Bob may look at.
+        scenario.resolve(BOB, scenario.hand(BOB, instant(exileTop(YOU, new Exiling.FaceDown()))));
+        var next = exiled(scenario);
+        assertThat(scenario.game().canSee(ALICE, next)).isTrue();
+        scenario.passUntil(TurnPart.UPKEEP);
+        assertThat(scenario.state().turn().activePlayer()).isEqualTo(ALICE);
+        assertThat(scenario.game().canSee(ALICE, next)).isFalse();
+        assertThat(scenario.game().canSee(BOB, next)).isTrue();
     }
 }

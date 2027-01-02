@@ -772,6 +772,25 @@ public sealed interface Effect {
     }
 
     /**
+     * A player controls other players during a turn of theirs, as in "You control target player during that player's
+     * next turn": the controller sees what they could see and makes all their choices and decisions. Of several such
+     * effects on one player, the one that was created last works.
+     *
+     * @param controller who controls them
+     * @param players the players who are controlled
+     * @param during the turn of each of them during which they are controlled
+     */
+    @Rule({"724.1", "724.1a", "724.4", "724.5"})
+    record ControlPlayer(Selection.OfPlayers controller, Selection.OfPlayers players, TurnReference during)
+            implements Effect {
+        public ControlPlayer {
+            requireNonNull(controller, "controller");
+            requireNonNull(players, "players");
+            requireNonNull(during, "during");
+        }
+    }
+
+    /**
      * Effects in which X is an amount that the text gives after them, as in "Create an X/X black Demon creature token
      * with flying, where X is the number of cards in your hand". The amount is counted once, before the effects.
      *

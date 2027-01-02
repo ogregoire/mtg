@@ -13,7 +13,12 @@ import java.util.Map;
 /**
  * Makes the decisions of the players. The engine asks only when there is something to decide, and it checks every
  * answer.
+ *
+ * <p>Each question names the player whom the rules or an object allow or tell to decide. While another player controls
+ * that player, the controller makes the decision, with the resources of the controlled player only:
+ * {@code board.state().decider(player)} says who answers.
  */
+@Rule({"724.5", "724.5a"})
 public interface Decisions {
     /**
      * Chooses among options.
