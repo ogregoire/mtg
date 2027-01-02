@@ -998,6 +998,182 @@ class MirrodinChanceTest {
         assertThat(game.winner()).isEmpty();
     }
 
+    /** The cards of a library from the top, exactly as written: "none" is an empty library. */
+    private static String[] exactly(String cards) {
+        return "none".equals(cards) ? new String[0] : cards.split(", ", -1);
+    }
+
+    /** Checks how many cards each player exiled from the top, in the order of the turns: "1, 2" for Alice and Bob. */
+    private static void assertEachExiledFromTheTop(TestGame game, String exiled, String... libraries) {
+        var counts = exiled.split(", ", -1);
+        assertThat(counts).hasSameSizeAs(libraries);
+        for (var i = 0; i < counts.length; i++) {
+            assertExiledFromTheTop(game, List.of(ALICE, BOB, CAROL).get(i), libraries[i], Integer.parseInt(counts[i]));
+        }
+    }
+
+    /**
+     * The upkeep of Alice, with the ability of her Timesifter on the stack and the libraries exactly as written. Every
+     * player has a Platinum Angel, so that drawing from an empty library does not end the game.
+     */
+    private static TestGame timesifterWithLibraries(
+            Scenario scenario, String ofAlice, String ofBob, String... ofCarol) {
+        var setup = scenario.player(
+                        ALICE,
+                        p -> p.hand("Shatter")
+                                .battlefield(TIMESIFTER, "Platinum Angel", "2 Mountain")
+                                .library(exactly(ofAlice)))
+                .player(BOB, p -> p.battlefield("Platinum Angel").library(exactly(ofBob)));
+        var last = BOB;
+        for (var cards : ofCarol) {
+            setup = setup.player(CAROL, p -> p.battlefield("Platinum Angel").library(exactly(cards)));
+            last = CAROL;
+        }
+        var game = setup.startAt(last, END);
+        game.advanceTo(ALICE, UPKEEP);
+        assertThat(game.stack()).containsExactly("ability of Timesifter");
+        return game;
+    }
+
+    /** Checks that a player exiled that many cards from the top of the library as written, and kept the others. */
+    private static void assertExiledFromTheTop(TestGame game, Player player, String cards, int exiled) {
+        var all = List.of(exactly(cards));
+        assertThat(game.exile(player)).containsExactlyInAnyOrderElementsOf(all.subList(0, exiled));
+        assertThat(game.library(player)).containsExactlyElementsOf(all.subList(exiled, all.size()));
+    }
+
+    /**
+     * Two players tie, and only one of them has a card left for the repeat. The other one exiles nothing and cannot
+     * take the turn, so the one who exiled a card takes it, even when that card is a land.
+     */
+    @CardTest(table = """
+            Timesifter | Hill Giant | Lightning Elemental, Grizzly Bears, Plains | 1, 2 | Bob, Bob, Alice
+            Timesifter | Hill Giant | Lightning Elemental, Forest, Plains | 1, 2 | Bob, Bob, Alice
+            Timesifter | Hill Giant, Forest, Plains | Lightning Elemental | 2, 1 | Alice, Bob, Alice
+            Timesifter | Forest | Mountain, Island | 1, 2 | Bob, Bob, Alice
+            """)
+    @Rule({"500.7", "101.3", "609.3", "202.3a"})
+    void timesifterGivesTheTurnToTheOnlyTiedPlayerWhoStillExiles(
+            Scenario scenario, String card, String ofAlice, String ofBob, String exiled, String turns) {
+        var game = timesifterWithLibraries(scenario, ofAlice, ofBob);
+
+        game.resolve();
+        assertEachExiledFromTheTop(game, exiled, ofAlice, ofBob);
+        assertThat(game.stack()).isEmpty();
+        shatter(game);
+        assertThat(game.graveyard(ALICE)).contains(card);
+
+        assertNextTurns(game, turns);
+        assertThat(game.winner()).isEmpty();
+    }
+
+    /**
+     * Two players tie and neither has a card left for the repeat: nobody exiles a card, so nobody takes an extra turn
+     * and the tie is over. The ability finishes, and the turns go on in their order.
+     */
+    @CardTest(table = """
+            Timesifter | Hill Giant                | Lightning Elemental
+            Timesifter | Forest                    | Mountain
+            Timesifter | Grizzly Bears, Hill Giant | Grizzly Bears, Lightning Elemental
+            """)
+    @Rule({"500.7", "101.3", "609.3"})
+    void timesifterEndsATieWhenNoTiedPlayerHasACardLeft(Scenario scenario, String card, String ofAlice, String ofBob) {
+        var game = timesifterWithLibraries(scenario, ofAlice, ofBob);
+
+        game.resolve();
+        assertThat(game.exile(ALICE)).containsExactlyInAnyOrder(exactly(ofAlice));
+        assertThat(game.exile(BOB)).containsExactlyInAnyOrder(exactly(ofBob));
+        assertThat(game.library(ALICE)).isEmpty();
+        assertThat(game.library(BOB)).isEmpty();
+        assertThat(game.stack()).isEmpty();
+        assertThat(game.activePlayer()).isEqualTo(ALICE);
+        shatter(game);
+        assertThat(game.graveyard(ALICE)).contains(card);
+
+        assertNextTurns(game, "Bob, Alice, Bob");
+        assertThat(game.winner()).isEmpty();
+    }
+
+    /**
+     * Three players, and some of them have no library. They exile nothing and cannot take the turn; the others compare
+     * their cards as usual. A player without a card is not tied with a player who exiled a land, so the only player who
+     * exiles takes the turn without a repeat, and two lands tie between their two players only.
+     */
+    @CardTest(table = """
+            Timesifter | Grizzly Bears, Plains | Hill Giant, Plains | none | 1, 1, 0 | Bob, Bob, Carol, Alice
+            Timesifter | none | Forest, Plains | Eager Cadet, Plains | 0, 1, 1 | Carol, Bob, Carol, Alice
+            Timesifter | Hill Giant, Plains | none | none | 1, 0, 0 | Alice, Bob, Carol, Alice
+            Timesifter | none | none | Forest, Plains | 0, 0, 1 | Carol, Bob, Carol, Alice
+            Timesifter | Forest, Eager Cadet | Mountain, Island | none | 2, 2, 0 | Alice, Bob, Carol, Alice
+            """)
+    @Rule({"500.7", "101.3", "609.3", "202.3a"})
+    void timesifterComparesThePlayersWhoExiledACardAmongThree(
+            Scenario scenario, String card, String ofAlice, String ofBob, String ofCarol, String exiled, String turns) {
+        var game = timesifterWithLibraries(scenario, ofAlice, ofBob, ofCarol);
+
+        game.resolve();
+        assertEachExiledFromTheTop(game, exiled, ofAlice, ofBob, ofCarol);
+        shatter(game);
+        assertThat(game.graveyard(ALICE)).contains(card);
+
+        assertNextTurns(game, turns);
+        assertThat(game.winner()).isEmpty();
+    }
+
+    /**
+     * Three players, and Alice and Bob tie above Carol. Carol takes no part in what follows: she keeps her next card,
+     * and she takes no extra turn when the tied players have no card left, although she is the only one who could exile
+     * one. When only Bob has a card left, he takes the turn with a land. After a tie between all three, the repeat
+     * leaves Carol out with the smallest card, and the third round decides between Alice and Bob: one extra turn in
+     * all, for Bob.
+     */
+    @CardTest(table = """
+            Timesifter | Serra Angel | Air Elemental         | Hill Giant, Craw Wurm | 1, 1, 1 | Bob, Carol, Alice, Bob
+            Timesifter | Serra Angel | Air Elemental, Forest | Hill Giant, Craw Wurm | 1, 2, 1 | Bob, Bob, Carol, Alice
+            Timesifter | Serra Angel, Forest | Air Elemental | Hill Giant, Craw Wurm | 2, 1, 1 | Alice, Bob, Carol
+            """)
+    @Rule({"500.7", "101.3", "609.3"})
+    void timesifterLeavesTheLowerPlayerOutWhenTheTiedPlayersRunOut(
+            Scenario scenario, String card, String ofAlice, String ofBob, String ofCarol, String exiled, String turns) {
+        var game = timesifterWithLibraries(scenario, ofAlice, ofBob, ofCarol);
+
+        game.resolve();
+        assertEachExiledFromTheTop(game, exiled, ofAlice, ofBob, ofCarol);
+        assertThat(game.stack()).isEmpty();
+        shatter(game);
+        assertThat(game.graveyard(ALICE)).contains(card);
+
+        assertNextTurns(game, turns);
+        assertThat(game.winner()).isEmpty();
+    }
+
+    /**
+     * One ability gives one extra turn, however many rounds it takes. All three players tie at 4; in the repeat Alice
+     * and Bob tie at 2 and Carol is out with 1, keeping her next card; the third round gives the turn to Bob, or to
+     * Alice. Then the turns go on in their order, with no second extra turn for a player who tied on the way.
+     */
+    @CardTest(table = """
+            Timesifter | Forest      | Eager Cadet | Bob, Bob, Carol, Alice, Bob
+            Timesifter | Eager Cadet | Forest      | Alice, Bob, Carol, Alice, Bob
+            """)
+    @Rule({"500.7", "608.2c"})
+    void timesifterGivesOneExtraTurnAfterSeveralTies(
+            Scenario scenario, String card, String lastOfAlice, String lastOfBob, String turns) {
+        var ofAlice = "Hill Giant, Grizzly Bears, " + lastOfAlice + ", Plains";
+        var ofBob = "Lightning Elemental, Grizzly Bears, " + lastOfBob + ", Plains";
+        var ofCarol = "Hill Giant, Eager Cadet, Craw Wurm, Plains";
+        var game = timesifterWithLibraries(scenario, ofAlice, ofBob, ofCarol);
+
+        game.resolve();
+        assertExiledFromTheTop(game, ALICE, ofAlice, 3);
+        assertExiledFromTheTop(game, BOB, ofBob, 3);
+        assertExiledFromTheTop(game, CAROL, ofCarol, 2);
+        shatter(game);
+        assertThat(game.graveyard(ALICE)).contains(card);
+
+        assertNextTurns(game, turns);
+    }
+
     /**
      * It triggers in each upkeep, whoever controls it. Alice wins her own upkeep and takes the next turn, in whose
      * upkeep Bob wins: the third turn is his. The second card of Alice is the one that she drew.
