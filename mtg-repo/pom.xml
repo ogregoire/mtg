@@ -30,6 +30,14 @@
       <artifactId>mtg-db</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Only for the order of the build: the checks read the results that the card tests of this module record, and
+         modules that do not depend on each other are built at the same time. -->
+    <dependency>
+      <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-engine-tests</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <groupId>be.imgn.mtg</groupId>
       <artifactId>mtg-fixtures</artifactId>

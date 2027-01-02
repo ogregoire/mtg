@@ -1,5 +1,6 @@
 import be.imgn.json.spi.JsonBinder;
 import be.imgn.mtg.carddata.$CardData$$JsonBinder;
+import be.imgn.mtg.carddata.$PrintData$$JsonBinder;
 
 /** Plain card data, as the database stores it and the parser reads it. */
 module be.imgn.mtg.carddata {
@@ -10,5 +11,6 @@ module be.imgn.mtg.carddata {
     exports be.imgn.mtg.carddata;
 
     provides JsonBinder with
-            $CardData$$JsonBinder;
+            $CardData$$JsonBinder,
+            $PrintData$$JsonBinder;
 }

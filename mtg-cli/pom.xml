@@ -29,6 +29,10 @@
     </dependency>
     <dependency>
       <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-collection</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>be.imgn.mtg</groupId>
       <artifactId>mtg-db</artifactId>
     </dependency>
     <dependency>
@@ -42,6 +46,10 @@
     <dependency>
       <groupId>be.imgn.mtg</groupId>
       <artifactId>mtg-parser</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>be.imgn.mtg</groupId>
+      <artifactId>mtg-products</artifactId>
     </dependency>
     <dependency>
       <groupId>be.imgn.mtg</groupId>

@@ -3,6 +3,10 @@ package be.imgn.mtg.db;
 import be.imgn.gaia.core.collect.Sets;
 import be.imgn.json.JsonParser;
 import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.carddata.Finish;
+import be.imgn.mtg.carddata.PrintData;
+import be.imgn.mtg.carddata.PrintId;
+import be.imgn.mtg.carddata.Rarity;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -14,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -33,6 +38,9 @@ public final class CardDatabase implements AutoCloseable {
                    (SELECT count(*) FROM printing JOIN card USING (oracle_id)
                     WHERE set_code = code AND is_current) AS cards
             FROM card_set""";
+
+    private static final String PRINTS = "SELECT scryfall_id, finish, set_code, collector_number, oracle_id, name,"
+            + " type_line, rarity, booster, border_color FROM print";
 
     private final Connection connection;
 
@@ -124,6 +132,51 @@ public final class CardDatabase implements AutoCloseable {
                 "SELECT data FROM card JOIN printing USING (oracle_id) WHERE set_code = ?"
                         + " AND is_current ORDER BY name, oracle_id",
                 set.code());
+    }
+
+    /**
+     * Lists the prints of a set: every version of its cards, in every finish. A card that is printed several times in
+     * the set, as the basic lands are, is there several times. Nothing is left out for its legality.
+     *
+     * @param set the code of the set, whatever the case
+     * @param onlyBooster whether to leave out the prints that are not found in the boosters of the set
+     * @return the prints, in {@link PrintData#ORDER}; none if there is no such set
+     * @throws SQLException if the database cannot be read
+     */
+    public List<PrintData> prints(String set, boolean onlyBooster) throws SQLException {
+        var prints = query(
+                PRINTS + " WHERE set_code = ? AND is_current AND booster >= ?",
+                CardDatabase::print,
+                set.toLowerCase(Locale.ROOT),
+                onlyBooster ? "1" : "0");
+        prints.sort(PrintData.ORDER);
+        return prints;
+    }
+
+    /**
+     * Finds a print by its identifier, even one that Scryfall no longer has.
+     *
+     * @param id the identifier
+     * @return the print, if it exists
+     * @throws SQLException if the database cannot be read
+     */
+    public Optional<PrintData> print(PrintId id) throws SQLException {
+        return query(PRINTS + " WHERE id = ?", CardDatabase::print, id.toString()).stream()
+                .findFirst();
+    }
+
+    private static PrintData print(ResultSet row) throws SQLException {
+        return new PrintData(
+                UUID.fromString(row.getString("scryfall_id")),
+                Finish.of(row.getString("finish")),
+                row.getString("set_code"),
+                row.getString("collector_number"),
+                UUID.fromString(row.getString("oracle_id")),
+                row.getString("name"),
+                row.getString("type_line"),
+                Rarity.of(row.getString("rarity")),
+                row.getBoolean("booster"),
+                row.getString("border_color"));
     }
 
     /**

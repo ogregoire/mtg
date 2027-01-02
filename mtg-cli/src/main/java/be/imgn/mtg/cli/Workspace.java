@@ -60,6 +60,16 @@ public record Workspace(Path root, Path mainRoot) {
     }
 
     /**
+     * Returns the file of the collections of the players, shared by the worktrees. It is not in the directory of the
+     * card database, which a sync builds again.
+     *
+     * @return the file
+     */
+    public Path collection() {
+        return mainRoot.resolve(".mtg/collection/collection.db");
+    }
+
+    /**
      * Returns the directory of the temporary files of this worktree.
      *
      * @return the directory

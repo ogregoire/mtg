@@ -5,6 +5,9 @@ import be.imgn.json.bind.JsonName;
 import be.imgn.json.bind.JsonRecord;
 import be.imgn.mtg.carddata.CardData;
 import be.imgn.mtg.carddata.FaceData;
+import be.imgn.mtg.carddata.Finish;
+import be.imgn.mtg.carddata.PrintData;
+import be.imgn.mtg.carddata.Rarity;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The members of a card in the bulk data that the project uses.
  *
+ * @param id the identifier of this printing: the card of one set with one collector number
  * @param oracleId the identifier of the card, which a reversible card only has on its faces
  * @param name the name
  * @param lang the language
@@ -34,10 +38,16 @@ import org.jspecify.annotations.Nullable;
  * @param setName the name of the set
  * @param setType the kind of set
  * @param releasedAt when this printing was or will be released
+ * @param collectorNumber the collector number in the set
+ * @param rarity the rarity in the set
+ * @param finishes the finishes that this printing exists in
+ * @param booster whether this printing is found in boosters
+ * @param borderColor the colour of the border
  * @param legalities whether the card is legal, restricted, banned or not legal, by format
  */
 @JsonRecord
 public record ScryfallCard(
+        UUID id,
         @JsonName("oracle_id") @Nullable UUID oracleId,
         String name,
         String lang,
@@ -55,6 +65,11 @@ public record ScryfallCard(
         @JsonName("set_name") String setName,
         @JsonName("set_type") String setType,
         @JsonName("released_at") LocalDate releasedAt,
+        @JsonName("collector_number") String collectorNumber,
+        String rarity,
+        List<String> finishes,
+        boolean booster,
+        @JsonName("border_color") String borderColor,
         Map<String, String> legalities) {
     private static final String ENGLISH = "en";
 
@@ -68,6 +83,7 @@ public record ScryfallCard(
     public ScryfallCard {
         colorIndicator = colorIndicator == null ? null : List.copyOf(colorIndicator);
         cardFaces = cardFaces == null ? null : List.copyOf(cardFaces);
+        finishes = List.copyOf(finishes);
         legalities = Maps.mapCopy(legalities);
     }
 
@@ -137,6 +153,38 @@ public record ScryfallCard(
             cardFaces.forEach(face -> faces.add(face.toFaceData()));
         }
         return new CardData(printedCards().getFirst(), name, layout, faces);
+    }
+
+    /**
+     * Returns the prints of this printing: one for each finish.
+     *
+     * @return the prints
+     * @throws IllegalArgumentException if a rarity or a finish is unknown
+     */
+    public List<PrintData> toPrints() {
+        var type = typeLine != null ? typeLine : firstFaceTypeLine();
+        var card = printedCards().getFirst();
+        return finishes.stream()
+                .map(finish -> new PrintData(
+                        id,
+                        Finish.of(finish),
+                        set,
+                        collectorNumber,
+                        card,
+                        name,
+                        type,
+                        Rarity.of(rarity),
+                        booster,
+                        borderColor))
+                .toList();
+    }
+
+    private String firstFaceTypeLine() {
+        if (cardFaces == null || cardFaces.isEmpty()) {
+            return "";
+        }
+        var type = cardFaces.getFirst().typeLine();
+        return type == null ? "" : type;
     }
 
     /**

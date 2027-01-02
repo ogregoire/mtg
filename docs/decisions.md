@@ -932,3 +932,184 @@ Measured on four cores, while another job used them too, so the numbers are medi
   checks of the parent. `-XX:TieredStopAtLevel=1` for the compiler uses less processor time and more time on the
   clock. The build cache extension of Maven would skip the tests of the modules that did not change, and the build
   runs every test.
+
+## 2027-01-02: a print is a card of Scryfall in one finish
+
+The owner asked for the rarity of a card in a print table, in which a card is several times, as the basic lands are.
+
+- **A print is one physical version of a card**: a set, a collector number and a finish. The table `print` has one
+  row for each, with the rarity, whether it is found in boosters, the colour of the border, and the name and the type
+  line of the card, so that a basic land is told without its oracle text. Only English prints are stored, as for the
+  cards.
+- **Its identity is `PrintId`: the identifier of Scryfall and the finish**, stored as `<uuid>:<finish>`. Scryfall gives
+  one identifier to a card of a set with a number. In Eighth Edition the foil is a card of its own (`12★`, black
+  border), but from Mirrodin on one card of Scryfall has the finishes `nonfoil` and `foil`: the finish must be a part
+  of the identity. It is never a number that the database counts, because a sync builds the database again and the
+  inventory of a player refers to the print.
+- **A print is never removed**: one that Scryfall no longer has stays with `is_current = 0`, is found by its
+  identifier, and is in no list. The table `printing`, which says that a card is in a set, stays as it was.
+- **Version 4 of the tables.** The upgrade creates the table and empties `source`, so that the sync reads the prints
+  from the bulk file that is already downloaded.
+- **No legality in the prints.** `CardDatabase.prints` leaves nothing out for Modern: a booster holds what was printed.
+  Scope stays a matter of the queries that list cards.
+- **Tests read the prints of a set from a fixture**, one line for each print in `fixtures/prints/<set>.jsonl`, which
+  `./mtg db fixtures -s <set>` writes together with the cards. `PrintSource` gives the prints to what needs them: the
+  database outside tests (`DatabasePrints`), the fixtures in tests.
+
+## 2027-01-02: print sheets, runs and collations
+
+`mtg-products` knows how the cards of a set are printed and put into packs. It depends on the card data only.
+
+What the sources say, and which they are:
+
+- **The Collation Project** (https://www.lethe.xyz/mtg/collation/, read on 2027-01-02: the overview, sequential
+  collation, striped collation, Sixth Edition, Onslaught) rebuilt the sheets of many sets from the order of the cards
+  in packs. Cards are printed on sheets, 10 × 11 cards in those years. With **sequential collation**, which the
+  printings of the USA use, a pack holds cards that follow each other on the sheet, each row from left to right, the
+  rows from top to bottom, and the first card again after the last. What is known is therefore a **run**, the order
+  of a sheet or of a part of it, rather than the drawing of the sheet. A card is usually several times in a run, far
+  enough apart that a pack cannot hold it twice, and in one run only. Belgian printings use striped collation, which
+  is not implemented: no booster needs it yet.
+- **mtg.wtf** publishes the data of its sealed simulator (github.com/taw/magic-sealed-data, `sealed_basic_data.json`).
+  It is statistical: which prints are on which sheet and how often, and the chances of the foils, without any order.
+
+The model:
+
+- **`PrintSheet` is either `Sequenced`**, a list of `PrintRun`s whose order is known, **or `Unordered`**, of which only
+  the content is known: the prints and how many times each. Both say what is on them as a multiset.
+- **A pack takes cards** (`Take`) from a run or from an unordered sheet. From a run, they are the cards that follow
+  each other from a place chosen at random: each place has the same chance, which is what a pack taken at random
+  from the production is. From an unordered sheet they are different cards, each with the chance of its copies.
+- **A `BoosterProduct` is data**: the sheets, the parts of the pack in order (`PackSlot`), for each part the ways to
+  fill it with their weights (`PackVariant`: packs are cut one after the other from runs of different lengths, so
+  the number of cards from each run changes from pack to pack), and the foils. Chances are integers and fractions
+  (`IntFraction` of gaia), never floating-point numbers.
+- **`BoosterOpener` opens a booster with the `RandomGenerator` that it is given**, and keeps nothing: the same
+  generator gives the same pack. Nothing uses a static source of chance.
+- **A booster is defined by a TOML file** of the module, named after its code and listed in `BoosterCatalog`, and is
+  built from the prints of its set. A set whose runs are known needs a file, and no code.
+
+## 2027-01-02: the booster of Eighth Edition
+
+The rules of the owner, given on 2027-01-02, come first:
+
+1. "No duplicates in a single pack." Among the cards of a pack that are not foils, no card is twice, the basic land
+   included.
+2. "There may be a foil per booster, and that one *could* be a duplicate of a non foil card." At most one foil in a
+   pack. It may be the same card as another card of the pack.
+3. "For the booster distribution, find another set with the same number of cards and rares." That set is Onslaught
+   (2002): 110 commons, 110 uncommons, 110 rares and 20 basic lands, as Eighth Edition (2003).
+
+**Known exactly**, from the card data of Scryfall: the 350 cards of the boosters, which are 110 commons, 110
+uncommons, 110 rares and four versions of each of the five basic lands, all with a white border; the 350 foils, which
+are prints of their own with a black border and a star after the number; the seven cards of the fixed decks (`S1` to
+`S7`) and the foil `S5a`, which are in no booster. From the product: 15 cards, of which 10 commons, 3 uncommons, 1 rare
+and 1 basic land.
+
+**Not published, and not rebuilt by anyone**: the sheets. The Collation Project has no page for Eighth Edition,
+Seventh Edition or Mirrodin. Other sources, as reported by a web search and not read: the MTG Wiki, "Print sheet"
+(https://mtg.wiki/page/Print_sheet), gives four sheets of 110 cards, which are the rares, the uncommons, the commons
+and the basic lands, of which ten prints are five times on the sheet and ten six times, and says that the seven
+other cards were only on the sheets of the fixed decks and that Seventh Edition brought the basic lands back into
+boosters; The Magic Librarities (magiclibrarities.net) lists an uncut test sheet of Eighth Edition by PBM Graphics, in
+the USA, dated 29 November 2002, which fits sequential collation.
+
+**The runs are those of Onslaught** (https://www.lethe.xyz/mtg/collation/ons.html), of the printing of the USA:
+
+| Run | Slots | Cards | A pack of Onslaught takes |
+|---|---|---|---|
+| common AC | 110 | 55, each twice | 5 or 6 |
+| common B | 60 | 30, each twice | 3 |
+| common D | 50 | 25, each twice | 2 or 3 |
+| uncommon A | 110 | 55, each twice | 1 or 2 |
+| uncommon B | 110 | 55, each twice | 2 or 1 |
+| rare A | 60 | 60, each once | 1, or none |
+| rare B | 50 | 50, each once | none, or 1 |
+
+The runs B and D are probably one sheet, and the two rare runs too. The copies of a card are at least 10 slots apart,
+so a pack cannot hold a card twice. The wiki's single sheet with each common once disagrees with two sheets that have
+each common twice. The owner asked for Onslaught as the template, so the runs stay; every common has the same share
+of the packs either way.
+
+**Which card of Eighth Edition is where is an estimate.** The procedure is `SheetTemplate`, in the tests of
+`mtg-products`; `EighthEditionLayoutTest` runs it again and compares the result with `8ed.toml`:
+
+1. The runs of Onslaught are in `onslaught-runs.toml`, with the colour of each card. In the common runs and in the
+   uncommon run B the colours follow each other as black, white, red, blue, green, without an exception; the
+   uncommon run A adds a land after every ten cards; the rare runs mix the colours with less order.
+2. A card of Eighth Edition takes the place of a card of Onslaught of its group: one of the five colours, or the
+   others, which are the artifacts and the lands. The cards of the set go in the order of their collector numbers,
+   those of Onslaught in the order of the runs and of their first slot. A card is therefore as many times in a run as
+   the card of Onslaught, and as far from its other copy.
+3. The two sets do not have as many cards of each group:
+
+   | | Each colour | Artifacts and lands |
+   |---|---|---|
+   | Commons of Onslaught | 21 | 5 |
+   | Commons of Eighth Edition | 22 | 0 |
+   | Uncommons of Onslaught | 21 | 5 |
+   | Uncommons of Eighth Edition | 18 | 20 |
+   | Rares of Onslaught | 19 | 15 |
+   | Rares of Eighth Edition | 18 | 20 |
+
+   The five common lands of Onslaught are the cycling lands, all in the run D, each in the slots of its own colour
+   in the cycle: a card of that colour takes their place, and the common runs of Eighth Edition follow the cycle
+   without an exception. Three uncommons and one rare of each colour give their place to an artifact or a land.
+   They are spread over the runs: of the `k` cards of the `i`-th colour (white, blue, black, red, green, from 0), of
+   which `e` are too many, the cards `(5j + i) * k / (5e)` for `j` from 0, rounded down.
+
+**What a pack takes is adapted, and is an estimate too.** Onslaught has 11 commons in a pack and no basic land, Eighth
+Edition 10 commons and a basic land.
+
+- The two sheets of commons have 110 slots each and are printed as often, so they are used up at the same speed: a
+  pack of Onslaught takes 5.5 cards from each (5 or 6 from AC; 3 from B and 2 or 3 from D, that is 6 to 5, as their 60
+  and 50 slots). With 10 commons, a pack takes 5 from each sheet: always 5 from AC, and from B and D 3 + 2 in 8 packs
+  of 11 and 2 + 3 in the others, again 6 to 5. Every common is then in one pack of eleven, which is what one sheet
+  with each common once gives too. The page of Onslaught says that a foil basic land takes the place of an AC card,
+  which suggests that the land of Eighth Edition took a whole AC card; that would make 55 commons a fifth rarer than
+  the 55 others, so it was not followed.
+- The three uncommons are one from a run and two from the other, half of the packs each way, as in Onslaught.
+- The rare comes from the run A in 6 packs of 11 and from B in the others, as their 60 and 50 slots, so that every
+  rare has the same share. The page does not give this ratio.
+- The basic land is one of the 20 prints, each with the same share, from an unordered sheet: neither the order of
+  that sheet nor which ten prints are six times on it is known, and a guess would favour ten prints without a
+  reason. `PrintSheet.Unordered` holds a number of copies for each print, for the day it is known.
+
+**The foils.** Onslaught advertised one foil for 70 cards, and mtg.wtf uses the same for Eighth Edition, with foils of
+each kind that are independent of each other. The rule of the owner allows one foil at most, so: a pack has a foil
+with the chance 15/70 = 3/14, which keeps one foil for 70 cards; the foil is a common, an uncommon, a rare or a basic
+land as 10 : 3 : 1 : 1, the cards of a pack with its land; it is any foil of its kind with the same chance, from an
+unordered sheet, as the order of the foil sheets is not known. It takes the place of a card of its kind, as in
+Onslaught: the last common, which is a B or D card; one of the two uncommons of the same run; the rare; the basic
+land. That a foil basic land takes the place of the basic land follows the rule of the owner, since in Onslaught it
+took the place of a common.
+
+**The order of the pack**: the commons (AC, B, D), the uncommons, the rare, the basic land, and the foil last. The page
+of Onslaught gives commons, uncommons, the rare last, and a foil at the end. No source says where the basic land of
+Eighth Edition was: after the rare is a choice.
+
+**No duplicate** holds by the runs: the copies of a card are further apart than what a pack takes, each card is in one
+run only, and one basic land is taken. `BoosterOpener` still checks every pack, and cuts the whole pack again if a
+card is twice, so that the packs without a repeated card keep their shares; for Eighth Edition that never happens,
+and a test proves it for every place of every run.
+
+## 2027-01-02: the collections of the players are a file of their own
+
+- **A collection is the unopened boosters of a player and an inventory**, which is a multiset of `PrintId`s
+  (`Multiset` of gaia): how many copies of each print. `mtg-collection` holds it, on top of `mtg-products`.
+- **The cards of a booster are decided when it is opened.** Acquiring one only adds a row. Opening removes the
+  booster, decides its cards and adds them to the inventory in one transaction: if anything fails, the booster is
+  still unopened and the inventory unchanged. The transaction takes the right to write at once, so that two programs
+  cannot open the same booster.
+- **The file is `.mtg/collection/collection.db`**, in SQLite, beside the other local data and shared by the worktrees.
+  It is not in the card database, which a sync replaces. Its version is in `user_version`; a file of another version
+  is refused. `CollectionStore` takes the path, so that tests use a temporary directory.
+- **There is a collection for each player**, by a `PlayerId`. The commands use the player `player` unless `--player`
+  names another. Nothing about a player is kept in memory: `PlayerCollections` and `CollectionStore` hold no state.
+- **A booster is free for now**: the owner asked for "just a button".
+
+## 2027-01-02: the repository checks are built after the card tests
+
+`RepositoryTest` reads the results that the card tests of `mtg-engine-tests` record during the same run. Since the
+modules that do not depend on each other are built at the same time, `mtg-repo` started before those tests had
+finished, and found cards without a result. `mtg-repo` now depends on `mtg-engine-tests`, only for the order.

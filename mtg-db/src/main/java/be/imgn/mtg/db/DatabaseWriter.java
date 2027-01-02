@@ -4,12 +4,14 @@ import be.imgn.gaia.core.io.ByteReader;
 import be.imgn.json.JsonParser;
 import be.imgn.json.JsonWriter;
 import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.carddata.PrintData;
 import be.imgn.mtg.db.json.ScryfallCard;
 import be.imgn.mtg.db.json.ScryfallRuling;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,7 @@ final class DatabaseWriter {
                     + " is_current INTEGER NOT NULL) WITHOUT ROWID",
             "CREATE TABLE face (name TEXT NOT NULL COLLATE NOCASE, oracle_id TEXT NOT NULL)",
             "CREATE TABLE printing (set_code TEXT, oracle_id TEXT, PRIMARY KEY (set_code, oracle_id)) WITHOUT ROWID",
+            Schema.PRINT,
             Schema.FORMAT,
             Schema.CARD_LEGALITY,
             "CREATE TABLE card_set (code TEXT PRIMARY KEY, name TEXT, type TEXT, released_at TEXT) WITHOUT ROWID",
@@ -33,6 +36,7 @@ final class DatabaseWriter {
     private static final List<String> INDEXES = List.of(
             "CREATE INDEX card_name ON card (name COLLATE NOCASE)",
             Schema.LEGALITY_INDEX,
+            Schema.PRINT_INDEX,
             "CREATE INDEX face_name ON face (name)",
             "CREATE INDEX ruling_card ON ruling (oracle_id)");
 
@@ -45,6 +49,9 @@ final class DatabaseWriter {
                     + " WHERE oracle_id NOT IN (SELECT oracle_id FROM main.card)",
             "INSERT INTO face SELECT name, oracle_id FROM old.face WHERE " + IS_KEPT,
             "INSERT OR IGNORE INTO printing SELECT set_code, oracle_id FROM old.printing WHERE " + IS_KEPT,
+            // A print that Scryfall no longer has is kept too, whether its card is still there or not.
+            "INSERT INTO print SELECT id, scryfall_id, finish, set_code, collector_number, oracle_id, name, type_line,"
+                    + " rarity, booster, border_color, 0 FROM old.print WHERE id NOT IN (SELECT id FROM main.print)",
             "INSERT OR IGNORE INTO card_set SELECT * FROM old.card_set"
                     + " WHERE code IN (SELECT set_code FROM main.printing)",
             "INSERT OR IGNORE INTO format (name) SELECT name FROM old.format",
@@ -100,6 +107,8 @@ final class DatabaseWriter {
         try (var card = connection.prepareStatement("INSERT OR IGNORE INTO card VALUES (?, ?, ?, 1)");
                 var face = connection.prepareStatement("INSERT INTO face VALUES (?, ?)");
                 var printing = connection.prepareStatement("INSERT OR IGNORE INTO printing VALUES (?, ?)");
+                var print =
+                        connection.prepareStatement("INSERT INTO print VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
                 var format = connection.prepareStatement("INSERT OR IGNORE INTO format (name) VALUES (?)");
                 var legality = connection.prepareStatement(
                         "INSERT INTO card_legality SELECT ?, id, ? FROM format WHERE name = ?");
@@ -114,6 +123,9 @@ final class DatabaseWriter {
                 Rows.update(set, each.set(), each.setName(), each.setType(), date);
                 for (var id : each.printedCards()) {
                     Rows.update(printing, each.set(), id.toString());
+                }
+                for (var one : each.toPrints()) {
+                    writePrint(print, one);
                 }
                 if (each.isReversible()) {
                     continue;
@@ -132,6 +144,22 @@ final class DatabaseWriter {
                 }
             }
         }
+    }
+
+    private static void writePrint(PreparedStatement statement, PrintData print) throws SQLException {
+        Rows.update(
+                statement,
+                print.id().toString(),
+                print.scryfallId().toString(),
+                print.finish().code(),
+                print.set(),
+                print.collectorNumber(),
+                print.oracleId().toString(),
+                print.name(),
+                print.typeLine(),
+                print.rarity().code(),
+                print.booster() ? "1" : "0",
+                print.borderColor());
     }
 
     private static void writeRulings(Connection connection, Path file) throws IOException, SQLException {

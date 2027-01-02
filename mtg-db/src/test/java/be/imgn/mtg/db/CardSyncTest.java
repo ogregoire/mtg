@@ -4,10 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import be.imgn.mtg.carddata.CardData;
+import be.imgn.mtg.carddata.Finish;
+import be.imgn.mtg.carddata.PrintData;
+import be.imgn.mtg.carddata.PrintId;
+import be.imgn.mtg.carddata.Rarity;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -17,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.zip.GZIPOutputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,15 +53,21 @@ class CardSyncTest {
         return CardDatabase.open(directory.resolve("db"), directory.resolve("tmp"));
     }
 
+    /** The identifier that the fake Scryfall gives to the printing of a card in a set. */
+    private static UUID printing(String id, String set) {
+        return UUID.nameUUIDFromBytes((id + set).getBytes(StandardCharsets.UTF_8));
+    }
+
     private static String card(String id, String name, String language, String set, String text) {
         return """
-                {"object":"card","oracle_id":"%s","name":"%s","lang":"%s","layout":"normal",\
-                "mana_cost":"{G}",\
+                {"object":"card","id":"%s","oracle_id":"%s","name":"%s","lang":"%s","layout":"normal",\
+                "mana_cost":"{G}","collector_number":"7","rarity":"common","finishes":["nonfoil","foil"],\
+                "booster":true,"border_color":"black",\
                 "type_line":"Creature — Bear","oracle_text":"%s","power":"2","toughness":"2","set":"%s",\
                 "set_name":"Set %s","set_type":"core","released_at":"2026-01-01",\
                 "legalities":{"modern":"legal","vintage":"restricted",\
                 "legacy":"banned","standard":"not_legal"}\
-                }""".formatted(id, name, language, text, set, set);
+                }""".formatted(printing(id, set), id, name, language, text, set, set);
     }
 
     private static String ruling(String id) {
@@ -95,6 +107,80 @@ class CardSyncTest {
             assertThat(database.inFormat("legacy", Set.of(Legality.BANNED))).containsExactly(bear);
             assertThat(database.rulings(bear)).extracting(Ruling::comment).containsExactly("Yes.");
         }
+    }
+
+    @Test
+    void storesOnePrintForEachFinishOfEachPrinting() throws Exception {
+        var starter = card(CLAW, "Claw", "en", "1ed", "")
+                .replace("\"collector_number\":\"7\"", "\"collector_number\":\"S1\"")
+                .replace("\"booster\":true", "\"booster\":false")
+                .replace("[\"nonfoil\",\"foil\"]", "[\"nonfoil\"]")
+                .replace("Creature — Bear", "Basic Land — Forest");
+        scryfall.publish(
+                "20260601",
+                String.join(
+                        "\n", card(BEAR, "Bear", "en", "1ed", "Trample"), card(BEAR, "Bär", "de", "1ed", ""), starter),
+                ruling(BEAR));
+        sync(Duration.ZERO, false);
+
+        try (var database = open()) {
+            var set = "1ED";
+            var bear = new PrintData(
+                    printing(BEAR, "1ed"),
+                    Finish.NONFOIL,
+                    "1ed",
+                    "7",
+                    UUID.fromString(BEAR),
+                    "Bear",
+                    "Creature — Bear",
+                    Rarity.COMMON,
+                    true,
+                    "black");
+            assertThat(database.prints(set, true))
+                    .extracting(PrintData::id)
+                    .containsExactly(
+                            new PrintId(printing(BEAR, "1ed"), Finish.NONFOIL),
+                            new PrintId(printing(BEAR, "1ed"), Finish.FOIL));
+            assertThat(database.prints(set, true).getFirst()).isEqualTo(bear);
+            assertThat(database.prints(set, false))
+                    .extracting(PrintData::collectorNumber)
+                    .containsExactly("7", "7", "S1");
+            assertThat(database.prints(set, false).getLast().isBasicLand()).isTrue();
+            assertThat(database.print(bear.id())).contains(bear);
+            assertThat(database.print(new PrintId(printing(CLAW, "1ed"), Finish.FOIL)))
+                    .isEmpty();
+        }
+    }
+
+    @Test
+    void keepsThePrintsThatScryfallNoLongerHas() throws Exception {
+        sync(Duration.ZERO, false);
+        scryfall.publish("20260608", card(BEAR, "Bear", "en", "2ed", "Trample"), ruling(BEAR));
+        sync(Duration.ofDays(7), false);
+        scryfall.publish("20260615", card(BEAR, "Bear", "en", "2ed", "Haste"), ruling(BEAR));
+        sync(Duration.ofDays(14), false);
+
+        try (var database = open()) {
+            assertThat(database.print(new PrintId(printing(BEAR, "1ed"), Finish.FOIL)))
+                    .map(PrintData::name)
+                    .contains("Bear");
+            var sets = database.sets();
+            assertThat(sets).extracting(CardSet::code).containsExactly("2ed");
+            assertThat(database.prints("2ed", true)).hasSize(2);
+            assertThat(database.prints("1ed", false)).isEmpty();
+        }
+    }
+
+    @Test
+    void thePrintsOfTheDatabaseAreASource() throws Exception {
+        var prints = new DatabasePrints(directory.resolve("db"), directory.resolve("tmp"));
+        assertThatThrownBy(() -> prints.prints("1ed")).hasCauseInstanceOf(NoSuchFileException.class);
+        sync(Duration.ZERO, false);
+
+        assertThat(prints.prints("1ED")).hasSize(2);
+        assertThat(prints.prints("zzz")).isEmpty();
+        assertThat(prints.print(new PrintId(printing(BEAR, "1ed"), Finish.FOIL)))
+                .isPresent();
     }
 
     @Test
@@ -149,13 +235,16 @@ class CardSyncTest {
         scryfall.requests.clear();
         var numbered = directory.resolve("db").resolve("cards-3.db");
         Files.move(directory.resolve("db").resolve(CardDatabase.FILE), numbered);
-        execute(numbered, "PRAGMA user_version = 0");
+        // Version 3 had no prints: the upgrade reads them from the files that are already downloaded.
+        execute(numbered, "PRAGMA user_version = 0", "DROP TABLE print");
 
-        assertThat(sync(Duration.ofDays(1), false)).isInstanceOf(SyncResult.UpToDate.class);
+        assertThat(sync(Duration.ofDays(1), false))
+                .isEqualTo(new SyncResult.Updated(false, List.of(), List.of(), List.of()));
         assertThat(numbered).doesNotExist();
         assertThat(scryfall.requests).isEmpty();
         try (var database = open()) {
             assertThat(database.inFormat("modern")).hasSize(1);
+            assertThat(database.prints("1ed", true)).hasSize(2);
         }
     }
 
@@ -169,6 +258,7 @@ class CardSyncTest {
         execute(
                 old,
                 "PRAGMA user_version = 0",
+                "DROP TABLE print",
                 "DROP TABLE card_legality",
                 "DROP TABLE format",
                 "ALTER TABLE card DROP COLUMN is_current",

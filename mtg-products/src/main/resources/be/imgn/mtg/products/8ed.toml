@@ -1,0 +1,237 @@
+# The booster of Eighth Edition (2003): 15 cards, of which 10 commons, 3 uncommons, 1 rare and 1 basic land.
+#
+# Wizards never published the sheets. The runs below are the runs of Onslaught, the set of the year before with as many
+# commons, uncommons, rares and basic lands, as The Collation Project reconstructed them from packs
+# (https://www.lethe.xyz/mtg/collation/ons.html), with a card of Eighth Edition in the place of each card of Onslaught.
+# Which card sits where is therefore an estimate. The test EighthEditionLayoutTest builds the runs again from the
+# template and fails if they differ; docs/decisions.md says how, and what else is an estimate.
+# A card is named by its collector number.
+
+code = "8ed"
+name = "Eighth Edition booster"
+set = "8ed"
+# One foil for 70 cards, as advertised, and at most one in a pack: 15/70.
+foil-chance = "3/14"
+
+# Every common is twice on one of two sheets of 110 cards. A pack takes the cards that follow each other from a place
+# chosen at random in each run.
+[[sheet]]
+name = "commons 1"
+finish = "nonfoil"
+
+[[sheet.run]]
+name = "common AC"
+cards = [
+    "119", "2", "175", "61", "236", "122", "5", "176", "63", "239",
+    "123", "6", "175", "65", "243", "127", "15", "181", "63", "248",
+    "123", "16", "182", "66", "243", "129", "15", "188", "70", "248",
+    "122", "17", "176", "75", "236", "119", "16", "191", "66", "239",
+    "130", "17", "182", "65", "253", "127", "2", "188", "75", "254",
+    "129", "5", "191", "61", "253", "130", "6", "181", "70", "254",
+    "134", "21", "194", "78", "255", "135", "22", "197", "80", "256",
+    "138", "21", "201", "81", "255", "140", "23", "208", "83", "257",
+    "138", "24", "194", "80", "262", "134", "23", "209", "83", "266",
+    "142", "25", "208", "84", "256", "135", "24", "197", "81", "262",
+    "140", "25", "201", "78", "257", "142", "22", "209", "84", "266",
+]
+
+[[sheet]]
+name = "commons 2"
+finish = "nonfoil"
+
+[[sheet.run]]
+name = "common B"
+cards = [
+    "144", "29", "212", "85", "267", "148", "33", "213", "89", "268",
+    "154", "36", "215", "90", "270", "157", "37", "212", "89", "271",
+    "144", "40", "217", "95", "267", "157", "41", "213", "85", "274",
+    "148", "40", "220", "98", "275", "158", "29", "222", "95", "271",
+    "160", "36", "217", "99", "270", "154", "37", "215", "98", "274",
+    "160", "33", "220", "99", "268", "158", "41", "222", "90", "275",
+]
+
+[[sheet.run]]
+name = "common D"
+cards = [
+    "161", "46", "223", "101", "278", "163", "48", "224", "104", "279",
+    "166", "51", "225", "101", "284", "169", "54", "228", "111", "287",
+    "171", "46", "231", "112", "289", "169", "55", "225", "114", "284",
+    "166", "48", "231", "104", "278", "161", "54", "224", "114", "279",
+    "163", "51", "223", "111", "289", "171", "55", "228", "112", "287",
+]
+
+# Every uncommon is twice on one of two sheets.
+[[sheet]]
+name = "uncommons 1"
+finish = "nonfoil"
+
+[[sheet.run]]
+name = "uncommon A"
+cards = [
+    "117", "295", "177", "59", "234", "118", "1", "180", "302", "237",
+    "304", "305", "3", "183", "68", "240", "120", "295", "184", "69",
+    "237", "308", "121", "1", "310", "68", "242", "126", "9", "185",
+    "72", "245", "312", "128", "10", "186", "77", "242", "132", "9",
+    "183", "82", "314", "315", "117", "11", "180", "87", "234", "136",
+    "12", "186", "317", "247", "320", "121", "321", "189", "82", "245",
+    "118", "10", "192", "302", "249", "304", "323", "12", "185", "59",
+    "251", "128", "13", "177", "87", "258", "308", "323", "321", "192",
+    "72", "251", "132", "14", "310", "91", "258", "312", "126", "3",
+    "195", "69", "247", "305", "13", "189", "317", "240", "315", "120",
+    "14", "195", "77", "314", "136", "11", "184", "91", "249", "320",
+]
+
+[[sheet]]
+name = "uncommons 2"
+finish = "nonfoil"
+
+[[sheet.run]]
+name = "uncommon B"
+cards = [
+    "143", "19", "199", "93", "260", "145", "28", "324", "94", "261",
+    "146", "34", "200", "96", "325", "149", "35", "205", "102", "263",
+    "156", "326", "207", "103", "276", "162", "42", "200", "94", "263",
+    "149", "44", "210", "327", "280", "328", "19", "211", "93", "281",
+    "156", "47", "226", "105", "276", "164", "326", "329", "327", "282",
+    "165", "42", "230", "107", "288", "146", "49", "226", "110", "330",
+    "145", "47", "199", "113", "282", "164", "35", "232", "105", "325",
+    "328", "53", "230", "113", "290", "167", "44", "205", "107", "281",
+    "165", "53", "329", "115", "260", "174", "56", "211", "96", "288",
+    "167", "28", "232", "115", "280", "162", "34", "210", "102", "261",
+    "143", "56", "207", "110", "290", "174", "49", "324", "103", "330",
+]
+
+# Every rare is once on the sheet of the rares, in two runs.
+[[sheet]]
+name = "rares"
+finish = "nonfoil"
+
+[[sheet.run]]
+name = "rare A"
+cards = [
+    "233", "124", "60", "291", "292", "235", "178", "125", "62", "293",
+    "131", "4", "179", "64", "238", "133", "7", "187", "294", "241",
+    "137", "296", "8", "190", "67", "244", "297", "139", "18", "193",
+    "71", "246", "141", "298", "20", "196", "73", "250", "299", "26",
+    "198", "74", "300", "252", "147", "301", "27", "202", "76", "259",
+    "150", "30", "203", "79", "264", "151", "31", "303", "204", "86",
+]
+
+[[sheet.run]]
+name = "rare B"
+cards = [
+    "88", "152", "206", "265", "32", "92", "153", "38", "306", "269",
+    "307", "39", "272", "214", "155", "97", "43", "309", "273", "216",
+    "159", "100", "311", "45", "277", "218", "313", "168", "106", "50",
+    "316", "219", "170", "108", "318", "52", "283", "221", "109", "172",
+    "227", "285", "319", "57", "116", "173", "322", "229", "286", "58",
+]
+
+# The four versions of the five basic lands. Their order is not known, and neither is which ten of them were six
+# times on the sheet and which ten five times, so each has the same share.
+[[sheet]]
+name = "basic lands"
+finish = "nonfoil"
+rarity = "common"
+basic-land = true
+
+# The foils are prints of their own, with a black border, each once on the sheet of its kind. Their order is not known.
+[[sheet]]
+name = "foil commons"
+finish = "foil"
+rarity = "common"
+basic-land = false
+
+[[sheet]]
+name = "foil uncommons"
+finish = "foil"
+rarity = "uncommon"
+basic-land = false
+
+[[sheet]]
+name = "foil rares"
+finish = "foil"
+rarity = "rare"
+basic-land = false
+
+[[sheet]]
+name = "foil basic lands"
+finish = "foil"
+rarity = "common"
+basic-land = true
+
+# The two sheets of commons are used up at the same speed, so a pack takes five cards from each: always five from the
+# run AC, and five from the runs B and D, which have 60 and 50 slots: 3 and 2 in 8 packs of 11, 2 and 3 in the others.
+# Every common is then in one pack of eleven. A foil common takes the place of the last common.
+[[slot]]
+name = "common"
+foil-sheet = "foil commons"
+foil-weight = 10
+
+[[slot.variant]]
+weight = 8
+takes = [
+    { from = "common AC", count = 5 },
+    { from = "common B", count = 3 },
+    { from = "common D", count = 2 },
+]
+takes-with-foil = [
+    { from = "common AC", count = 5 },
+    { from = "common B", count = 3 },
+    { from = "common D", count = 1 },
+]
+
+[[slot.variant]]
+weight = 3
+takes = [
+    { from = "common AC", count = 5 },
+    { from = "common B", count = 2 },
+    { from = "common D", count = 3 },
+]
+takes-with-foil = [
+    { from = "common AC", count = 5 },
+    { from = "common B", count = 2 },
+    { from = "common D", count = 2 },
+]
+
+# One uncommon from a run and two from the other. A foil uncommon leaves one from each.
+[[slot]]
+name = "uncommon"
+foil-sheet = "foil uncommons"
+foil-weight = 3
+
+[[slot.variant]]
+weight = 1
+takes = [{ from = "uncommon A", count = 1 }, { from = "uncommon B", count = 2 }]
+takes-with-foil = [{ from = "uncommon A", count = 1 }, { from = "uncommon B", count = 1 }]
+
+[[slot.variant]]
+weight = 1
+takes = [{ from = "uncommon A", count = 2 }, { from = "uncommon B", count = 1 }]
+takes-with-foil = [{ from = "uncommon A", count = 1 }, { from = "uncommon B", count = 1 }]
+
+# The rare comes from the run of 60 rares or from the run of 50, as often as they are long.
+[[slot]]
+name = "rare"
+foil-sheet = "foil rares"
+foil-weight = 1
+
+[[slot.variant]]
+weight = 6
+takes = [{ from = "rare A", count = 1 }]
+takes-with-foil = []
+
+[[slot.variant]]
+weight = 5
+takes = [{ from = "rare B", count = 1 }]
+takes-with-foil = []
+
+[[slot]]
+name = "basic land"
+foil-sheet = "foil basic lands"
+foil-weight = 1
+
+[[slot.variant]]
+weight = 1
+takes = [{ from = "basic lands", count = 1 }]
+takes-with-foil = []

@@ -12,7 +12,7 @@ import java.util.Map;
 /** The version of the tables, which the database file contains, and how to bring an older database to it. */
 final class Schema {
     /** The version that this code reads and writes. When the tables change, it goes up, with an upgrade to it. */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
 
     static final String FORMAT = "CREATE TABLE format (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)";
 
@@ -21,6 +21,18 @@ final class Schema {
                     + " legality TEXT NOT NULL, PRIMARY KEY (oracle_id, format_id)) WITHOUT ROWID";
 
     static final String LEGALITY_INDEX = "CREATE INDEX legality_card ON card_legality (format_id, legality, oracle_id)";
+
+    /**
+     * One row for each print: a card of Scryfall in one finish. {@code id} is the text of a {@code PrintId}, made of
+     * the identifier of Scryfall and the finish, so that it is the same in every database. A print that Scryfall no
+     * longer has stays, with {@code is_current = 0}.
+     */
+    static final String PRINT = "CREATE TABLE print (id TEXT PRIMARY KEY, scryfall_id TEXT NOT NULL,"
+            + " finish TEXT NOT NULL, set_code TEXT NOT NULL, collector_number TEXT NOT NULL, oracle_id TEXT NOT NULL,"
+            + " name TEXT NOT NULL, type_line TEXT NOT NULL, rarity TEXT NOT NULL, booster INTEGER NOT NULL,"
+            + " border_color TEXT NOT NULL, is_current INTEGER NOT NULL) WITHOUT ROWID";
+
+    static final String PRINT_INDEX = "CREATE INDEX print_set ON print (set_code)";
 
     /**
      * What to do to reach each version from the one before it. An upgrade never removes a card. One that needs data
@@ -35,7 +47,10 @@ final class Schema {
                     FORMAT,
                     CARD_LEGALITY,
                     LEGALITY_INDEX,
-                    "DELETE FROM source"));
+                    "DELETE FROM source"),
+            4,
+            // Version 3 only knew that a card is in a set. The prints come from the bulk file.
+            List.of(PRINT, PRINT_INDEX, "DELETE FROM source"));
 
     /** The versions that were a part of the name of the file, from the newest to the oldest. */
     private static final List<Integer> NUMBERED = List.of(3, 2);

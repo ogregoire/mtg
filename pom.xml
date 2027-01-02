@@ -27,6 +27,8 @@
     <module>mtg-card-data</module>
     <module>mtg-fixtures</module>
     <module>mtg-db</module>
+    <module>mtg-products</module>
+    <module>mtg-collection</module>
     <module>mtg-parser</module>
     <module>mtg-engine</module>
     <module>mtg-engine-testing</module>
@@ -87,6 +89,16 @@
       <dependency>
         <groupId>be.imgn.mtg</groupId>
         <artifactId>mtg-db</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-products</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>be.imgn.mtg</groupId>
+        <artifactId>mtg-collection</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

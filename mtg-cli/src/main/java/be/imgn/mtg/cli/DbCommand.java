@@ -22,6 +22,8 @@ public final class DbCommand implements Command {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final String FIXTURES_USAGE = "Usage: ./mtg db fixtures <card name>, or ./mtg db fixtures -s <set>";
 
+    private static final String PRINTS_USAGE = "Usage: ./mtg db prints -s <set> [--booster]";
+
     private final Console console;
     private final Clock clock;
     private final CardSync sync;
@@ -65,8 +67,12 @@ public final class DbCommand implements Command {
                                 this::sync),
                         new Subcommands.Subcommand(
                                 "fixtures <card name>|-s <set>",
-                                "Creates or refreshes the fixtures of a card, or of the Modern cards of a set",
+                                "Creates the fixtures of a card, or of the Modern cards and the prints of a set",
                                 this::fixtures),
+                        new Subcommands.Subcommand(
+                                "prints -s <set> [--booster]",
+                                "Lists the prints of a set: every version and finish of its cards, with its rarity",
+                                this::prints),
                         new Subcommands.Subcommand(
                                 "rulings <card name>",
                                 "Shows the rulings of a card, as scenarios for its tests",
@@ -181,6 +187,42 @@ public final class DbCommand implements Command {
             throw CommandException.failure("The fixtures could not be written: " + e.getMessage());
         }
         console.out().printf("%d fixtures, of which %d were new or changed.%n", selected.size(), written);
+        if (ofSet) {
+            writePrints(arguments.getLast());
+        }
+        return SUCCESS;
+    }
+
+    /** Writes every print of a set, whatever its legality: a booster holds what was printed. */
+    private void writePrints(String name) {
+        var set = cards.query(database -> Cards.set(database, name));
+        var prints = cards.query(database -> database.prints(set.code(), false));
+        try {
+            var changed = fixtures.write(set.code(), prints);
+            console.out()
+                    .printf(
+                            "%d prints of %s in one fixture, which %s.%n",
+                            prints.size(), set.name(), changed ? "was new or changed" : "was up to date");
+        } catch (IOException e) {
+            throw CommandException.failure("The fixtures could not be written: " + e.getMessage());
+        }
+    }
+
+    private int prints(List<String> arguments) {
+        var onlyBooster = arguments.size() > 2;
+        var expected = onlyBooster ? List.of(arguments.getFirst(), arguments.get(1), "--booster") : arguments;
+        if (arguments.size() < 2
+                || !arguments.equals(expected)
+                || !List.of("-s", "--set").contains(expected.getFirst())) {
+            throw CommandException.usage(PRINTS_USAGE);
+        }
+        var prints = cards.query(database -> {
+            var set = Cards.set(database, arguments.get(1));
+            return database.prints(set.code(), onlyBooster);
+        });
+        console.out().println(PrintTable.HEADER);
+        prints.forEach(print -> console.out().println(PrintTable.line(print)));
+        console.out().printf("%d prints.%n", prints.size());
         return SUCCESS;
     }
 
