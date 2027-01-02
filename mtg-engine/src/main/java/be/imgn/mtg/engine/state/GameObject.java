@@ -54,6 +54,17 @@ public record GameObject(
     }
 
     /**
+     * Returns whether this object is a token that left the battlefield. It is not a card, it can't move, and it ceases
+     * to exist the next time that state-based actions are checked.
+     *
+     * @return whether it is a token in another zone than the battlefield
+     */
+    @Rule({"108.2b", "111.7", "111.8"})
+    public boolean isTokenOffBattlefield() {
+        return nature.isToken() && !isPermanent();
+    }
+
+    /**
      * Returns this object with other choices.
      *
      * @param newAnnouncement what was chosen

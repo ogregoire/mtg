@@ -150,10 +150,11 @@ public final class Queries {
      * @param context what the filter refers to
      * @return the objects
      */
-    @Rule("109.2")
+    @Rule({"109.2", "109.2a", "108.2b"})
     public List<ObjectView> all(Objects objects, Context context) {
         return context.board().objects().stream()
                 .filter(object -> isIn(objects.zone(), object, context))
+                .filter(object -> !object.object().isTokenOffBattlefield())
                 .filter(object -> matches(objects.filter(), object, context))
                 .toList();
     }

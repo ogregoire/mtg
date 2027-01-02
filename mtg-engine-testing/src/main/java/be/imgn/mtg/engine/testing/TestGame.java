@@ -211,7 +211,8 @@ public final class TestGame {
     }
 
     /**
-     * Checks that the rules forbid something. The game stays as it was.
+     * Checks that the rules forbid something. The game returns to what it was before the action, also when the action
+     * is several steps of which the last one is forbidden, as in {@code advanceTo} with an illegal attack.
      *
      * @param reason a part of the message that says why, so that it does not fail for another reason
      * @param action what a player tries, through this game
@@ -220,9 +221,11 @@ public final class TestGame {
     @Rule("734.1")
     public void assertIllegal(String reason, Runnable action) {
         var before = board().state().version();
+        var snapshot = board().state().snapshot();
         try {
             action.run();
         } catch (IllegalActionException | NotPossibleError e) {
+            snapshot.restore();
             if (!e.toString().contains(reason)) {
                 throw new AssertionError("It is illegal, but for another reason than \"%s\"".formatted(reason), e);
             }
@@ -396,6 +399,11 @@ public final class TestGame {
         return board().state().history().stream()
                 .map(past -> sentences.describe(past.event()))
                 .toList();
+    }
+
+    /** Returns how many coins were flipped. */
+    int flips() {
+        return board().state().coinFlips();
     }
 
     /** Describes the whole game, for when a test fails. */

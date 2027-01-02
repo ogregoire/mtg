@@ -6,6 +6,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.GameEvent;
 import be.imgn.mtg.engine.state.Memory;
+import be.imgn.mtg.engine.state.ObjectView;
 import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Effect;
@@ -14,6 +15,7 @@ import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Amount;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -137,9 +139,12 @@ final class ReplacementHandlers {
                 1);
     }
 
-    /** The player decides before the permanent enters. Without the player's consent, the event is not changed. */
+    /**
+     * The player decides before the permanent enters. Without the player's consent, the event is not changed. A player
+     * who could not do it, because there is nothing to copy, is not asked.
+     */
     @Provides
-    @Rule({"614.1c", "614.12a"})
+    @Rule({"614.1c", "614.12a", "608.2d"})
     @IntoMap(value = ReplacementHandler.class, key = "May")
     static ReplacementHandler may() {
         return ReplacementHandler.of(Replacement.May.class, (replacement, proposal) -> {
@@ -148,10 +153,29 @@ final class ReplacementHandlers {
             if (players.size() != 1) {
                 throw new UnsupportedElementException(replacement);
             }
-            return proposal.asker().confirm(players.getFirst(), Question.MAY)
+            return isPossible(replacement.replacement(), proposal)
+                            && proposal.asker().confirm(players.getFirst(), Question.MAY)
                     ? proposal.replace(replacement.replacement())
                     : ReplacementHandler.Result.of(proposal.action(), 1);
         });
+    }
+
+    /** A player can't choose to have a permanent enter as a copy when there is nothing that it could copy. */
+    @Rule("608.2d")
+    private static boolean isPossible(Replacement replacement, ReplacementHandler.Proposal proposal) {
+        return !(replacement instanceof Replacement.EnterAsCopy copy
+                && copy.original() instanceof Selection.Chosen chosen
+                && originals(chosen, proposal).isEmpty());
+    }
+
+    /** Returns what a permanent that is entering can copy: the objects that are there without it. */
+    @Rule("707.5")
+    private static List<ObjectView> originals(Selection.Chosen chosen, ReplacementHandler.Proposal proposal) {
+        var context = proposal.context();
+        var entering = context.frame().source();
+        return context.queries().members(chosen.objects(), context).stream()
+                .filter(object -> !object.id().equals(entering))
+                .toList();
     }
 
     /**
@@ -172,10 +196,7 @@ final class ReplacementHandlers {
             if (choosers.size() != 1) {
                 throw new UnsupportedElementException(replacement);
             }
-            var entering = context.frame().source();
-            var originals = context.queries().members(chosen.objects(), context).stream()
-                    .filter(object -> !object.id().equals(entering))
-                    .toList();
+            var originals = originals(chosen, proposal);
             if (originals.isEmpty()) {
                 return ReplacementHandler.Result.of(proposal.action(), 1);
             }

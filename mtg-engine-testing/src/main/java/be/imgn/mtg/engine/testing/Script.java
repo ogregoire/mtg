@@ -128,7 +128,15 @@ final class Script implements Decisions {
         if (take(player, question, board).orElse(null) instanceof Answer.Reply.Confirmation confirmation) {
             return confirmation.agreed();
         }
-        throw unanswered(player, board, question, "accepting() or declining()");
+        throw unanswered(
+                player,
+                board,
+                question,
+                switch (question) {
+                    case STOP -> "stopping() or continuing()";
+                    case GUESS -> "guessing(true) or guessing(false)";
+                    default -> "accepting() or declining()";
+                });
     }
 
     @Override

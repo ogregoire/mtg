@@ -662,6 +662,26 @@ These shapes were built before the owner reviewed them, and each one is open to 
   `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event says who exiled a card, and
   "this way" is everything that the ability did, not the last time of a process that is repeated.
 
+## 2027-01-02: Chance is given to a game, and a card test fixes its coins
+
+Everything random in a game comes from a `Chance` that the state of the game receives when it is created: a seed for a
+real game (`Chance.seeded`), as before. A coin is flipped with `GameState.flip()`, which asks the chance for the side
+of that flip, by its number. A chance keeps nothing of the game, so a return to a snapshot gives the same coins again.
+The card tests give their games a chance whose coins land as `Scenario.coins("heads", "tails")` says; a flip more
+than that fails, and so does a coin that was fixed and never flipped. Nothing about tests is in the state of a game,
+and nothing is kept in a singleton.
+
+Three rulings of the engine from the card tests of Mirrodin:
+
+- A token that left the battlefield lies in its new zone until state-based actions are checked (rule 111.7), and it
+  can't move from there (rule 111.8). It is not a card (rule 108.2b): "the top cards of a library", "reveal cards
+  until" and "a creature card in a graveyard" (rule 109.2a) do not see it, and it is not drawn.
+- A player is not asked "you may" about something impossible (rule 608.2d): entering as a copy without anything to
+  copy, and casting a copy or a card that does not exist. "You may copy the exiled card" without an exiled card is
+  still asked, and copies nothing: this is what the card test of Isochron Scepter expects, and it is not consistent
+  with the other two.
+- The mana of a cost and of its additional costs, such as an entwine cost, is one payment (rules 601.2f and 601.2h).
+  Paid one after the other, the first could take the mana that only the second can use.
 ## 2027-01-02: Controlling another player
 
 - "You control target player during that player's next turn" is

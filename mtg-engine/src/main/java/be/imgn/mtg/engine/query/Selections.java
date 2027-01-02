@@ -338,22 +338,29 @@ final class Selections {
     }
 
     @Provides
-    @Rule("401.1")
+    @Rule({"401.1", "108.2b"})
     @IntoMap(value = SelectionHandler.class, key = "Top")
     static SelectionHandler top() {
         return SelectionHandler.of(Selection.Top.class, (selection, context) -> {
             var amount = Math.max(0, context.queries().count(selection.amount(), context));
             return context.queries().players(selection.zone().player(), context).stream()
-                    .flatMap(player -> context.board().state().zone(Zone.LIBRARY, player).stream()
-                            .limit(amount))
+                    .flatMap(player -> cards(player, context).stream().limit(amount))
                     .map(Subject.class::cast)
                     .toList();
         });
     }
 
+    /** Returns the cards of a library from the top. A token that lies there until it ceases to exist is not one. */
+    @Rule({"108.2b", "111.7"})
+    private static List<ObjectId> cards(PlayerId owner, Context context) {
+        return context.board().state().zone(Zone.LIBRARY, owner).stream()
+                .filter(object -> !context.board().known(object).object().isTokenOffBattlefield())
+                .toList();
+    }
+
     /** The cards from the top down to the first one of the kind, or the whole library if it has none. */
     @Provides
-    @Rule({"401.1", "608.2c"})
+    @Rule({"401.1", "608.2c", "108.2b"})
     @IntoMap(value = SelectionHandler.class, key = "TopUntil")
     static SelectionHandler topUntil() {
         return SelectionHandler.of(
@@ -368,7 +375,7 @@ final class Selections {
 
     private static List<Subject> topUntil(ObjectFilter card, PlayerId player, Context context) {
         var cards = new ArrayList<Subject>();
-        for (var next : context.board().state().zone(Zone.LIBRARY, player)) {
+        for (var next : cards(player, context)) {
             cards.add(next);
             if (context.queries().matches(card, context.board().known(next), context)) {
                 break;
