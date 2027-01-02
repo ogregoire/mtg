@@ -45,6 +45,7 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Sacrificable;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
+import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
@@ -184,10 +185,13 @@ final class Clauses {
     /** A copy of a card, which later words call "the copy". */
     @Rule("707.12")
     static final Parser<Phrase<List<Effect>>> COPY_CARD = opening("copy")
-            .then(References.EXILED)
+            .then(anyOf(
+                    References.EXILED.map(Phrase::of),
+                    phrase("the other").<Phrase<Selection.OfObjects>>thenReturn(Scope::theOther)))
             .map(card -> scope -> {
+                var copied = card.in(scope);
                 scope.mention(new Selection.TheCopy());
-                return List.of(new Effect.Copy(card));
+                return List.of(new Effect.Copy(copied));
             });
 
     /** Casting the copy that the words before made, while the ability resolves. */
@@ -257,7 +261,7 @@ final class Clauses {
                             phrase("a").thenReturn(Amount.of(1)),
                             Amounts.NUMBER)),
             Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("from")),
-            References.OBJECTS,
+            anyOf(References.OBJECTS, phrase("them").<Phrase<Selection.OfObjects>>thenReturn(Scope::them)),
             (amount, kind, objects) -> objects.map(from -> new Effect.RemoveCounters(from, amount, kind)));
 
     /** What X is in a change, after the sentence that uses it. */
@@ -377,6 +381,24 @@ final class Clauses {
             .followedBy(Words.THIS_TURN)
             .thenReturn(blockers -> new Effect.Apply(
                     new Continuous.CantBlock(ObjectFilter.among(blockers)), Duration.Fixed.UNTIL_END_OF_TURN));
+
+    /** A land is of a basic land type, and of no other, for as long as it has a counter of a kind on it. */
+    @Rule({"305.6", "305.7", "611.2b"})
+    static final Parser<Function<Selection.OfObjects, Effect>> IS_LAND_TYPE = sequence(
+            phrase("is a", "is an")
+                    .then(anyOf(
+                            phrase("Plains").thenReturn(LandType.PLAINS),
+                            phrase("Island").thenReturn(LandType.ISLAND),
+                            phrase("Swamp").thenReturn(LandType.SWAMP),
+                            phrase("Mountain").thenReturn(LandType.MOUNTAIN),
+                            phrase("Forest").thenReturn(LandType.FOREST))),
+            phrase("for as long as it has a", "for as long as it has an")
+                    .then(Counters.KIND)
+                    .followedBy(Counters.WORD)
+                    .followedBy(phrase("on it")),
+            (type, kind) -> land -> new Effect.Apply(
+                    new Continuous.Modify(land, List.of(new Modification.SetBasicLandTypes(Set.of(type)))),
+                    new Duration.AsLongAs(new Condition.Matches(land, new ObjectFilter.WithCounter(kind)))));
 
     @Rule({"118.12a", "701.6a"})
     static final Parser<Phrase<Effect>> COUNTER_SPELL = sequence(
@@ -590,6 +612,19 @@ final class Clauses {
                                     new Effect.ChooseColor(new Selection.You()),
                                     protection(changed, new ObjectFilter.OfColor(new ColorChoice.ChosenColor())))))));
 
+    /** An object gains for this turn the activated abilities that other objects have as the effect begins. */
+    @Rule({"113.3b", "611.2c", "613.1f"})
+    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>> GAINS_ABILITIES_OF = phrase(
+                    "gains all activated abilities of")
+            .then(References.OBJECTS)
+            .followedBy(phrase("until end of turn"))
+            .map(others -> objects -> scope -> {
+                var gaining = objects.in(scope);
+                var abilities = new Modification.GainActivatedAbilities(others.in(scope));
+                return List.of(new Effect.Apply(
+                        new Continuous.Modify(gaining, List.of(abilities)), Duration.Fixed.UNTIL_END_OF_TURN));
+            });
+
     /**
      * Everything that objects do, or that happens to them, after their description. What a permanent becomes without a
      * duration, it is until the end of the game.
@@ -598,9 +633,10 @@ final class Clauses {
     static final Parser<Phrase<List<Effect>>> OBJECT_CLAUSE = sequence(
             References.OBJECTS,
             Parser.<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>>anyOf(
+                    GAINS_ABILITIES_OF,
                     DAMAGE.map(damage -> source -> damage.apply(source).map(List::of)),
                     PROTECTION_OF_CHOICE.map(effects -> objects -> objects.map(effects)),
-                    anyOf(CHANGE, CANT_BLOCK)
+                    anyOf(CHANGE, CANT_BLOCK, IS_LAND_TYPE)
                             .map(effect -> objects -> objects.map(effect).map(List::of)),
                     BECOMES_CHOSEN_COLOR.map(effects -> objects -> objects.map(effects)),
                     BECOMES.map(changes -> objects -> objects.map(changed -> List.of(

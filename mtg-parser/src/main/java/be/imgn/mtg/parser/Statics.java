@@ -19,6 +19,7 @@ import be.imgn.mtg.oracle.effect.CostChange;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Exiling;
+import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -688,8 +689,25 @@ final class Statics {
                             (Ability) new Ability.Static(condition, rule.apply(ObjectFilter.self())))
             .followedBy(".");
 
+    /** Mana of a color that its controller may spend as mana of any color on the abilities of this object. */
+    @Rule({"602.1a", "609.4b"})
+    static final Parser<Ability> SPEND_AS_ANY_COLOR = phrase("You may spend")
+            .then(Nouns.COLOR)
+            .followedBy(phrase("mana as though it were mana of any color to pay the activation costs of"))
+            .followedBy(References.THIS)
+            .followedBy(string("'s"))
+            .followedBy(phrase("abilities"))
+            .followedBy(".")
+            .map(color -> new Ability.Static(
+                    new Condition.Always(),
+                    new Continuous.SpendAsAnyColor(
+                            new Selection.You(),
+                            Set.of(ManaType.of(color)),
+                            new ManaUse.ActivationCosts(ObjectFilter.self()))));
+
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
             WHILE,
+            SPEND_AS_ANY_COLOR,
             sequence(
                     phrase("As long as", "If").then(Conditions.CONDITION).followedBy(","),
                     anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects)),

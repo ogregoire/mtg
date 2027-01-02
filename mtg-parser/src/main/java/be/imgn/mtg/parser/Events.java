@@ -92,6 +92,7 @@ final class Events {
                     .thenReturn(subject -> about(subject, new EventPattern.BecomesUntapped(subject))));
 
     static final Parser<Function<Selection.OfPlayers, Phrase<EventPattern>>> OF_PLAYERS = anyOf(
+            phrase("casts a card", "cast a card").thenReturn(player -> cast(ObjectFilter.State.CARD, player)),
             phrase("casts", "cast")
                     .then(phrase("a", "an"))
                     .then(sequence(

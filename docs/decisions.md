@@ -737,3 +737,46 @@ Three rulings of the engine from the card tests of Mirrodin:
   engine fails explicitly when an effect puts a face-down card of exile onto the battlefield or the stack otherwise.
 - The card tests got `castFromExile`, `playFromExile` and `canSeeInExile`, and a face-down card has its printed name
   in a test, which knows every card.
+
+## 2027-01-02: Flood counters, a single graveyard, the other card and borrowed abilities
+
+- "That player puts a flood counter on target non-Island land they control of their choice" is a target whose kind
+  is the existing `ChosenBy[chooser=FromEvent[PLAYER], kind]`: "of their choice", after a target, names the player
+  of the sentence as the one who chooses it (rules 101.1 and 603.3d). "They control" is
+  `ControlledBy[FromEvent[PLAYER]]`, and "non-Island" is `Not[OfSubtype[ISLAND]]`. Nothing was added.
+- "That land is an Island for as long as it has a flood counter on it" is the existing
+  `Apply[Modify[Subject[0], [SetBasicLandTypes[ISLAND]]], AsLongAs[Matches[Subject[0], WithCounter[FLOOD]]]]`: rule
+  305.7 makes "is an Island" the setting of the land type, as "are Islands" already was, and rule 611.2b gives the
+  duration. Nothing was added.
+- "If all lands on the battlefield are Islands" is `Condition.AllMatch[objects, filter]`, the sibling of `Exists`
+  (rules 109.2 and 608.2h); it is true of no objects. `Matches[Every[…], filter]` was refused: `Matches` is true when
+  one object matches. `Unless[Exists[a land that is not an Island]]` was refused as a paraphrase. "Them", after the
+  condition, is `Every[…]` of the same lands: the condition is outside the instructions, so it can't be a subject.
+- "Two target sorcery cards from a single graveyard" is
+  `Target[2, InSingleZone[objects=Objects[GRAVEYARD, OfType[SORCERY]]]]`: the targets of one "target" are in the same
+  zone of the same player (rules 115.1, 400.1 and 601.2c). It wraps the description as `ChosenBy` does. A zone of its
+  own, such as a graveyard of "one player", was refused: the zone does not say that the targets are chosen
+  together. The engine asks for the first target among the cards that have enough others in their graveyard, and for
+  the others among those. The parser reads the words only for targets: "put two cards from a single graveyard", a
+  cost of later sets, fails.
+- "Whenever a player casts a card" is `SpellCast[spells=CARD, …]`: `CARD` is a state beside `TOKEN` and `SPELL`, for
+  a spell that is a card and not a copy (rules 108.2, 108.2b and 707.10). `Not[TOKEN]` was refused: a copy of a card
+  is not a token.
+- "If it has the same name as one of the cards exiled with this artifact, you may copy the other" is the condition
+  `Matches[FromEvent[OBJECT], SharesWith[NAME, ExiledWith[This[]]]]`, a subject
+  `Chosen[You[], 1, Objects[EXILE, AllOf[ExiledWith[This[]], SharesWith[NAME, FromEvent[OBJECT]]]]]` for "one of the
+  cards", and `Copy[Every[Objects[EXILE, AllOf[ExiledWith[This[]], Other[than=Subject[0]]]]]]` for "the other"
+  (rules 201.2a, 607.2a and 607.3). The one card is a subject so that it stays the same card; when both exiled cards
+  have the name, the controller chooses which is the one, and the other is copied once, as the ruling says. Without
+  the subject, "the cards that do not have the name" would copy nothing then. Nothing was added to the model.
+- "Gains all activated abilities of target creature until end of turn" is the modification
+  `GainActivatedAbilities[of]` in layer 6 (rules 113.3b and 613.1f). As the effect of a resolved ability, it gives
+  the abilities that the creature has then (rule 611.2c), also those that a keyword stands for. The abilities of
+  the model say `This[]`, which is why the reminder text about the name needs nothing (rule 201.5). A `GainAbility`
+  with a sealed "what" was refused for now: it would change the model of every card that grants a keyword. "Except
+  mana abilities", which later sets print, will be a value of it.
+- "You may spend blue mana as though it were mana of any color to pay the activation costs of this creature's
+  abilities" is `SpendAsAnyColor[players, mana=[BLUE], on=ActivationCosts[sources=This[]]]` (rules 602.1a, 602.1e
+  and 609.4b). `ManaUse` is what the mana is spent on; casting spells will be another value of it. `SpendOnly` was
+  not reused: it restricts, and its `on` is the X of a cost. Colorless is not a color, so blue mana does not pay
+  for {C}. "Mana of any type" is another effect, which fails.

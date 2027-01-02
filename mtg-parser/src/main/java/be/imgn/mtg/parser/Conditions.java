@@ -11,6 +11,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.select.EventRole;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
 import be.imgn.mtg.oracle.select.PlayerGroup;
@@ -19,6 +20,7 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
@@ -33,7 +35,19 @@ final class Conditions {
             .map(type ->
                     Nouns.allOf(List.of(new ObjectFilter.OfSubtype(LandType.URZAS), new ObjectFilter.OfSubtype(type))));
 
+    /**
+     * The spell of the event has the name of a card that this object exiled. The words after it can call the cards that
+     * this object exiled and that are not that card "the other".
+     */
+    @Rule({"201.2a", "607.2a", "607.3"})
+    static final Condition NAMED_AS_EXILED = new Condition.Matches(
+            new Selection.FromEvent(EventRole.OBJECT),
+            new ObjectFilter.SharesWith(Characteristic.NAME, new Selection.ExiledWith(new Selection.This())));
+
     static final Parser<Condition> CONDITION = Parser.<Condition>anyOf(
+            phrase("it has the same name as one of the cards exiled with")
+                    .then(References.THIS)
+                    .thenReturn(NAMED_AS_EXILED),
             phrase("you control no")
                     .then(Nouns.PERMANENT)
                     .map(filter ->
@@ -54,6 +68,11 @@ final class Conditions {
                     phrase("is an", "is a").then(Nouns.CARD),
                     (_, cards) -> new Condition.Exists(new Objects(
                             Zone.EXILE, Nouns.allOf(List.of(new Selection.ExiledWith(new Selection.This()), cards))))),
+            sequence(
+                    phrase("all").then(Nouns.PERMANENT),
+                    phrase("are").then(Types.SUBTYPE_NOUN),
+                    (permanents, type) -> new Condition.AllMatch(
+                            new Objects(Zone.BATTLEFIELD, permanents), new ObjectFilter.OfSubtype(type))),
             References.THIS
                     .then(phrase("is untapped"))
                     .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),

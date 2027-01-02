@@ -223,7 +223,10 @@ public sealed interface ObjectFilter
         ACTIVATED_ABILITY,
         /** A triggered ability on the stack. */
         @Rule({"113.3c", "603.3"})
-        TRIGGERED_ABILITY
+        TRIGGERED_ABILITY,
+        /** Cards, as in "casts a card": not a token, and not a copy of a card or of a spell. */
+        @Rule({"108.2", "108.2b", "707.10"})
+        CARD
     }
 
     /**

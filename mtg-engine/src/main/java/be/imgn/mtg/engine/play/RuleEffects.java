@@ -17,16 +17,19 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.effect.ActivatedAbilities;
 import be.imgn.mtg.oracle.effect.Continuous;
+import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Spells;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
+import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.CardType;
 import be.imgn.mtg.oracle.value.Condition;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -112,8 +115,8 @@ final class RuleEffects {
             // Casting, and playing cards from elsewhere than the hand: see playable
             case Continuous.AdditionalLandPlays _, Continuous.CostMore _, Continuous.CostLess _, Continuous.MayPlay _ ->
                 true;
-            // Paying: see the handler of mana costs. Activating: see SpellCosts.ofAbility
-            case Continuous.SpendOnly _, Continuous.EquipCostLess _ -> true;
+            // Paying: see the handler of mana costs and spendableAsAnyColor. Activating: see SpellCosts.ofAbility
+            case Continuous.SpendOnly _, Continuous.EquipCostLess _, Continuous.SpendAsAnyColor _ -> true;
             // Casting and activating: see cantCast and cantBeActivated
             case Continuous.CantCast _, Continuous.CantBeActivated _ -> true;
             // Losing: see cantLose. Winning: see canWin. No effect of the model makes a player win yet, and a player
@@ -288,6 +291,31 @@ final class RuleEffects {
                 .anyMatch(rule -> rule.effect() instanceof Continuous.CantBeActivated cant
                         && includes(cant.abilities(), mana)
                         && queries.matches(cant.sources(), source, queries.context(board, rule.frame())));
+    }
+
+    /**
+     * Returns the types of mana that a player may spend as though it were mana of any color on the activation cost of
+     * an ability.
+     *
+     * @param board the current game
+     * @param player who activates the ability
+     * @param source the object whose ability it is
+     */
+    @Rule({"602.1e", "609.4b"})
+    Set<ManaType> spendableAsAnyColor(Board board, PlayerId player, ObjectView source) {
+        var types = EnumSet.noneOf(ManaType.class);
+        for (var rule : all(board)) {
+            if (rule.effect() instanceof Continuous.SpendAsAnyColor spend) {
+                var context = queries.context(board, rule.frame());
+                var applies = switch (spend.on()) {
+                    case ManaUse.ActivationCosts costs -> queries.matches(costs.sources(), source, context);
+                };
+                if (applies && queries.players(spend.players(), context).contains(player)) {
+                    types.addAll(spend.mana());
+                }
+            }
+        }
+        return types;
     }
 
     private static boolean includes(ActivatedAbilities abilities, boolean mana) {

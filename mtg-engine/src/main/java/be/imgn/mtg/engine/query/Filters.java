@@ -328,6 +328,7 @@ final class Filters {
                 object.object().zone() == Zone.STACK && !(object.object().nature() instanceof Nature.StackAbility);
             case ACTIVATED_ABILITY -> isAbility(object, Nature.StackAbility.Kind.ACTIVATED);
             case TRIGGERED_ABILITY -> isAbility(object, Nature.StackAbility.Kind.TRIGGERED);
+            case CARD -> object.object().nature() instanceof Nature.Card;
         });
     }
 

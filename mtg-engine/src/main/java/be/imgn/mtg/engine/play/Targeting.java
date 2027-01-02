@@ -87,6 +87,7 @@ final class Targeting {
             case TargetKind.Players players ->
                 queries.subjects(new Selection.EachPlayer(players.group()), context).stream();
             case TargetKind.ChosenBy chosen -> possible(chosen.kind(), context);
+            case TargetKind.InSingleZone single -> possible(single.objects(), context);
             case TargetKind.Either either ->
                 either.kinds().stream()
                         .flatMap(option -> possible(option, context))

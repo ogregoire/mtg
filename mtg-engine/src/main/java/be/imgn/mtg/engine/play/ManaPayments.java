@@ -27,16 +27,18 @@ final class ManaPayments {
     /** Returns every way to pay a cost with the mana in a pool. */
     @Rule({"107.4f", "119.4"})
     static List<ManaPayment> options(ManaCost cost, int x, PlayerState player) {
-        return options(cost, x, player, EnumSet.allOf(ManaType.class));
+        return options(cost, x, player, EnumSet.allOf(ManaType.class), Set.of());
     }
 
     /**
      * Returns every way to pay a cost with the mana in a pool, when only some types of mana can be spent on X.
      *
      * @param onX the types of mana that can be spent on X
+     * @param asAnyColor the types of mana that can be spent as though it were mana of any color
      */
-    @Rule({"107.3a", "107.4f", "119.4", "601.2h"})
-    static List<ManaPayment> options(ManaCost cost, int x, PlayerState player, Set<ManaType> onX) {
+    @Rule({"107.3a", "107.4f", "119.4", "601.2h", "609.4b"})
+    static List<ManaPayment> options(
+            ManaCost cost, int x, PlayerState player, Set<ManaType> onX, Set<ManaType> asAnyColor) {
         var forX = new EnumMap<ManaType, Integer>(ManaType.class);
         player.mana().forEach((type, amount) -> {
             if (onX.contains(type)) {
@@ -47,7 +49,7 @@ final class ManaPayments {
         for (var symbol : cost.symbols()) {
             var pool = symbol == ManaSymbol.Special.X ? forX : player.mana();
             payments = payments.stream()
-                    .flatMap(payment -> with(payment, symbol, x, pool))
+                    .flatMap(payment -> with(payment, symbol, x, new Pool(pool, asAnyColor)))
                     .collect(Collectors.toCollection(LinkedHashSet::new));
         }
         return payments.stream()
@@ -56,12 +58,11 @@ final class ManaPayments {
     }
 
     @Rule({"107.4a", "107.4b", "107.4c", "107.4e", "107.4f"})
-    private static Stream<ManaPayment> with(
-            ManaPayment payment, ManaSymbol symbol, int x, Map<ManaType, Integer> pool) {
+    private static Stream<ManaPayment> with(ManaPayment payment, ManaSymbol symbol, int x, Pool pool) {
         return switch (symbol) {
-            case ManaSymbol.Generic generic -> any(payment, generic.amount(), pool);
-            case ManaSymbol.Special.X -> any(payment, x, pool);
-            case ManaType type -> one(payment, type, pool);
+            case ManaSymbol.Generic generic -> any(payment, generic.amount(), pool.mana());
+            case ManaSymbol.Special.X -> any(payment, x, pool.mana());
+            case ManaType type -> of(payment, type, pool);
             case ManaSymbol.Hybrid hybrid -> oneOf(payment, hybrid.colors(), pool);
             case ManaSymbol.MonocoloredHybrid hybrid ->
                 Stream.concat(oneOf(payment, hybrid.colors(), pool), with(payment, hybrid.other(), x, pool));
@@ -75,8 +76,22 @@ final class ManaPayments {
         return Stream.of(new ManaPayment(payment.mana(), payment.life() + PHYREXIAN_LIFE));
     }
 
-    private static Stream<ManaPayment> oneOf(ManaPayment payment, List<Color> colors, Map<ManaType, Integer> pool) {
-        return colors.stream().flatMap(color -> one(payment, ManaType.of(color), pool));
+    private static Stream<ManaPayment> oneOf(ManaPayment payment, List<Color> colors, Pool pool) {
+        return colors.stream().flatMap(color -> of(payment, ManaType.of(color), pool));
+    }
+
+    /**
+     * Returns the ways to pay one mana of a type: with mana of that type or, for a color, with mana that can be spent
+     * as though it were mana of any color. Colorless is a type of mana and not a color.
+     */
+    @Rule({"105.1", "106.1b", "609.4b"})
+    private static Stream<ManaPayment> of(ManaPayment payment, ManaType type, Pool pool) {
+        var types = new LinkedHashSet<ManaType>();
+        types.add(type);
+        if (type != ManaType.COLORLESS) {
+            types.addAll(pool.asAnyColor());
+        }
+        return types.stream().flatMap(spent -> one(payment, spent, pool.mana()));
     }
 
     private static Stream<ManaPayment> any(ManaPayment payment, int amount, Map<ManaType, Integer> pool) {
@@ -112,4 +127,12 @@ final class ManaPayments {
         });
         return left;
     }
+
+    /**
+     * The mana that a payment can use.
+     *
+     * @param mana the mana, by type
+     * @param asAnyColor the types of mana that can be spent as though it were mana of any color
+     */
+    private record Pool(Map<ManaType, Integer> mana, Set<ManaType> asAnyColor) {}
 }
