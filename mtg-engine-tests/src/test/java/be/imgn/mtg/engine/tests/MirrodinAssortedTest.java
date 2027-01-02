@@ -172,21 +172,20 @@ class MirrodinAssortedTest {
     // ---------------------------------------------------------------- Bosh, Iron Golem
 
     @CardTest(table = """
-            Rod of Ruin          | 4
-            Phyrexian Hulk       | 6
-            Copper Myr           | 2
-            Ornithopter          | 0
-            Welding Jar          | 0
-            Chalice of the Void  | 0
+            Bosh, Iron Golem | Rod of Ruin          | 4
+            Bosh, Iron Golem | Phyrexian Hulk       | 6
+            Bosh, Iron Golem | Copper Myr           | 2
+            Bosh, Iron Golem | Ornithopter          | 0
+            Bosh, Iron Golem | Welding Jar          | 0
+            Bosh, Iron Golem | Chalice of the Void  | 0
             """)
     @Rule({"107.3g", "202.3", "202.3e", "608.2h"})
-    void boshDealsTheManaValueOfTheSacrificedArtifact(Scenario scenario, String artifact, int damage) {
-        var game = scenario.player(
-                        ALICE, p -> p.battlefield("Bosh, Iron Golem", artifact).mana("{C}{C}{C}{R}"))
+    void boshDealsTheManaValueOfTheSacrificedArtifact(Scenario scenario, String card, String artifact, int damage) {
+        var game = scenario.player(ALICE, p -> p.battlefield(card, artifact).mana("{C}{C}{C}{R}"))
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.activate(ALICE, "Bosh, Iron Golem", sacrificing(artifact), targeting(BOB));
+        game.activate(ALICE, card, sacrificing(artifact), targeting(BOB));
         assertThat(game.graveyard(ALICE)).containsExactly(artifact);
         assertThat(game.mana(ALICE)).isEmpty();
         assertThat(game.life(BOB)).isEqualTo(20);
@@ -194,8 +193,8 @@ class MirrodinAssortedTest {
 
         assertThat(game.life(BOB)).isEqualTo(20 - damage);
         assertThat(game.life(ALICE)).isEqualTo(20);
-        assertThat(game.battlefield(ALICE)).containsExactly("Bosh, Iron Golem");
-        assertThat(game.permanent("Bosh, Iron Golem")).isUntapped();
+        assertThat(game.battlefield(ALICE)).containsExactly(card);
+        assertThat(game.permanent(card)).isUntapped();
     }
 
     @CardTest("Bosh, Iron Golem")
@@ -288,7 +287,7 @@ class MirrodinAssortedTest {
         game.advanceTo(DECLARE_ATTACKERS, attacking("Bosh, Iron Golem"));
         game.advanceTo(DECLARE_BLOCKERS, blocking("Grizzly Bears", "Bosh, Iron Golem"));
         game.assertIllegal(
-                "",
+                "must assign lethal damage to all its blockers first",
                 () -> game.advanceTo(
                         COMBAT_DAMAGE, assigning("Bosh, Iron Golem", to("Grizzly Bears", 1), to("Bob", 5))));
         game.advanceTo(COMBAT_DAMAGE, assigning("Bosh, Iron Golem", to("Grizzly Bears", 2), to("Bob", 4)));
@@ -924,7 +923,9 @@ class MirrodinAssortedTest {
         game.activate(ALICE, "Lifespark Spellbomb: 2");
         game.resolve();
 
-        game.assertIllegal("", () -> game.activate(ALICE, "Lifespark Spellbomb: 1", targeting("Forest")));
+        game.assertIllegal(
+                "zone or time is not the right one",
+                () -> game.activate(ALICE, "Lifespark Spellbomb: 1", targeting("Forest")));
         assertThat(game.graveyard(ALICE)).containsExactly("Lifespark Spellbomb");
     }
 
@@ -1110,22 +1111,22 @@ class MirrodinAssortedTest {
     // ---------------------------------------------------------------- Neurok Familiar
 
     @CardTest(table = """
-            Ornithopter   | hand
-            Rod of Ruin   | hand
-            Forest        | graveyard
-            Grizzly Bears | graveyard
-            Shock         | graveyard
+            Neurok Familiar | Ornithopter   | hand
+            Neurok Familiar | Rod of Ruin   | hand
+            Neurok Familiar | Forest        | graveyard
+            Neurok Familiar | Grizzly Bears | graveyard
+            Neurok Familiar | Shock         | graveyard
             """)
     @Rule({"603.6a", "701.20a"})
-    void neurokFamiliarKeepsARevealedArtifactCardAndBuriesAnotherCard(Scenario scenario, String top, String zone) {
-        var game = scenario.player(
-                        ALICE, p -> p.hand("Neurok Familiar").mana("{C}{U}").library(top, "Island", "Swamp"))
+    void neurokFamiliarKeepsARevealedArtifactCardAndBuriesAnotherCard(
+            Scenario scenario, String card, String top, String zone) {
+        var game = scenario.player(ALICE, p -> p.hand(card).mana("{C}{U}").library(top, "Island", "Swamp"))
                 .player(BOB, p -> p.library("Rod of Ruin", "Plains"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.cast(ALICE, "Neurok Familiar");
+        game.cast(ALICE, card);
         game.resolve();
-        assertThat(game.stack()).containsExactly("ability of Neurok Familiar");
+        assertThat(game.stack()).containsExactly("ability of " + card);
         assertThat(game.library(ALICE)).containsExactly(top, "Island", "Swamp");
         game.resolve();
 
@@ -1284,7 +1285,8 @@ class MirrodinAssortedTest {
                 .player(BOB)
                 .startAt(ALICE, UPKEEP);
 
-        game.assertIllegal("", () -> game.activate(ALICE, "Nim Devourer", paying("2 Swamp")));
+        game.assertIllegal(
+                "zone or time is not the right one", () -> game.activate(ALICE, "Nim Devourer", paying("2 Swamp")));
         assertThat(game.battlefield(ALICE)).containsExactly("Nim Devourer", "Grizzly Bears", "Swamp", "Swamp");
         assertThat(game.stack()).isEmpty();
     }
@@ -1602,32 +1604,32 @@ class MirrodinAssortedTest {
     }
 
     @CardTest(table = """
-            Shock
-            Plains
+            Scrabbling Claws | Shock
+            Scrabbling Claws | Plains
             """)
     @Rule({"121.1", "701.13a", "701.21a"})
-    void scrabblingClawsExilesACardFromAnyGraveyardAndDraws(Scenario scenario, String target) {
+    void scrabblingClawsExilesACardFromAnyGraveyardAndDraws(Scenario scenario, String card, String target) {
         var game = scenario.player(
                         ALICE,
-                        p -> p.battlefield("Scrabbling Claws")
+                        p -> p.battlefield(card)
                                 .mana("{C}")
                                 .graveyard("Plains", "Island")
                                 .library("Swamp", "Mountain"))
                 .player(BOB, p -> p.graveyard("Forest", "Shock").library("Hill Giant"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.activate(ALICE, "Scrabbling Claws: 2", targeting(target));
-        assertThat(game.graveyard(ALICE)).contains("Scrabbling Claws");
+        game.activate(ALICE, card + ": 2", targeting(target));
+        assertThat(game.graveyard(ALICE)).contains(card);
         assertThat(game.mana(ALICE)).isEmpty();
         game.resolve();
 
         if ("Shock".equals(target)) {
             assertThat(game.exile(BOB)).containsExactly("Shock");
             assertThat(game.graveyard(BOB)).containsExactly("Forest");
-            assertThat(game.graveyard(ALICE)).containsExactly("Plains", "Island", "Scrabbling Claws");
+            assertThat(game.graveyard(ALICE)).containsExactly("Plains", "Island", card);
         } else {
             assertThat(game.exile(ALICE)).containsExactly("Plains");
-            assertThat(game.graveyard(ALICE)).containsExactly("Island", "Scrabbling Claws");
+            assertThat(game.graveyard(ALICE)).containsExactly("Island", card);
             assertThat(game.graveyard(BOB)).containsExactly("Forest", "Shock");
         }
         assertThat(game.hand(ALICE)).containsExactly("Swamp");
@@ -1789,13 +1791,13 @@ class MirrodinAssortedTest {
     // ---------------------------------------------------------------- Tangleroot
 
     @CardTest(table = """
-            Grizzly Bears | 2
-            Ornithopter   | 0
+            Tangleroot | Grizzly Bears | 2
+            Tangleroot | Ornithopter   | 0
             """)
     @Rule({"106.4", "603.2", "605.1b"})
-    void tanglerootGivesGreenManaToThePlayerWhoCastsACreatureSpell(Scenario scenario, String creature, int cost) {
-        var game = scenario.player(
-                        ALICE, p -> p.battlefield("Tangleroot", "2 Forest").hand(creature))
+    void tanglerootGivesGreenManaToThePlayerWhoCastsACreatureSpell(
+            Scenario scenario, String card, String creature, int cost) {
+        var game = scenario.player(ALICE, p -> p.battlefield(card, "2 Forest").hand(creature))
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
@@ -1804,7 +1806,7 @@ class MirrodinAssortedTest {
         } else {
             game.cast(ALICE, creature, paying(cost + " Forest"));
         }
-        assertThat(game.stack()).containsExactly("ability of Tangleroot", creature);
+        assertThat(game.stack()).containsExactly("ability of " + card, creature);
         assertThat(game.mana(ALICE)).isEmpty();
         game.resolve();
 
@@ -1904,21 +1906,21 @@ class MirrodinAssortedTest {
     // ---------------------------------------------------------------- Tel-Jilad Stylus
 
     @CardTest(table = """
-            Grizzly Bears
-            Forest
-            Tel-Jilad Stylus
+            Tel-Jilad Stylus | Grizzly Bears
+            Tel-Jilad Stylus | Forest
+            Tel-Jilad Stylus | Tel-Jilad Stylus
             """)
     @Rule({"108.3", "602.2b"})
-    void telJiladStylusPutsAPermanentOfItsOwnerOnTheBottomOfTheirLibrary(Scenario scenario, String target) {
+    void telJiladStylusPutsAPermanentOfItsOwnerOnTheBottomOfTheirLibrary(
+            Scenario scenario, String card, String target) {
         var game = scenario.player(
                         ALICE,
-                        p -> p.battlefield("Tel-Jilad Stylus", "Grizzly Bears", "Forest")
-                                .library("Island", "Swamp"))
+                        p -> p.battlefield(card, "Grizzly Bears", "Forest").library("Island", "Swamp"))
                 .player(BOB, p -> p.library("Mountain"))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.activate(ALICE, "Tel-Jilad Stylus", targeting(target));
-        assertThat(game.permanent("Tel-Jilad Stylus")).isTapped();
+        game.activate(ALICE, card, targeting(target));
+        assertThat(game.permanent(card)).isTapped();
         assertThat(game.library(ALICE)).containsExactly("Island", "Swamp");
         game.resolve();
 

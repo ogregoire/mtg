@@ -1378,20 +1378,19 @@ class MirrodinTriggeredTest {
     }
 
     @CardTest(table = """
-            Shock   | {R}
-            Shatter | {C}{R}
+            Solemn Simulacrum | Shock   | {R}
+            Solemn Simulacrum | Shatter | {C}{R}
             """)
     @Rule({"700.4", "603.6c", "603.5"})
-    void solemnSimulacrumMayDrawWhenItDies(Scenario scenario, String spell, String mana) {
-        var game = scenario.player(
-                        ALICE, p -> p.battlefield("Solemn Simulacrum").library("Island", "Forest"))
+    void solemnSimulacrumMayDrawWhenItDies(Scenario scenario, String card, String spell, String mana) {
+        var game = scenario.player(ALICE, p -> p.battlefield(card).library("Island", "Forest"))
                 .player(BOB, p -> p.hand(spell).mana(mana).library("Swamp"))
                 .startAt(BOB, PRECOMBAT_MAIN);
 
-        game.cast(BOB, spell, targeting("Solemn Simulacrum"));
+        game.cast(BOB, spell, targeting(card));
         game.resolve();
-        assertThat(game.graveyard(ALICE)).containsExactly("Solemn Simulacrum");
-        assertThat(game.stack()).containsExactly("ability of Solemn Simulacrum");
+        assertThat(game.graveyard(ALICE)).containsExactly(card);
+        assertThat(game.stack()).containsExactly("ability of " + card);
         game.resolve(accepting());
 
         assertThat(game.hand(ALICE)).containsExactly("Island");
@@ -1717,18 +1716,19 @@ class MirrodinTriggeredTest {
     }
 
     @CardTest(table = """
-            Scathe Zombies
-            Yotian Soldier
+            Woebearer | Scathe Zombies
+            Woebearer | Yotian Soldier
             """)
     @Rule({"702.36b", "510.1c"})
-    void woebearerIsBlockedByBlackOrArtifactCreaturesOnlyAndThenReturnsNothing(Scenario scenario, String blocker) {
-        var game = scenario.player(ALICE, p -> p.battlefield("Woebearer").graveyard("Grizzly Bears"))
+    void woebearerIsBlockedByBlackOrArtifactCreaturesOnlyAndThenReturnsNothing(
+            Scenario scenario, String card, String blocker) {
+        var game = scenario.player(ALICE, p -> p.battlefield(card).graveyard("Grizzly Bears"))
                 .player(BOB, p -> p.battlefield("Hill Giant", blocker))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.advanceTo(DECLARE_ATTACKERS, attacking("Woebearer"));
-        game.assertIllegal("block", () -> game.advanceTo(DECLARE_BLOCKERS, blocking("Hill Giant", "Woebearer")));
-        game.advanceTo(DECLARE_BLOCKERS, blocking(blocker, "Woebearer"));
+        game.advanceTo(DECLARE_ATTACKERS, attacking(card));
+        game.assertIllegal("block", () -> game.advanceTo(DECLARE_BLOCKERS, blocking("Hill Giant", card)));
+        game.advanceTo(DECLARE_BLOCKERS, blocking(blocker, card));
         game.advanceTo(COMBAT_DAMAGE);
 
         assertThat(game.stack()).isEmpty();

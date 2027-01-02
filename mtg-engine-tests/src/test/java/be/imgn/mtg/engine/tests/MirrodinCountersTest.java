@@ -38,6 +38,8 @@ class MirrodinCountersTest {
     private static final String TOO_EARLY = "time is not the right one";
     private static final String ALREADY_TAPPED = "already tapped";
     private static final String NO_COUNTER = "REMOVE_COUNTERS among []";
+    private static final String NO_PENTAVITE = "SACRIFICE among []";
+    private static final String SICK = "is new under the control";
     private static final String CHARGE = "charge";
     private static final String FATE = "fate";
     private static final String PLUS_ONE = "+1/+1";
@@ -748,7 +750,7 @@ class MirrodinCountersTest {
 
         game.cast(ALICE, "Clockwork Vorrac", paying("5 Plains"));
         game.resolve();
-        game.assertIllegal("", () -> game.activate(ALICE, "Clockwork Vorrac"));
+        game.assertIllegal(SICK, () -> game.activate(ALICE, "Clockwork Vorrac"));
         assertThat(game.permanent("Clockwork Vorrac")).isUntapped();
 
         game.advanceTo(ALICE, PRECOMBAT_MAIN);
@@ -943,9 +945,11 @@ class MirrodinCountersTest {
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("", () -> game.activate(ALICE, "Pentavus: 2", paying("Plains")));
-        game.assertIllegal("", () -> game.activate(ALICE, "Pentavus: 2", paying("Plains"), sacrificing("Ornithopter")));
-        game.assertIllegal("", () -> game.activate(ALICE, "Pentavus: 2", paying("Plains"), sacrificing("Pentavus")));
+        game.assertIllegal(NO_PENTAVITE, () -> game.activate(ALICE, "Pentavus: 2", paying("Plains")));
+        game.assertIllegal(
+                NO_PENTAVITE, () -> game.activate(ALICE, "Pentavus: 2", paying("Plains"), sacrificing("Ornithopter")));
+        game.assertIllegal(
+                NO_PENTAVITE, () -> game.activate(ALICE, "Pentavus: 2", paying("Plains"), sacrificing("Pentavus")));
 
         assertThat(game.battlefield(ALICE)).containsExactly("Pentavus", "Ornithopter", "Plains");
         assertThat(game.permanent("Pentavus")).hasCounters(5, PLUS_ONE);
@@ -1204,13 +1208,13 @@ class MirrodinCountersTest {
                 .player(BOB, p -> p.battlefield("Triskelion").counters("Triskelion", 3, PLUS_ONE))
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
-        game.assertIllegal("", () -> game.activate(ALICE, "Power Conduit", modes(1), targeting("Spellbook")));
+        game.assertIllegal(NO_COUNTER, () -> game.activate(ALICE, "Power Conduit", modes(1), targeting("Spellbook")));
         game.assertIllegal(
-                "",
+                NO_COUNTER,
                 () -> game.activate(
                         ALICE, "Power Conduit", modes(2), choosing("Triskelion"), targeting("Grizzly Bears")));
         game.assertIllegal(
-                "",
+                NO_COUNTER,
                 () -> game.activate(
                         ALICE, "Power Conduit", modes(2), choosing("Grizzly Bears"), targeting("Grizzly Bears")));
 
@@ -1483,7 +1487,7 @@ class MirrodinCountersTest {
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
         game.activate(ALICE, "Jinxed Choker", paying("3 Swamp"));
-        game.assertIllegal("", () -> game.resolve(choosing("2")));
+        game.assertIllegal("cannot choose 2 for OPTION, only [1]", () -> game.resolve(choosing("2")));
         game.resolve(choosing("1"));
 
         assertThat(game.permanent("Jinxed Choker")).hasCounters(1, CHARGE);
@@ -2124,7 +2128,7 @@ class MirrodinCountersTest {
         game.resolve();
         assertThat(game.permanent("Stalking Stones")).hasPowerToughness(3, 3);
 
-        game.assertIllegal("", () -> game.activate(ALICE, "Stalking Stones: 1"));
+        game.assertIllegal(SICK, () -> game.activate(ALICE, "Stalking Stones: 1"));
         assertThat(game.mana(ALICE)).isEmpty();
         assertThat(game.permanent("Stalking Stones")).isUntapped();
     }

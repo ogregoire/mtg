@@ -5,6 +5,7 @@ import static be.imgn.mtg.engine.testing.Answers.assigning;
 import static be.imgn.mtg.engine.testing.Answers.attacking;
 import static be.imgn.mtg.engine.testing.Answers.blocking;
 import static be.imgn.mtg.engine.testing.Answers.by;
+import static be.imgn.mtg.engine.testing.Answers.choosing;
 import static be.imgn.mtg.engine.testing.Answers.declining;
 import static be.imgn.mtg.engine.testing.Answers.discarding;
 import static be.imgn.mtg.engine.testing.Answers.keeping;
@@ -1150,7 +1151,7 @@ class MirrodinEquipmentTest {
 
         game.advanceTo(DECLARE_ATTACKERS, attacking("Grizzly Bears"));
         game.assertIllegal(
-                "block",
+                "a restriction forbids these blocks",
                 () -> game.advanceTo(
                         DECLARE_BLOCKERS,
                         blocking("Suntail Hawk", "Grizzly Bears"),
@@ -1663,6 +1664,39 @@ class MirrodinEquipmentTest {
         assertThat(game.graveyard(BOB)).containsExactly("Glory Seeker");
         assertThat(game.graveyard(ALICE)).isEmpty();
         assertThat(game.permanent("Hill Giant")).hasDamage(2);
+    }
+
+    /**
+     * The ability is on the stack when the Sledge moves to a creature that is not in the block: it destroys the two
+     * creatures of the block for which it triggered, and not the creature that is equipped now.
+     */
+    @CardTest("Dead-Iron Sledge")
+    @Rule({"113.7a", "603.2", "608.2h"})
+    void deadIronSledgeDestroysTheCreaturesOfTheBlockAfterItMoved(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.hand("Vulshok Battlemaster")
+                                .battlefield("Grizzly Bears", "Elvish Piper", "Forest")
+                                .attached("Dead-Iron Sledge", "Grizzly Bears"))
+                .player(BOB, p -> p.battlefield("Craw Wurm"))
+                .startAt(ALICE, PRECOMBAT_MAIN);
+
+        game.advanceTo(DECLARE_ATTACKERS, attacking("Grizzly Bears"));
+        game.advanceTo(DECLARE_BLOCKERS, blocking("Craw Wurm", "Grizzly Bears"));
+        assertThat(game.stack()).containsExactly("ability of Dead-Iron Sledge");
+
+        // The Battlemaster enters in response, and attaches every Equipment to itself.
+        game.activate(ALICE, "Elvish Piper", paying("Forest"));
+        game.resolve(accepting(), choosing("Vulshok Battlemaster"));
+        game.resolve();
+        assertThat(game.permanent("Dead-Iron Sledge")).isAttachedTo("Vulshok Battlemaster");
+        assertThat(game.stack()).containsExactly("ability of Dead-Iron Sledge");
+
+        game.resolve();
+        assertThat(game.graveyard(ALICE)).containsExactly("Grizzly Bears");
+        assertThat(game.graveyard(BOB)).containsExactly("Craw Wurm");
+        assertThat(game.battlefield(ALICE)).contains("Vulshok Battlemaster", "Elvish Piper");
+        assertThat(game.permanent("Dead-Iron Sledge")).isAttachedTo("Vulshok Battlemaster");
     }
 
     /** It destroys: the blocker that regenerates stays, and the equipped creature alone is destroyed. */

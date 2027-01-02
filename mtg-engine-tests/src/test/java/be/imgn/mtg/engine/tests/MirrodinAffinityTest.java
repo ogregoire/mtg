@@ -659,7 +659,8 @@ class MirrodinAffinityTest {
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
         game.assertIllegal(
-                "", () -> game.cast(ALICE, "Shrapnel Blast", sacrificing("Spellbook", "Rod of Ruin"), targeting(BOB)));
+                "must choose from 1 to 1 for SACRIFICE, not 2",
+                () -> game.cast(ALICE, "Shrapnel Blast", sacrificing("Spellbook", "Rod of Ruin"), targeting(BOB)));
         game.cast(ALICE, "Shrapnel Blast", sacrificing("Rod of Ruin"), targeting(BOB));
         game.resolve();
 
@@ -1337,7 +1338,9 @@ class MirrodinAffinityTest {
                 .isAttachedTo("Vulshok Battlemaster")
                 .isControlledBy(BOB);
         assertThat(game.permanent("Vulshok Battlemaster")).hasPowerToughness(4, 2);
-        game.assertIllegal("", () -> game.activate(ALICE, "Bonesplitter", targeting("Vulshok Battlemaster")));
+        game.assertIllegal(
+                "this player, zone or time is not the right one",
+                () -> game.activate(ALICE, "Bonesplitter", targeting("Vulshok Battlemaster")));
 
         game.advanceTo(BOB, PRECOMBAT_MAIN);
         game.assertIllegal(

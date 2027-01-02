@@ -287,28 +287,28 @@ class MirrodinImprintTest {
         assertThat(game.hand(BOB)).containsExactly("Giant Growth");
     }
 
+    /**
+     * The second Scepter exiled nothing, so there is nothing to copy: an impossible option is not offered, and nobody
+     * is asked anything when its ability resolves.
+     */
     @CardTest("Isochron Scepter")
-    @Rule("607.2a")
+    @Rule({"607.2a", "608.2d"})
     void scepterWithoutACardCopiesNothingEvenIfAnotherScepterHasOne(Scenario scenario) {
         var game = scenario.player(
                         ALICE,
-                        p -> p.hand("Isochron Scepter#first", "Isochron Scepter#second", "Shock")
-                                .mana("{C}{C}{C}{C}")
-                                .battlefield("2 Plains"))
+                        p -> p.hand("Isochron Scepter#first", "Shock")
+                                .mana("{C}{C}")
+                                .battlefield("Isochron Scepter#second", "2 Plains"))
                 .player(BOB)
                 .startAt(ALICE, PRECOMBAT_MAIN);
 
         game.cast(ALICE, "Isochron Scepter#first");
         game.resolve();
         game.resolve(accepting(), choosing("Shock"));
-        game.cast(ALICE, "Isochron Scepter#second");
-        game.resolve();
-        assertThat(game.stack()).containsExactly("ability of Isochron Scepter");
-        game.resolve(declining());
         assertThat(game.stack()).isEmpty();
 
         game.activate(ALICE, "Isochron Scepter#second", paying("2 Plains"));
-        game.resolve(accepting());
+        game.resolve();
 
         assertThat(game.stack()).isEmpty();
         assertThat(game.permanent("Isochron Scepter#second")).isTapped();

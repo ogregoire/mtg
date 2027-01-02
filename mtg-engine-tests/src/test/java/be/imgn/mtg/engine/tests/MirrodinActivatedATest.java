@@ -108,7 +108,8 @@ class MirrodinActivatedATest {
         assertThat(game.battlefield(ALICE)).containsExactly("Island", "Island");
 
         game.assertIllegal(
-                "", () -> game.activate(ALICE, "Aether Spellbomb: 1", paying("Island"), targeting("Grizzly Bears")));
+                "zone or time is not the right one",
+                () -> game.activate(ALICE, "Aether Spellbomb: 1", paying("Island"), targeting("Grizzly Bears")));
         game.resolve();
         assertThat(game.hand(ALICE)).containsExactly("Forest");
         assertThat(game.battlefield(BOB)).containsExactly("Grizzly Bears");

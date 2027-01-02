@@ -160,6 +160,22 @@ class MirrodinChanceTest {
         assertGambitDidNothing(game);
     }
 
+    /**
+     * The choice to stop comes after a flip, and not before the first one. The only coin of this game must be flipped,
+     * and an answer that nobody asks for fails the test: so Alice is asked once whether she stops, after her flip.
+     */
+    @CardTest(GAMBIT)
+    @Rule({"705.2", "608.2c"})
+    void fieryGambitAsksWhetherToStopOnlyAfterAFlip(Scenario scenario) {
+        var game = gambit(scenario, HEADS);
+
+        game.resolve(calling(HEADS), stopping());
+
+        assertThat(game.permanent("Craw Wurm")).hasDamage(3);
+        assertThat(game.life(BOB)).isEqualTo(20);
+        assertThat(game.hand(ALICE)).isEmpty();
+    }
+
     /** The wins before the lost flip are worth nothing: not even the 3 damage of the first win. */
     @CardTest(table = """
             Fiery Gambit | 1
@@ -953,6 +969,33 @@ class MirrodinChanceTest {
 
         game.advanceTo(UPKEEP);
         assertThat(game.activePlayer()).isEqualTo(ALICE);
+    }
+
+    /**
+     * Nobody has a library, so nobody exiles a card and nobody takes an extra turn: the turns go on in their order.
+     * Each player has a Platinum Angel, so that drawing from an empty library does not end the game.
+     */
+    @CardTest(TIMESIFTER)
+    @Rule({"500.7", "609.3"})
+    void timesifterGivesNoExtraTurnWhenNobodyExilesACard(Scenario scenario) {
+        var game = scenario.player(
+                        ALICE,
+                        p -> p.hand("Shatter")
+                                .battlefield(TIMESIFTER, "Platinum Angel", "2 Mountain")
+                                .library())
+                .player(BOB, p -> p.battlefield("Platinum Angel").library())
+                .startAt(BOB, END);
+        game.advanceTo(ALICE, UPKEEP);
+        assertThat(game.stack()).containsExactly("ability of Timesifter");
+
+        game.resolve();
+        assertThat(game.exile(ALICE)).isEmpty();
+        assertThat(game.exile(BOB)).isEmpty();
+        assertThat(game.activePlayer()).isEqualTo(ALICE);
+        shatter(game);
+
+        assertNextTurns(game, "Bob, Alice, Bob");
+        assertThat(game.winner()).isEmpty();
     }
 
     /**

@@ -660,7 +660,7 @@ class MirrodinLibraryTest {
         game.advanceTo(PRECOMBAT_MAIN);
         game.play(ALICE, "Mountain");
         assertThat(game.battlefield(ALICE)).containsExactly("Gate to the Aether", "Forest", "Mountain");
-        game.assertIllegal("", () -> game.play(ALICE, "Island"));
+        game.assertIllegal("cannot do this now: PlayLand", () -> game.play(ALICE, "Island"));
     }
 
     @CardTest("Gate to the Aether")

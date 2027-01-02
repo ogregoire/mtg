@@ -1790,7 +1790,7 @@ class MirrodinSpellsAndStaticTest {
         game.assertIllegal("cannot choose " + wrong + " for SEARCH", () -> game.resolve(finding(wrong)));
         game.assertIllegal("cannot choose Shock for SEARCH", () -> game.resolve(finding("Shock")));
         game.assertIllegal("cannot choose Grizzly Bears for SEARCH", () -> game.resolve(finding("Grizzly Bears")));
-        game.assertIllegal("", () -> game.resolve(finding(found, alsoLegal)));
+        game.assertIllegal("must choose from 0 to 1 for SEARCH, not 2", () -> game.resolve(finding(found, alsoLegal)));
         game.resolve(finding(found));
 
         assertThat(game.hand(ALICE)).containsExactly(found);
