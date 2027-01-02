@@ -17,7 +17,7 @@ set of the list.
 | Code | Set | Released | Cards | Complete |
 |---|---|---|--:|---|
 | 8ED | Eighth Edition | 2003-07-28 | 342 | yes |
-| MRD | Mirrodin | 2003-10-02 | 282 | |
+| MRD | Mirrodin | 2003-10-02 | 282 | yes |
 | DST | Darksteel | 2004-02-06 | 163 | |
 | 5DN | Fifth Dawn | 2004-06-04 | 164 | |
 | CHK | Champions of Kamigawa | 2004-10-01 | 289 | |
