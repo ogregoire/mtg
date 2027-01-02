@@ -1,6 +1,5 @@
 package be.imgn.mtg.parser;
 
-import static be.imgn.mtg.parser.Words.number;
 import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
@@ -19,21 +18,42 @@ import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.function.Function;
 
 /** Activated abilities, and the instructions of any spell or ability. */
 @Rule("602.1")
 final class Activations {
-    static final Parser<Phrase<Instructions>> PLAIN = Clauses.EFFECTS.map(effects -> scope -> plain(effects, scope));
-
+    /** The modes, after "choose" and the number of them that is chosen. */
     @Rule("700.2")
-    static final Parser<Phrase<Instructions>> MODAL = sequence(
-            opening("choose").then(number()).followedBy("—").followedBy("\n"),
-            string("•").then(Clauses.EFFECTS).atLeastOnceDelimitedBy("\n"),
-            (quantity, modes) -> scope -> new Instructions.Modal(
-                    Amount.of(quantity),
+    static final Parser<Function<Amount, Phrase<Instructions>>> MODES = string("—")
+            .then(string("\n"))
+            .then(string("•").then(Clauses.EFFECTS).atLeastOnceDelimitedBy("\n"))
+            .map(modes -> quantity -> scope -> new Instructions.Modal(
+                    quantity,
                     modes.stream().map(mode -> plain(mode, scope.mode())).toList()));
 
-    static final Parser<Phrase<Instructions>> INSTRUCTIONS = anyOf(MODAL, PLAIN);
+    /** Cards that are chosen among those that the words before mentioned, and the instructions after that choice. */
+    @Rule("608.2d")
+    static final Parser<Function<Amount, Phrase<Instructions>>> CARDS_THEN_MORE = sequence(
+            CardClauses.CARDS_FROM_IT,
+            Clauses.AFTER_FIRST,
+            (cards, rest) -> amount -> plain(rest.apply(cards.apply(amount).map(List::of))));
+
+    /**
+     * What follows "choose" where instructions begin: a number and the modes, or a choice that is the first
+     * instruction. The number is read once, and what follows it tells which it is.
+     */
+    @Rule({"608.2d", "700.2"})
+    static final Parser<Phrase<Instructions>> AFTER_CHOOSE = anyOf(
+            sequence(Amounts.FIXED, anyOf(MODES, CARDS_THEN_MORE), (amount, rest) -> rest.apply(amount)),
+            sequence(
+                    Clauses.CHOSEN_BUT_FIXED,
+                    Clauses.AFTER_FIRST,
+                    (first, rest) -> plain(rest.apply(first.map(List::of)))));
+
+    /** The instructions of a spell or ability: modes, or plain instructions. "Choose" is read once. */
+    static final Parser<Phrase<Instructions>> INSTRUCTIONS =
+            anyOf(opening("choose").then(AFTER_CHOOSE), Clauses.EFFECTS_BUT_CHOOSE.map(Activations::plain));
 
     /** A cost, or several costs of which the player pays one, as in "{3}, {T} or {R}, {T}". */
     @Rule({"601.2b", "602.1a"})
@@ -95,6 +115,10 @@ final class Activations {
 
     private static Cost oneOf(List<Cost> costs) {
         return costs.size() == 1 ? costs.getFirst() : new Cost(List.of(new CostComponent.Either(costs)));
+    }
+
+    private static Phrase<Instructions> plain(Phrase<List<Effect>> effects) {
+        return scope -> plain(effects, scope);
     }
 
     static Instructions.Plain plain(Phrase<List<Effect>> effects, Scope scope) {

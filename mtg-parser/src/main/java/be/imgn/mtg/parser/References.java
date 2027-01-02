@@ -58,13 +58,13 @@ final class References {
 
     /** How many targets, when the text says more than the word "target": "two target", "up to one target". */
     static final Parser<Quantity> NUMBER_OF_TARGETS = Lists.orList(Amounts.NUMBER)
-            .followedBy(phrase("target"))
+            .followedBy(Words.TARGET_WITHIN)
             .map(numbers -> numbers.size() == 1 ? numbers.getFirst() : new Quantity.OneOf(numbers));
 
     /** A number that can be lower, as in "up to two". */
     static final Parser<Quantity> UP_TO = opening("up to").then(Amounts.NUMBER).map(Quantity.UpTo::new);
 
-    static final Parser<Quantity> SEVERAL_TARGETS = anyOf(NUMBER_OF_TARGETS, UP_TO.followedBy(phrase("target")));
+    static final Parser<Quantity> SEVERAL_TARGETS = anyOf(NUMBER_OF_TARGETS, UP_TO.followedBy(Words.TARGET_WITHIN));
 
     /** Whose objects, when the words before named a player: "target artifact that player controls". */
     @Rule("109.4")
@@ -96,11 +96,12 @@ final class References {
     /** One or more target objects. */
     @Rule("115.1")
     static final Parser<Phrase<Selection.OfObjects>> TARGET_OBJECT =
-            anyOf(SEVERAL_TARGET_OBJECTS, opening("target").then(ONE_TARGET_OBJECT));
+            anyOf(SEVERAL_TARGET_OBJECTS, Words.TARGET.then(ONE_TARGET_OBJECT));
 
     /** A target that is not the object with the ability: "another target artifact card from your graveyard". */
     @Rule({"109.2", "115.1"})
-    static final Parser<Phrase<Selection.OfObjects>> OTHER_TARGET = opening("another target")
+    static final Parser<Phrase<Selection.OfObjects>> OTHER_TARGET = opening("another")
+            .then(Words.TARGET_WITHIN)
             .then(SUBJECTS)
             .map(noun -> scope -> {
                 var other = noun.with(new ObjectFilter.Other(new Selection.This()));
@@ -116,8 +117,7 @@ final class References {
         return target;
     });
 
-    static final Parser<Phrase<Selection.OfPlayers>> TARGET_PLAYERS =
-            opening("target").then(ONE_TARGET_PLAYER);
+    static final Parser<Phrase<Selection.OfPlayers>> TARGET_PLAYERS = Words.TARGET.then(ONE_TARGET_PLAYER);
 
     @Rule("115.4")
     static final Parser<Phrase<Selection>> ANY_TARGET = phrase("any target")
@@ -136,7 +136,7 @@ final class References {
             SUBJECTS.map(noun -> Phrase.of(new Selection.Every(noun.objects())));
 
     static final Parser<Phrase<Selection.OfObjects>> EVERY =
-            opening("all").or(opening("each")).then(EVERY_ONE);
+            Words.ALL.or(opening("each")).then(EVERY_ONE);
 
     /**
      * Objects that the player chooses only as the effect is applied, because nothing calls them targets, after the
@@ -153,7 +153,9 @@ final class References {
     /** Up to a number of objects: targets, or objects that the player chooses as the effect is applied. */
     @Rule({"115.1", "115.10a"})
     static final Parser<Phrase<Selection.OfObjects>> UP_TO_OBJECTS = sequence(
-            UP_TO, anyOf(phrase("target").then(TARGETED), CHOSEN_ONES), (quantity, objects) -> objects.apply(quantity));
+            UP_TO,
+            anyOf(Words.TARGET_WITHIN.then(TARGETED), CHOSEN_ONES),
+            (quantity, objects) -> objects.apply(quantity));
 
     /**
      * The targets that a number is the number of, after that number: "target creatures", and "or two target creatures"
@@ -161,7 +163,7 @@ final class References {
      */
     static final Parser<Function<Amount, Phrase<Selection.OfObjects>>> TARGETS_AFTER_NUMBER = sequence(
             Lists.orListTail(Amounts.NUMBER).orElse(List.of()),
-            phrase("target").then(TARGETED),
+            Words.TARGET_WITHIN.then(TARGETED),
             (more, targeted) -> first -> targeted.apply(
                     more.isEmpty()
                             ? first
@@ -185,7 +187,7 @@ final class References {
     /** The cards in exile that the abilities of this object put there. */
     @Rule({"607.2a", "607.2b"})
     static final Parser<Selection.OfObjects> EXILED = Parser.<Selection.OfObjects>anyOf(
-            opening("all").then(EXILED_WITH_THIS), opening("the").then(THE_EXILED));
+            Words.ALL.then(EXILED_WITH_THIS), opening("the").then(THE_EXILED));
 
     /** What "all" is said of: the cards that this object exiled, or every object of a kind. */
     static final Parser<Phrase<Selection.OfObjects>> ALL = anyOf(EXILED_WITH_THIS.map(Phrase::of), EVERY_ONE);
@@ -207,7 +209,7 @@ final class References {
      * can follow in some sentences.
      */
     static final Parser<Phrase<Selection.OfObjects>> REFERRED_BUT_ALL = anyOf(
-            opening("target").then(ONE_TARGET_OBJECT),
+            Words.TARGET.then(ONE_TARGET_OBJECT),
             NAMED,
             ATTACHED_OBJECT,
             opening("that").then(THAT_ONE),
@@ -215,8 +217,7 @@ final class References {
             opening("the").then(THE_EXILED).map(Phrase::of));
 
     /** An object or a group of objects whose description begins with a determiner of its own, or which is named. */
-    static final Parser<Phrase<Selection.OfObjects>> REFERRED =
-            anyOf(REFERRED_BUT_ALL, opening("all").then(ALL));
+    static final Parser<Phrase<Selection.OfObjects>> REFERRED = anyOf(REFERRED_BUT_ALL, Words.ALL.then(ALL));
 
     /** Any object or group of objects that an effect can act on. */
     static final Parser<Phrase<Selection.OfObjects>> OBJECTS = anyOf(SEVERAL_TARGET_OBJECTS, REFERRED, THIS_WORD, IT);
@@ -224,7 +225,7 @@ final class References {
     /** One or more targets, or objects that the player chooses as the effect is applied. */
     @Rule({"115.1", "115.10a"})
     static final Parser<Phrase<Selection.OfObjects>> TARGETS_OR_CHOSEN =
-            anyOf(ONE_CHOSEN, UP_TO_OBJECTS, NUMBERED_TARGETS, opening("target").then(ONE_TARGET_OBJECT));
+            anyOf(ONE_CHOSEN, UP_TO_OBJECTS, NUMBERED_TARGETS, Words.TARGET.then(ONE_TARGET_OBJECT));
 
     /**
      * Any object or group of objects that an effect can act on, or objects that the player chooses as the effect is
@@ -292,6 +293,10 @@ final class References {
     static final Parser<Phrase<Selection.OfObjects>> EVERY_ONE_BUT_OTHER =
             Nouns.NOUN_BUT_OTHER.map(noun -> Phrase.of(new Selection.Every(noun.objects())));
 
+    /** Every other object of a kind, after "all other", when the word "cards" does not follow at once. */
+    static final Parser<Phrase<Selection.OfObjects>> EVERY_OTHER_BUT_CARDS =
+            Nouns.NOUN_AFTER_OTHER_BUT_CARDS.map(noun -> Phrase.of(new Selection.Every(noun.objects())));
+
     /** Every other object of a kind, after "each other". */
     static final Parser<Phrase<Selection.OfObjects>> EVERY_OTHER_ONE =
             Nouns.NOUN_AFTER_OTHER.map(noun -> Phrase.of(new Selection.Every(noun.objects())));
@@ -311,12 +316,13 @@ final class References {
 
     static final Parser<Phrase<Selection.OfPlayers>> THE_PLAYERS = anyOf(THAT_PLAYER, CONTROLLER_OF_THAT);
 
+    /** Players in the third person whose description begins neither with "that" nor with "target". */
+    static final Parser<Phrase<Selection.OfPlayers>> PLAYERS_BUT_THAT_OR_TARGET =
+            anyOf(opening("each").then(EACH_OF), opening("the").then(THE_PLAYERS), ITS_CONTROLLER);
+
     /** Players in the third person whose description does not begin with "that". */
-    static final Parser<Phrase<Selection.OfPlayers>> PLAYERS_BUT_THAT = anyOf(
-            opening("target").then(ONE_TARGET_PLAYER),
-            opening("each").then(EACH_OF),
-            opening("the").then(THE_PLAYERS),
-            ITS_CONTROLLER);
+    static final Parser<Phrase<Selection.OfPlayers>> PLAYERS_BUT_THAT =
+            anyOf(Words.TARGET.then(ONE_TARGET_PLAYER), PLAYERS_BUT_THAT_OR_TARGET);
 
     /** Players in the third person. */
     static final Parser<Phrase<Selection.OfPlayers>> PLAYERS =
@@ -339,8 +345,8 @@ final class References {
     static final Parser<Phrase<Selection>> RECIPIENT = anyOf(
             ANY_TARGET,
             SEVERAL_TARGET_OBJECTS.map(References::widen),
-            opening("target")
-                    .then(anyOf(ONE_TARGET_PLAYER.map(References::widen), ONE_TARGET_OBJECT.map(References::widen))),
+            Words.TARGET.then(
+                    anyOf(ONE_TARGET_PLAYER.map(References::widen), ONE_TARGET_OBJECT.map(References::widen))),
             opening("each").then(EACH_ONE),
             opening("that")
                     .then(anyOf(
@@ -356,7 +362,7 @@ final class References {
             THIS_OBJECT.map(References::widen),
             ATTACHED_OBJECT.map(References::widen),
             IT.map(References::widen),
-            opening("all").then(ALL).map(References::widen));
+            Words.ALL.then(ALL).map(References::widen));
 
     private References() {}
 

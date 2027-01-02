@@ -115,7 +115,7 @@ final class Clauses {
     /** The permanents that are exiled with the object that they are attached to: "and all Auras attached to it". */
     @Rule("301.5a")
     static final Parser<ObjectFilter> AND_ATTACHED =
-            phrase("and all").then(Nouns.PERMANENT).followedBy(phrase("attached to it"));
+            phrase("and").then(Words.ALL_WITHIN).then(Nouns.PERMANENT).followedBy(phrase("attached to it"));
 
     /** What happens to everything of a kind that is exiled: only that, with what is attached, or an auction. */
     static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>>.OrEmpty ALL_EXILED =
@@ -123,15 +123,41 @@ final class Clauses {
                     .optional()
                     .map(attached -> objects -> exiled(objects, attached).map(List::of)));
 
+    /**
+     * What is exiled after "exile all other cards": those that were revealed, or cards of a kind in a zone, which the
+     * words after "cards" tell.
+     */
+    @Rule({"406.1", "701.20b"})
+    static final Parser<Phrase<List<Effect>>> OTHER_CARDS_TO_EXILE = Parser.anyOf(
+            CardClauses.OTHER_REVEALED.map(Clauses::one),
+            sequence(
+                    Nouns.CARDS_IN_PLACE.map(noun -> Phrase.<Selection.OfObjects>of(
+                            new Selection.Every(noun.apply(Nouns.Description.NONE.after(Nouns.OTHER))
+                                    .objects()))),
+                    ALL_EXILED,
+                    (objects, rest) -> rest.apply(objects)));
+
+    /** What is exiled after "exile all". "Other" can begin the cards that were revealed and a description. */
+    @Rule("406.1")
+    static final Parser<Phrase<List<Effect>>> ALL_TO_EXILE = Parser.anyOf(
+            opening("other")
+                    .then(Parser.anyOf(
+                            Nouns.CARD_WORD.then(OTHER_CARDS_TO_EXILE),
+                            sequence(
+                                    References.EVERY_OTHER_BUT_CARDS,
+                                    ALL_EXILED,
+                                    (objects, rest) -> rest.apply(objects)))),
+            sequence(
+                    anyOf(References.EXILED_WITH_THIS.map(Phrase::of), References.EVERY_ONE_BUT_OTHER),
+                    ALL_EXILED,
+                    (objects, rest) -> rest.apply(objects)));
+
     /** What "exile" moves, with what is attached to it if the text says so. "All" is read once. */
     @Rule("406.1")
     static final Parser<Phrase<List<Effect>>> EXILE = opening("exile")
             .then(Parser.<Phrase<List<Effect>>>anyOf(
                     phrase("them").thenReturn(scope -> List.of(new Effect.Exile(scope.them()))),
-                    opening("all")
-                            .then(Parser.<Phrase<List<Effect>>>anyOf(
-                                    CardClauses.OTHER_REVEALED.map(Clauses::one),
-                                    sequence(References.ALL, ALL_EXILED, (objects, rest) -> rest.apply(objects)))),
+                    Words.ALL.then(ALL_TO_EXILE),
                     sequence(
                             anyOf(
                                     References.UP_TO_OBJECTS,
@@ -157,7 +183,10 @@ final class Clauses {
                         return new Effect.Attach(attached, to.in(scope));
                     }),
             sequence(
-                    opening("unattach all").then(Nouns.PERMANENT).followedBy(phrase("from")),
+                    opening("unattach")
+                            .then(Words.ALL_WITHIN)
+                            .then(Nouns.PERMANENT)
+                            .followedBy(phrase("from")),
                     References.TARGET_OBJECT,
                     (filter, from) -> from.map(object -> new Effect.Unattach(attachedTo(object, filter)))));
 
@@ -249,7 +278,7 @@ final class Clauses {
     @Rule("707.12")
     static final Parser<Phrase<List<Effect>>> COPY_CARD = opening("copy")
             .then(anyOf(
-                    opening("all").then(References.EXILED_WITH_THIS).map(Phrase::of),
+                    Words.ALL.then(References.EXILED_WITH_THIS).map(Phrase::of),
                     opening("the")
                             .then(anyOf(
                                     References.THE_EXILED.map(Phrase::of),
@@ -327,7 +356,7 @@ final class Clauses {
                                             COUNTERS_OR_REMOVAL),
                                     (amount, rest) -> rest.apply(amount))
                             .map(Clauses::one),
-                    opening("target")
+                    Words.TARGET
                             .then(sequence(References.ONE_TARGET_OBJECT, PUT_WHERE, Clauses::moved))
                             .map(Clauses::one),
                     phrase("that")
@@ -339,7 +368,7 @@ final class Clauses {
                             .map(Clauses::one),
                     CardClauses.PUT_FOUND.map(Clauses::one),
                     CardClauses.REVEALED_ON_BOTTOM.map(Clauses::one),
-                    phrase("all").then(CardClauses.SORTED)));
+                    Words.ALL_WITHIN.then(CardClauses.SORTED)));
 
     /** Counters that are distributed among targets, of which each gets at least one. */
     @Rule({"122.6", "601.2d"})
@@ -370,8 +399,8 @@ final class Clauses {
     @Rule("122.1")
     static final Parser<Phrase<Effect>> REMOVE_COUNTERS = opening("remove")
             .then(anyOf(
-                    phrase("all")
-                            .then(anyOf(THEM_FROM, COUNTERS_FROM.map(counters -> counters.apply(new Removed.All())))),
+                    Words.ALL_WITHIN.then(
+                            anyOf(THEM_FROM, COUNTERS_FROM.map(counters -> counters.apply(new Removed.All())))),
                     sequence(
                             Parser.<Removed>anyOf(phrase("a").thenReturn(Amount.of(1)), Amounts.NUMBER),
                             COUNTERS_FROM,
@@ -455,10 +484,8 @@ final class Clauses {
 
     /** The creature that a permanent becomes while it keeps its other types, after "becomes". */
     @Rule({"205.1b", "613.1d", "613.4b"})
-    static final Parser<List<Modification>> STILL_CREATURE = Words.ARTICLE
-            .then(Changes.CREATURE)
-            .followedBy(phrase("that's still a"))
-            .followedBy(Nouns.TYPE);
+    static final Parser<List<Modification>> STILL_CREATURE =
+            Words.ARTICLE.then(Changes.CREATURE).followedBy(Nouns.STILL_A);
 
     /** What a permanent becomes when it becomes a creature and keeps its other types. */
     @Rule({"205.1b", "613.1d", "613.4b"})
@@ -630,7 +657,7 @@ final class Clauses {
 
     /** A player other than the controller chooses a target for the ability, among what another player controls. */
     @Rule({"101.1", "115.1d", "603.3d"})
-    static final Parser<Function<Selection.OfPlayers, Phrase<List<Effect>>>> CHOOSES_TARGET = phrase("target")
+    static final Parser<Function<Selection.OfPlayers, Phrase<List<Effect>>>> CHOOSES_TARGET = Words.TARGET_WITHIN
             .then(Nouns.PERMANENT)
             .followedBy(phrase("another player controls"))
             .followedBy(phrase("that shares a card type with it"))
@@ -678,9 +705,9 @@ final class Clauses {
 
     /** More groups that are dealt the same damage. What comes after "and" can also begin another clause. */
     static final Parser<Phrase<Selection>> OTHER_RECIPIENT = Parser.<Phrase<Selection>>anyOf(
-                    opening("all").then(References.EVERY_ONE).map(References::widen),
+                    Words.ALL.then(References.EVERY_ONE).map(References::widen),
                     opening("each").then(References.EACH_ONE),
-                    opening("target").then(References.ONE_TARGET_PLAYER).map(References::widen),
+                    Words.TARGET.then(References.ONE_TARGET_PLAYER).map(References::widen),
                     opening("that").then(References.THAT_PLAYERS).map(References::widen),
                     opening("the").then(References.THE_PLAYERS).map(References::widen),
                     References.ITS_CONTROLLER.map(References::widen))
@@ -776,24 +803,35 @@ final class Clauses {
             .thenReturn(scope -> new Effect.ExchangeControl(scope.both()));
 
     /**
-     * What the controller chooses as the instruction is followed: a color, a card name, or cards among those that the
-     * words before mentioned. "A card" begins two of them, and is read once.
+     * What the controller chooses as the instruction is followed, after "choose", when a number in a word or in digits
+     * does not come first: a color, a card name, or cards among those that the words before mentioned. "A card" begins
+     * two of them, and is read once.
      */
     @Rule({"201.4", "608.2d"})
-    static final Parser<Phrase<Effect>> CHOOSE = opening("choose")
-            .then(Parser.<Phrase<Effect>>anyOf(
-                    phrase("a")
-                            .then(Parser.<Phrase<Effect>>anyOf(
-                                    phrase("color").thenReturn(Phrase.of(new Effect.ChooseColor(new Selection.You()))),
-                                    phrase("card")
-                                            .then(Parser.<Phrase<Effect>>anyOf(
-                                                    phrase("name")
-                                                            .thenReturn(Phrase.of(
-                                                                    new Effect.ChooseCardName(new Selection.You()))),
-                                                    CardClauses.CARD_FROM_IT)),
-                                    CardClauses.DESCRIBED_CARD_FROM_IT)),
-                    phrase("an").then(CardClauses.CARDS_FROM_IT).map(cards -> cards.apply(Amount.of(1))),
-                    sequence(Amounts.NUMBER, CardClauses.CARDS_FROM_IT, (amount, cards) -> cards.apply(amount))));
+    static final Parser<Phrase<Effect>> CHOSEN_BUT_FIXED = Parser.<Phrase<Effect>>anyOf(
+            phrase("a")
+                    .then(Parser.<Phrase<Effect>>anyOf(
+                            phrase("color").thenReturn(Phrase.of(new Effect.ChooseColor(new Selection.You()))),
+                            phrase("card")
+                                    .then(Parser.<Phrase<Effect>>anyOf(
+                                            phrase("name")
+                                                    .thenReturn(
+                                                            Phrase.of(new Effect.ChooseCardName(new Selection.You()))),
+                                            CardClauses.CARD_FROM_IT)),
+                            CardClauses.DESCRIBED_CARD_FROM_IT)),
+            phrase("an").then(CardClauses.CARDS_FROM_IT).map(cards -> cards.apply(Amount.of(1))),
+            phrase("X").then(CardClauses.CARDS_FROM_IT).map(cards -> cards.apply(new Amount.X())));
+
+    /** What the controller chooses as the instruction is followed, after "choose". */
+    @Rule({"201.4", "608.2d"})
+    static final Parser<Phrase<Effect>> CHOSEN = Parser.<Phrase<Effect>>anyOf(
+            CHOSEN_BUT_FIXED,
+            sequence(Amounts.FIXED, CardClauses.CARDS_FROM_IT, (amount, cards) -> cards.apply(amount)));
+
+    /** A choice that the controller makes as the instruction is followed. */
+    @Rule("608.2d")
+    static final Parser<Phrase<List<Effect>>> CHOOSE =
+            opening("choose").then(CHOSEN).map(Clauses::one);
 
     @Rule({"105.3", "608.2d"})
     static final Parser<Function<Selection.OfObjects, List<Effect>>> CHOSEN_COLOR = phrase("the color of your choice")
@@ -912,10 +950,15 @@ final class Clauses {
             .thenReturn(Phrase.of(List.of(new Effect.AddPhases(
                     PhaseReference.THIS_MAIN_PHASE, List.of(Phase.COMBAT, Phase.POSTCOMBAT_MAIN)))));
 
-    static final Parser<Phrase<List<Effect>>> DRAW_DIFFERENCE = opening("if")
-            .then(References.TARGET_PLAYERS)
-            .followedBy(phrase("has more cards in hand than you, draw cards equal to the difference"))
-            .map(player -> player.map(target -> {
+    /**
+     * A player draws as many cards as another player has more in hand, after "If" and that player: "has more cards in
+     * hand than you, draw cards equal to the difference". It is a sentence of its own.
+     */
+    @Rule({"121.1", "608.2c"})
+    static final Parser<Function<Phrase<Selection.OfPlayers>, Phrase<List<Effect>>>> DRAW_DIFFERENCE = phrase(
+                    "has more cards in hand than you, draw cards equal to the difference")
+            .followedBy(".")
+            .thenReturn(player -> player.map(target -> {
                 var theirs = cardsInHand(target);
                 var yours = cardsInHand(new Selection.You());
                 var difference = new Amount.Sum(List.of(theirs, new Amount.Times(-1, yours)));
@@ -932,7 +975,7 @@ final class Clauses {
                     .then(Changes.CREATURE)
                     .followedBy(phrase("until end of turn"))
                     .followedBy("."),
-            phrase("They're still").then(Nouns.TYPE),
+            Nouns.THEYRE_STILL,
             (changes, _) -> objects -> objects.map(changed -> List.of(
                     new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN))));
 
@@ -1061,7 +1104,7 @@ final class Clauses {
                     anyOf(References.THIS_OBJECT, phrase("it").<Phrase<Selection.OfObjects>>thenReturn(Scope::it))
                             .map(object ->
                                     object.map(sacrificed -> new Effect.Sacrifice(new Selection.You(), sacrificed))),
-                    phrase("all")
+                    Words.ALL_WITHIN
                             .then(Nouns.PERMANENT)
                             .map(filter -> Phrase.of(new Effect.Sacrifice(
                                     new Selection.You(), new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))))))
@@ -1075,10 +1118,11 @@ final class Clauses {
 
     /**
      * What the controller is told to do, by the verb that the instruction begins with. Each verb is read once, and what
-     * can follow it is a choice among the words after it.
+     * can follow it is a choice among the words after it. "Choose" is not among them: it also begins the modes of a
+     * spell or ability.
      */
     @Rule("608.2c")
-    static final Parser<Phrase<List<Effect>>> IMPERATIVE = anyOf(
+    static final Parser<Phrase<List<Effect>>> IMPERATIVE_BUT_CHOOSE = anyOf(
             Parser.anyOf(
                             DESTROY,
                             ATTACHMENT,
@@ -1094,7 +1138,6 @@ final class Clauses {
                             REMOVE_COUNTERS,
                             CardClauses.SEARCH,
                             CardClauses.LOOK,
-                            CHOOSE,
                             EXCHANGE,
                             CAST_COPY,
                             playerAction(Words::opening, Map.of("reveal", REVEALED, "sacrifice", SACRIFICED))
@@ -1109,8 +1152,11 @@ final class Clauses {
             ManaClauses.ADD.map(Phrase::of),
             THIS_TURN,
             PHASES,
-            CHANGE_TARGET_OR_TEXT,
-            DRAW_DIFFERENCE);
+            CHANGE_TARGET_OR_TEXT);
+
+    /** What the controller is told to do, by the verb that the instruction begins with. */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> IMPERATIVE = anyOf(IMPERATIVE_BUT_CHOOSE, CHOOSE);
 
     /**
      * What is said of objects or of players in the third person, by the word that their description begins with. That
@@ -1119,10 +1165,9 @@ final class Clauses {
      */
     @Rule("608.2c")
     static final Parser<Phrase<List<Effect>>> ABOUT = Parser.anyOf(
-            opening("target")
-                    .then(Parser.anyOf(
-                            sequence(References.ONE_TARGET_PLAYER, OF_PLAYERS, Clauses::said),
-                            sequence(References.ONE_TARGET_OBJECT, OF_OBJECTS, Clauses::said))),
+            Words.TARGET.then(Parser.anyOf(
+                    sequence(References.ONE_TARGET_PLAYER, OF_PLAYERS, Clauses::said),
+                    sequence(References.ONE_TARGET_OBJECT, OF_OBJECTS, Clauses::said))),
             opening("each")
                     .then(Parser.anyOf(
                             phrase("other")
@@ -1155,10 +1200,9 @@ final class Clauses {
                             sequence(References.THE_EXILED.map(Phrase::of), OF_OBJECTS, Clauses::said),
                             DamageClauses.NEXT_TIME)),
             sequence(References.ITS_CONTROLLER, OF_PLAYERS, Clauses::said),
-            opening("all")
-                    .then(Parser.anyOf(
-                            DamageClauses.REDIRECTED,
-                            sequence(References.ALL, anyOf(OF_OBJECTS, MUST_BLOCK, ANIMATED), Clauses::said))),
+            Words.ALL.then(Parser.anyOf(
+                    DamageClauses.REDIRECTED,
+                    sequence(References.ALL, anyOf(OF_OBJECTS, MUST_BLOCK, ANIMATED), Clauses::said))),
             phrase("X")
                     .then(Parser.anyOf(
                             X_IS.map(Clauses::one),
@@ -1173,7 +1217,7 @@ final class Clauses {
                     (amount, targets, clause) -> clause.apply(targets.apply(amount))),
             sequence(
                     sequence(
-                            References.UP_TO.followedBy(phrase("target")),
+                            References.UP_TO.followedBy(Words.TARGET_WITHIN),
                             References.TARGETED,
                             (quantity, targeted) -> targeted.apply(quantity)),
                     OF_OBJECTS,
@@ -1254,10 +1298,10 @@ final class Clauses {
     static final Parser<UnaryOperator<Phrase<List<Effect>>>> MODIFIER = anyOf(UNLESS, ONLY_IF, DELAYED);
 
     /**
-     * One instruction and what changes it, or what "you" may do. "You" is read once: "may" follows it, or what "you"
-     * do.
+     * One instruction and what changes it, or what "you" may do, when it does not begin with "choose". "You" is read
+     * once: "may" follows it, or what "you" do.
      */
-    static final Parser<Phrase<List<Effect>>> CLAUSE = anyOf(
+    static final Parser<Phrase<List<Effect>>> CLAUSE_BUT_CHOOSE = anyOf(
             opening("you")
                     .then(anyOf(
                             phrase("may")
@@ -1269,15 +1313,40 @@ final class Clauses {
                                                             MODIFIER, (effects, change) -> change.apply(effects)))),
                             Processes.COIN_FLIPS,
                             YOU.optionallyFollowedBy(MODIFIER, (effects, change) -> change.apply(effects)))),
-            NOT_YOU.optionallyFollowedBy(MODIFIER, (effects, change) -> change.apply(effects)));
+            anyOf(IMPERATIVE_BUT_CHOOSE, ABOUT)
+                    .optionallyFollowedBy(MODIFIER, (effects, change) -> change.apply(effects)));
 
-    /** One or more instructions. "Then" says only that they are followed in order, which they always are. */
+    /** One instruction and what changes it, or what "you" may do. */
+    static final Parser<Phrase<List<Effect>>> CLAUSE =
+            anyOf(CLAUSE_BUT_CHOOSE, CHOOSE.optionallyFollowedBy(MODIFIER, (effects, change) -> change.apply(effects)));
+
+    /**
+     * The rest of a sentence after its first instruction, which is read before it: what changes that instruction, and
+     * the instructions that follow it, up to the period.
+     */
     @Rule("608.2c")
-    static final Parser<Phrase<List<Effect>>> SENTENCE = sequence(
-                    anyOf(phrase("Then").then(CLAUSE), CLAUSE),
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> REST_OF_SENTENCE = Parser
+            .<Optional<UnaryOperator<Phrase<List<Effect>>>>, List<Phrase<List<Effect>>>,
+                    UnaryOperator<Phrase<List<Effect>>>>
+                    sequence(
+                            MODIFIER.optional(),
+                            JOINT.then(CLAUSE).zeroOrMore(),
+                            (change, others) -> first -> inOrder(
+                                    change.map(changed -> changed.apply(first)).orElse(first), others))
+            .followedBy(string("."));
+
+    /** One or more instructions that do not begin with "choose". */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> SENTENCE_BUT_CHOOSE = sequence(
+                    anyOf(phrase("Then").then(CLAUSE), CLAUSE_BUT_CHOOSE),
                     JOINT.then(CLAUSE).zeroOrMore(),
                     Clauses::inOrder)
             .followedBy(".");
+
+    /** One or more instructions. "Then" says only that they are followed in order, which they always are. */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> SENTENCE =
+            anyOf(SENTENCE_BUT_CHOOSE, sequence(CHOOSE, REST_OF_SENTENCE, (first, rest) -> rest.apply(first)));
 
     @Rule("118.12")
     static final Parser<Phrase<List<Effect>>> IF_PAID = sequence(
@@ -1343,7 +1412,8 @@ final class Clauses {
 
     /**
      * What can be true when a sentence is followed: what an object was like, as in "that land was nonbasic", or what
-     * these instructions made happen, as in "that player discards an artifact card this way".
+     * these instructions made happen, as in "that player discards an artifact card this way". A target player is not
+     * among the players: other words can follow one.
      */
     @Rule({"608.2c", "608.2h", "608.2i"})
     static final Parser<Phrase<Condition>> OUTCOME = Parser.anyOf(
@@ -1365,15 +1435,29 @@ final class Clauses {
                                                             new Selection.ControllerOf(scope.spellOrAbility()))),
                                             WAS.map(was -> was.apply(Scope::that)))),
                             sequence(References.THAT_ONE_BUT_SPELL, WAS, (object, was) -> was.apply(object)))),
-            sequence(References.PLAYERS_BUT_THAT, DISCARDED, (players, discarded) -> discarded.apply(players)));
+            sequence(
+                    References.PLAYERS_BUT_THAT_OR_TARGET,
+                    DISCARDED,
+                    (players, discarded) -> discarded.apply(players)));
 
-    /** A sentence that is followed only if something is true by then. */
+    /** A sentence that is followed only if something is true by then, after "If". */
     @Rule("608.2c")
-    static final Parser<Phrase<List<Effect>>> IF_TRUE =
-            sequence(phrase("If").then(OUTCOME).followedBy(","), SENTENCE, (condition, effects) -> scope -> {
-                var outcome = condition.in(scope);
-                return List.of(new Effect.If(outcome, effects.in(scope), List.of()));
-            });
+    static final Parser<Phrase<List<Effect>>> IF_TRUE = sequence(OUTCOME.followedBy(","), SENTENCE, Clauses::ifTrue);
+
+    /**
+     * What follows "If" and a target player: what these instructions made that player discard, and the sentence that is
+     * then followed, or the cards that the player has more than "you".
+     */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> IF_TARGET_PLAYER = sequence(
+            References.ONE_TARGET_PLAYER,
+            Parser.<Function<Phrase<Selection.OfPlayers>, Phrase<List<Effect>>>>anyOf(
+                    sequence(
+                            DISCARDED.followedBy(","),
+                            SENTENCE,
+                            (discarded, effects) -> player -> ifTrue(discarded.apply(player), effects)),
+                    DRAW_DIFFERENCE),
+            (player, rest) -> rest.apply(player));
 
     /**
      * What follows damage to an object, and deals other damage to it if it is of a kind: "If it's an artifact creature,
@@ -1415,40 +1499,125 @@ final class Clauses {
                 return List.of(first.getFirst(), new Effect.If(Conditions.HAD_A_CARD, then.in(scope), List.of()));
             });
 
-    /** What happens after coin flips, as in "If you win two or more flips, …" and "… has no effect". */
+    /** What happens after coin flips, after "If": "you win two or more flips, …" and "… has no effect". */
     @Rule({"101.3", "608.2c", "705.2"})
     static final Parser<Phrase<List<Effect>>> IF_FLIPPED = sequence(
-            opening("if").then(Processes.FLIPPED).followedBy(","),
+            Processes.FLIPPED.followedBy(","),
             SENTENCE,
             (condition, effects) -> effects.map(then -> List.of(new Effect.If(condition, then, List.of()))));
 
+    /**
+     * What "If" begins at the start of an instruction. The word is read once, and what follows it tells what the
+     * sentence depends on: what the instructions before it made happen, the card that was found, or coin flips.
+     */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> IF = phrase("If")
+            .then(Parser.anyOf(
+                    Words.TARGET.then(IF_TARGET_PLAYER), IF_TRUE, CardClauses.DEPENDING_ON_TYPE, IF_FLIPPED));
+
+    /** What "if" begins where an instruction follows a comma, as after the event of a triggered ability. */
+    @Rule("608.2c")
+    static final Parser<Phrase<List<Effect>>> LOWER_IF = phrase("if")
+            .then(Parser.anyOf(
+                    Words.TARGET.then(sequence(References.ONE_TARGET_PLAYER, DRAW_DIFFERENCE, Clauses::said)),
+                    IF_FLIPPED));
+
+    /** Instructions that do not begin with "choose", with the sentences after them that are about them. */
+    static final Parser<Phrase<List<Effect>>> INSTRUCTIONS_BUT_CHOOSE = aboutThem(
+            anyOf(
+                    IF_PAID,
+                    IF_DONE,
+                    IF_YOU_CANT,
+                    IF,
+                    LOWER_IF,
+                    changedByNext(SENTENCE_BUT_CHOOSE, (usual, change) -> change.apply(usual))),
+            (effects, change) -> change.apply(effects));
+
+    /** The rest of instructions after a first one, which is read before it, with the sentences that are about them. */
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> REST_OF_INSTRUCTIONS =
+            aboutThem(changedByNext(REST_OF_SENTENCE, Clauses::then), Clauses::then);
+
+    /** Instructions, with the sentences after them that are about them. */
+    static final Parser<Phrase<List<Effect>>> INSTRUCTIONS =
+            anyOf(INSTRUCTIONS_BUT_CHOOSE, sequence(CHOOSE, REST_OF_INSTRUCTIONS, (first, rest) -> rest.apply(first)));
+
     /** Everything that a spell or ability does. */
-    static final Parser<Phrase<List<Effect>>> EFFECTS = sequence(
-                    anyOf(
-                            IF_PAID,
-                            IF_DONE,
-                            IF_YOU_CANT,
-                            IF_TRUE,
-                            CardClauses.DEPENDING_ON_TYPE,
-                            IF_FLIPPED,
-                            SENTENCE.optionallyFollowedBy(ManaClauses.INSTEAD, (usual, instead) -> usual.map(instead))
-                                    .optionallyFollowedBy(DOUBLED, Clauses::instead)
-                                    .optionallyFollowedBy(DAMAGE_INSTEAD, (usual, instead) -> instead.apply(usual))),
-                    anyOf(
-                                    NO_REGENERATION.thenReturn(Following.NO_REGENERATION),
-                                    EXILE_INSTEAD.thenReturn(Following.EXILE))
-                            .optional(),
-                    (effects, following) -> following
-                            .map(sentence -> switch (sentence) {
-                                case NO_REGENERATION -> withoutRegeneration(effects);
-                                case EXILE -> exiledInstead(effects);
-                            })
-                            .orElse(effects))
-            .optionallyFollowedBy(IF_HAD_A_CARD, (effects, otherwise) -> otherwise.apply(effects))
-            .atLeastOnce()
-            .map(Clauses::concat);
+    static final Parser<Phrase<List<Effect>>> EFFECTS =
+            INSTRUCTIONS.atLeastOnce().map(Clauses::concat);
+
+    /** Everything that a spell or ability does, when it does not begin with "choose". */
+    static final Parser<Phrase<List<Effect>>> EFFECTS_BUT_CHOOSE = sequence(
+            INSTRUCTIONS_BUT_CHOOSE, INSTRUCTIONS.zeroOrMore(), (first, others) -> concat(prepend(first, others)));
+
+    /**
+     * Everything that a spell or ability does after its first instruction, which is read before it: "choose" can begin
+     * the modes as well.
+     */
+    static final Parser<UnaryOperator<Phrase<List<Effect>>>> AFTER_FIRST = sequence(
+            REST_OF_INSTRUCTIONS,
+            INSTRUCTIONS.zeroOrMore(),
+            (rest, others) -> first -> concat(prepend(rest.apply(first), others)));
 
     private Clauses() {}
+
+    /** Returns instructions that are followed only if something is true by then, which is found out first. */
+    @Rule("608.2c")
+    private static Phrase<List<Effect>> ifTrue(Phrase<Condition> condition, Phrase<List<Effect>> effects) {
+        return scope -> {
+            var outcome = condition.in(scope);
+            return List.of(new Effect.If(outcome, effects.in(scope), List.of()));
+        };
+    }
+
+    /** Returns what reads the rest of instructions and then changes all of them. */
+    private static UnaryOperator<Phrase<List<Effect>>> then(
+            UnaryOperator<Phrase<List<Effect>>> rest, UnaryOperator<Phrase<List<Effect>>> change) {
+        return first -> change.apply(rest.apply(first));
+    }
+
+    /**
+     * A plain sentence, and the sentences after it that change what it does: other mana, twice the damage, or other
+     * damage.
+     *
+     * @param sentence the sentence, or the rest of one
+     * @param changed what the sentence is once a sentence after it changes its instructions
+     */
+    @Rule("608.2c")
+    private static <T> Parser<T> changedByNext(
+            Parser<T> sentence, BiFunction<T, UnaryOperator<Phrase<List<Effect>>>, T> changed) {
+        return sentence.optionallyFollowedBy(
+                        ManaClauses.INSTEAD, (usual, instead) -> changed.apply(usual, effects -> effects.map(instead)))
+                .optionallyFollowedBy(
+                        DOUBLED, (usual, twice) -> changed.apply(usual, effects -> instead(effects, twice)))
+                .optionallyFollowedBy(DAMAGE_INSTEAD, changed);
+    }
+
+    /**
+     * Instructions, and the sentences after them that are about them: what can't be regenerated, a spell that is exiled
+     * instead, and what happens if a player had a card in hand.
+     *
+     * @param instructions the instructions, or the rest of them
+     * @param changed what the instructions are once a sentence after them changes them
+     */
+    @Rule("608.2c")
+    private static <T> Parser<T> aboutThem(
+            Parser<T> instructions, BiFunction<T, UnaryOperator<Phrase<List<Effect>>>, T> changed) {
+        return sequence(
+                        instructions,
+                        anyOf(
+                                        NO_REGENERATION.thenReturn(Following.NO_REGENERATION),
+                                        EXILE_INSTEAD.thenReturn(Following.EXILE))
+                                .optional(),
+                        (effects, following) -> following
+                                .map(sentence -> changed.apply(
+                                        effects,
+                                        switch (sentence) {
+                                            case NO_REGENERATION -> Clauses::withoutRegeneration;
+                                            case EXILE -> Clauses::exiledInstead;
+                                        }))
+                                .orElse(effects))
+                .optionallyFollowedBy(IF_HAD_A_CARD, changed);
+    }
 
     /** Each of the players shuffles their own hand and graveyard into their own library. */
     @Rule({"701.24c", "701.24d"})

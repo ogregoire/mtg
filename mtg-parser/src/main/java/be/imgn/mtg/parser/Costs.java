@@ -72,7 +72,7 @@ final class Costs {
     static final Parser<Phrase<CostComponent>> REMOVE_COUNTERS = sequence(
             opening("remove")
                     .then(Parser.<Removed>anyOf(
-                            phrase("all").thenReturn(new Removed.All()),
+                            Words.ALL_WITHIN.thenReturn(new Removed.All()),
                             phrase("a").thenReturn(Amount.of(1)),
                             Amounts.NUMBER)),
             Counters.KIND

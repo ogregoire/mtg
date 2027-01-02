@@ -1,6 +1,7 @@
 package be.imgn.mtg.parser;
 
 import static be.imgn.mtg.parser.Words.number;
+import static be.imgn.mtg.parser.Words.opening;
 import static be.imgn.mtg.parser.Words.phrase;
 import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
@@ -12,9 +13,11 @@ import be.imgn.mtg.oracle.select.PlayerZone;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Characteristic;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /** Numbers in effects. */
 @Rule("107.1")
@@ -68,23 +71,36 @@ final class Amounts {
                                     ? _ -> count(noun)
                                     : player -> count(permanents(noun).with(new ObjectFilter.ControlledBy(player))))));
 
+    /** How what is counted belongs to each object that a sentence is about, after a description that "other" begins. */
+    @Rule({"205.3m", "301.5a", "608.2f"})
+    static final Parser<Function<Function<UnaryOperator<Nouns.Description>, Noun>, Counted>> OF_EACH_ONE = anyOf(
+            phrase("attached to it")
+                    .thenReturn(noun -> attachedToIt(noun.apply(description -> description.after(Nouns.OTHER)))),
+            phrase("that shares at least one creature type with it")
+                    .thenReturn(noun -> sharingTypeWithIt(noun.apply(UnaryOperator.identity()))));
+
     /**
      * What is counted for the objects that a sentence is about, which "it" is in "for each Equipment attached to it".
+     * In "for each other creature that shares at least one creature type with it", "other" is said of "it" as well: the
+     * words after the description tell what "other" means, so it is read once before it.
      */
     @Rule({"301.5a", "608.2h"})
     static final Parser<Counted> FOR_EACH_OF_ITS = phrase("for each")
             .then(Parser.<Counted>anyOf(
-                    COUNTERS_ON_THIS.map(counters -> new Counted(_ -> counters, false)),
+                    COUNTERS_ON_THIS.map(counters -> new Counted(_ -> counters, Counting.ONCE)),
                     phrase("of the exiled cards")
-                            .thenReturn(new Counted(_ -> new Amount.Count(new Selection.Exiled()), false)),
+                            .thenReturn(new Counted(_ -> new Amount.Count(new Selection.Exiled()), Counting.ONCE)),
+                    opening("other")
+                            .then(sequence(
+                                    Nouns.NOUN_AFTER_ADJECTIVE,
+                                    OF_EACH_ONE.optional(),
+                                    (noun, ofEach) -> ofEach.map(counting -> counting.apply(noun))
+                                            .orElseGet(() ->
+                                                    once(noun.apply(description -> description.after(Nouns.OTHER)))))),
                     sequence(
-                            Nouns.NOUN,
+                            Nouns.NOUN_BUT_OTHER,
                             phrase("attached to it").optional(),
-                            (noun, attached) -> attached.isEmpty()
-                                    ? new Counted(_ -> count(noun), false)
-                                    : new Counted(
-                                            it -> count(permanents(noun).with(new ObjectFilter.AttachedTo(it))),
-                                            true))));
+                            (noun, attached) -> attached.isEmpty() ? once(noun) : attachedToIt(noun))));
 
     static final Parser<Stat> STAT = anyOf(
             phrase("power").thenReturn(Stat.POWER),
@@ -168,6 +184,24 @@ final class Amounts {
         return noun;
     }
 
+    private static Counted once(Noun noun) {
+        return new Counted(_ -> count(noun), Counting.ONCE);
+    }
+
+    private static Counted attachedToIt(Noun noun) {
+        return new Counted(it -> count(permanents(noun).with(new ObjectFilter.AttachedTo(it))), Counting.FOR_ITS_OWN);
+    }
+
+    /** The other permanents that have a creature type of the object that they are counted for. */
+    @Rule({"205.3m", "608.2f"})
+    private static Counted sharingTypeWithIt(Noun others) {
+        var it = new Selection.Each.It();
+        var sharing = permanents(others)
+                .with(new ObjectFilter.Other(it))
+                .with(new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, it));
+        return new Counted(_ -> count(sharing), Counting.FOR_EACH_ALIKE);
+    }
+
     static Amount times(Amount factor, Amount amount) {
         if (!(factor instanceof Amount.Fixed(var value))) {
             throw new UnclearTextException("X for each object");
@@ -176,10 +210,20 @@ final class Amounts {
     }
 
     /**
+     * How what a sentence counts depends on the objects that the sentence is about: not at all, by what belongs to each
+     * of them, as what is attached to it does, or by what each of them is like, as what shares a type with it.
+     */
+    enum Counting {
+        ONCE,
+        FOR_ITS_OWN,
+        FOR_EACH_ALIKE
+    }
+
+    /**
      * What a sentence counts.
      *
      * @param amount the amount, for the objects that the sentence is about
-     * @param isOfItsOwn whether what is counted belongs to each of those objects, as what is attached to it does
+     * @param counting how the amount depends on those objects
      */
-    record Counted(Function<Selection.OfObjects, Amount> amount, boolean isOfItsOwn) {}
+    record Counted(Function<Selection.OfObjects, Amount> amount, Counting counting) {}
 }

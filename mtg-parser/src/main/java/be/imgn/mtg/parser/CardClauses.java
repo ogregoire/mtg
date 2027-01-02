@@ -36,7 +36,7 @@ final class CardClauses {
     @Rule("701.23a")
     static final Parser<Phrase<Selection.OfPlayers>> LIBRARIES = Parser.<Phrase<Selection.OfPlayers>>anyOf(
             phrase("your library").thenReturn(Phrase.of(new Selection.You())),
-            opening("target")
+            Words.TARGET
                     .then(Parser.anyOf(
                             phrase("opponent's").thenReturn(PlayerGroup.OPPONENTS),
                             phrase("player's").thenReturn(PlayerGroup.ALL)))
@@ -157,10 +157,13 @@ final class CardClauses {
             .thenReturn(scope -> new Effect.Move(
                     scope.revealed(), new Destination.OnBottom(new PlayerZone.Library(new Selection.You()))));
 
-    /** The cards that were revealed from a library, except the one that ended the revealing, after "exile all". */
+    /**
+     * The cards that were revealed from a library, except the one that ended the revealing, after "exile all other
+     * cards".
+     */
     @Rule("701.20b")
     static final Parser<Phrase<Effect>> OTHER_REVEALED =
-            phrase("other cards revealed this way").thenReturn(scope -> new Effect.Exile(scope.otherRevealed()));
+            phrase("revealed this way").thenReturn(scope -> new Effect.Exile(scope.otherRevealed()));
 
     /**
      * The player who revealed cards from the top of their library puts the card that ended it onto the battlefield, and
@@ -220,9 +223,10 @@ final class CardClauses {
                 return new Effect.May(player, List.of(action.in(scope)));
             });
 
+    /** What happens to a card that was found if it is of a kind, and otherwise, after "If". */
     @Rule("608.2c")
     static final Parser<Phrase<List<Effect>>> DEPENDING_ON_TYPE = sequence(
-            phrase("If it's").then(Words.ARTICLE).then(Nouns.CARD).followedBy(","),
+            phrase("it's").then(Words.ARTICLE).then(Nouns.CARD).followedBy(","),
             anyOf(FOUND_CARDS, PLAYER_MAY).followedBy("."),
             phrase("Otherwise")
                     .followedBy(",")

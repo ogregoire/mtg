@@ -82,18 +82,17 @@ final class DamageClauses {
                             References.ANY_TARGET.followedBy(Words.THIS_TURN),
                             (amount, target) -> target.map(protectedTarget -> List.of(preventing(
                                     dealtTo((Selection.Subject) protectedTarget), new Prevented.Total(amount))))),
-                    phrase("all")
-                            .then(Parser.<Phrase<List<Effect>>>anyOf(
-                                    phrase("combat")
-                                            .then(WOULD_BE_DEALT)
-                                            .followedBy(Words.THIS_TURN)
-                                            .thenReturn(Phrase.of(List.of(preventing(
-                                                    new EventPattern.DealsDamage(
-                                                            new ObjectFilter.Any(),
-                                                            DamageRecipients.Anything.ANYTHING,
-                                                            DamageKind.COMBAT),
-                                                    new Prevented.All())))),
-                                    ALL_DAMAGE))));
+                    Words.ALL_WITHIN.then(Parser.<Phrase<List<Effect>>>anyOf(
+                            phrase("combat")
+                                    .then(WOULD_BE_DEALT)
+                                    .followedBy(Words.THIS_TURN)
+                                    .thenReturn(Phrase.of(List.of(preventing(
+                                            new EventPattern.DealsDamage(
+                                                    new ObjectFilter.Any(),
+                                                    DamageRecipients.Anything.ANYTHING,
+                                                    DamageKind.COMBAT),
+                                            new Prevented.All())))),
+                            ALL_DAMAGE))));
 
     /** The next damage of a source that is chosen as the prevention effect is created, after "the next time". */
     @Rule({"609.7a", "615.1a"})

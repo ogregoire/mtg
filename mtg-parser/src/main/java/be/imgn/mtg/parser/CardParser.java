@@ -117,14 +117,14 @@ public final class CardParser {
             indicator.add(read(Symbols.COLOR_LETTER, letter));
         }
         var abilities = new ArrayList<WrittenAbility>();
-        for (var paragraph : paragraphs(face, types)) {
+        var mentions = new Wording.Mentions();
+        for (var paragraph : paragraphs(face, types, mentions)) {
             abilities.addAll(paragraph.abilities());
             ignored.addAll(paragraph.ignored());
         }
         if (!face.oracleText().isEmpty()) {
-            var mentions = read(Wording.MENTIONS, text(face));
             try {
-                Wording.check(mentions, types, abilities);
+                Wording.check(mentions.inOrder(), types, abilities);
             } catch (UnclearTextException e) {
                 throw new CardParseException(text(face), String.valueOf(e.getMessage()));
             }
@@ -132,7 +132,9 @@ public final class CardParser {
         return new Face(new Named(face.name()), cost, setCopy(indicator), types, stats(face), abilities);
     }
 
-    private static List<Paragraph> paragraphs(FaceData face, TypeLine types) throws CardParseException {
+    /** Reads the text of a face once: the words that must agree with the rest of the card are reported meanwhile. */
+    private static List<Paragraph> paragraphs(FaceData face, TypeLine types, Wording.Mentions mentions)
+            throws CardParseException {
         if (face.oracleText().isEmpty()) {
             return List.of();
         }
@@ -140,7 +142,9 @@ public final class CardParser {
             throw new CardParseException(face.oracleText(), "The oracle text already contains ~");
         }
         var isSpell = types.cardTypes().stream().anyMatch(SPELLS::contains);
-        return read(isSpell ? Paragraphs.SPELL : Paragraphs.PERMANENT, text(face));
+        var text = text(face);
+        return Wording.<List<Paragraph>, CardParseException>reading(
+                mentions, () -> read(isSpell ? Paragraphs.SPELL : Paragraphs.PERMANENT, text));
     }
 
     private static Stats stats(FaceData face) throws CardParseException {

@@ -1,10 +1,5 @@
 package be.imgn.mtg.parser;
 
-import static be.imgn.mtg.parser.Words.opening;
-import static be.imgn.mtg.parser.Words.phrase;
-import static com.google.common.labs.parse.Parser.anyOf;
-import static com.google.common.labs.parse.Parser.consecutive;
-import static com.google.common.labs.parse.Parser.quotedBy;
 import static com.google.common.labs.parse.Parser.string;
 
 import be.imgn.mtg.annotations.Rule;
@@ -18,9 +13,15 @@ import be.imgn.mtg.oracle.type.EnchantmentType;
 import be.imgn.mtg.oracle.type.Subtype;
 import be.imgn.mtg.oracle.type.TypeLine;
 import com.google.common.labs.parse.Parser;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -30,36 +31,80 @@ import java.util.stream.Stream;
  */
 @Rule({"109.2", "201.5", "301.5a", "303.4b"})
 final class Wording {
-    private static final Parser<Optional<Mention>> MENTION = anyOf(
-                    opening("this")
-                            .then(anyOf(
-                                    Nouns.TYPE.map(Mention.This::new),
-                                    phrase("Aura").thenReturn(new Mention.ThisAura()),
-                                    phrase("Equipment").thenReturn(new Mention.ThisEquipment()),
-                                    phrase("permanent").thenReturn(new Mention.ThisPermanent()))),
-                    opening("enchanted").then(Nouns.TYPE.atLeastOnce()).map(Mention.Enchanted::new),
-                    opening("equipped").then(phrase("creature")).thenReturn(new Mention.Equipped()),
-                    opening("all").then(Nouns.TYPE).map(Mention.All::new),
-                    opening("target").then(Nouns.TYPE).map(Mention.All::new),
-                    anyOf(phrase("that's still").then(Words.ARTICLE), phrase("They're still"))
-                            .then(Nouns.TYPE)
-                            .map(Mention.Still::new))
-            .map(Optional::of);
-
-    /** The rest of the text. Reminder text is left out, and in quotes, "this" is another object. */
-    private static final Parser<Optional<Mention>> OTHER = anyOf(
-                    quotedBy("(", ")"),
-                    quotedBy("\"", "\""),
-                    string("\n"),
-                    consecutive(character -> character != ' ' && character != '\n', "a word"))
-            .thenReturn(Optional.empty());
-
-    /** Everything in a text that must agree with the rest of the card. */
-    static final Parser<List<Mention>> MENTIONS = anyOf(MENTION, OTHER)
-            .atLeastOnce()
-            .map(all -> all.stream().flatMap(Optional::stream).toList());
+    /** What the parsers report to while the text of a face is read. Outside of that, nothing is reported. */
+    private static final ScopedValue<Mentions> READING = ScopedValue.newInstance();
 
     private Wording() {}
+
+    /**
+     * Reads a text, and gives what its parsers report to the mentions.
+     *
+     * @param mentions what receives the words that must agree with the rest of the card
+     * @param read what reads the text
+     * @return what was read
+     */
+    static <T, X extends Throwable> T reading(Mentions mentions, ScopedValue.CallableOp<T, X> read) throws X {
+        return ScopedValue.where(READING, mentions).call(read);
+    }
+
+    /** A parser of words that must agree with the rest of the card, which reports them when it reads them. */
+    static <T> Parser<T> reporting(Parser<T> words, Function<? super T, Optional<Mention>> mention) {
+        return words.mapWithIndex((value, begin, end) -> {
+            if (READING.isBound()) {
+                mention.apply(value).ifPresent(found -> READING.get().mentions.put(begin, found));
+            }
+            return value;
+        });
+    }
+
+    /** "All" or "target": a type right after it is the type of the objects that the next words are about. */
+    static Parser<String> determiner(Parser<String> word) {
+        return word.mapWithIndex((value, begin, end) -> {
+            if (READING.isBound()) {
+                READING.get().determiners.add(end);
+            }
+            return value;
+        });
+    }
+
+    /** A card type, which is a mention when it comes right after "all" or "target". */
+    static Parser<CardType> type(Parser<CardType> type) {
+        return type.mapWithIndex((value, begin, end) -> {
+            if (READING.isBound()) {
+                READING.get().types.put(begin, value);
+            }
+            return value;
+        });
+    }
+
+    /** An ability in full between quotes, in which "this" is another object: what it mentions is left out. */
+    @Rule("113.1a")
+    static <T> Parser<T> quoted(Parser<T> ability) {
+        return Parser.sequence(
+                string("\"").mapWithIndex((quote, begin, end) -> begin),
+                ability,
+                string("\"").mapWithIndex((quote, begin, end) -> begin),
+                (opening, quoted, closing) -> {
+                    if (READING.isBound()) {
+                        READING.get().quotes.add(new Quote(opening, closing));
+                    }
+                    return quoted;
+                });
+    }
+
+    /** Returns what "this" and a word for the object with the ability mention. */
+    static Mention thisOne(String kind) {
+        return switch (kind) {
+            case "artifact" -> new Mention.This(CardType.ARTIFACT);
+            case "creature" -> new Mention.This(CardType.CREATURE);
+            case "enchantment" -> new Mention.This(CardType.ENCHANTMENT);
+            case "land" -> new Mention.This(CardType.LAND);
+            case "Aura" -> new Mention.ThisAura();
+            case "Equipment" -> new Mention.ThisEquipment();
+            case "permanent" -> new Mention.ThisPermanent();
+            default -> throw new IllegalArgumentException(kind);
+        };
+    }
 
     /**
      * Checks the words of a card.
@@ -137,6 +182,37 @@ final class Wording {
                         .map(other ->
                                 Stream.concat(kind.stream(), other.stream()).collect(Collectors.toSet())))
                 .toList();
+    }
+
+    /** Where an ability between quotes begins and ends in the text. */
+    private record Quote(int opening, int closing) {
+        boolean contains(int index) {
+            return opening < index && index < closing;
+        }
+    }
+
+    /**
+     * The words of a text that must agree with the rest of the card, as the parsers of those words report them while
+     * the text is read. A parser reports what it reads even when the alternative that it is part of fails later: the
+     * words are then the same ones at the same place, so each place is kept once.
+     */
+    static final class Mentions {
+        private final Map<Integer, Mention> mentions = new HashMap<>();
+        private final Map<Integer, CardType> types = new HashMap<>();
+        private final Set<Integer> determiners = new HashSet<>();
+        private final List<Quote> quotes = new ArrayList<>();
+
+        /** Returns everything that was mentioned outside of quotes, in the order of the text. */
+        List<Mention> inOrder() {
+            var all = new TreeMap<>(mentions);
+            types.forEach((begin, type) -> {
+                if (determiners.contains(begin - 1)) {
+                    all.put(begin, new Mention.All(type));
+                }
+            });
+            all.keySet().removeIf(index -> quotes.stream().anyMatch(quote -> quote.contains(index)));
+            return List.copyOf(all.values());
+        }
     }
 
     /** Words that must agree with the rest of the card. */

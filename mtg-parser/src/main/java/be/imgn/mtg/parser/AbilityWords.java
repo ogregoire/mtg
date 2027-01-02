@@ -5,7 +5,6 @@ import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /** The words before a dash that have no rules meaning. */
 @Rule("207.2c")
@@ -83,9 +82,7 @@ final class AbilityWords {
      * first word.
      */
     static final Parser<String> PREFIX = Words.named(
-                    ALL.stream()
-                            .flatMap(word -> Stream.of(word, capitalised(word)))
-                            .collect(Collectors.toMap(word -> word, word -> word)),
+                    ALL.stream().map(AbilityWords::capitalised).collect(Collectors.toMap(word -> word, word -> word)),
                     Words::phrase)
             .followedBy("—");
 

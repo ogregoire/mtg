@@ -23,6 +23,18 @@ final class Words {
 
     static final Parser<String> UNTIL_END_OF_TURN = phrase("until end of turn");
 
+    /** "All", where a sentence can begin. A type right after it is compared with the rest of the card. */
+    static final Parser<String> ALL = Wording.determiner(opening("all"));
+
+    /** "All" within a sentence. */
+    static final Parser<String> ALL_WITHIN = Wording.determiner(phrase("all"));
+
+    /** "Target", where a sentence can begin. A type right after it is compared with the rest of the card. */
+    static final Parser<String> TARGET = Wording.determiner(opening("target"));
+
+    /** "Target" within a sentence. */
+    static final Parser<String> TARGET_WITHIN = Wording.determiner(phrase("target"));
+
     private static final Map<String, Integer> NUMBERS = Map.of(
             "one", 1, "two", 2, "three", 3, "four", 4, "five", 5, "six", 6, "seven", 7, "eight", 8, "nine", 9, "ten",
             10);

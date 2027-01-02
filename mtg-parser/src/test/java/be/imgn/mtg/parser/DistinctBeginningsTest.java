@@ -59,33 +59,15 @@ class DistinctBeginningsTest {
      * test fails until it is.
      */
     private static final Map<String, Set<String>> KNOWN = Map.ofEntries(
-            // One word with two readings: "Will of the council" is an ability word and Will is a planeswalker type
-            // that can begin a description, and "spell mastery" is an ability word and "spell" is a noun.
+            // "Will of the council —" is an ability word, and Will is a planeswalker type that begins a description.
             known("Paragraphs.SPELL", "will"),
-            known("Paragraphs.PERMANENT", "will spell"),
-            // A cost before a colon and an instruction begin with the same verbs and are two grammars with two models:
-            // a cost is not an effect. "This spell can't be countered" is a static ability, and "this creature deals"
-            // begins an instruction.
+            known("Paragraphs.PERMANENT", "will"),
+            // "Sacrifice a creature: Draw a card." is a cost and "Sacrifice a creature." an effect, with two models.
+            // "This spell can't be countered." is a static ability, and "This spell deals" begins an instruction.
             known("Paragraphs.OF_SPELL", "discard exile pay remove sacrifice tap this ~"),
-            // "Choose one —" begins the modes, and "choose" an instruction, four choices below the instructions.
-            known("Activations.INSTRUCTIONS", "choose"),
-            // Instructions of several sentences, "You may pay …. If you do, …" and "Sacrifice …. If you can't, …",
-            // begin with a sentence that is also an instruction on its own, or with a cost; "If" begins a condition
-            // on the sentences before it, and a sentence.
-            known("Clauses.EFFECTS", "discard exile if remove sacrifice tap you"),
-            // "exile all other cards revealed this way" and "exile all other creatures": the description of objects
-            // reads "other" itself.
-            known("Clauses.EXILE", "other"),
-            // An event and a state can follow "When", and both can be about the same things.
-            known("Events.TRIGGER", "this a an you ~"),
-            // A static ability can be about permanents, about spells, or about each object of a group on its own, and
-            // these begin with the same determiner and then with two descriptions, of permanents and of spells.
-            known("Statics.OTHER_EFFECT", "each"),
-            known("Statics.SENTENCE", "all each this"),
-            known("Statics.STATIC", "all each a this you"));
-
-    /** The choices of which two alternatives begin with a description of objects, whatever its first word is. */
-    private static final Set<String> AFTER_A_DESCRIPTION = Set.of("Statics.SENTENCE", "Statics.STATIC");
+            // "Sacrifice a creature. If you can't, …" pays a cost where "Sacrifice a creature." is an effect, and
+            // "You may pay {2}. If you do, …" pays one where "You may draw a card." is an instruction.
+            known("Clauses.INSTRUCTIONS_BUT_CHOOSE", "discard exile remove sacrifice tap you"));
 
     @Test
     void alternativesBeginWithDifferentWords() throws Exception {
@@ -94,8 +76,7 @@ class DistinctBeginningsTest {
         found.forEach((owner, words) -> {
             var known = KNOWN.getOrDefault(owner, Set.of());
             for (var word : words) {
-                if (!known.contains(word.toLowerCase(Locale.ROOT))
-                        && !(AFTER_A_DESCRIPTION.contains(owner) && isDescription(word))) {
+                if (!known.contains(word.toLowerCase(Locale.ROOT))) {
                     unexpected.add(owner + ": " + word);
                 }
             }
@@ -153,14 +134,6 @@ class DistinctBeginningsTest {
 
     private static Map.Entry<String, Set<String>> known(String owner, String words) {
         return Map.entry(owner, Set.of(words.split(" ")));
-    }
-
-    private static boolean isDescription(String word) {
-        try {
-            return firstWords(GrammarWalk.beginnings(Nouns.NOUN)).stream().anyMatch(word::equalsIgnoreCase);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static Map<String, Set<String>> shared() throws ReflectiveOperationException {

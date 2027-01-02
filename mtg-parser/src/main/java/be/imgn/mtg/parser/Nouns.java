@@ -34,14 +34,19 @@ import com.google.mu.util.CharPredicate;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /** Descriptions of objects, such as "nonblack creature with flying you control". */
 @Rule("109.2")
 final class Nouns {
+    /** What the object that has the ability is, after "this", when it is a permanent. */
+    static final Parser<String> THIS_PERMANENT_KIND = Wording.reporting(
+            phrase("artifact", "Aura", "creature", "enchantment", "Equipment", "land", "permanent"),
+            kind -> Optional.of(Wording.thisOne(kind)));
+
     /** What the object that has the ability is, after "this". */
-    static final Parser<String> THIS_KIND =
-            phrase("artifact", "Aura", "creature", "enchantment", "Equipment", "land", "permanent", "spell");
+    static final Parser<String> THIS_KIND = anyOf(THIS_PERMANENT_KIND, phrase("spell"));
 
     /** The object that has the ability: its name, or "this" and what it is. */
     @Rule("201.5")
@@ -50,12 +55,25 @@ final class Nouns {
     /** What an Aura enchants, or the creature that an Equipment equips. */
     @Rule({"303.4b", "301.5a"})
     static final Parser<Selection.OfObjects> ATTACHED = Parser.<Selection.OfObjects>anyOf(
-            opening("enchanted")
-                    .then(anyOf(
-                            phrase("artifact").optionallyFollowedBy(phrase("creature")),
-                            phrase("creature", "enchantment", "land", "permanent")))
+            Wording.reporting(
+                            opening("enchanted")
+                                    .then(Parser.<List<CardType>>anyOf(
+                                            phrase("artifact")
+                                                    .then(phrase("creature")
+                                                            .thenReturn(List.of(CardType.ARTIFACT, CardType.CREATURE))
+                                                            .orElse(List.of(CardType.ARTIFACT))),
+                                            phrase("creature").thenReturn(List.of(CardType.CREATURE)),
+                                            phrase("enchantment").thenReturn(List.of(CardType.ENCHANTMENT)),
+                                            phrase("land").thenReturn(List.of(CardType.LAND)),
+                                            phrase("permanent").thenReturn(List.of()))),
+                            types -> Optional.of(types)
+                                    .filter(named -> !named.isEmpty())
+                                    .map(Wording.Mention.Enchanted::new))
                     .thenReturn(new Selection.Enchanted()),
-            opening("equipped").then(phrase("creature")).thenReturn(new Selection.Equipped()));
+            Wording.reporting(
+                            opening("equipped").then(phrase("creature")),
+                            _ -> Optional.of(new Wording.Mention.Equipped()))
+                    .thenReturn(new Selection.Equipped()));
 
     static final Parser<Color> COLOR = anyOf(
             opening("white").thenReturn(Color.WHITE),
@@ -64,14 +82,24 @@ final class Nouns {
             opening("red").thenReturn(Color.RED),
             opening("green").thenReturn(Color.GREEN));
 
-    static final Parser<CardType> TYPE = anyOf(
+    static final Parser<CardType> TYPE = Wording.type(anyOf(
             opening("artifacts").or(opening("artifact")).thenReturn(CardType.ARTIFACT),
             opening("creatures").or(opening("creature")).thenReturn(CardType.CREATURE),
             opening("enchantments").or(opening("enchantment")).thenReturn(CardType.ENCHANTMENT),
             opening("instants").or(opening("instant")).thenReturn(CardType.INSTANT),
             opening("lands").or(opening("land")).thenReturn(CardType.LAND),
             opening("planeswalkers").or(opening("planeswalker")).thenReturn(CardType.PLANESWALKER),
-            opening("sorceries").or(opening("sorcery")).thenReturn(CardType.SORCERY));
+            opening("sorceries").or(opening("sorcery")).thenReturn(CardType.SORCERY)));
+
+    /** The type that an object keeps when it becomes something else: "that's still a land". */
+    @Rule("205.1b")
+    static final Parser<CardType> STILL_A = Wording.reporting(
+            phrase("that's still a").then(TYPE), type -> Optional.of(new Wording.Mention.Still(type)));
+
+    /** The type that objects keep, in a sentence of its own: "They're still lands". */
+    @Rule("205.1b")
+    static final Parser<CardType> THEYRE_STILL =
+            Wording.reporting(phrase("They're still").then(TYPE), type -> Optional.of(new Wording.Mention.Still(type)));
 
     static final Parser<Supertype> SUPERTYPE = anyOf(
             phrase("basic").thenReturn(Supertype.BASIC),
@@ -310,8 +338,10 @@ final class Nouns {
      */
     @Rule({"201.2", "201.3"})
     static final Parser<ObjectFilter> NAMED = phrase("named")
-            .then(Parser.consecutive(CharPredicate.WORD.or('\'').or('-'), "a name")
-                    .suchThat(word -> Character.isUpperCase(word.charAt(0)), "a name")
+            .then(Parser.literally(
+                            Parser.one(Character::isUpperCase, "a name"),
+                            Parser.zeroOrMore(CharPredicate.WORD.or('\'').or('-'), "a name"))
+                    .source()
                     .atLeastOnce())
             .map(words -> new ObjectFilter.WithName(new Named(String.join(" ", words))));
 
@@ -343,29 +373,48 @@ final class Nouns {
                     .map(Nouns::spell),
             SPELL_WORD.thenReturn(ObjectFilter.State.SPELL));
 
-    /** Permanents. A description that goes on with "card" or "spell" is not one of permanents. */
-    static final Parser<ObjectFilter> PERMANENT = sequence(
-                    DESCRIPTION.notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell"),
-                    SUFFIX.zeroOrMore(),
-                    Nouns::permanents)
+    /** Permanents: a description, and the qualities that follow it. */
+    static final Parser<ObjectFilter> PERMANENT = sequence(DESCRIPTION, SUFFIX.zeroOrMore(), Nouns::permanents)
             .suchThat(Optional::isPresent, "a clear description of permanents")
             .map(Optional::orElseThrow);
 
-    /** What makes the description before it one of spells or cards. */
-    static final Parser<Function<Description, Noun>> SPELL_OR_CARD = Parser.anyOf(
-            SPELL_WORD
-                    .<Function<Description, Noun>>thenReturn(
-                            description -> new Noun(spell(description.of(Described.SPELLS)), Zone.STACK))
-                    .optionallyFollowedBy(
-                            phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
-                            (noun, single) ->
-                                    description -> noun.apply(description).with(single)),
+    /**
+     * Permanents or spells: the noun that follows the description decides. "Spell" makes it one of spells, and anything
+     * else one of permanents, with the qualities that follow it.
+     */
+    @Rule({"109.2", "109.2b"})
+    static final Parser<Group> PERMANENT_OR_SPELL = Parser.anyOf(
             sequence(
-                    CARD_WORD.then(anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE))
-                            .zeroOrMore()),
-                    CARD_PLACE,
-                    (chosen, place) ->
-                            description -> place.with(allOf(List.of(description.of(Described.CARDS), allOf(chosen))))));
+                            DESCRIPTION,
+                            SPELL_WORD
+                                    .<Function<Description, Optional<Group>>>thenReturn(before ->
+                                            Optional.of(new Group(Described.SPELLS, before.of(Described.SPELLS))))
+                                    .or(SUFFIX.zeroOrMore()
+                                            .map(suffixes -> before -> permanents(before, suffixes)
+                                                    .map(filter -> new Group(Described.PERMANENTS, filter)))),
+                            (before, noun) -> noun.apply(before))
+                    .suchThat(Optional::isPresent, "a clear description of permanents")
+                    .map(Optional::orElseThrow),
+            SPELL_WORD.thenReturn(new Group(Described.SPELLS, new ObjectFilter.Any())));
+
+    /** What makes the description before it one of spells. */
+    static final Parser<Function<Description, Noun>> SPELL_NOUN = SPELL_WORD
+            .<Function<Description, Noun>>thenReturn(
+                    description -> new Noun(spell(description.of(Described.SPELLS)), Zone.STACK))
+            .optionallyFollowedBy(
+                    phrase("with a single target").thenReturn(new ObjectFilter.WithSingleTarget()),
+                    (noun, single) -> description -> noun.apply(description).with(single));
+
+    /** What cards are like and where they are, after the word "card", which makes the description one of cards. */
+    static final Parser<Function<Description, Noun>> CARDS_IN_PLACE = sequence(
+            anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE)).zeroOrMore(),
+            CARD_PLACE,
+            (chosen, place) ->
+                    description -> place.with(allOf(List.of(description.of(Described.CARDS), allOf(chosen)))));
+
+    /** What makes the description before it one of spells or cards. */
+    static final Parser<Function<Description, Noun>> SPELL_OR_CARD =
+            Parser.anyOf(SPELL_NOUN, CARD_WORD.then(CARDS_IN_PLACE));
 
     /** An ability on the stack, and what its source is like: "activated ability from an artifact source". */
     @Rule({"113.3b", "113.7"})
@@ -393,9 +442,39 @@ final class Nouns {
     /** Objects whose description does not begin with "other": what follows "each" when it is not "each other". */
     static final Parser<Noun> NOUN_BUT_OTHER = anyOf(described(DESCRIPTION_BUT_OTHER, Description.NONE), ABILITY);
 
+    /** Objects that words after an adjective describe, which is read before them: "other" before "green creatures". */
+    static final Parser<Function<UnaryOperator<Description>, Noun>> DESCRIBED_AFTER_ADJECTIVE = sequence(
+                    DESCRIPTION,
+                    SPELL_OR_CARD
+                            .<Function<Description, Optional<Noun>>>map(
+                                    noun -> before -> Optional.of(noun.apply(before)))
+                            .or(SUFFIX.zeroOrMore()
+                                    .map(suffixes -> before -> permanents(before, suffixes)
+                                            .map(filter -> new Noun(filter, Zone.BATTLEFIELD)))),
+                    (before, noun) -> (Function<UnaryOperator<Description>, Optional<Noun>>)
+                            adjective -> noun.apply(adjective.apply(before)))
+            .suchThat(noun -> noun.apply(UnaryOperator.identity()).isPresent(), "a clear description of objects")
+            .map(noun -> adjective -> noun.apply(adjective).orElseThrow());
+
+    /**
+     * The rest of a description of objects that begins with an adjective, which is read before it. The words after the
+     * description can say what that adjective means, so the noun is a function of what it adds.
+     */
+    static final Parser<Function<UnaryOperator<Description>, Noun>> NOUN_AFTER_ADJECTIVE = Parser.anyOf(
+            DESCRIBED_AFTER_ADJECTIVE,
+            SPELL_OR_CARD.map(noun -> adjective -> noun.apply(adjective.apply(Description.NONE))));
+
+    /**
+     * The rest of a description of objects that begins with "other", when the word "card" does not follow "other" at
+     * once: other words can follow "other cards".
+     */
+    static final Parser<Noun> NOUN_AFTER_OTHER_BUT_CARDS = Parser.anyOf(
+            DESCRIBED_AFTER_ADJECTIVE.map(noun -> noun.apply(description -> description.after(OTHER))),
+            SPELL_NOUN.map(noun -> noun.apply(Description.NONE.after(OTHER))));
+
     /** The rest of a description of objects that begins with "other", which is read before it. */
     static final Parser<Noun> NOUN_AFTER_OTHER =
-            described(DESCRIPTION.map(description -> description.after(OTHER)), Description.NONE.after(OTHER));
+            NOUN_AFTER_ADJECTIVE.map(noun -> noun.apply(description -> description.after(OTHER)));
 
     private Nouns() {}
 
@@ -416,7 +495,6 @@ final class Nouns {
                                                 .map(suffixes -> before -> permanents(before, suffixes)
                                                         .map(filter -> new Noun(filter, Zone.BATTLEFIELD)))),
                                 (before, noun) -> noun.apply(before))
-                        .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
                         .suchThat(Optional::isPresent, "a clear description of objects")
                         .map(Optional::orElseThrow),
                 SPELL_OR_CARD.map(noun -> noun.apply(none)));
@@ -518,6 +596,14 @@ final class Nouns {
         CARDS,
         SPELLS
     }
+
+    /**
+     * Permanents or spells that are described.
+     *
+     * @param described which of the two
+     * @param filter the description
+     */
+    record Group(Described described, ObjectFilter filter) {}
 
     /**
      * The words before a possible "card" or "spell".

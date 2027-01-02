@@ -62,47 +62,9 @@ import java.util.stream.Stream;
 final class Statics {
     static final ObjectFilter ANY = new ObjectFilter.Any();
 
-    static final Parser<Selection.OfObjects> SUBJECT = Parser.anyOf(
-            References.THIS.thenReturn(new Selection.This()),
-            References.ATTACHED,
-            anyOf(opening("all").then(Nouns.PERMANENT), opening("each").then(Nouns.PERMANENT), Nouns.PERMANENT)
-                    .map(filter -> new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))));
-
-    /**
-     * A change that is different for each object, as in "for each other creature that shares a creature type with it".
-     */
-    @Rule({"608.2f", "613.4c"})
-    static final Parser<Continuous> CHANGE_OF_EACH = sequence(
-            phrase("Each").then(Nouns.PERMANENT).followedBy(phrase("gets")),
-            Changes.SIZE.followedBy(phrase("for each other")),
-            Nouns.PERMANENT.followedBy(phrase("that shares at least one creature type with it")),
-            (changed, size, others) -> {
-                var count = new Amount.Count(new Objects(
-                        Zone.BATTLEFIELD,
-                        Nouns.allOf(List.of(
-                                others,
-                                new ObjectFilter.Other(new Selection.Each.It()),
-                                new ObjectFilter.SharesWith(Characteristic.CREATURE_TYPE, new Selection.Each.It())))));
-                return new Continuous.Modify(
-                        new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
-                        List.of(Changes.forEach(size, count)));
-            });
-
-    /**
-     * Permanents that are creatures besides their other types, each with a size of its own: "is an artifact creature
-     * with power and toughness each equal to its mana value".
-     */
-    @Rule({"205.1b", "608.2f", "613.4b"})
-    static final Parser<Continuous> ANIMATION_OF_EACH = phrase("Each")
-            .then(Nouns.PERMANENT)
-            .followedBy(phrase("is an artifact creature with power and toughness each equal to its mana value"))
-            .map(changed -> new Continuous.Modify(
-                    new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
-                    List.of(
-                            new Modification.AddTypes(
-                                    new TypeLine(Set.of(), Sets.set(CardType.ARTIFACT, CardType.CREATURE), Set.of())),
-                            new Modification.SetPowerAndToughness(
-                                    new Size.Each(new Amount.StatOf(Stat.MANA_VALUE, new Selection.Each.It()))))));
+    /** Only creatures can block, so only all creatures are told to block if able. */
+    @Rule("509.1a")
+    static final ObjectFilter CREATURES = new ObjectFilter.OfType(CardType.CREATURE);
 
     @Rule({"120.3a", "614.1a"})
     static final Parser<Continuous> MINIMUM_LIFE = sequence(
@@ -149,10 +111,10 @@ final class Statics {
             .map(replacement -> new Continuous.Replace(
                     new EventPattern.CardDraw(new Selection.EachPlayer(PlayerGroup.ALL)), replacement, Uses.ALWAYS));
 
-    /** Coins that are flipped instead of one coin, some of which are ignored. */
+    /** Coins that are flipped instead of one coin, some of which are ignored, after "If you". */
     @Rule({"614.1a", "705.3"})
     static final Parser<Continuous> COIN_REPLACEMENT = sequence(
-            phrase("you would flip a coin")
+            phrase("would flip a coin")
                     .followedBy(",")
                     .then(phrase("instead flip"))
                     .then(Amounts.NUMBER)
@@ -196,12 +158,16 @@ final class Statics {
             DAMAGE_TO,
             (sources, replacement) -> replacement.apply(sources));
 
+    /** What is replaced, after "If a": the draw of a player, or the damage of a source. */
+    @Rule("614.1a")
+    static final Parser<Continuous> REPLACEMENT_OF_A = anyOf(DRAW_REPLACEMENT, DAMAGE_REPLACEMENT);
+
     /** What is replaced, after "If": each alternative begins with a word of its own. */
     @Rule("614.1a")
     static final Parser<Continuous> REPLACEMENT = anyOf(
-            phrase("a").then(anyOf(DRAW_REPLACEMENT, DAMAGE_REPLACEMENT)),
+            phrase("a").then(REPLACEMENT_OF_A),
             phrase("an").then(DAMAGE_REPLACEMENT),
-            COIN_REPLACEMENT);
+            phrase("you").then(COIN_REPLACEMENT));
 
     @Rule({"208.2a", "604.3"})
     static final Parser<Size> DEFINED_SIZE = string("'s")
@@ -259,7 +225,7 @@ final class Statics {
             .then(anyOf(Conditions.GREATER_POWER_ALSO, Conditions.DEFENDER_CONTROLS))
             .map(Statics::unless);
 
-    /** What follows "can't be": "blocked", and by what, or "countered", which only a spell can say of itself. */
+    /** What follows "can't be": "blocked", and by what, or "countered", which is said of spells. */
     @Rule({"101.2", "509.1b"})
     static final Parser<Said> CANT_BE = Parser.<Said>anyOf(
             phrase("blocked")
@@ -267,7 +233,7 @@ final class Statics {
                     .map(by -> Said.combat(creatures -> by.<Continuous>map(
                                     blockers -> new Continuous.CantBeBlocked(creatures, blockers))
                             .orElseGet(() -> new Continuous.CantBeBlocked(creatures)))),
-            phrase("countered").thenReturn(Said.ofThis(List.of(new Continuous.CantBeCountered(ObjectFilter.self())))));
+            phrase("countered").thenReturn(Said.ofSpells(Continuous.CantBeCountered::new)));
 
     /** What follows "can't block": nothing, what can't be blocked, a second restriction, or a condition. */
     @Rule({"509.1b", "509.1d"})
@@ -366,7 +332,8 @@ final class Statics {
 
     /**
      * The change of size after "gets", which can count something for the objects that get it, and what "and" adds. A
-     * size that counts what is attached to each object is not read together with abilities.
+     * size that counts what is attached to each object is not read together with abilities, and one that counts what
+     * each object is like is not read together with anything.
      */
     @Rule({"301.5a", "613.4c"})
     static final Parser<Said> GETS = Changes.GET.then(sequence(
@@ -377,12 +344,24 @@ final class Statics {
             .suchThat(Optional::isPresent, "a size that is not counted for each object, or no abilities")
             .map(Optional::orElseThrow));
 
-    /** What a permanent is besides its other types, as in "is a 5/6 green Treefolk creature that's still a land". */
+    /** What a permanent is besides its other types, as in "a 5/6 green Treefolk creature that's still a land". */
     @Rule({"205.1b", "613.1d"})
-    static final Parser<List<Modification>> ANIMATION = Words.ARTICLE
-            .then(Changes.CREATURE)
-            .followedBy(phrase("that's still a"))
-            .followedBy(Nouns.TYPE);
+    static final Parser<List<Modification>> ANIMATION = Changes.CREATURE.followedBy(Nouns.STILL_A);
+
+    /**
+     * Permanents that are creatures besides their other types, each with a size of its own: "an artifact creature with
+     * power and toughness each equal to its mana value".
+     */
+    @Rule({"205.1b", "608.2f", "613.4b"})
+    static final Parser<Said> ANIMATION_OF_EACH = phrase(
+                    "artifact creature with power and toughness each equal to its mana value")
+            .thenReturn(Said.ofEach(changed -> List.of(new Continuous.Modify(
+                    changed,
+                    List.of(
+                            new Modification.AddTypes(
+                                    new TypeLine(Set.of(), Sets.set(CardType.ARTIFACT, CardType.CREATURE), Set.of())),
+                            new Modification.SetPowerAndToughness(
+                                    new Size.Each(new Amount.StatOf(Stat.MANA_VALUE, new Selection.Each.It()))))))));
 
     /** What objects are: of the color that was chosen, or of a basic land type and of no other. */
     @Rule({"105.3", "305.7", "607.2d"})
@@ -427,7 +406,7 @@ final class Statics {
             RULE_OR_RESTRICTIONS,
             GETS,
             changed(Changes.GAIN_ONLY.then(Changes.ABILITIES)),
-            changed(phrase("is").then(ANIMATION)),
+            phrase("is").then(Words.ARTICLE).then(anyOf(changed(ANIMATION), ANIMATION_OF_EACH)),
             changed(phrase("are").then(ARE)),
             ABOUT_THIS);
 
@@ -471,9 +450,7 @@ final class Statics {
      * period ends the sentence.
      */
     @Rule({"113.1a", "613.1f"})
-    static final Parser<Said> QUOTED_ABILITY = string("\"")
-            .then(anyOf(Activations.ACTIVATED, Activations.TRIGGERED))
-            .followedBy("\"")
+    static final Parser<Said> QUOTED_ABILITY = Wording.quoted(anyOf(Activations.ACTIVATED, Activations.TRIGGERED))
             .map(ability -> Said.change(objects ->
                     List.of(new Continuous.Modify(objects, List.of(new Modification.GainAbility(ability))))));
 
@@ -579,8 +556,9 @@ final class Statics {
                                             new Selection.ExiledWith(new Selection.This()))))))),
             results(new Selection.EachPlayer(PlayerGroup.ALL)));
 
+    /** What all creatures must block if they are able to, after "All creatures". */
     @Rule("509.1c")
-    static final Parser<Continuous> LURE = phrase("All creatures able to block")
+    static final Parser<Continuous> ABLE_TO_BLOCK = phrase("able to block")
             .then(anyOf(References.THIS.thenReturn(new Selection.This()), References.ATTACHED))
             .followedBy(phrase("do so"))
             .map(attacker -> new Continuous.MustBlock(ANY, ObjectFilter.among(attacker)));
@@ -610,20 +588,21 @@ final class Statics {
                     .then(TURN_OF_EACH)
                     .map(turn -> (spells, mana) -> new Continuous.CostMore(spells, mana, unless(turn))));
 
+    /** What each spell of a kind costs more, after the words that describe those spells. */
     @Rule("601.2f")
-    static final Parser<Continuous> SPELL_COST = Parser.<Continuous>anyOf(
-            sequence(
-                    phrase("Each").then(Nouns.KIND_OF_SPELL).followedBy(phrase("costs")),
-                    Symbols.MANA_COST.followedBy(phrase("more to cast")),
-                    MORE_TO_CAST.orElse(Continuous.CostMore::new),
-                    (spells, mana, more) -> more.apply(
-                            new Selection.Each(
-                                    new Objects(Zone.STACK, Nouns.allOf(List.of(ObjectFilter.State.SPELL, spells)))),
-                            mana)),
-            phrase("this spell costs")
-                    .then(Symbols.MANA_COST)
-                    .followedBy(phrase("less to cast"))
-                    .map(mana -> new Continuous.CostLess(new Selection.This(), mana)));
+    static final Parser<Function<ObjectFilter, Continuous>> COSTS_MORE = sequence(
+            phrase("costs").then(Symbols.MANA_COST).followedBy(phrase("more to cast")),
+            MORE_TO_CAST.orElse(Continuous.CostMore::new),
+            (mana, more) -> spells -> more.apply(
+                    new Selection.Each(new Objects(Zone.STACK, Nouns.allOf(List.of(ObjectFilter.State.SPELL, spells)))),
+                    mana));
+
+    /** What the spell with the ability costs less, after "this spell". */
+    @Rule("601.2f")
+    static final Parser<Continuous> COSTS_LESS = phrase("costs")
+            .then(Symbols.MANA_COST)
+            .followedBy(phrase("less to cast"))
+            .map(mana -> new Continuous.CostLess(new Selection.This(), mana));
 
     /**
      * What the equip costs of a player cost less, whichever Equipment they are paid for. This follows "Equip", which
@@ -635,10 +614,6 @@ final class Statics {
             .followedBy(phrase("less"))
             .followedBy(".")
             .map(mana -> always(new Continuous.EquipCostLess(new Selection.You(), mana)));
-
-    @Rule({"101.2", "109.2b"})
-    static final Parser<Continuous> COUNTERING =
-            Nouns.KIND_OF_SPELL.followedBy(phrase("can't be countered")).map(Continuous.CantBeCountered::new);
 
     /** A static ability that instants and sorceries can also have. */
     @Rule({"113.6g", "701.6a"})
@@ -657,34 +632,29 @@ final class Statics {
                     .orElse(new ActivatedAbilities.Any()),
             Continuous.CantBeActivated::new);
 
-    /** A sentence that does not begin with the objects that it is about, nor with "As" or "If", without its period. */
+    /**
+     * A sentence that begins neither with the objects or the players that it is about, nor with "As" or "If", without
+     * its period.
+     */
     static final Parser<List<Continuous>> OTHER_EFFECT = Parser.<List<Continuous>>anyOf(
             phrase("You").then(ABOUT_YOU),
             phrase("you control")
                     .then(References.ATTACHED)
                     .map(Statics::control)
                     .map(List::of),
-            phrase("Each player").then(ABOUT_EACH_PLAYER),
             phrase("your opponents").then(results(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
-            Parser.<Continuous>anyOf(
-                            CANT_BE_ACTIVATED,
-                            MINIMUM_LIFE,
-                            REVEALED_HANDS,
-                            CHANGE_OF_EACH,
-                            ANIMATION_OF_EACH,
-                            COUNTERING,
-                            LURE,
-                            SPELL_COST)
+            Parser.<Continuous>anyOf(CANT_BE_ACTIVATED, MINIMUM_LIFE, REVEALED_HANDS)
                     .map(List::of));
-
-    /** A sentence about objects that it describes first, with its period. */
-    static final Parser<List<Continuous>> SUBJECT_SENTENCE = sequence(SUBJECT, ABOUT_OBJECTS, Statics::about)
-            .suchThat(Optional::isPresent, "what these objects can be said to do")
-            .map(Optional::orElseThrow);
 
     /** One sentence of effects, with the period that ends it, which an ability between quotes has of its own. */
     static final Parser<List<Continuous>> SENTENCE = anyOf(
-            SUBJECT_SENTENCE,
+            aboutSubject(
+                            ABOUT_OBJECTS.map(said -> new Statement(said, Optional.empty())),
+                            Parser.<Said>anyOf(
+                                            ABOUT_OBJECTS,
+                                            COSTS_LESS.followedBy(".").map(effect -> Said.ofThis(List.of(effect))))
+                                    .map(said -> new Statement(said, Optional.empty())))
+                    .map(Ability.Static::effects),
             phrase("As").then(CHOICE).map(List::of).followedBy("."),
             phrase("If").then(REPLACEMENT).map(List::of).followedBy("."),
             OTHER_EFFECT.followedBy("."));
@@ -693,7 +663,7 @@ final class Statics {
     @Rule("201.5")
     static final Parser<Function<Condition, List<Continuous>>> ABOUT_IT = phrase("it")
             .then(ABOUT_OBJECTS)
-            .suchThat(said -> said.kind() != Kind.OF_THIS, "what these objects can be said to do")
+            .suchThat(said -> canBeSaid(said.kind(), Subject.OBJECTS), "what these objects can be said to do")
             .map(said -> condition -> {
                 if (!isAboutThis(condition)) {
                     throw new UnclearTextException("It is not clear what \"it\" is after " + condition);
@@ -701,28 +671,46 @@ final class Statics {
                 return said.effects().apply(new Selection.This());
             });
 
-    /** What is true as long as a condition is, after "As long as" or "If": the condition, and what is then true. */
+    /** What is true as long as a condition is, after that condition and its comma. */
     @Rule("604.1")
-    static final Parser<Ability> CONDITIONAL = sequence(
-            Conditions.CONDITION.followedBy(","),
-            anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects)),
-            (condition, effects) -> new Ability.Static(condition, effects.apply(condition)));
+    static final Parser<Function<Condition, List<Continuous>>> THEN =
+            anyOf(ABOUT_IT, SENTENCE.map(effects -> _ -> effects));
+
+    /** What is true as long as a condition is, after "As long as": the condition, and what is then true. */
+    @Rule("604.1")
+    static final Parser<Ability> CONDITIONAL = conditional(Conditions.CONDITION);
+
+    /**
+     * What "If" begins: a condition, and what is true as long as it is, or what is replaced. "You", "a" and "an" can
+     * begin both, and are read once.
+     */
+    @Rule({"604.1", "614.1a"})
+    static final Parser<Ability> IF = Parser.<Ability>anyOf(
+            phrase("you")
+                    .then(Parser.<Ability>anyOf(
+                            conditional(Conditions.OF_YOU),
+                            COIN_REPLACEMENT.followedBy(".").map(Statics::always))),
+            phrase("a")
+                    .then(Parser.<Ability>anyOf(
+                            conditional(Conditions.CARD_EXILED_IS),
+                            REPLACEMENT_OF_A.followedBy(".").map(Statics::always))),
+            phrase("an")
+                    .then(Parser.<Ability>anyOf(
+                            phrase("opponent").then(conditional(Conditions.WAS_DEALT_DAMAGE)),
+                            DAMAGE_REPLACEMENT.followedBy(".").map(Statics::always))),
+            conditional(Parser.anyOf(Conditions.OF_NEITHER, References.THIS.then(Conditions.OF_THIS))));
 
     /**
      * A static ability. A sentence that begins like a condition, with "As" or "If", is read after that word, which is
      * then read once for both.
      */
     static final Parser<Ability> STATIC = Parser.<Ability>anyOf(
-            sequence(SUBJECT, ABOUT_OBJECTS_WHILE, Statics::ability)
-                    .suchThat(Optional::isPresent, "what these objects can be said to do")
-                    .map(Optional::orElseThrow),
+            aboutSubject(ABOUT_OBJECTS_WHILE, ABOUT_OBJECTS_WHILE),
             phrase("As")
                     .then(Parser.<Ability>anyOf(
                             phrase("long as").then(CONDITIONAL),
                             CHOICE.followedBy(".").map(Statics::always))),
-            phrase("If")
-                    .then(Parser.<Ability>anyOf(
-                            CONDITIONAL, REPLACEMENT.followedBy(".").map(Statics::always))),
+            phrase("If").then(IF),
             OTHER_EFFECT.followedBy(".").map(effects -> new Ability.Static(new Condition.Always(), effects)));
 
     /** Which mana can be spent on the X of the spell that says so. */
@@ -752,35 +740,141 @@ final class Statics {
         return objects instanceof Selection.Every(var every) ? every.filter() : ObjectFilter.among(objects);
     }
 
-    private static Ability always(Continuous effect) {
+    private static Ability.Static always(Continuous effect) {
         return new Ability.Static(new Condition.Always(), effect);
     }
 
-    /** Returns what a sentence says of objects, or nothing if only the object with the ability can say it of itself. */
-    private static Optional<List<Continuous>> about(Selection.OfObjects objects, Said said) {
-        return said.kind() != Kind.OF_THIS || objects instanceof Selection.This
-                ? Optional.of(said.effects().apply(objects))
-                : Optional.empty();
+    /**
+     * A sentence about objects that it describes first, with its period. The word that the description begins with is
+     * read once: "this" before what the object is, "all" before permanents, "each" before players, permanents or
+     * spells, and nothing before permanents or spells. The noun says which of these a description is of, and the
+     * sentence is then checked against it: only spells can't be countered.
+     *
+     * @param statement what is said of the objects
+     * @param ofThisSpell what is said of the object with the ability when it is called "this spell"
+     */
+    @Rule({"109.2", "604.1"})
+    private static Parser<Ability.Static> aboutSubject(Parser<Statement> statement, Parser<Statement> ofThisSpell) {
+        Parser<Optional<Ability.Static>> ofThis =
+                statement.map(said -> ability(Subject.THIS, new Selection.This(), said));
+        return Parser.<Optional<Ability.Static>>anyOf(
+                        string("~").then(ofThis),
+                        opening("this")
+                                .then(anyOf(
+                                        Nouns.THIS_PERMANENT_KIND.then(ofThis),
+                                        phrase("spell")
+                                                .then(ofThisSpell)
+                                                .map(said -> ability(Subject.THIS, new Selection.This(), said)))),
+                        sequence(
+                                References.ATTACHED,
+                                statement,
+                                (attached, said) -> ability(Subject.OBJECTS, attached, said)),
+                        Words.ALL.then(sequence(
+                                Nouns.PERMANENT,
+                                Parser.<Function<ObjectFilter, Optional<Ability.Static>>>anyOf(
+                                        statement.map(said ->
+                                                permanents -> ability(Subject.OBJECTS, every(permanents), said)),
+                                        ABLE_TO_BLOCK
+                                                .followedBy(".")
+                                                .map(lure -> creatures -> Optional.of(lure)
+                                                        .filter(_ -> creatures.equals(CREATURES))
+                                                        .map(Statics::always))),
+                                (permanents, rest) -> rest.apply(permanents))),
+                        opening("each")
+                                .then(anyOf(
+                                        phrase("player")
+                                                .then(ABOUT_EACH_PLAYER)
+                                                .followedBy(".")
+                                                .map(effects -> Optional.of(
+                                                        new Ability.Static(new Condition.Always(), effects))),
+                                        sequence(
+                                                Nouns.PERMANENT_OR_SPELL,
+                                                Parser.<Function<Nouns.Group, Optional<Ability.Static>>>anyOf(
+                                                        statement.map(said -> group -> Optional.of(group)
+                                                                .filter(Statics::isOfPermanents)
+                                                                .flatMap(permanents -> ability(
+                                                                        Subject.EACH,
+                                                                        every(permanents.filter()),
+                                                                        said))),
+                                                        COSTS_MORE
+                                                                .followedBy(".")
+                                                                .map(more -> group -> Optional.of(group)
+                                                                        .filter(spells -> !isOfPermanents(spells))
+                                                                        .map(spells ->
+                                                                                always(more.apply(spells.filter()))))),
+                                                (group, rest) -> rest.apply(group)))),
+                        sequence(
+                                Nouns.PERMANENT_OR_SPELL,
+                                statement,
+                                (group, said) -> isOfPermanents(group)
+                                        ? ability(Subject.OBJECTS, every(group.filter()), said)
+                                        : ability(Subject.SPELLS, spells(group.filter()), said)))
+                .suchThat(Optional::isPresent, "what these objects can be said to do")
+                .map(Optional::orElseThrow);
+    }
+
+    /** What is true as long as a condition is: the condition, its comma, and what is then true. */
+    @Rule("604.1")
+    private static Parser<Ability> conditional(Parser<Condition> condition) {
+        return sequence(
+                condition.followedBy(","), THEN, (holds, effects) -> new Ability.Static(holds, effects.apply(holds)));
+    }
+
+    private static boolean isOfPermanents(Nouns.Group group) {
+        return group.described() == Nouns.Described.PERMANENTS;
+    }
+
+    private static Selection.OfObjects every(ObjectFilter permanents) {
+        return new Selection.Every(new Objects(Zone.BATTLEFIELD, permanents));
+    }
+
+    /** Spells of a kind, as the objects that a sentence is about. */
+    @Rule("109.2b")
+    private static Selection.OfObjects spells(ObjectFilter spells) {
+        return new Selection.Every(new Objects(Zone.STACK, spells));
+    }
+
+    /** Whether a sentence of a kind can be said of a subject. */
+    private static boolean canBeSaid(Kind kind, Subject subject) {
+        return switch (kind) {
+            case COMBAT, RULE, RESTRICTIONS, CHANGE -> subject != Subject.SPELLS;
+            case OF_THIS -> subject == Subject.THIS;
+            case OF_SPELLS -> subject == Subject.THIS || subject == Subject.SPELLS;
+            case OF_EACH -> subject == Subject.EACH;
+        };
     }
 
     /**
-     * Returns the ability that a sentence is. Only what this creature can't do or must do in combat can have its
-     * condition at the end.
+     * Returns the ability that a sentence is, or nothing if it can't be said of its subject. Only what this creature
+     * can't do or must do in combat can have its condition at the end.
      */
     @Rule("604.1")
-    private static Optional<Ability> ability(Selection.OfObjects objects, Statement statement) {
+    private static Optional<Ability.Static> ability(Subject subject, Selection.OfObjects objects, Statement statement) {
         var said = statement.said();
-        if (statement.condition().isPresent() && !(said.kind() == Kind.COMBAT && objects instanceof Selection.This)) {
+        if (!canBeSaid(said.kind(), subject)
+                || (statement.condition().isPresent() && !(said.kind() == Kind.COMBAT && subject == Subject.THIS))) {
             return Optional.empty();
         }
-        return about(objects, said)
-                .map(effects -> new Ability.Static(statement.condition().orElse(new Condition.Always()), effects));
+        return Optional.of(new Ability.Static(
+                statement.condition().orElse(new Condition.Always()),
+                said.effects().apply(objects)));
     }
 
     private static Optional<Said> gets(
             Modification.AddPowerAndToughness size, Optional<Amounts.Counted> count, More more) {
-        if (count.isPresent() && count.get().isOfItsOwn() && !more.abilities().isEmpty()) {
-            return Optional.empty();
+        if (count.isPresent()) {
+            var counted = count.get();
+            var abilities = !more.abilities().isEmpty();
+            if (counted.counting() == Amounts.Counting.FOR_ITS_OWN && abilities) {
+                return Optional.empty();
+            }
+            if (counted.counting() == Amounts.Counting.FOR_EACH_ALIKE) {
+                if (abilities || more.rule().isPresent()) {
+                    return Optional.empty();
+                }
+                return Optional.of(Said.ofEach(changed -> List.of(new Continuous.Modify(
+                        changed, List.of(Changes.forEach(size, counted.amount().apply(changed)))))));
+            }
         }
         return Optional.of(Said.change(objects -> {
             var change = count.map(
@@ -882,14 +976,28 @@ final class Statics {
 
     /**
      * Whether a sentence about objects says what they can't do or must do in combat, another rule for them, two
-     * restrictions, a change, or something that only the object with the ability says of itself.
+     * restrictions, a change, something that only the object with the ability says of itself, something that is only
+     * said of spells, or a change that is different for each object of a group.
      */
     enum Kind {
         COMBAT,
         RULE,
         RESTRICTIONS,
         CHANGE,
-        OF_THIS
+        OF_THIS,
+        OF_SPELLS,
+        OF_EACH
+    }
+
+    /**
+     * What a sentence is about: the object with the ability, other permanents, each permanent of a group on its own, or
+     * spells.
+     */
+    enum Subject {
+        THIS,
+        OBJECTS,
+        EACH,
+        SPELLS
     }
 
     /**
@@ -917,6 +1025,21 @@ final class Statics {
 
         static Said ofThis(List<Continuous> effects) {
             return new Said(Kind.OF_THIS, _ -> effects);
+        }
+
+        static Said ofSpells(Function<ObjectFilter, Continuous> rule) {
+            return new Said(Kind.OF_SPELLS, objects -> List.of(rule.apply(filter(objects))));
+        }
+
+        /** A change that is different for each object of a group, as what counts something for "it" is. */
+        @Rule("608.2f")
+        static Said ofEach(Function<Selection.OfObjects, List<Continuous>> change) {
+            return new Said(Kind.OF_EACH, objects -> {
+                if (!(objects instanceof Selection.Every(var group))) {
+                    throw new IllegalStateException("Not a group: " + objects);
+                }
+                return change.apply(new Selection.Each(group));
+            });
         }
 
         /** Adds that the activated abilities of the objects can't be activated. */

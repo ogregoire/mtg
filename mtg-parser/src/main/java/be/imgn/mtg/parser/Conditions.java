@@ -46,22 +46,35 @@ final class Conditions {
             new Selection.FromEvent(EventRole.OBJECT),
             new ObjectFilter.SharesWith(Characteristic.NAME, new Selection.ExiledWith(new Selection.This())));
 
+    /** The object with the ability is tapped. */
+    @Rule("701.26a")
+    static final Condition IS_TAPPED = new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED);
+
+    /**
+     * What the object with the ability is, after "is", when the word is not "tapped", which an event can begin with.
+     */
+    @Rule({"301.5a", "701.26a"})
+    static final Parser<Condition> IS_BUT_TAPPED = Parser.<Condition>anyOf(
+            phrase("untapped").thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),
+            phrase("equipped").thenReturn(new Condition.IsEquipped(new Selection.This())));
+
+    /**
+     * The counters that the object with the ability has at least a number of: "has five or more charge counters on it".
+     */
+    @Rule("122.1")
+    static final Parser<Condition> HAS_COUNTERS = sequence(
+            phrase("has").then(Amounts.NUMBER).followedBy(phrase("or more")),
+            Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
+            (amount, kind) -> new Condition.Compare(
+                    new Amount.CountersOn(new Selection.This(), kind), Comparison.AT_LEAST, amount));
+
     /** What is true of the object with the ability, after the words that name it. */
     @Rule({"122.1", "301.5a", "701.26a"})
     static final Parser<Condition> OF_THIS = Parser.<Condition>anyOf(
             phrase("is")
                     .then(Parser.<Condition>anyOf(
-                            phrase("untapped")
-                                    .thenReturn(
-                                            new Condition.Matches(new Selection.This(), ObjectFilter.State.UNTAPPED)),
-                            phrase("tapped")
-                                    .thenReturn(new Condition.Matches(new Selection.This(), ObjectFilter.State.TAPPED)),
-                            phrase("equipped").thenReturn(new Condition.IsEquipped(new Selection.This())))),
-            sequence(
-                    phrase("has").then(Amounts.NUMBER).followedBy(phrase("or more")),
-                    Counters.KIND.followedBy(Counters.WORD).followedBy(phrase("on it")),
-                    (amount, kind) -> new Condition.Compare(
-                            new Amount.CountersOn(new Selection.This(), kind), Comparison.AT_LEAST, amount)));
+                            IS_BUT_TAPPED, phrase("tapped").thenReturn(IS_TAPPED))),
+            HAS_COUNTERS);
 
     /** The permanents that "you" control, after "you control": none of a kind, or one of each of one or two kinds. */
     @Rule("109.4")
@@ -74,17 +87,24 @@ final class Conditions {
                             phrase("and").then(Words.ARTICLE).then(URZAS).map(Conditions::controlled),
                             (first, second) -> new Condition.AllOf(List.of(first, second))));
 
-    /** What is true of "you", after that word. */
-    static final Parser<Condition> OF_YOU = Parser.<Condition>anyOf(
+    /** Where "you" cast the object with the ability from, after "you cast". */
+    @Rule("601.2a")
+    static final Parser<Condition> CAST_IT = phrase("it from your hand")
+            .thenReturn(new Condition.Cast(
+                    new Selection.You(), new Selection.This(), new PlayerZone.Hand(new Selection.You())));
+
+    /** What is true of "you", after that word, when the verb is not "cast", which an event can begin with. */
+    static final Parser<Condition> OF_YOU_BUT_CAST = Parser.<Condition>anyOf(
             phrase("control").then(CONTROLLED),
-            phrase("cast it from your hand")
-                    .thenReturn(new Condition.Cast(
-                            new Selection.You(), new Selection.This(), new PlayerZone.Hand(new Selection.You()))),
             phrase("have")
                     .then(Amounts.NUMBER)
                     .followedBy(phrase("or less life"))
                     .map(amount -> new Condition.Compare(
                             new Amount.LifeTotal(new Selection.You()), Comparison.AT_MOST, amount)));
+
+    /** What is true of "you", after that word. */
+    static final Parser<Condition> OF_YOU =
+            Parser.<Condition>anyOf(OF_YOU_BUT_CAST, phrase("cast").then(CAST_IT));
 
     /** A permanent of a kind that the defending player controls. */
     @Rule({"506.2", "508.1c"})
@@ -106,30 +126,45 @@ final class Conditions {
                     phrase("blocks").thenReturn(ObjectFilter.State.BLOCKING)))
             .map(Conditions::withGreaterPower);
 
-    /** What can be true of anything but "you". Each alternative begins with a word of its own. */
-    static final Parser<Condition> OF_OTHERS = Parser.<Condition>anyOf(
-            phrase("it has the same name as one of the cards exiled with")
-                    .then(References.THIS)
-                    .thenReturn(NAMED_AS_EXILED),
+    /** A card of a kind among those that the abilities of this object exiled, after "a". */
+    @Rule("607.2a")
+    static final Parser<Condition> CARD_EXILED_IS = sequence(
+            phrase("card exiled with").then(References.THIS),
+            phrase("is").then(Words.ARTICLE).then(Nouns.CARD),
+            (_, cards) -> new Condition.Exists(new Objects(
+                    Zone.EXILE, Nouns.allOf(List.of(new Selection.ExiledWith(new Selection.This()), cards)))));
+
+    /** Damage that was dealt to an opponent earlier in the turn, after "an opponent". */
+    @Rule({"120.1", "608.2i"})
+    static final Parser<Condition> WAS_DEALT_DAMAGE = phrase("was dealt damage")
+            .followedBy(Words.THIS_TURN)
+            .thenReturn(new Condition.Happened(
+                    new EventPattern.IsDealtDamage(
+                            new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
+                    Period.THIS_TURN));
+
+    /**
+     * What can be true, in words that begin neither with "you", with the object with the ability, nor with "a" or "an",
+     * which events can also begin with.
+     */
+    static final Parser<Condition> OF_NEITHER = Parser.<Condition>anyOf(
+            phrase("it has the same name as one of the")
+                    .then(References.EXILED_WITH_THIS)
+                    .map(Conditions::namedAs),
             DEFENDER_CONTROLS,
             sequence(
-                    phrase("a card exiled with").then(References.THIS),
-                    phrase("is").then(Words.ARTICLE).then(Nouns.CARD),
-                    (_, cards) -> new Condition.Exists(new Objects(
-                            Zone.EXILE, Nouns.allOf(List.of(new Selection.ExiledWith(new Selection.This()), cards))))),
-            sequence(
-                    phrase("all").then(Nouns.PERMANENT),
+                    Words.ALL_WITHIN.then(Nouns.PERMANENT),
                     phrase("are").then(Types.SUBTYPE_NOUN),
                     (permanents, type) -> new Condition.AllMatch(
                             new Objects(Zone.BATTLEFIELD, permanents), new ObjectFilter.OfSubtype(type))),
-            References.THIS.then(OF_THIS),
-            phrase("an opponent was dealt damage")
-                    .followedBy(Words.THIS_TURN)
-                    .thenReturn(new Condition.Happened(
-                            new EventPattern.IsDealtDamage(
-                                    new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),
-                            Period.THIS_TURN)),
             phrase("it's your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())));
+
+    /** What can be true of anything but "you". Each alternative begins with a word of its own. */
+    static final Parser<Condition> OF_OTHERS = Parser.<Condition>anyOf(
+            OF_NEITHER,
+            phrase("a").then(CARD_EXILED_IS),
+            References.THIS.then(OF_THIS),
+            phrase("an opponent").then(WAS_DEALT_DAMAGE));
 
     /** Something that is true or not. What is said of "you" is read after that word. */
     static final Parser<Condition> CONDITION = Parser.anyOf(phrase("you").then(OF_YOU), OF_OTHERS);
@@ -178,6 +213,13 @@ final class Conditions {
             .followedBy(".");
 
     private Conditions() {}
+
+    /** The spell of the event has the name of one of the cards that the words name. */
+    @Rule({"201.2a", "607.2a"})
+    private static Condition namedAs(Selection.OfObjects cards) {
+        return new Condition.Matches(
+                new Selection.FromEvent(EventRole.OBJECT), new ObjectFilter.SharesWith(Characteristic.NAME, cards));
+    }
 
     /** A creature in a role in combat whose power is greater than that of the object with the ability. */
     private static Condition withGreaterPower(ObjectFilter role) {
