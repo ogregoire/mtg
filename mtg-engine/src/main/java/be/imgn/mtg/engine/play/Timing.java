@@ -215,6 +215,7 @@ final class Timing {
                     Effect.IgnoreCoins _,
                     Effect.Guess _,
                     Effect.TakeExtraTurn _,
+                    Effect.ControlPlayer _,
                     Effect.HasNoEffect _,
                     Effect.ChangeTarget _,
                     Effect.Skip _,

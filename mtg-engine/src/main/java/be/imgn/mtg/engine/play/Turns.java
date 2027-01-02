@@ -164,7 +164,7 @@ final class Turns {
      * Begins the next turn: the extra turn that was created last, or else the turn of the player who comes after the
      * one whose turn was the last that was not an extra turn.
      */
-    @Rule({"102.1", "302.6", "305.2a", "500.1", "500.7", "602.5b"})
+    @Rule({"102.1", "302.6", "305.2a", "500.1", "500.7", "602.5b", "724.1", "724.1b"})
     private void beginTurn() {
         var previous = state.turn();
         var regular = state.regularTurn().orElse(previous.activePlayer());
@@ -176,6 +176,7 @@ final class Turns {
         var active = extra.orElse(next);
         state.setRegularTurn(extra.isPresent() ? regular : next);
         state.setTurn(new Turn(previous.number() + 1, active, TurnPart.UNTAP));
+        state.beginTurnUnderControl(active);
         state.forgetActivations();
         for (var player : state.players()) {
             state.updatePlayer(player, playing -> playing.withLandsPlayed(0));

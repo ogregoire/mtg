@@ -1,5 +1,6 @@
 package be.imgn.mtg.engine.testing;
 
+import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import java.util.Arrays;
 import java.util.List;
@@ -293,7 +294,8 @@ public final class Answers {
     }
 
     /**
-     * Limits an answer to the decisions of one player, for when several players decide the same thing.
+     * Limits an answer to the decisions that one player makes, for when several players decide the same thing. A player
+     * who controls another player makes the decisions of both, and a player who is controlled makes none.
      *
      * @param player the player
      * @param answer the answer
@@ -301,6 +303,19 @@ public final class Answers {
      */
     public static Answer by(Player player, Answer answer) {
         return answer.by(player);
+    }
+
+    /**
+     * Limits an answer to the decisions that a player makes for another player, whom they control during this turn.
+     *
+     * @param controller who decides
+     * @param controlled the player whose decision it is
+     * @param answer the answer
+     * @return the answer of the controller for that player
+     */
+    @Rule("724.5")
+    public static Answer by(Player controller, Player controlled, Answer answer) {
+        return answer.by(controller, controlled);
     }
 
     private static Answer options(String description, Set<Question> questions, String... names) {

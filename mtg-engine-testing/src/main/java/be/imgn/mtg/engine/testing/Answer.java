@@ -1,5 +1,6 @@
 package be.imgn.mtg.engine.testing;
 
+import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Question;
 import be.imgn.mtg.engine.state.PlayerId;
 import java.util.List;
@@ -9,31 +10,56 @@ import java.util.Set;
 /** What a player decides, prepared by a test. {@link Answers} creates them. */
 public final class Answer {
     private final Optional<Player> player;
+    private final Optional<Player> controlled;
     private final Set<Question> questions;
     private final Reply reply;
     private final String text;
 
-    private Answer(Optional<Player> player, Set<Question> questions, Reply reply, String text) {
+    private Answer(
+            Optional<Player> player, Optional<Player> controlled, Set<Question> questions, Reply reply, String text) {
         this.player = player;
+        this.controlled = controlled;
         this.questions = questions;
         this.reply = reply;
         this.text = text;
     }
 
     Answer(Set<Question> questions, Reply reply, String text) {
-        this(Optional.empty(), questions, reply, text);
+        this(Optional.empty(), Optional.empty(), questions, reply, text);
     }
 
     Answer by(Player newPlayer) {
-        return new Answer(Optional.of(newPlayer), questions, reply, text + " by " + newPlayer);
+        return new Answer(Optional.of(newPlayer), Optional.empty(), questions, reply, text + " by " + newPlayer);
     }
 
-    boolean answers(PlayerId asked, Question question) {
-        return questions.contains(question) && isFrom(asked);
+    /** Limits this answer to what a player decides for a player whom they control. */
+    @Rule("724.5")
+    Answer by(Player controller, Player newControlled) {
+        return new Answer(
+                Optional.of(controller),
+                Optional.of(newControlled),
+                questions,
+                reply,
+                "%s by %s for %s".formatted(text, controller, newControlled));
     }
 
-    boolean isFrom(PlayerId asked) {
-        return player.isEmpty() || player.get().id().equals(asked);
+    /**
+     * Returns whether this answers a question.
+     *
+     * @param decider who answers
+     * @param asked whose decision it is, which is another player when the decider controls that player
+     * @param question the question
+     */
+    boolean answers(PlayerId decider, PlayerId asked, Question question) {
+        return questions.contains(question) && isFrom(decider, asked);
+    }
+
+    /** Returns whether this is an answer of a player, and if it says for whom, for that player. */
+    @Rule("724.5")
+    boolean isFrom(PlayerId decider, PlayerId asked) {
+        return player.isEmpty()
+                || (player.get().id().equals(decider)
+                        && controlled.filter(other -> !other.id().equals(asked)).isEmpty());
     }
 
     Reply reply() {
@@ -45,7 +71,11 @@ public final class Answer {
         return reply instanceof Reply.Options options && questions.contains(Question.MANA_ABILITY)
                 ? options.options().stream()
                         .map(option -> new Answer(
-                                player, questions, new Reply.Options(List.of(option)), "paying(" + option + ")"))
+                                player,
+                                controlled,
+                                questions,
+                                new Reply.Options(List.of(option)),
+                                "paying(" + option + ")"))
                         .toList()
                 : List.of(this);
     }

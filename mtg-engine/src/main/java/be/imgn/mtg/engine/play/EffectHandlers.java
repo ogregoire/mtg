@@ -43,6 +43,7 @@ import be.imgn.mtg.oracle.event.Phase;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.event.TurnPeriod;
 import be.imgn.mtg.oracle.event.TurnPeriodChoice;
+import be.imgn.mtg.oracle.event.TurnReference;
 import be.imgn.mtg.oracle.mana.Color;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Discarded;
@@ -1365,8 +1366,33 @@ final class EffectHandlers {
         return EffectHandler.of(Effect.TakeExtraTurn.class, (effect, resolution) -> {
             Consumer<PlayerId> add = switch (effect.after()) {
                 case THIS_TURN -> resolution.state()::addExtraTurn;
+                case THEIR_NEXT_TURN -> throw new UnsupportedElementException("an extra turn after " + effect.after());
             };
             resolution.players(effect.players()).forEach(add);
+        });
+    }
+
+    /**
+     * The effect waits for the next turn that each of the players takes, and replaces the one that waited for it. The
+     * controller is one player.
+     */
+    @Provides
+    @Rule({"724.1", "724.1a", "724.1b", "724.9"})
+    @IntoMap(value = EffectHandler.class, key = "ControlPlayer")
+    static EffectHandler controlPlayer() {
+        return EffectHandler.of(Effect.ControlPlayer.class, (effect, resolution) -> {
+            var controllers = resolution.players(effect.controller());
+            if (controllers.size() > 1) {
+                throw new UnsupportedElementException("several players who control one player: " + controllers);
+            }
+            if (effect.during() != TurnReference.THEIR_NEXT_TURN) {
+                throw new UnsupportedElementException("control of a player during " + effect.during());
+            }
+            for (var controller : controllers) {
+                resolution
+                        .players(effect.players())
+                        .forEach(controlled -> resolution.state().controlDuringNextTurn(controller, controlled));
+            }
         });
     }
 

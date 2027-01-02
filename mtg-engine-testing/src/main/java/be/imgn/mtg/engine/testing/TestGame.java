@@ -364,6 +364,18 @@ public final class TestGame {
     }
 
     /**
+     * Returns who makes the choices and decisions of a player now: the player who controls them during this turn, or
+     * else the player.
+     *
+     * @param player the player
+     * @return who decides for that player
+     */
+    @Rule("724.5")
+    public Player decider(Player player) {
+        return Player.of(game.decider(player.id()));
+    }
+
+    /**
      * Returns who won.
      *
      * @return the winner, or empty if the game goes on or is a draw
@@ -401,6 +413,9 @@ public final class TestGame {
         for (var id : state.players()) {
             var player = Player.of(id);
             text.append("%s: %d life %s%n".formatted(player, life(player), mana(player)));
+            if (decider(player) != player) {
+                text.append("  controlled by %s%n".formatted(decider(player)));
+            }
             text.append("  hand %s, library %d, graveyard %s, exile %s%n"
                     .formatted(hand(player), library(player).size(), graveyard(player), exile(player)));
             permanents().stream()

@@ -1,5 +1,6 @@
 package be.imgn.mtg.engine.testing;
 
+import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.engine.game.Choice;
 import be.imgn.mtg.engine.game.Decisions;
 import be.imgn.mtg.engine.game.Question;
@@ -54,30 +55,55 @@ final class Script implements Decisions {
         return found.map(Answer::reply);
     }
 
+    private Optional<Answer.Reply> take(PlayerId player, Question question, Board board) {
+        var decider = decider(player, board);
+        return take(answer -> answer.answers(decider, player, question));
+    }
+
+    private Optional<Answer.Reply> take(PlayerId player, Class<? extends Answer.Reply> kind, Board board) {
+        var decider = decider(player, board);
+        return take(answer -> answer.isFrom(decider, player) && kind.isInstance(answer.reply()));
+    }
+
     /** Takes the answers of a kind that belong together, such as all blocks. */
-    private <R extends Answer.Reply> List<R> takeAll(PlayerId player, Class<R> kind) {
+    private <R extends Answer.Reply> List<R> takeAll(PlayerId player, Class<R> kind, Board board) {
+        var decider = decider(player, board);
         var taken = answers.stream()
-                .filter(answer -> kind.isInstance(answer.reply()) && answer.isFrom(player))
+                .filter(answer -> kind.isInstance(answer.reply()) && answer.isFrom(decider, player))
                 .toList();
         answers.removeAll(taken);
         return taken.stream().map(answer -> kind.cast(answer.reply())).toList();
     }
 
-    private static AssertionError unanswered(PlayerId player, Object question, Object options) {
+    /** Returns who makes the decisions of a player: the player who controls them, or the player. */
+    @Rule("724.5")
+    private static PlayerId decider(PlayerId player, Board board) {
+        return board.state().decider(player);
+    }
+
+    /** Names who decides: a player, or the player who controls them. */
+    private static String who(PlayerId player, Board board) {
+        var decider = decider(player, board);
+        return decider.equals(player)
+                ? Player.of(player).toString()
+                : "%s, who controls %s,".formatted(Player.of(decider), Player.of(player));
+    }
+
+    private static AssertionError unanswered(PlayerId player, Board board, Object question, Object options) {
         return new AssertionError(
-                "The test does not say what %s decides for %s: %s".formatted(Player.of(player), question, options));
+                "The test does not say what %s decides for %s: %s".formatted(who(player, board), question, options));
     }
 
     @Override
     public <T> List<T> choose(Choice<T> choice) {
-        var reply = take(answer -> answer.answers(choice.player(), choice.question()));
+        var reply = take(choice.player(), choice.question(), choice.board());
         if (reply.orElse(null) instanceof Answer.Reply.Options options) {
             return labels.find(choice, options.options());
         }
         return switch (choice.question()) {
             case MANA_ABILITY -> List.of();
             case COST_ORDER -> choice.options();
-            default -> throw unanswered(choice.player(), choice.question(), labels.describe(choice));
+            default -> throw unanswered(choice.player(), choice.board(), choice.question(), labels.describe(choice));
         };
     }
 
@@ -88,36 +114,35 @@ final class Script implements Decisions {
         if (choice.options().isEmpty() || choice.question() == Question.REPLACEMENT) {
             return;
         }
-        var reply = take(answer -> answer.answers(choice.player(), choice.question()));
+        var reply = take(choice.player(), choice.question(), choice.board());
         if (reply.orElse(null) instanceof Answer.Reply.Options options
                 && labels.find(choice, options.options()).size()
                         != choice.options().size()) {
             throw new NotPossibleError("%s must choose all of %s for %s"
-                    .formatted(Player.of(choice.player()), labels.describe(choice), choice.question()));
+                    .formatted(who(choice.player(), choice.board()), labels.describe(choice), choice.question()));
         }
     }
 
     @Override
     public boolean confirm(PlayerId player, Question question, Board board) {
-        if (take(answer -> answer.answers(player, question)).orElse(null)
-                instanceof Answer.Reply.Confirmation confirmation) {
+        if (take(player, question, board).orElse(null) instanceof Answer.Reply.Confirmation confirmation) {
             return confirmation.agreed();
         }
-        throw unanswered(player, question, "accepting() or declining()");
+        throw unanswered(player, board, question, "accepting() or declining()");
     }
 
     @Override
     public int number(PlayerId player, Question question, Board board) {
-        if (take(answer -> answer.answers(player, question)).orElse(null) instanceof Answer.Reply.Amount number) {
+        if (take(player, question, board).orElse(null) instanceof Answer.Reply.Amount number) {
             return number.number();
         }
-        throw unanswered(player, question, "a number");
+        throw unanswered(player, board, question, "a number");
     }
 
     @Override
     public Map<ObjectId, Subject> attackers(PlayerId player, Map<ObjectId, List<Subject>> options, Board board) {
         var attacks = new LinkedHashMap<ObjectId, Subject>();
-        for (var attack : takeAll(player, Answer.Reply.Attack.class)) {
+        for (var attack : takeAll(player, Answer.Reply.Attack.class, board)) {
             for (var name : attack.attackers()) {
                 var attacker = creature(player, name, options.keySet(), attacks.keySet(), "attack", board);
                 var attackable = options.getOrDefault(attacker, List.of());
@@ -125,7 +150,7 @@ final class Script implements Decisions {
                     if (attackable.size() == 1) {
                         return attackable.getFirst();
                     }
-                    throw unanswered(player, "whom " + name + " attacks", attackable);
+                    throw unanswered(player, board, "whom " + name + " attacks", attackable);
                 });
                 attacks.put(attacker, attacked);
             }
@@ -136,7 +161,7 @@ final class Script implements Decisions {
     @Override
     public Map<ObjectId, List<ObjectId>> blockers(PlayerId player, Map<ObjectId, List<ObjectId>> options, Board board) {
         var blocks = new LinkedHashMap<ObjectId, List<ObjectId>>();
-        for (var block : takeAll(player, Answer.Reply.Block.class)) {
+        for (var block : takeAll(player, Answer.Reply.Block.class, board)) {
             var blocker = creature(player, block.blocker(), options.keySet(), blocks.keySet(), "block", board);
             var attackers = new ArrayList<ObjectId>();
             for (var attacker : block.attackers()) {
@@ -165,7 +190,7 @@ final class Script implements Decisions {
         if (candidates.stream().noneMatch(object -> names.matches(name, object, board))) {
             names.find(name, permanents, "on the battlefield", board);
             throw new NotPossibleError("%s cannot %s: %s is not among %s"
-                    .formatted(Player.of(player), what, name, names.describeAll(candidates, board)));
+                    .formatted(who(player, board), what, name, names.describeAll(candidates, board)));
         }
         return names.find(name, candidates, "that can " + what, board).id();
     }
@@ -173,7 +198,8 @@ final class Script implements Decisions {
     @Override
     public Map<Subject, Integer> assignDamage(
             PlayerId player, ObjectView creature, int damage, List<Subject> recipients, Board board) {
-        var reply = take(answer -> answer.isFrom(player)
+        var decider = decider(player, board);
+        var reply = take(answer -> answer.isFrom(decider, player)
                 && answer.reply() instanceof Answer.Reply.Assignment assignment
                 && names.matches(assignment.creature(), creature, board));
         if (reply.orElse(null) instanceof Answer.Reply.Assignment assignment) {
@@ -181,28 +207,25 @@ final class Script implements Decisions {
         }
         throw unanswered(
                 player,
+                board,
                 "the %d damage of %s".formatted(damage, names.describe(creature, board)),
                 describe(recipients, board));
     }
 
     @Override
     public Named name(PlayerId player, Board board) {
-        if (take(answer -> answer.isFrom(player) && answer.reply() instanceof Answer.Reply.CardName)
-                        .orElse(null)
-                instanceof Answer.Reply.CardName name) {
+        if (take(player, Answer.Reply.CardName.class, board).orElse(null) instanceof Answer.Reply.CardName name) {
             return new Named(name.name());
         }
-        throw unanswered(player, "the name of a card", "naming(...)");
+        throw unanswered(player, board, "the name of a card", "naming(...)");
     }
 
     @Override
     public Map<Subject, Integer> divide(PlayerId player, int total, List<Subject> among, Board board) {
-        if (take(answer -> answer.isFrom(player) && answer.reply() instanceof Answer.Reply.Division)
-                        .orElse(null)
-                instanceof Answer.Reply.Division division) {
+        if (take(player, Answer.Reply.Division.class, board).orElse(null) instanceof Answer.Reply.Division division) {
             return divided(division.portions(), among, board);
         }
-        throw unanswered(player, "how to divide " + total, describe(among, board));
+        throw unanswered(player, board, "how to divide " + total, describe(among, board));
     }
 
     private Map<Subject, Integer> divided(List<Portion> portions, List<Subject> recipients, Board board) {

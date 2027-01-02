@@ -33,6 +33,9 @@ They are the last arguments of the call during which the player decides. An answ
 - An option without a name has a number, from 1: `ordering("2", "1")`. Of two triggers of the same source,
   `Deathgazer: 1` is the first one.
 - `by(BOB, ...)` when several players decide the same kind of thing.
+- `by(ALICE, BOB, ...)` for what Alice decides for Bob while she controls him (rule 724.5). `by(ALICE, ...)` is any
+  decision that Alice makes, and no answer `by(BOB, ...)` is used while Bob is controlled. Bob still casts, activates
+  and attacks: `game.cast(BOB, ...)`. `game.decider(BOB)` says who decides for him.
 
 ## Checking
 

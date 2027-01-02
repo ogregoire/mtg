@@ -661,3 +661,25 @@ These shapes were built before the owner reviewed them, and each one is open to 
   whole process was refused: each sentence has its own. A `Selection.Greatest` was built first and removed for
   `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event says who exiled a card, and
   "this way" is everything that the ability did, not the last time of a process that is repeated.
+
+## 2027-01-02: Controlling another player
+
+- "You control target player during that player's next turn" is
+  `ControlPlayer[controller=You[], players=Subject[index=0], during=THEIR_NEXT_TURN]` (rules 724.1 and 724.1b).
+  `THEIR_NEXT_TURN` is a second `TurnReference`, beside `THIS_TURN` of "after this one": "that player's next turn" and
+  "their next turn" are the next turn that each of the players actually takes. `Condition.DuringNext` with the player
+  named again was refused: it names a step or phase, and it could say a turn of somebody else, which rule 724.1 does
+  not know. An `Apply` of a continuous effect was refused: the effect has no duration of rule 611.2, and nothing in the
+  layers. The engine fails explicitly on an extra turn "after their next turn", on control during "this turn", and on
+  several controllers for one player.
+- The engine and `Decisions` keep naming the player whom the rules allow or tell to decide, and one place says who
+  makes that decision: `GameState.decider`, which `Game.decider` shows (rules 724.5, 724.8 and 724.9). So the
+  decisions of a controlled player are paid with that player's own resources (rule 724.5a), that player is still the
+  active player and has priority (rule 724.3), and conceding, which is not asked through `Decisions`, stays with the
+  player (rule 724.6). Passing the controller as the player of each question was refused: a question would no longer
+  say whose decision it is, and the controller also decides for themselves. `Game.canSee` shows a controller what the
+  controlled player can see (rule 724.4); the engine has no cards outside the game. The effect waits in the state for
+  the beginning of a turn of the player, where the last one created replaced the others (rule 724.1a), it ends when
+  the next turn begins, and it ends when the controller leaves the game (rule 800.4a).
+- In a card test, `by(ALICE, answer)` is an answer that Alice gives, also for a player whom she controls, and
+  `by(ALICE, BOB, answer)` is one that she gives for Bob. An answer `by(BOB, …)` is not used while Alice controls Bob.

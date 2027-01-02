@@ -10,7 +10,7 @@ import java.util.List;
  * A choice that a player must make.
  *
  * @param <T> the type of the options
- * @param player who chooses
+ * @param player whose choice it is; who makes it is {@code board.state().decider(player)}
  * @param question what the choice is about
  * @param minimum the least number of options to choose
  * @param maximum the greatest number of options to choose
