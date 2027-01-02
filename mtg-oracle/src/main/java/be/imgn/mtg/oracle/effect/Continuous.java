@@ -1,5 +1,6 @@
 package be.imgn.mtg.oracle.effect;
 
+import static be.imgn.gaia.core.collect.Sets.setCopy;
 import static java.util.Objects.requireNonNull;
 
 import be.imgn.mtg.annotations.Rule;
@@ -429,7 +430,7 @@ public sealed interface Continuous {
     @Rule({"107.3a", "601.2h"})
     record SpendOnly(Set<ManaType> mana, ManaUse on) implements Continuous {
         public SpendOnly {
-            mana = Set.copyOf(mana);
+            mana = setCopy(mana);
             requireNonNull(on, "on");
         }
     }
@@ -447,7 +448,7 @@ public sealed interface Continuous {
     record SpendAsAnyColor(Selection.OfPlayers players, Set<ManaType> mana, ManaUse on) implements Continuous {
         public SpendAsAnyColor {
             requireNonNull(players, "players");
-            mana = Set.copyOf(mana);
+            mana = setCopy(mana);
             requireNonNull(on, "on");
         }
     }

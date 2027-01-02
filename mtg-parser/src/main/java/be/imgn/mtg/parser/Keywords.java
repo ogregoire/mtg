@@ -32,21 +32,27 @@ final class Keywords {
                     opening("forestwalk").thenReturn(LandType.FOREST))
             .map(type -> new KeywordAbility.Landwalk(new ObjectFilter.OfSubtype(type)));
 
+    /** What protection is from, which the keyword can say of several qualities: "from black". */
+    @Rule("702.16a")
+    static final Parser<KeywordAbility.Protection> FROM = phrase("from")
+            .then(Parser.<ObjectFilter>anyOf(
+                    phrase("each of the exiled card's card types")
+                            .thenReturn(new ObjectFilter.SharesWith(Characteristic.CARD_TYPE, new Selection.Exiled())),
+                    Nouns.COLOR.map(ObjectFilter.OfColor::new),
+                    Nouns.TYPE.map(ObjectFilter.OfType::new)))
+            .map(KeywordAbility.Protection::new);
+
     /** Protection from two qualities is two abilities. */
     @Rule({"702.16a", "702.16g"})
-    static final Parser<List<KeywordAbility>> PROTECTION = opening("protection")
-            .then(Lists.andList(phrase("from")
-                    .then(Parser.<ObjectFilter>anyOf(
-                            phrase("each of the exiled card's card types")
-                                    .thenReturn(new ObjectFilter.SharesWith(
-                                            Characteristic.CARD_TYPE, new Selection.Exiled())),
-                            Nouns.COLOR.map(ObjectFilter.OfColor::new),
-                            Nouns.TYPE.map(ObjectFilter.OfType::new)))
-                    .map(KeywordAbility.Protection::new)));
+    static final Parser<List<KeywordAbility>> PROTECTION =
+            opening("protection").then(Lists.andList(FROM)).map(List::copyOf);
+
+    /** Every keyword ability but protection. */
+    static final Parser<List<KeywordAbility>> OTHER =
+            Parser.<KeywordAbility>anyOf(LANDWALK, SIMPLE).map(List::of);
 
     /** One keyword ability, or the several abilities that one use of the keyword stands for. */
-    static final Parser<List<KeywordAbility>> KEYWORD =
-            anyOf(PROTECTION, Parser.<KeywordAbility>anyOf(LANDWALK, SIMPLE).map(List::of));
+    static final Parser<List<KeywordAbility>> KEYWORD = anyOf(PROTECTION, OTHER);
 
     private Keywords() {}
 

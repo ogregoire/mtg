@@ -37,9 +37,10 @@ final class Paragraphs {
     @Rule("602.1")
     static final Parser<Ability> ACTIVATED = Activations.ACTIVATED;
 
-    @Rule("702.6a")
-    static final Parser<KeywordAbility> EQUIP =
-            phrase("Equip").then(Costs.OF_KEYWORD).map(KeywordAbility.Equip::new);
+    /** The keyword ability, or a static ability about the equip costs that a player pays. "Equip" is read once. */
+    @Rule({"118.7a", "702.6a"})
+    static final Parser<WrittenAbility> EQUIP = phrase("Equip")
+            .then(Parser.<WrittenAbility>anyOf(Costs.OF_KEYWORD.map(KeywordAbility.Equip::new), Statics.EQUIP_COST));
 
     @Rule("702.41a")
     static final Parser<KeywordAbility> AFFINITY =

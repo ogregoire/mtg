@@ -2,8 +2,10 @@ package be.imgn.mtg.parser;
 
 import be.imgn.mtg.annotations.Rule;
 import com.google.common.labs.parse.Parser;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** The words before a dash that have no rules meaning. */
 @Rule("207.2c")
@@ -76,12 +78,20 @@ final class AbilityWords {
             "void",
             "will of the council");
 
-    /** An ability word and its dash. */
-    static final Parser<String> PREFIX = ALL.stream()
-            .sorted(Comparator.comparingInt(String::length).reversed())
-            .map(Words::opening)
-            .collect(Parser.or())
+    /**
+     * An ability word and its dash. The words that begin in the same way, "Descend 4" and "Descend 8", share their
+     * first word.
+     */
+    static final Parser<String> PREFIX = Words.named(
+                    ALL.stream()
+                            .flatMap(word -> Stream.of(word, capitalised(word)))
+                            .collect(Collectors.toMap(word -> word, word -> word)),
+                    Words::phrase)
             .followedBy("—");
 
     private AbilityWords() {}
+
+    private static String capitalised(String word) {
+        return word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
+    }
 }

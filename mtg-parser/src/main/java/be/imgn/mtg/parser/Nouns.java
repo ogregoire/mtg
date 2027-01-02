@@ -39,13 +39,13 @@ import java.util.stream.Stream;
 /** Descriptions of objects, such as "nonblack creature with flying you control". */
 @Rule("109.2")
 final class Nouns {
-    /** The object that has the ability. */
+    /** What the object that has the ability is, after "this". */
+    static final Parser<String> THIS_KIND =
+            phrase("artifact", "Aura", "creature", "enchantment", "Equipment", "land", "permanent", "spell");
+
+    /** The object that has the ability: its name, or "this" and what it is. */
     @Rule("201.5")
-    static final Parser<String> THIS = anyOf(
-            string("~"),
-            opening("this")
-                    .then(phrase(
-                            "artifact", "Aura", "creature", "enchantment", "Equipment", "land", "permanent", "spell")));
+    static final Parser<String> THIS = anyOf(string("~"), opening("this").then(THIS_KIND));
 
     /** What an Aura enchants, or the creature that an Equipment equips. */
     @Rule({"303.4b", "301.5a"})
@@ -94,9 +94,13 @@ final class Nouns {
             SUPERTYPE.map(ObjectFilter.OfSupertype::new),
             TYPE.map(ObjectFilter.OfType::new));
 
-    static final Parser<ObjectFilter> ADJECTIVE = Parser.<ObjectFilter>anyOf(
-            opening("other").thenReturn(new ObjectFilter.Other(new Selection.This())),
-            phrase("another").thenReturn(new ObjectFilter.Other(new Selection.This())),
+    /** What "other" says of objects: they are not the object with the ability. */
+    @Rule("109.2")
+    static final ObjectFilter OTHER = new ObjectFilter.Other(new Selection.This());
+
+    /** Every adjective except "other", which can also be said of players. */
+    static final Parser<ObjectFilter> ADJECTIVE_BUT_OTHER = Parser.<ObjectFilter>anyOf(
+            phrase("another").thenReturn(OTHER),
             STATE,
             anyOf("non-", "Non-")
                     .then(Types.SUBTYPE)
@@ -105,6 +109,8 @@ final class Nouns {
             anyOf("non", "Non").then(QUALITY).map(ObjectFilter.Not::new),
             COLOR.map(ObjectFilter.OfColor::new),
             SUPERTYPE.map(ObjectFilter.OfSupertype::new));
+
+    static final Parser<ObjectFilter> ADJECTIVE = anyOf(opening("other").thenReturn(OTHER), ADJECTIVE_BUT_OTHER);
 
     static final Parser<String> SPELL_WORD = phrase("spells", "spell");
     static final Parser<String> CARD_WORD = phrase("cards", "card");
@@ -309,13 +315,19 @@ final class Nouns {
                     .atLeastOnce())
             .map(words -> new ObjectFilter.WithName(new Named(String.join(" ", words))));
 
+    /** What cards are like, after the word "card". */
+    static final Parser<ObjectFilter> CARD_QUALITY =
+            anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE));
+
+    /** Cards that words before "card" describe, without the zone that they are in. */
+    static final Parser<ObjectFilter> DESCRIBED_CARD = DESCRIPTION
+            .followedBy(CARD_WORD)
+            .map(description -> description.of(Described.CARDS))
+            .optionallyFollowedBy(CARD_QUALITY, (filter, more) -> allOf(List.of(filter, more)));
+
     /** Cards, without the zone that they are in. */
-    static final Parser<ObjectFilter> CARD = anyOf(
-                    DESCRIPTION.followedBy(CARD_WORD).map(description -> description.of(Described.CARDS)),
-                    CARD_WORD.thenReturn(new ObjectFilter.Any()))
-            .optionallyFollowedBy(
-                    anyOf(CHOSEN_VALUE, NAMED, phrase("with").then(SIZE)),
-                    (filter, more) -> allOf(List.of(filter, more)));
+    static final Parser<ObjectFilter> CARD =
+            anyOf(DESCRIBED_CARD, CARD_WORD.then(CARD_QUALITY.orElse(new ObjectFilter.Any())));
 
     /** What spells are like, where the words around it already say that they are spells. */
     @Rule("109.2b")
@@ -366,23 +378,49 @@ final class Nouns {
                     .orElse(new ObjectFilter.Any()))
             .map(source -> new Noun(allOf(List.of(ObjectFilter.State.ACTIVATED_ABILITY, source)), Zone.STACK));
 
-    static final Parser<Noun> NOUN = anyOf(
+    static final Parser<Noun> NOUN = anyOf(described(DESCRIPTION, Description.NONE), ABILITY);
+
+    /** A description that does not begin with "other". */
+    static final Parser<Description> DESCRIPTION_BUT_OTHER = Parser.anyOf(
             sequence(
-                            DESCRIPTION,
-                            SPELL_OR_CARD
-                                    .<Function<Description, Optional<Noun>>>map(
-                                            noun -> before -> Optional.of(noun.apply(before)))
-                                    .or(SUFFIX.zeroOrMore()
-                                            .map(suffixes -> before -> permanents(before, suffixes)
-                                                    .map(filter -> new Noun(filter, Zone.BATTLEFIELD)))),
-                            (before, noun) -> noun.apply(before))
-                    .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
-                    .suchThat(Optional::isPresent, "a clear description of objects")
-                    .map(Optional::orElseThrow),
-            SPELL_OR_CARD.map(noun -> noun.apply(Description.NONE)),
-            ABILITY);
+                    ADJECTIVE_BUT_OTHER.optionallyFollowedBy(","),
+                    ADJECTIVE.optionallyFollowedBy(",").zeroOrMore(),
+                    HEAD.optional(),
+                    (first, more, head) -> Description.of(
+                            Stream.concat(Stream.of(first), more.stream()).toList(), head)),
+            HEAD.map(head -> new Description(head, true)));
+
+    /** Objects whose description does not begin with "other": what follows "each" when it is not "each other". */
+    static final Parser<Noun> NOUN_BUT_OTHER = anyOf(described(DESCRIPTION_BUT_OTHER, Description.NONE), ABILITY);
+
+    /** The rest of a description of objects that begins with "other", which is read before it. */
+    static final Parser<Noun> NOUN_AFTER_OTHER =
+            described(DESCRIPTION.map(description -> description.after(OTHER)), Description.NONE.after(OTHER));
 
     private Nouns() {}
+
+    /**
+     * Objects that are described: permanents, spells or cards.
+     *
+     * @param description the words before a possible "card" or "spell"
+     * @param none the description of cards and spells that have no such words
+     */
+    private static Parser<Noun> described(Parser<Description> description, Description none) {
+        return anyOf(
+                sequence(
+                                description,
+                                SPELL_OR_CARD
+                                        .<Function<Description, Optional<Noun>>>map(
+                                                noun -> before -> Optional.of(noun.apply(before)))
+                                        .or(SUFFIX.zeroOrMore()
+                                                .map(suffixes -> before -> permanents(before, suffixes)
+                                                        .map(filter -> new Noun(filter, Zone.BATTLEFIELD)))),
+                                (before, noun) -> noun.apply(before))
+                        .notFollowedBy(anyOf(SPELL_WORD, CARD_WORD), "card or spell")
+                        .suchThat(Optional::isPresent, "a clear description of objects")
+                        .map(Optional::orElseThrow),
+                SPELL_OR_CARD.map(noun -> noun.apply(none)));
+    }
 
     private static ObjectFilter spell(ObjectFilter filter) {
         return allOf(List.of(ObjectFilter.State.SPELL, filter));
@@ -501,6 +539,11 @@ final class Nouns {
 
         ObjectFilter of(Described described) {
             return meaning.apply(described);
+        }
+
+        /** Returns this description after an adjective that was read before it. */
+        Description after(ObjectFilter adjective) {
+            return new Description(described -> allOf(List.of(adjective, meaning.apply(described))), hasHead);
         }
     }
 }

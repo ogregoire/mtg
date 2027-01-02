@@ -1,5 +1,6 @@
 package be.imgn.mtg.parser;
 
+import be.imgn.gaia.core.collect.Sets;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Target;
 import be.imgn.mtg.oracle.effect.CounterKind;
@@ -16,7 +17,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** What an ability has mentioned so far, which words such as "it" and "that player" refer to. */
@@ -199,7 +199,7 @@ final class Scope {
     @Rule({"110.1", "701.26b"})
     Selection.OfObjects permanent() {
         return then(
-                only(objects.stream().filter(object -> !spells.contains(object)).collect(Collectors.toSet()), "it"));
+                only(objects.stream().filter(object -> !spells.contains(object)).collect(Sets.toSet()), "it"));
     }
 
     /** Returns what "that creature" is: the only object mentioned besides the one with the ability. */
@@ -207,7 +207,7 @@ final class Scope {
         return then(only(
                 objects.stream()
                         .filter(object -> !(object instanceof Selection.This))
-                        .collect(Collectors.toSet()),
+                        .collect(Sets.toSet()),
                 "that object"));
     }
 

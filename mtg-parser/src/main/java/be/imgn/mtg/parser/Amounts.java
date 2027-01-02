@@ -19,9 +19,11 @@ import java.util.function.Function;
 /** Numbers in effects. */
 @Rule("107.1")
 final class Amounts {
+    /** A number that the text gives, in a word or in digits. */
+    static final Parser<Amount> FIXED = number().map(Amount::of);
+
     @Rule("107.3")
-    static final Parser<Amount> NUMBER =
-            Parser.<Amount>anyOf(phrase("X").thenReturn(new Amount.X()), number().map(Amount::of));
+    static final Parser<Amount> NUMBER = Parser.<Amount>anyOf(phrase("X").thenReturn(new Amount.X()), FIXED);
 
     /** How many, where one is said with an article: "a", "an", "two" and "X". */
     @Rule("107.1")
@@ -49,6 +51,22 @@ final class Amounts {
 
     @Rule("608.2h")
     static final Parser<Amount> FOR_EACH = phrase("for each").then(COUNTED);
+
+    /**
+     * What is counted after "for each" for a player whom the words before named, as in "for each artifact they
+     * control".
+     */
+    @Rule({"109.4", "608.2h"})
+    static final Parser<Function<Selection.OfPlayers, Amount>> FOR_EACH_OF_THEIRS = phrase("for each")
+            .then(Parser.<Function<Selection.OfPlayers, Amount>>anyOf(
+                    phrase("of the exiled cards").thenReturn(_ -> new Amount.Count(new Selection.Exiled())),
+                    COUNTERS_ON_THIS.map(counters -> _ -> counters),
+                    sequence(
+                            Nouns.NOUN,
+                            phrase("they control").optional(),
+                            (noun, theirs) -> theirs.isEmpty()
+                                    ? _ -> count(noun)
+                                    : player -> count(permanents(noun).with(new ObjectFilter.ControlledBy(player))))));
 
     /**
      * What is counted for the objects that a sentence is about, which "it" is in "for each Equipment attached to it".

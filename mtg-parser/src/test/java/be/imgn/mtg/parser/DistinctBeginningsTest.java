@@ -1,6 +1,7 @@
 package be.imgn.mtg.parser;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.google.common.labs.parse.Parser;
 import java.util.ArrayList;
@@ -17,9 +18,11 @@ import org.junit.jupiter.api.Test;
  * make the parser read that word once for each of them: the word must be read once, before a choice among what follows
  * it.
  *
- * <p>The check sees the literal text that an alternative begins with. It does not see an alternative that begins with
- * something else than a literal text, such as a number that is read character by character, and it does not see two
- * alternatives that begin with the same parser of such a kind.
+ * <p>The check sees the literal text that an alternative begins with, and the parser that it begins with: two
+ * alternatives that begin with the same parser, such as a description of objects before two different verbs, read what
+ * it reads twice. It does not see an alternative that begins with something else than a literal text, such as a number
+ * that is read character by character, unless another alternative begins with the very same parser; two different
+ * parsers that read the same words without a literal text are not seen.
  */
 class DistinctBeginningsTest {
     private static final List<Class<?>> GRAMMAR = List.of(
@@ -56,44 +59,27 @@ class DistinctBeginningsTest {
      * test fails until it is.
      */
     private static final Map<String, Set<String>> KNOWN = Map.ofEntries(
-            // Names in lists of names: "Descend 4" and "Descend 8", "Time Lords" and "Time Lord", "Will of the
-            // council".
-            known("AbilityWords.PREFIX", "descend"),
-            known("Types.SUBTYPE_NOUN", "time"),
+            // One word with two readings: "Will of the council" is an ability word and Will is a planeswalker type
+            // that can begin a description, and "spell mastery" is an ability word and "spell" is a noun.
             known("Paragraphs.SPELL", "will"),
             known("Paragraphs.PERMANENT", "will spell"),
-            // A cost before a colon and an instruction begin with the same verbs, and so do "Equip" and a static
-            // ability
-            // about equip costs; "Choose one" begins the modes, and "choose" an instruction.
+            // A cost before a colon and an instruction begin with the same verbs and are two grammars with two models:
+            // a cost is not an effect. "This spell can't be countered" is a static ability, and "this creature deals"
+            // begins an instruction.
             known("Paragraphs.OF_SPELL", "discard exile pay remove sacrifice tap this ~"),
-            known("Paragraphs.OF_PERMANENT", "equip"),
+            // "Choose one —" begins the modes, and "choose" an instruction, four choices below the instructions.
             known("Activations.INSTRUCTIONS", "choose"),
-            // The instructions of Clauses are still one choice among whole clauses. Several clauses begin with the same
-            // verb, and the clauses about objects and about players begin with the same determiners.
-            known(
-                    "Clauses.SIMPLE",
-                    "all choose each exile it its prevent put reveal sacrifice target that the up x you"),
-            known("Clauses.MAY", "all each its prevent put reveal sacrifice target that the x you"),
-            known("Clauses.EFFECTS", "all discard each exile if its remove sacrifice tap target that the you"),
-            known("Clauses.CLAUSE", "you"),
-            known("Clauses.SENTENCE", "you"),
-            known("Clauses.OUTCOME", "that"),
-            known("Clauses.OTHER_RECIPIENT", "each gain gains"),
-            known(
-                    "Clauses.PLAYER_CLAUSE",
-                    "0 1 2 3 4 5 6 7 8 9 x an one two three four five six seven eight nine ten puts {"),
-            known("Clauses.PUT", "up"),
-            known("Clauses.EXILED", "up"),
-            known("Clauses.PUTS", "a"),
-            known("Clauses.RETURNED", "this"),
-            known("Clauses.COPY_CARD", "the"),
-            known("Clauses.OBJECT_CLAUSE", "protection"),
-            known("Processes.IF_FLIPPED", "this ~"),
+            // Instructions of several sentences, "You may pay …. If you do, …" and "Sacrifice …. If you can't, …",
+            // begin with a sentence that is also an instruction on its own, or with a cost; "If" begins a condition
+            // on the sentences before it, and a sentence.
+            known("Clauses.EFFECTS", "discard exile if remove sacrifice tap you"),
+            // "exile all other cards revealed this way" and "exile all other creatures": the description of objects
+            // reads "other" itself.
+            known("Clauses.EXILE", "other"),
             // An event and a state can follow "When", and both can be about the same things.
             known("Events.TRIGGER", "this a an you ~"),
-            // Players and objects can follow the same determiner: "each other player" and "each other creature".
-            known("References.RECIPIENT", "other spell"),
-            // A static ability can be about objects, about players, or about something else that the same word begins.
+            // A static ability can be about permanents, about spells, or about each object of a group on its own, and
+            // these begin with the same determiner and then with two descriptions, of permanents and of spells.
             known("Statics.OTHER_EFFECT", "each"),
             known("Statics.SENTENCE", "all each this"),
             known("Statics.STATIC", "all each a this you"));
@@ -132,6 +118,30 @@ class DistinctBeginningsTest {
         });
 
         assertThat(stale).isEmpty();
+    }
+
+    /** No two alternatives of a choice begin with the very same parser, which would then read its text twice. */
+    @Test
+    void alternativesBeginWithDifferentParsers() throws Exception {
+        var same = new ArrayList<String>();
+        for (var choice : GrammarWalk.choices(GRAMMAR)) {
+            for (var parser : choice.sameBeginnings()) {
+                same.add(choice.owner() + ": " + parser);
+            }
+        }
+
+        assertThat(same).isEmpty();
+    }
+
+    /** A test of the test: two alternatives that begin with the same parser without a literal text are found. */
+    @Test
+    void findsAlternativesWithTheSameFirstParser() throws Exception {
+        assertThat(GrammarWalk.choices(List.of(Repeating.class)))
+                .extracting(GrammarWalk.Choice::owner, GrammarWalk.Choice::sameBeginnings)
+                .containsExactlyInAnyOrder(
+                        tuple("Repeating.AFTER", Set.of("Repeating.NAME")),
+                        tuple("Repeating.PAIR", Set.of("Repeating.NAME")),
+                        tuple("Repeating.ONCE", Set.of()));
     }
 
     /** A test of the test: the choice that the rework removed would be found. */
@@ -190,6 +200,21 @@ class DistinctBeginningsTest {
                 Words.phrase("can't be blocked except by"),
                 Words.phrase("can't be blocked by"),
                 Words.phrase("can't be blocked"));
+    }
+
+    /** The defect without a literal text: the same name is read before each of two verbs. */
+    static final class Repeating {
+        static final Parser<String> NAME = Parser.consecutive(Character::isUpperCase, "a name");
+
+        static final Parser<String> AFTER =
+                Parser.anyOf(NAME.followedBy(Words.phrase("attacks")), NAME.followedBy(Words.phrase("blocks")));
+
+        static final Parser<String> PAIR = Parser.anyOf(
+                Parser.sequence(NAME, Words.phrase("attacks"), (name, verb) -> name + " " + verb),
+                NAME.map(name -> name + "!").followedBy(Words.phrase("blocks")));
+
+        static final Parser<String> ONCE =
+                NAME.followedBy(Parser.anyOf(Words.phrase("attacks"), Words.phrase("blocks")));
     }
 
     /** The same words, read once. */

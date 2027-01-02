@@ -227,7 +227,7 @@ public sealed interface Modification {
     @Rule({"608.2d", "612.1", "612.2", "613.1c"})
     record ReplaceWord(Set<WordKind> kinds) implements Modification {
         public ReplaceWord {
-            kinds = Set.copyOf(kinds);
+            kinds = setCopy(kinds);
         }
     }
 }

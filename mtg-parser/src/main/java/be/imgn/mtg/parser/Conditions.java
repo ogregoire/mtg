@@ -123,7 +123,8 @@ final class Conditions {
                     (permanents, type) -> new Condition.AllMatch(
                             new Objects(Zone.BATTLEFIELD, permanents), new ObjectFilter.OfSubtype(type))),
             References.THIS.then(OF_THIS),
-            phrase("an opponent was dealt damage this turn")
+            phrase("an opponent was dealt damage")
+                    .followedBy(Words.THIS_TURN)
                     .thenReturn(new Condition.Happened(
                             new EventPattern.IsDealtDamage(
                                     new DamageRecipients.Players(new Selection.EachPlayer(PlayerGroup.OPPONENTS))),

@@ -23,13 +23,14 @@ import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Stat;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.function.Function;
 
 /** Effects that repeat a process. */
 @Rule("608.2c")
 final class Processes {
     @Rule({"705.1", "705.2"})
     static final Parser<Phrase<List<Effect>>> COIN_FLIPS = sequence(
-            phrase("You and")
+            phrase("and")
                     .then(References.TARGET_PLAYERS)
                     .followedBy(phrase("each flip a coin"))
                     .followedBy("."),
@@ -37,8 +38,7 @@ final class Processes {
             Amounts.NUMBER
                     .followedBy(phrase("damage to each player whose coin comes up tails"))
                     .followedBy(".")
-                    .followedBy(phrase("Repeat this process until both players' coins come up heads on the same flip"))
-                    .followedBy("."),
+                    .followedBy(phrase("Repeat this process until both players' coins come up heads on the same flip")),
             (opponent, source, damage) -> scope -> List.of(new Effect.Repeat(
                     List.of(
                             new Effect.FlipCoins(
@@ -56,7 +56,6 @@ final class Processes {
     @Rule({"608.2c", "705.2"})
     static final Parser<Phrase<List<Effect>>> FLIPS_UNTIL = opening("flip a coin until you")
             .then(STOP)
-            .followedBy(".")
             .map(until ->
                     Phrase.of(List.of(new Effect.Repeat(List.of(new Effect.FlipCoins(new Selection.You())), until))));
 
@@ -71,46 +70,30 @@ final class Processes {
                             .map(amount -> new Condition.Compare(
                                     new Amount.FlipsWon(new Selection.You()), Comparison.AT_LEAST, amount))));
 
-    /** What happens after the flips, as in "If you win two or more flips, …" and "… has no effect". */
-    @Rule({"101.3", "608.2c", "705.2"})
-    static final Parser<Phrase<List<Effect>>> IF_FLIPPED = sequence(
-            opening("if").then(FLIPPED).followedBy(","),
-            Parser.anyOf(
-                    References.THIS
-                            .then(phrase("has no effect"))
-                            .followedBy(".")
-                            .thenReturn(Phrase.of(List.<Effect>of(new Effect.HasNoEffect()))),
-                    Clauses.SENTENCE),
-            (condition, effects) -> effects.map(then -> List.of(new Effect.If(condition, then, List.of()))));
-
     /**
      * Players exile cards and compare them, and the tied players go on until one of them has the greatest. The
-     * sentences stay in the order of the card: the engine follows the one about the tie before it gives the turn.
+     * sentences stay in the order of the card: the engine follows the one about the tie before it gives the turn. This
+     * follows the players and "exiles".
      */
     @Rule({"500.7", "608.2c"})
-    static final Parser<Phrase<List<Effect>>> CONTEST = sequence(
-            References.PLAYERS
-                    .followedBy(phrase("exiles the top card of their library"))
+    static final Parser<Function<Selection.OfPlayers, Phrase<List<Effect>>>> CONTEST = sequence(
+            phrase("the top card of their library")
                     .followedBy(".")
                     .followedBy(phrase("The player who exiled the card with the greatest")),
             Amounts.STAT
                     .followedBy(phrase("takes an extra turn after this one"))
                     .followedBy(".")
                     .followedBy(phrase("If two or more players' cards are tied for greatest,"
-                            + " the tied players repeat this process until the tie is broken"))
-                    .followedBy("."),
-            (players, stat) -> players.map(all -> contest(all, stat)));
+                            + " the tied players repeat this process until the tie is broken")),
+            (_, stat) -> players -> Phrase.of(contest(players, stat)));
 
     @Rule({"101.4", "110.2a", "608.2f"})
-    static final Parser<Phrase<List<Effect>>> AUCTION = opening("exile all")
-            .then(Nouns.PERMANENT)
-            .followedBy(".")
-            .followedBy(phrase("Starting with you, each player chooses one of the exiled cards"
+    static final Parser<Function<Phrase<Selection.OfObjects>, Phrase<List<Effect>>>> AUCTION = Parser.string(".")
+            .then(phrase("Starting with you, each player chooses one of the exiled cards"
                     + " and puts it onto the battlefield tapped under their control"))
             .followedBy(".")
             .followedBy(phrase("Repeat this process until all cards exiled this way have been chosen"))
-            .followedBy(".")
-            .map(filter -> Phrase.of(auction(filter)));
+            .thenReturn(objects -> objects.map(Processes::auction));
 
     private Processes() {}
 
@@ -136,14 +119,14 @@ final class Processes {
                 new Selection.Top(Amount.of(1), new PlayerZone.Library(players)), List.of(new Exiling.By(players)));
     }
 
-    private static List<Effect> auction(ObjectFilter filter) {
+    private static List<Effect> auction(Selection.OfObjects objects) {
         var exiled = new Selection.Exiled();
         var player = new Selection.CurrentPlayer();
         var turn = new Effect.Move(
                 new Selection.Chosen(player, Amount.of(1), exiled),
                 new Destination.Battlefield(List.of(new Entering.Tapped(), new Entering.UnderControlOf(player))));
         return List.of(
-                new Effect.Exile(new Selection.Every(new Objects(Zone.BATTLEFIELD, filter))),
+                new Effect.Exile(objects),
                 new Effect.Repeat(
                         List.of(new Effect.EachInTurn(new Selection.You(), List.of(turn))),
                         new Condition.Compare(new Amount.Count(exiled), Comparison.EQUAL, Amount.of(0))));

@@ -144,6 +144,17 @@ first is now parsed once, and what follows is a function of it, as in `Clauses.O
 predicate before everything that it looks for, so `ReadingOnceTest` counts these calls: unlike time, they are the same on
 each run.
 
+The rule is: the alternatives of one choice begin with different words; what they share is read once, and then the
+grammar branches; a named parser reads one thing, and a bigger one is a composition of smaller ones. So a verb is read
+once and chooses among what can follow it (`Clauses.IMPERATIVE`), a determiner is read once before the players or the
+objects that it can begin (`Clauses.ABOUT`, `References.RECIPIENT`), and "you" is read once before "may". A lookahead
+that reads words only to reject them is another reading, and is replaced by a branch.
+
+`DistinctBeginningsTest` enforces it. `GrammarWalk` reads every choice of the grammar by reflection, and the test fails
+when two alternatives of a choice begin with the same first word, or with the very same parser. The choices that still
+do are listed in its `KNOWN`, each with the reason, and a second test fails when a listed word is no longer shared: the
+list can only shrink. The check does not see two different parsers that read the same words without a literal text.
+
 ## 2026-12-30: Mana symbols are enums
 
 Rule 107.4 lists every mana symbol, and only the numbers have no end. So `Generic` is the only record, and the others are

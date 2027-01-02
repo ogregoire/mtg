@@ -60,8 +60,15 @@ final class CardClauses {
                 return new Effect.Search(new Selection.You(), new PlayerZone.Library(searched), quantity, cards);
             });
 
+    /** The card that a search found, after "that". */
+    static final Parser<Phrase<Selection.OfObjects>> THAT_FOUND = phrase("card").thenReturn(Scope::cards);
+
+    /** The cards that a search found, when the text does not say "that card". */
+    static final Parser<Phrase<Selection.OfObjects>> FOUND_BUT_THAT =
+            phrase("those cards", "it", "them").thenReturn(Scope::cards);
+
     static final Parser<Phrase<Selection.OfObjects>> FOUND =
-            phrase("that card", "those cards", "it", "them").thenReturn(Scope::cards);
+            anyOf(phrase("that").then(THAT_FOUND), FOUND_BUT_THAT);
 
     /** How a permanent enters, after "the battlefield": under the control of "you", tapped, or as usual. */
     @Rule({"110.2a", "110.5b"})
@@ -71,23 +78,30 @@ final class CardClauses {
             .or(phrase("tapped").thenReturn(TAPPED))
             .orElse(new Destination.Battlefield());
 
+    /** Where the cards that a search found are put. */
+    @Rule("701.23a")
+    static final Parser<Destination> FOUND_DESTINATION = Parser.<Destination>anyOf(
+            phrase("into your")
+                    .then(Parser.<Destination>anyOf(
+                            phrase("graveyard").thenReturn(new PlayerZone.Graveyard(new Selection.You())),
+                            phrase("hand").thenReturn(new PlayerZone.Hand(new Selection.You())))),
+            phrase("onto the battlefield").then(ENTERING),
+            phrase("back in any order").thenReturn(new Destination.OnTop(new PlayerZone.Library(new Selection.You()))));
+
+    /** The cards that a search found are revealed, after "reveal". */
+    static final Parser<Phrase<Effect>> REVEAL_FOUND =
+            FOUND.map(cards -> cards.map(found -> new Effect.Reveal(new Selection.You(), found)));
+
+    /** The card that a search found is put somewhere, after "put that". */
+    static final Parser<Phrase<Effect>> PUT_THAT_FOUND = sequence(THAT_FOUND, FOUND_DESTINATION, CardClauses::moved);
+
+    /** The cards that a search found are put somewhere, after "put", when the text does not say "that card". */
+    static final Parser<Phrase<Effect>> PUT_FOUND = sequence(FOUND_BUT_THAT, FOUND_DESTINATION, CardClauses::moved);
+
     /** What happens to the cards that a search found. */
     static final Parser<Phrase<Effect>> FOUND_CARDS = anyOf(
-            opening("reveal")
-                    .then(FOUND)
-                    .map(cards -> cards.map(found -> new Effect.Reveal(new Selection.You(), found))),
-            sequence(
-                    opening("put").then(FOUND),
-                    Parser.<Destination>anyOf(
-                            phrase("into your")
-                                    .then(Parser.<Destination>anyOf(
-                                            phrase("graveyard")
-                                                    .thenReturn(new PlayerZone.Graveyard(new Selection.You())),
-                                            phrase("hand").thenReturn(new PlayerZone.Hand(new Selection.You())))),
-                            phrase("onto the battlefield").then(ENTERING),
-                            phrase("back in any order")
-                                    .thenReturn(new Destination.OnTop(new PlayerZone.Library(new Selection.You())))),
-                    (cards, destination) -> cards.map(moved -> new Effect.Move(moved, destination))));
+            opening("reveal").then(REVEAL_FOUND),
+            opening("put").then(anyOf(phrase("that").then(PUT_THAT_FOUND), PUT_FOUND)));
 
     /** The cards on top of a library. */
     @Rule("401.1")
@@ -99,26 +113,28 @@ final class CardClauses {
                     (amount, libraries) ->
                             libraries.map(players -> new Selection.Top(amount, new PlayerZone.Library(players)))));
 
-    @Rule({"701.20a", "701.20e"})
-    static final Parser<Phrase<Effect>> SHOW = Parser.anyOf(
-            opening("look at")
-                    .then(Parser.<Phrase<Selection.OfObjects>>anyOf(
-                            References.TARGET_PLAYERS
-                                    .followedBy("'s")
-                                    .followedBy(phrase("hand"))
-                                    .map(players -> players.map(owner -> new Selection.Every(
-                                            new Objects(new PlayerZone.Hand(owner), new ObjectFilter.Any())))),
-                            TOP))
-                    .map(cards -> scope -> {
-                        var shown = cards.in(scope);
-                        scope.mention(new Selection.LookedAt());
-                        return new Effect.Look(new Selection.You(), shown);
-                    }),
-            opening("reveal").then(TOP).map(cards -> scope -> {
+    @Rule("701.20e")
+    static final Parser<Phrase<Effect>> LOOK = opening("look at")
+            .then(Parser.<Phrase<Selection.OfObjects>>anyOf(
+                    References.TARGET_PLAYERS
+                            .followedBy("'s")
+                            .followedBy(phrase("hand"))
+                            .map(players -> players.map(owner -> new Selection.Every(
+                                    new Objects(new PlayerZone.Hand(owner), new ObjectFilter.Any())))),
+                    TOP))
+            .map(cards -> scope -> {
                 var shown = cards.in(scope);
-                scope.mention(new Selection.Revealed());
-                return new Effect.Reveal(new Selection.You(), shown);
-            }));
+                scope.mention(new Selection.LookedAt());
+                return new Effect.Look(new Selection.You(), shown);
+            });
+
+    /** The cards on top of a library are revealed, after "reveal". */
+    @Rule("701.20a")
+    static final Parser<Phrase<Effect>> REVEAL_TOP = TOP.map(cards -> scope -> {
+        var shown = cards.in(scope);
+        scope.mention(new Selection.Revealed());
+        return new Effect.Reveal(new Selection.You(), shown);
+    });
 
     /** The kind of card that ends a revealing, as in "until you reveal a land card". */
     @Rule({"201.4", "608.2c"})
@@ -128,34 +144,31 @@ final class CardClauses {
                     phrase("with that name").thenReturn(new ObjectFilter.WithName(new NameChoice.ChosenCardName())),
                     (cards, name) -> Nouns.allOf(List.of(cards, name)));
 
-    /** "You" reveal cards from the top of your library until a card of a kind is revealed. */
+    /** "You" reveal cards from the top of your library until a card of a kind is revealed, after "reveal". */
     @Rule({"608.2c", "701.20a"})
-    static final Parser<Phrase<Effect>> REVEAL_UNTIL = opening(
-                    "reveal cards from the top of your library until you reveal")
+    static final Parser<Phrase<Effect>> REVEAL_UNTIL = phrase("cards from the top of your library until you reveal")
             .then(UNTIL_CARD)
             .map(card -> revealUntil(card).apply(new Selection.You()));
 
-    @Rule("201.4")
-    static final Parser<Phrase<Effect>> CHOOSE_NAME =
-            opening("choose a card name").thenReturn(Phrase.of(new Effect.ChooseCardName(new Selection.You())));
-
-    /** What happens to the cards that were revealed from a library and that are still in it. */
+    /** The cards that were revealed from a library and are still in it go to its bottom, after "put". */
     @Rule({"401.4", "701.20b"})
-    static final Parser<Phrase<Effect>> REVEALED_CARDS = anyOf(
-            opening("put the revealed cards on the bottom of your library in any order")
-                    .thenReturn(scope -> new Effect.Move(
-                            scope.revealed(), new Destination.OnBottom(new PlayerZone.Library(new Selection.You())))),
-            opening("exile all other cards revealed this way")
-                    .thenReturn(scope -> new Effect.Exile(scope.otherRevealed())));
+    static final Parser<Phrase<Effect>> REVEALED_ON_BOTTOM = phrase(
+                    "the revealed cards on the bottom of your library in any order")
+            .thenReturn(scope -> new Effect.Move(
+                    scope.revealed(), new Destination.OnBottom(new PlayerZone.Library(new Selection.You()))));
+
+    /** The cards that were revealed from a library, except the one that ended the revealing, after "exile all". */
+    @Rule("701.20b")
+    static final Parser<Phrase<Effect>> OTHER_REVEALED =
+            phrase("other cards revealed this way").thenReturn(scope -> new Effect.Exile(scope.otherRevealed()));
 
     /**
      * The player who revealed cards from the top of their library puts the card that ended it onto the battlefield, and
-     * so controls it, and the others on the bottom.
+     * so controls it, and the others on the bottom, after "the player puts that".
      */
     @Rule({"110.2a", "401.4", "701.20b"})
-    static final Parser<Phrase<List<Effect>>> PLAYER_SORTS = opening(
-                    "the player puts that card onto the battlefield and the rest on the bottom of their library"
-                            + " in any order")
+    static final Parser<Phrase<List<Effect>>> SORTS = phrase(
+                    "card onto the battlefield and the rest on the bottom of their library in any order")
             .thenReturn(scope -> {
                 var library = scope.revealedFrom();
                 var card = scope.cards();
@@ -166,19 +179,25 @@ final class CardClauses {
                         new Effect.Move(scope.otherRevealed(), new Destination.OnBottom(library)));
             });
 
+    /** The cards that are chosen among those that the words before mentioned, after the words that say how many. */
     @Rule("608.2d")
-    static final Parser<Phrase<Effect>> CHOOSE_CARD = sequence(
-            anyOf(opening("you choose"), opening("choose")).then(Costs.QUANTITY),
-            Nouns.CARD.followedBy(phrase("from it")),
-            (quantity, cards) -> scope -> {
-                var among = scope.cards();
-                scope.mention(new Selection.ChosenCards());
-                return new Effect.ChooseCards(new Selection.You(), quantity, cards, among);
-            });
+    static final Parser<Function<Quantity, Phrase<Effect>>> CARDS_FROM_IT =
+            Nouns.CARD.followedBy(phrase("from it")).map(cards -> quantity -> chosenFromIt(quantity, cards));
 
-    /** What to do with all the cards that were revealed. */
-    static final Parser<Phrase<List<Effect>>> SORT_CARDS = opening("put all")
-            .then(Nouns.CARD)
+    /** One card that is chosen among them and that words before "card" describe, after "a". */
+    @Rule("608.2d")
+    static final Parser<Phrase<Effect>> DESCRIBED_CARD_FROM_IT =
+            Nouns.DESCRIBED_CARD.followedBy(phrase("from it")).map(cards -> chosenFromIt(Amount.of(1), cards));
+
+    /** One card that is chosen among them, after "a card". */
+    @Rule("608.2d")
+    static final Parser<Phrase<Effect>> CARD_FROM_IT = sequence(
+            Nouns.CARD_QUALITY.orElse(new ObjectFilter.Any()),
+            phrase("from it"),
+            (cards, _) -> chosenFromIt(Amount.of(1), cards));
+
+    /** What to do with all the cards that were revealed, after "put all". */
+    static final Parser<Phrase<List<Effect>>> SORTED = Nouns.CARD
             .followedBy(
                     phrase("revealed this way into your hand and the rest on the bottom of your library in any order"))
             .map(filter -> scope -> {
@@ -232,9 +251,10 @@ final class CardClauses {
                         new Effect.May(choosers, List.of(new Effect.Move(chosen, new Destination.Battlefield()))));
             });
 
+    /** A player puts their hand on the bottom of their library and draws as many cards, after "puts". */
     @Rule({"401.4", "608.2c"})
     static final Parser<Function<Selection.OfPlayers, List<Effect>>> REPLACE_HAND = phrase(
-                    "puts the cards in their hand on the bottom of their library in any order")
+                    "the cards in their hand on the bottom of their library in any order")
             .followedBy(",")
             .followedBy(phrase("then draws that many cards"))
             .thenReturn(drawing -> List.of(
@@ -243,19 +263,21 @@ final class CardClauses {
                             new Destination.OnBottom(new PlayerZone.Library(drawing))),
                     new Effect.Draw(drawing, new Amount.Count(new Selection.MovedTo(Zone.LIBRARY)))));
 
-    /** Nothing happens if there is no card to reveal. */
+    /**
+     * A player chooses a card name and reveals the top card of their library, which goes to their hand if it has that
+     * name; otherwise it is put into the graveyard and the player is dealt damage. This follows "chooses". Nothing
+     * happens if there is no card to reveal.
+     */
     @Rule({"201.4", "608.2c"})
-    static final Parser<Phrase<List<Effect>>> NAME_AND_REVEAL = sequence(
-            References.PLAYERS
-                    .followedBy(phrase("chooses a card name, then reveals the top card of their library"))
+    static final Parser<Function<Selection.OfPlayers, Phrase<List<Effect>>>> NAMES_AND_REVEALS = sequence(
+            phrase("a card name, then reveals the top card of their library")
                     .followedBy(".")
                     .followedBy(phrase("If that card has the chosen name, that player puts it into their hand"))
                     .followedBy(".")
                     .followedBy(phrase("Otherwise, they put it into their graveyard and")),
             References.THIS_OBJECT.followedBy(phrase("deals")),
-            Amounts.NUMBER.followedBy(phrase("damage to them")).followedBy("."),
-            (players, source, damage) -> scope -> {
-                var player = players.in(scope);
+            Amounts.NUMBER.followedBy(phrase("damage to them")),
+            (_, source, damage) -> player -> scope -> {
                 var card = new Selection.Revealed();
                 return List.of(
                         new Effect.ChooseCardName(player),
@@ -307,6 +329,18 @@ final class CardClauses {
         return players instanceof Selection.ControllerOf || players instanceof Selection.OwnerOf
                 ? scope.subject(players)
                 : players;
+    }
+
+    private static Phrase<Effect> moved(Phrase<Selection.OfObjects> cards, Destination destination) {
+        return cards.map(moved -> new Effect.Move(moved, destination));
+    }
+
+    private static Phrase<Effect> chosenFromIt(Quantity quantity, ObjectFilter cards) {
+        return scope -> {
+            var among = scope.cards();
+            scope.mention(new Selection.ChosenCards());
+            return new Effect.ChooseCards(new Selection.You(), quantity, cards, among);
+        };
     }
 
     private static Selection.OfObjects inYourLibrary(ObjectFilter cards) {

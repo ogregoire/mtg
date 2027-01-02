@@ -8,8 +8,10 @@ import com.google.common.labs.parse.Parser;
 import com.google.mu.util.CharPredicate;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /** The smallest parts of the grammar. */
@@ -44,6 +46,39 @@ final class Words {
     static Parser<String> opening(String words) {
         var capitalised = words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
         return capitalised.equals(words) ? phrase(words) : phrase(words, capitalised);
+    }
+
+    /**
+     * Matches one of several names, and returns what the name stands for. Names that begin with the same word, such as
+     * "Time Lord" and "Time Lords", share that word: it is read once, before a choice among what follows it. The longer
+     * names are tried first.
+     *
+     * @param names what each name stands for
+     * @param first matches the beginning of a name, which can be a whole name
+     */
+    static <T> Parser<T> named(Map<String, T> names, Function<String, Parser<String>> first) {
+        var byFirstWord = new LinkedHashMap<String, Map<String, T>>();
+        names.keySet().stream()
+                .sorted(Comparator.comparingInt(String::length).reversed().thenComparing(Comparator.naturalOrder()))
+                .forEach(name -> {
+                    int space = name.indexOf(' ');
+                    byFirstWord
+                            .computeIfAbsent(space < 0 ? name : name.substring(0, space), _ -> new LinkedHashMap<>())
+                            .put(name, names.get(name));
+                });
+        return byFirstWord.entrySet().stream()
+                .map(group -> {
+                    if (group.getValue().size() == 1) {
+                        var name = group.getValue().keySet().iterator().next();
+                        return first.apply(name).thenReturn(group.getValue().get(name));
+                    }
+                    var rests = new LinkedHashMap<String, T>();
+                    group.getValue()
+                            .forEach((name, value) ->
+                                    rests.put(name.substring(group.getKey().length() + 1), value));
+                    return first.apply(group.getKey()).then(named(rests, Words::phrase));
+                })
+                .collect(Parser.or());
     }
 
     /** Matches a number that is written as a word or in digits. */

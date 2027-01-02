@@ -7,6 +7,7 @@ import static com.google.common.labs.parse.Parser.anyOf;
 import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
+import be.imgn.gaia.core.collect.Sets;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.Ability;
 import be.imgn.mtg.oracle.ability.Cost;
@@ -99,7 +100,7 @@ final class Statics {
                     new Selection.Each(new Objects(Zone.BATTLEFIELD, changed)),
                     List.of(
                             new Modification.AddTypes(
-                                    new TypeLine(Set.of(), Set.of(CardType.ARTIFACT, CardType.CREATURE), Set.of())),
+                                    new TypeLine(Set.of(), Sets.set(CardType.ARTIFACT, CardType.CREATURE), Set.of())),
                             new Modification.SetPowerAndToughness(
                                     new Size.Each(new Amount.StatOf(Stat.MANA_VALUE, new Selection.Each.It()))))));
 
@@ -624,12 +625,16 @@ final class Statics {
                     .followedBy(phrase("less to cast"))
                     .map(mana -> new Continuous.CostLess(new Selection.This(), mana)));
 
-    /** What the equip costs of a player cost less, whichever Equipment they are paid for. */
+    /**
+     * What the equip costs of a player cost less, whichever Equipment they are paid for. This follows "Equip", which
+     * the keyword ability also begins with.
+     */
     @Rule({"118.7a", "602.2b", "702.6a"})
-    static final Parser<Continuous> EQUIP_COST = phrase("Equip costs you pay cost")
+    static final Parser<Ability> EQUIP_COST = phrase("costs you pay cost")
             .then(Symbols.MANA_COST)
             .followedBy(phrase("less"))
-            .map(mana -> new Continuous.EquipCostLess(new Selection.You(), mana));
+            .followedBy(".")
+            .map(mana -> always(new Continuous.EquipCostLess(new Selection.You(), mana)));
 
     @Rule({"101.2", "109.2b"})
     static final Parser<Continuous> COUNTERING =
@@ -669,8 +674,7 @@ final class Statics {
                             ANIMATION_OF_EACH,
                             COUNTERING,
                             LURE,
-                            SPELL_COST,
-                            EQUIP_COST)
+                            SPELL_COST)
                     .map(List::of));
 
     /** A sentence about objects that it describes first, with its period. */

@@ -5,6 +5,7 @@ import static com.google.common.labs.parse.Parser.digits;
 import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
+import be.imgn.gaia.core.collect.Sets;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.card.PrintedNumber;
@@ -34,7 +35,7 @@ final class TokenTexts {
     /** One or more colors, or "colorless". */
     @Rule("105.2")
     static final Parser<Set<Color>> COLORS = Parser.anyOf(
-            phrase("colorless").thenReturn(Set.of()), Lists.andList(Nouns.COLOR).map(Set::copyOf));
+            phrase("colorless").thenReturn(Set.of()), Lists.andList(Nouns.COLOR).map(Sets::setCopy));
 
     @Rule({"702.1", "111.3"})
     static final Parser<List<WrittenAbility>> KEYWORDS =
@@ -46,7 +47,7 @@ final class TokenTexts {
                     COLORS,
                     Types.SUBTYPE.atLeastOnce(),
                     phrase("artifact")
-                            .thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE))
+                            .thenReturn(Sets.set(CardType.ARTIFACT, CardType.CREATURE))
                             .orElse(Set.of(CardType.CREATURE))
                             .followedBy(phrase("creature"))
                             .followedBy(phrase("tokens", "token")),
@@ -67,7 +68,7 @@ final class TokenTexts {
         return new TokenDefinition(
                 new TokenName.FromSubtypes(),
                 colors,
-                new TypeLine(Set.of(), types, Set.copyOf(subtypes)),
+                new TypeLine(Set.of(), types, Sets.setCopy(subtypes)),
                 size,
                 List.of());
     }

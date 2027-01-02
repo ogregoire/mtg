@@ -21,6 +21,7 @@ import be.imgn.mtg.oracle.type.TypeLine;
 import com.google.common.labs.parse.Parser;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -70,13 +71,11 @@ final class Types {
     /** One subtype, in the singular. */
     static final Parser<Subtype> SUBTYPE = subtypes(Types::nameOf);
 
-    /** One subtype, in the plural or in the singular. */
-    static final Parser<Subtype> SUBTYPE_NOUN = anyOf(
-            all().filter(type -> !pluralOf(type).equals(nameOf(type)))
-                    .sorted(Comparator.comparingInt(type -> -pluralOf(type).length()))
-                    .map(type -> phrase(pluralOf(type)).thenReturn(type))
-                    .collect(Parser.or()),
-            SUBTYPE);
+    /**
+     * One subtype, in the plural or in the singular. The names of two words, "Time Lords" and "Time Lord", share their
+     * first word.
+     */
+    static final Parser<Subtype> SUBTYPE_NOUN = Words.named(nouns(), Words::phrase);
 
     @Rule({"205.1", "205.3b"})
     static final Parser<TypeLine> TYPE_LINE = anyOf(
@@ -104,6 +103,14 @@ final class Types {
                         PlaneswalkerType.values(),
                         SpellType.values())
                 .flatMap(Arrays::stream);
+    }
+
+    /** The subtype of each name, in the plural and in the singular. */
+    private static Map<String, Subtype> nouns() {
+        var nouns = new LinkedHashMap<String, Subtype>();
+        all().forEach(type -> nouns.putIfAbsent(pluralOf(type), type));
+        all().forEach(type -> nouns.putIfAbsent(nameOf(type), type));
+        return nouns;
     }
 
     private static Parser<Subtype> subtypes(Function<Subtype, String> name) {

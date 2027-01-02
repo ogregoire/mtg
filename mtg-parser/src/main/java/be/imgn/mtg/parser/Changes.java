@@ -7,6 +7,7 @@ import static com.google.common.labs.parse.Parser.digits;
 import static com.google.common.labs.parse.Parser.sequence;
 import static com.google.common.labs.parse.Parser.string;
 
+import be.imgn.gaia.core.collect.Sets;
 import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.type.CardType;
@@ -73,14 +74,16 @@ final class Changes {
             Nouns.COLOR.zeroOrMore(),
             Types.SUBTYPE.zeroOrMore(),
             anyOf(
-                    phrase("artifact").then(CREATURE_WORD).thenReturn(Set.of(CardType.ARTIFACT, CardType.CREATURE)),
+                    phrase("artifact").then(CREATURE_WORD).thenReturn(Sets.set(CardType.ARTIFACT, CardType.CREATURE)),
                     CREATURE_WORD.thenReturn(Set.of(CardType.CREATURE))),
             (size, colors, subtypes, cardTypes) -> {
-                var types = new TypeLine(Set.of(), cardTypes, Set.copyOf(subtypes));
+                var types = new TypeLine(Set.of(), cardTypes, Sets.setCopy(subtypes));
                 return colors.isEmpty()
                         ? List.of(new Modification.AddTypes(types), size)
                         : List.of(
-                                new Modification.AddTypes(types), new Modification.SetColors(Set.copyOf(colors)), size);
+                                new Modification.AddTypes(types),
+                                new Modification.SetColors(Sets.setCopy(colors)),
+                                size);
             });
 
     static final Parser<List<Modification>> CHANGES = anyOf(
