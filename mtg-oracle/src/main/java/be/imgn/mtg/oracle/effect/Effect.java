@@ -273,8 +273,9 @@ public sealed interface Effect {
     }
 
     /**
-     * The text gives X its value, as in "X is the mana value of that card": the controller does not choose it, and it
-     * is that amount for as long as the spell or ability is on the stack.
+     * The text gives X its value, as in "X is the mana value of that card" and "create an X/X … token, where X is the
+     * number of cards in your hand": the controller does not choose it. It stands after the instruction that uses X, as
+     * on the card, and it is read before the instructions that it belongs to are followed.
      *
      * @param amount the value of X
      */
@@ -787,21 +788,6 @@ public sealed interface Effect {
             requireNonNull(controller, "controller");
             requireNonNull(players, "players");
             requireNonNull(during, "during");
-        }
-    }
-
-    /**
-     * Effects in which X is an amount that the text gives after them, as in "Create an X/X black Demon creature token
-     * with flying, where X is the number of cards in your hand". The amount is counted once, before the effects.
-     *
-     * @param x what X is
-     * @param effects the effects that use X
-     */
-    @Rule({"107.3c", "608.2h"})
-    record WhereX(Amount x, List<Effect> effects) implements Effect {
-        public WhereX {
-            requireNonNull(x, "x");
-            effects = List.copyOf(effects);
         }
     }
 }

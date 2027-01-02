@@ -83,6 +83,21 @@ of another element.
 [Destroy[objects=Subject[index=0]], CantBeRegenerated[objects=Subject[index=0]]]   "Destroy target creature. It can't be regenerated."
 ```
 
+A clause that defines something for the words before it stands after them, as on the card, and the engine reads it
+first. "X is …" is `XIs[amount]` after the instruction that uses X (rule 107.3c):
+
+```
+[CreateTokens[…, stats=Creature[power=X[], toughness=X[]], …], XIs[amount=Count[objects=…]]]   "Create an X/X … token, where X is the number of cards in your hand."
+[CreateTokens[…, token=CopyOf[original=Exiled[]]], XIs[amount=StatOf[stat=MANA_VALUE, objects=Exiled[]]]]   "{X}, {T}: Create a token that's a copy of the exiled card. X is the mana value of that card."
+```
+
+A sentence with its own "if" is an `If` of its own, never the `otherwise` of the sentence before it: "If you had a
+card in hand, …" after "draw a card if you had no cards in hand at the beginning of this turn".
+
+Two changes that one sentence makes to the same objects for the same time are one effect:
+`Apply[Modify[Subject[index=0], [ChangeController[player=You[]], GainAbility[ability=HASTE]]], UNTIL_END_OF_TURN]` for
+"Until end of turn, you gain control of target creature and it gains haste."
+
 ## 3. A condition is a `Condition`
 
 What may or may not be true is a `Condition`, in `If`, in a static ability or in a trigger. An effect never carries two
@@ -100,6 +115,8 @@ When the card says one thing, the model has one element for it, not a compositio
 | The card says | Write | Not |
 |---|---|---|
 | "you control a creature" | `Exists[objects=…]` | `Compare[Count[…], AT_LEAST, Fixed[value=1]]` |
+| "you control no artifacts" | `Unless[condition=Exists[objects=…]]` | `Compare[Count[…], EQUAL, Fixed[value=0]]` |
+| "two or more … are tied for greatest" | `Tied[extreme=GREATEST, stat=…, cards=…]` | `Compare[Count[…], AT_LEAST, Fixed[value=2]]` |
 | "untapped" | `UNTAPPED` | `Not[filter=TAPPED]` |
 | "other Elf creatures" | `Other[than=This[]]` | `Not[filter=This[]]` |
 | "during your turn" | `DuringTurnOf[player=You[]]` | a `During` for every part of the turn |
@@ -121,6 +138,8 @@ battlefield".
 - What a card may add goes in a list that is empty when it adds nothing: `Battlefield[entering=[]]` for "onto the
   battlefield", `Battlefield[entering=[Tapped[]]]` for "onto the battlefield tapped"; `Exile[exiling=[]]` for
   "exile", `Exile[exiling=[FaceDown[]]]` for "exile … face down".
+- Who exiles is in the same list, wherever the card names the player: `Exile[exiling=[By[player=Subject[index=0]]]]` for
+  "target player exiles a card from their graveyard", and nothing for "exile target card".
 - No word that the parent element already says: `SpellCast[spells=OfColor[color=RED]]`, without `SPELL`.
 - No step that only the engine needs. The engine does that work from the rules: a source "of your choice" is named once,
   and the engine checks its colour again when it would deal damage (rule 609.7b).
@@ -140,7 +159,13 @@ battlefield".
 - A reference has the name of the words that it stands for: `Found[]`, `Revealed[]`, `LookedAt[]`, `ChosenCards[]`.
 - Two different things never share a name: `EventAmount[]` is a number, `FromEvent[role=…]` is an object or a player.
 
-- A number is always an `Amount`: `AtLeast[amount=Fixed[value=3]]`, never a bare `3`.
+- A number is always an `Amount`: `AtLeast[amount=Fixed[value=3]]`, `Times[factor=Fixed[value=2], amount=…]`, never a
+  bare `3`.
+- A constant never has a pronoun. What belongs to a player names the player:
+  `ControlPlayer[…, during=NextTurnOf[player=Subject[index=0]]]` for "during that player's next turn", not
+  `THEIR_NEXT_TURN`.
+- Two elements that say the same thing about something take the same type for it: `SpendOnly[mana, on=X[]]` and
+  `SpendAsAnyColor[players, mana, on=ActivationCosts[sources=…]]` both take a `ManaUse`.
 - "That player" is the player of the event, `FromEvent[role=PLAYER]`, so the event names its player:
   `Discard[player=EachPlayer[group=OPPONENTS], cards=Any[]]`.
 
@@ -161,6 +186,17 @@ Instructions name their subjects once, in `subjects`, and effects refer to them 
 - A delayed ability has no subjects of its own for what the words before it were about: it uses the positions of the
   instructions that create it.
 - Never repeat a selection to say "they", and never add an element such as `Earlier` or `Those` for one sentence.
+- A player who is described, and whom the words that follow call "they" or "the player", is a subject too: "that
+  creature's controller reveals cards from the top of their library …. The player puts …" has the subject
+  `ControllerOf[objects=Subject[index=0]]`, and says `Subject[index=1]` afterwards.
+- What changes while the instructions are followed is a reference, not a subject, because a subject is fixed:
+  `JustExiled[]` and `TiedPlayers[]` in a process that is repeated, `LastRevealed[]` for "that card" after "reveal
+  cards … until you reveal a land card". "The rest" is then the revealed cards other than it:
+  `Every[Objects[zone=Library[…], filter=AllOf[filters=[Revealed[], Other[than=LastRevealed[]]]]]]`, never a selection
+  that is only right because the card already left.
+- What an event was about is bound when the ability triggers: "both creatures", after "whenever equipped creature
+  blocks or becomes blocked by a creature", are `Together[[FromEvent[role=OBJECT], FromEvent[role=OTHER_CREATURE]]]`,
+  not `Equipped[]`, which is whatever the Equipment is attached to later (rule 603.2).
 
 ```
 "Destroy target nonblack creature. It can't be regenerated."

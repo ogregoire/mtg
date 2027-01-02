@@ -220,17 +220,19 @@ class MirrodinComparisonsTest {
 
     /** "Draw a card if you had no cards in hand at the beginning of this turn. If you had a card in hand, ..." */
     private static Ability.Triggered crown() {
-        var hadNone = new Condition.AtBeginningOfTurn(new Condition.Compare(
-                new Amount.Count(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
-                Comparison.EQUAL,
-                Amount.of(0)));
+        var aCard = new Condition.Exists(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any()));
         return new Ability.Triggered(
                 new EventPattern.StepBegins(TurnPart.UPKEEP, YOU),
                 new Condition.Always(),
-                Instructions.of(new Effect.If(
-                        hadNone,
-                        List.of(new Effect.Draw(YOU, Amount.of(1))),
-                        List.of(new Effect.DealDamage(THIS, Amount.of(1), YOU)))));
+                Instructions.of(
+                        new Effect.If(
+                                new Condition.AtBeginningOfTurn(new Condition.Unless(aCard)),
+                                List.of(new Effect.Draw(YOU, Amount.of(1))),
+                                List.of()),
+                        new Effect.If(
+                                new Condition.AtBeginningOfTurn(aCard),
+                                List.of(new Effect.DealDamage(THIS, Amount.of(1), YOU)),
+                                List.of())));
     }
 
     private void toNextUpkeepOfAlice() {

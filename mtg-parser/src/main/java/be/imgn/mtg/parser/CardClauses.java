@@ -142,7 +142,7 @@ final class CardClauses {
                     .thenReturn(scope -> new Effect.Move(
                             scope.revealed(), new Destination.OnBottom(new PlayerZone.Library(new Selection.You())))),
             opening("exile all other cards revealed this way")
-                    .thenReturn(scope -> new Effect.Move(scope.stillRevealed(), new Destination.Exile())));
+                    .thenReturn(scope -> new Effect.Move(scope.otherRevealed(), new Destination.Exile())));
 
     /**
      * The player who revealed cards from the top of their library puts the card that ended it onto the battlefield, and
@@ -159,7 +159,7 @@ final class CardClauses {
                         new Effect.Move(
                                 card,
                                 new Destination.Battlefield(List.of(new Entering.UnderControlOf(library.player())))),
-                        new Effect.Move(scope.stillRevealed(), new Destination.OnBottom(library)));
+                        new Effect.Move(scope.otherRevealed(), new Destination.OnBottom(library)));
             });
 
     @Rule("608.2d")
@@ -291,6 +291,17 @@ final class CardClauses {
             scope.revealUntil(library, card);
             return new Effect.Reveal(players, new Selection.TopUntil(library, card));
         };
+    }
+
+    /**
+     * Returns players as a subject when they are described and not just named: the words that follow say "their",
+     * "they" and "the player" of them, so they are said once.
+     */
+    @Rule("608.2c")
+    static Selection.OfPlayers once(Selection.OfPlayers players, Scope scope) {
+        return players instanceof Selection.ControllerOf || players instanceof Selection.OwnerOf
+                ? scope.subject(players)
+                : players;
     }
 
     private static Selection.OfObjects inYourLibrary(ObjectFilter cards) {

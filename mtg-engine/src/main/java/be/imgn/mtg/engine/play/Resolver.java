@@ -120,20 +120,12 @@ final class Resolver {
                     var effects = texts.get(mode.index()).effects();
                     follow(
                             effects,
-                            defined(effects, Announcer.frame(object, mode)),
+                            Announcer.frame(object, mode),
                             object.object().announcement().moved());
                 }
             }
         }
         leaveStack(object);
-    }
-
-    /** Returns the frame in which X is what the text says it is now, if the text defines it. */
-    @Rule("107.3c")
-    private Frame defined(List<Effect> effects, Frame frame) {
-        return definedX(effects, queries.context(table.current(), frame))
-                .map(frame::withX)
-                .orElse(frame);
     }
 
     /** Returns the value that instructions give to X, if they define it. */

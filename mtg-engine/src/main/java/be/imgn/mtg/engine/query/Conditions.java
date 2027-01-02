@@ -112,6 +112,15 @@ final class Conditions {
     }
 
     @Provides
+    @Rule({"202.3", "608.2c"})
+    @IntoMap(value = ConditionHandler.class, key = "Tied")
+    static ConditionHandler tied() {
+        return ConditionHandler.of(
+                Condition.Tied.class,
+                (condition, context) -> Queries.tied(condition, context).size() > 1);
+    }
+
+    @Provides
     @Rule("118.12a")
     @IntoMap(value = ConditionHandler.class, key = "Unless")
     static ConditionHandler unless() {
@@ -274,19 +283,24 @@ final class Conditions {
     @Rule({"500.1", "608.2i"})
     @IntoMap(value = ConditionHandler.class, key = "AtBeginningOfTurn")
     static ConditionHandler atBeginningOfTurn() {
-        return ConditionHandler.of(Condition.AtBeginningOfTurn.class, (condition, context) -> {
-            var cards = new ObjectFilter.Any();
-            return switch (condition.condition()) {
-                case Condition.Exists(Objects(PlayerZone.Hand(var player), var filter))
-                when filter.equals(cards) -> cardsThen(player, context) > 0;
-                case Condition.Compare(
-                        Amount.Count(Objects(PlayerZone.Hand(var player), var filter)),
-                        var comparison,
-                        Amount.Fixed(var value))
-                when filter.equals(cards) -> Queries.compare(cardsThen(player, context), comparison, value);
-                default -> throw new UnsupportedElementException(condition);
-            };
-        });
+        return ConditionHandler.of(
+                Condition.AtBeginningOfTurn.class, (condition, context) -> heldThen(condition.condition(), context));
+    }
+
+    @Rule({"500.1", "608.2i"})
+    private static boolean heldThen(Condition condition, Context context) {
+        var cards = new ObjectFilter.Any();
+        return switch (condition) {
+            case Condition.Unless(var negated) -> !heldThen(negated, context);
+            case Condition.Exists(Objects(PlayerZone.Hand(var player), var filter))
+            when filter.equals(cards) -> cardsThen(player, context) > 0;
+            case Condition.Compare(
+                    Amount.Count(Objects(PlayerZone.Hand(var player), var filter)),
+                    var comparison,
+                    Amount.Fixed(var value))
+            when filter.equals(cards) -> Queries.compare(cardsThen(player, context), comparison, value);
+            default -> throw new UnsupportedElementException(condition);
+        };
     }
 
     @Rule("402.1")

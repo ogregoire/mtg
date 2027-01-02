@@ -286,4 +286,22 @@ public sealed interface Condition {
             requireNonNull(filter, "filter");
         }
     }
+
+    /**
+     * Two or more of the cards are tied for an end of the range of a characteristic, as in "two or more players' cards
+     * are tied for greatest". Its negation is "the tie is broken". Inside the instructions that depend on it,
+     * {@link Selection.TiedPlayers} are the players whose cards they are.
+     *
+     * @param extreme which end
+     * @param stat the characteristic that is compared
+     * @param cards the cards that are compared
+     */
+    @Rule({"202.3", "608.2c"})
+    record Tied(Extreme extreme, Stat stat, Selection.OfObjects cards) implements Condition {
+        public Tied {
+            requireNonNull(extreme, "extreme");
+            requireNonNull(stat, "stat");
+            requireNonNull(cards, "cards");
+        }
+    }
 }

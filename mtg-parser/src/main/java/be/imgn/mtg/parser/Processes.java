@@ -8,6 +8,7 @@ import be.imgn.mtg.annotations.Rule;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.event.TurnReference;
 import be.imgn.mtg.oracle.select.ObjectFilter;
 import be.imgn.mtg.oracle.select.Objects;
@@ -82,8 +83,8 @@ final class Processes {
             (condition, effects) -> effects.map(then -> List.of(new Effect.If(condition, then, List.of()))));
 
     /**
-     * Players exile cards and compare them, and the tied players go on until one of them has the greatest. The extra
-     * turn comes last in the model, because there is nobody to take it while players are tied.
+     * Players exile cards and compare them, and the tied players go on until one of them has the greatest. The
+     * sentences stay in the order of the card: the engine follows the one about the tie before it gives the turn.
      */
     @Rule({"500.7", "608.2c"})
     static final Parser<Phrase<List<Effect>>> CONTEST = sequence(
@@ -113,24 +114,26 @@ final class Processes {
     private Processes() {}
 
     private static List<Effect> contest(Selection.OfPlayers players, Stat stat) {
-        var greatest = new Objects(
-                Zone.EXILE,
-                new ObjectFilter.WithExtreme(
-                        Extreme.GREATEST, stat, new ObjectFilter.Among(new Selection.JustExiled())));
-        var winners = new Selection.WhoExiled(new Selection.Every(greatest));
-        var tied = new Condition.Compare(new Amount.Count(greatest), Comparison.AT_LEAST, Amount.of(2));
+        var compared = new Selection.JustExiled();
+        var greatest = new Objects(Zone.EXILE, new ObjectFilter.WithExtreme(Extreme.GREATEST, stat, compared));
+        var tied = new Condition.Tied(Extreme.GREATEST, stat, compared);
         return List.of(
-                topCardsInto(players),
+                exileTopCards(players),
+                new Effect.TakeExtraTurn(
+                        new Selection.WhoExiled(new Selection.Every(greatest)), new TurnReference.ThisTurn()),
                 new Effect.If(
                         tied,
-                        List.of(new Effect.Repeat(List.of(topCardsInto(winners)), new Condition.Unless(tied))),
-                        List.of()),
-                new Effect.TakeExtraTurn(winners, TurnReference.THIS_TURN));
+                        List.of(new Effect.Repeat(
+                                List.of(exileTopCards(new Selection.TiedPlayers())), new Condition.Unless(tied))),
+                        List.of()));
     }
 
-    private static Effect topCardsInto(Selection.OfPlayers players) {
+    /** Players each exile the top card of their own library. */
+    @Rule({"406.2", "701.13a"})
+    private static Effect exileTopCards(Selection.OfPlayers players) {
         return new Effect.Move(
-                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)), new Destination.Exile());
+                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)),
+                new Destination.Exile(List.of(new Exiling.By(players))));
     }
 
     private static List<Effect> auction(ObjectFilter filter) {

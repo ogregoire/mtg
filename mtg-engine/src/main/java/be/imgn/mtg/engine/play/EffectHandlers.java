@@ -172,9 +172,9 @@ final class EffectHandlers {
     }
 
     /**
-     * Returns who exiles each card: the player that the card names, if it names one. Otherwise the top cards of
-     * libraries are exiled by the players whose libraries they are, as in "each player exiles the top card of their
-     * library", and anything else by the controller.
+     * Returns who exiles each card: the player that the card names, if it names one. Where it names several, as in
+     * "each player exiles the top card of their library", each of them exiles the card that they own. Where the card
+     * names nobody, the controller of the spell or ability exiles.
      */
     @Rule({"400.3", "406.2", "608.2c"})
     private static Function<ObjectId, PlayerId> exilers(Effect.Move effect, Resolution resolution) {
@@ -183,17 +183,21 @@ final class EffectHandlers {
                         .flatMap(how -> how instanceof Exiling.By by ? Stream.of(by) : Stream.empty())
                         .findFirst()
                 : Optional.<Exiling.By>empty();
-        if (named.isPresent()) {
-            var players = resolution.players(named.get().player());
-            if (players.size() != 1) {
-                throw new UnsupportedElementException(named.get());
-            }
+        if (named.isEmpty()) {
+            return _ -> resolution.frame().you();
+        }
+        var players = resolution.players(named.get().player());
+        if (players.size() == 1) {
             return _ -> players.getFirst();
         }
         var board = resolution.context().board();
-        return effect.objects() instanceof Selection.Top
-                ? card -> board.known(card).object().owner()
-                : _ -> resolution.frame().you();
+        return card -> {
+            var owner = board.known(card).object().owner();
+            if (!players.contains(owner)) {
+                throw new UnsupportedElementException(named.get());
+            }
+            return owner;
+        };
     }
 
     @Provides
@@ -435,15 +439,18 @@ final class EffectHandlers {
         });
     }
 
+    /** Only cards are discarded, whatever else lies in a hand. */
     @Provides
-    @Rule({"101.4", "701.9a", "701.9b"})
+    @Rule({"101.4", "701.9a", "701.9b", "108.2b", "111.7"})
     @IntoMap(value = EffectHandler.class, key = "Discard")
     static EffectHandler discard() {
         return EffectHandler.of(Effect.Discard.class, (effect, resolution) -> {
             var chosen = new ArrayList<ObjectView>();
             for (var player : resolution.players(effect.players())) {
+                // A token or a copy that lies in the hand until it ceases to exist is not a card (rules 108.2b, 111.7)
                 var hand = resolution.state().zone(Zone.HAND, player).stream()
                         .map(resolution.context().board()::known)
+                        .filter(card -> !card.object().isCeasingToExist())
                         .toList();
                 chosen.addAll(
                         switch (effect.what()) {
@@ -453,7 +460,8 @@ final class EffectHandlers {
                                 atRandom(resolution, resolution.count(amount), hand);
                             case Selection.OfObjects cards ->
                                 resolution.objects(cards).stream()
-                                        .filter(card -> card.object().owner().equals(player))
+                                        .filter(card -> card.object().owner().equals(player)
+                                                && !card.object().isCeasingToExist())
                                         .toList();
                         });
             }
@@ -590,24 +598,13 @@ final class EffectHandlers {
             return token;
         }
         UnaryOperator<PrintedNumber> value =
-                number -> number instanceof PrintedNumber.Variable ? new PrintedNumber.Fixed(x) : number;
+                number -> number instanceof PrintedNumber.X ? new PrintedNumber.Fixed(x) : number;
         return new TokenDefinition(
                 token.name(),
                 token.colors(),
                 token.types(),
                 new Stats.Creature(value.apply(power), value.apply(toughness)),
                 token.abilities());
-    }
-
-    /** X is counted once, before the effects that use it. */
-    @Provides
-    @Rule({"107.3c", "608.2h"})
-    @IntoMap(value = EffectHandler.class, key = "WhereX")
-    static EffectHandler whereX() {
-        return EffectHandler.of(
-                Effect.WhereX.class,
-                (effect, resolution) ->
-                        resolution.withX(resolution.count(effect.x()), () -> resolution.follow(effect.effects())));
     }
 
     /**
@@ -669,7 +666,7 @@ final class EffectHandlers {
         });
     }
 
-    /** The value of X was determined when the spell or ability began to resolve. */
+    /** What X is was read before the instructions that this definition stands with were followed. */
     @Provides
     @Rule("107.3c")
     @IntoMap(value = EffectHandler.class, key = "XIs")
@@ -709,14 +706,17 @@ final class EffectHandlers {
         });
     }
 
-    /** A player who could not do it, because it is about spells that do not exist, is not asked. */
+    /** A player who could not do it, because it is about spells or originals that do not exist, is not asked. */
     @Provides
     @Rule("608.2d")
     @IntoMap(value = EffectHandler.class, key = "May")
     static EffectHandler may() {
         return EffectHandler.of(Effect.May.class, (effect, resolution) -> {
-            if (castsNothing(effect.effects(), resolution)) {
+            if (castsNothing(effect.effects(), resolution) || copiesNothing(effect.effects(), resolution)) {
                 return;
+            }
+            if (castsOneOfSeveralCopies(effect.effects(), resolution)) {
+                throw new UnsupportedElementException("a choice for each of several copies: " + effect);
             }
             var asker = resolution.resolver().asker();
             var willing = resolution.players(effect.player()).stream()
@@ -750,6 +750,29 @@ final class EffectHandlers {
                         resolution.objects(cast.spells()).isEmpty();
                     default -> false;
                 };
+    }
+
+    /**
+     * Returns whether what a player may do is to cast copies of which there are several: the player then chooses for
+     * each copy whether to cast it, which one question can't say.
+     */
+    @Rule("707.12a")
+    private static boolean castsOneOfSeveralCopies(List<Effect> effects, Resolution resolution) {
+        return effects.stream()
+                .anyMatch(effect -> effect instanceof Effect.Cast cast
+                        && cast.spells() instanceof Selection.TheCopy
+                        && resolution.objects(cast.spells()).size() > 1);
+    }
+
+    /**
+     * Returns whether what a player may do begins with copying something that does not exist, as in "you may copy the
+     * exiled card" when no card was exiled. Copying nothing is impossible, so the player can't choose it.
+     */
+    @Rule({"608.2d", "707.12"})
+    private static boolean copiesNothing(List<Effect> effects, Resolution resolution) {
+        return !effects.isEmpty()
+                && effects.getFirst() instanceof Effect.Copy copy
+                && resolution.objects(copy.objects()).isEmpty();
     }
 
     @Provides
@@ -814,8 +837,30 @@ final class EffectHandlers {
             case Condition.ChoosesToStop stop ->
                 resolution.players(stop.player()).stream()
                         .anyMatch(player -> resolution.resolver().asker().confirm(player, Question.STOP));
+            case Condition.Tied tie -> tied(tie, resolution);
             default -> resolution.context().queries().holds(condition, resolution.context());
         };
+    }
+
+    /** While cards are tied, the players who exiled them are "the tied players" of the instructions that follow. */
+    @Rule("608.2c")
+    private static boolean tied(Condition.Tied tie, Resolution resolution) {
+        var cards = Queries.tied(tie, resolution.context());
+        if (cards.size() < 2) {
+            return false;
+        }
+        var exilers = resolution.memory().get(Memory.EXILERS);
+        resolution.remember(resolution
+                .memory()
+                .with(
+                        Memory.TIED,
+                        cards.stream()
+                                .map(ObjectView::id)
+                                .filter(exilers::containsKey)
+                                .map(exilers::get)
+                                .distinct()
+                                .toList()));
+        return true;
     }
 
     @Rule({"118.12", "118.12a"})
@@ -964,7 +1009,23 @@ final class EffectHandlers {
             resolution.players(effect.player());
             resolution.resolver().performer().reveal(cards, Optional.empty());
             remember(Memory.REVEALED, cards, resolution);
+            remember(Memory.LAST_REVEALED, lastRevealed(effect.cards(), cards, resolution), resolution);
         });
+    }
+
+    /**
+     * Returns the cards that ended a revealing "until": those of the kind that was looked for. A library without such a
+     * card has none, and neither has any other revealing.
+     */
+    @Rule({"608.2c", "701.20a"})
+    private static List<ObjectView> lastRevealed(
+            Selection.OfObjects described, List<ObjectView> cards, Resolution resolution) {
+        var context = resolution.context();
+        return described instanceof Selection.TopUntil until
+                ? cards.stream()
+                        .filter(card -> context.queries().matches(until.card(), card, context))
+                        .toList()
+                : List.of();
     }
 
     @Provides
@@ -1420,8 +1481,9 @@ final class EffectHandlers {
     static EffectHandler takeExtraTurn() {
         return EffectHandler.of(Effect.TakeExtraTurn.class, (effect, resolution) -> {
             Consumer<PlayerId> add = switch (effect.after()) {
-                case THIS_TURN -> resolution.state()::addExtraTurn;
-                case THEIR_NEXT_TURN -> throw new UnsupportedElementException("an extra turn after " + effect.after());
+                case TurnReference.ThisTurn _ -> resolution.state()::addExtraTurn;
+                case TurnReference.NextTurnOf _ ->
+                    throw new UnsupportedElementException("an extra turn after " + effect.after());
             };
             resolution.players(effect.players()).forEach(add);
         });
@@ -1429,7 +1491,8 @@ final class EffectHandlers {
 
     /**
      * The effect waits for the next turn that each of the players takes, and replaces the one that waited for it. The
-     * controller is one player.
+     * controller is one player, and the turn is the next one of the players who are controlled: the rules know no
+     * control of a player during the turn of another.
      */
     @Provides
     @Rule({"724.1", "724.1a", "724.1b", "724.9"})
@@ -1440,7 +1503,9 @@ final class EffectHandlers {
             if (controllers.size() > 1) {
                 throw new UnsupportedElementException("several players who control one player: " + controllers);
             }
-            if (effect.during() != TurnReference.THEIR_NEXT_TURN) {
+            if (!(effect.during() instanceof TurnReference.NextTurnOf(var whose))
+                    || !Set.copyOf(resolution.players(whose))
+                            .equals(Set.copyOf(resolution.players(effect.players())))) {
                 throw new UnsupportedElementException("control of a player during " + effect.during());
             }
             for (var controller : controllers) {

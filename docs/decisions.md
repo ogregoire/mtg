@@ -504,12 +504,21 @@ These shapes were built before the owner reviewed them, and each one is open to 
 - "You may pay {X}. If you do, … with mana value X or less" is the existing `If[Pays[You[], {X}], …]` and
   `WithStat[MANA_VALUE, AT_MOST, X[]]`. The controller chooses X as the cost is paid (rule 107.3f), and the
   instructions that follow use it. An X that another player would choose fails explicitly.
-- "Create an X/X … token, where X is the number of cards in your hand" is `WhereX[x=Count[…], effects=[CreateTokens[…
-  stats=Creature[Variable[], Variable[]]]]]` (rules 107.3c and 608.2h): X is counted once, and the token is created
-  with those numbers. A `PrintedNumber` that holds an `Amount` was refused: a printed number is what is printed, and
-  the card prints X. Putting the amount on `CreateTokens` was refused: "where X is" can define the X of any
-  instruction. An "X/X" token without "where X is" takes the X of its spell or ability (rule 107.3a); "where X is"
-  after a token that has no X fails.
+- "X is …" is one element, `Effect.XIs[amount]`, which stands after the instruction that uses X, as on the card:
+  `[CreateTokens[… stats=Creature[power=X[], toughness=X[]]], XIs[amount=Count[…]]]` for "create an X/X … token,
+  where X is the number of cards in your hand", and `[CreateTokens[…], XIs[amount=StatOf[MANA_VALUE, Exiled[]]]]`
+  for "{X}, {T}: … X is the mana value of that card" (rule 107.3c). The engine reads the definition before it
+  follows the instructions that it stands with, and counts it then: for a mode, when that mode is followed. An
+  `Effect.WhereX[x, effects]` around the instruction was built for the first wording and merged into `XIs`; the
+  printed number `Variable[]` is now `X[]`, as X is everywhere else. A `PrintedNumber` that holds an `Amount` was
+  refused: a printed number is what is printed, and the card prints X. Putting the amount on `CreateTokens` was
+  refused: "where X is" can define the X of any instruction. An "X/X" token without "where X is" takes the X of its
+  spell or ability (rule 107.3a); "where X is" after a token that has no X fails.
+- "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures" is
+  `Destroy[Together[[FromEvent[OBJECT], FromEvent[OTHER_CREATURE]]]]`: both creatures are those of the event, known
+  when the ability triggers (rules 603.2 and 608.2h), so moving the Equipment afterwards changes nothing, as the
+  ruling says. `Equipped[]` was refused: it is whichever creature the Equipment is attached to when the ability
+  resolves. For a block, the object of the event is the creature that the ability is about, on either side.
 - "Remove all of them from it and create that many … tokens" is `RemoveCounters[This[], All[], CHARGE]` and
   `CreateTokens[You[], RemovedCounters[], …]`. "Them" are the counters that the condition of the ability names.
   `Amount.RemovedCounters[]` is how many counters the instructions removed (rules 122.1 and 608.2c). Counting the
@@ -518,8 +527,9 @@ These shapes were built before the owner reviewed them, and each one is open to 
   instructions have the subject `Created[]`, and the delayed ability says `Move[Subject[0], Exile[]]`, as the
   pattern for what is referred to later says (rules 111.1 and 603.7c). `Selection.Created` is a reference, like
   `Found` and `Sacrificed`.
-- "Until end of turn, you gain control of target creature and it gains haste" is two `Apply[Modify[…],
-  UNTIL_END_OF_TURN]`, one with `ChangeController[You[]]` and one with `GainAbility[HASTE]`: the existing elements.
+- "Until end of turn, you gain control of target creature and it gains haste" is one
+  `Apply[Modify[Subject[0], [ChangeController[You[]], GainAbility[HASTE]]], UNTIL_END_OF_TURN]`, as for the other
+  cards whose sentence makes two modifications of the same objects for the same time. It was two `Apply`.
 - "Sacrifice a creature. This spell deals damage equal to that creature's power" is `Effect.Sacrifice` and
   `StatOf[POWER, Sacrificed[]]`. `Sacrificed` was only what a cost sacrificed; it is now also what the instructions
   had a player sacrifice, with its last known information (rule 608.2h). A chosen subject was refused: the creature
@@ -546,14 +556,21 @@ These shapes were built before the owner reviewed them, and each one is open to 
   until" can use it too. A `Repeat` of revealing one card was refused: `Revealed[]` would be the last card only, and
   the card has one verb. "A card with that name" is `WithName[ChosenCardName[]]` after "Choose a card name". The
   amount of "until you reveal two land cards" is not in it: no card of the set says it, and it fails.
-- After such a revealing, "that card" and "the revealed land card" are the cards of that kind among the revealed ones,
-  `Every[Objects[Library[…], AllOf[…, Revealed[]]]]`, as "all land cards revealed this way" already was; "the number
-  of nonland cards revealed this way" counts the same way; "the rest" and "all other cards revealed this way" are
-  `In[Library[…], Revealed[]]`: the revealed cards that are still in the library (rule 701.20b). No new reference was
-  added for "that card". `In` now means the objects that are in the zone now: it took one that an earlier sentence
-  had put onto the battlefield for a card of the library.
+- After such a revealing, "that card", "the revealed land card" and "the revealed creature card" are
+  `LastRevealed[]`: the card that ended the revealing, which is the last card revealed and of the kind that was
+  looked for (rules 608.2c and 701.20a). It is nothing when the library had no such card. "The rest" and "all other
+  cards revealed this way" are the revealed cards other than it:
+  `Every[Objects[Library[…], AllOf[Revealed[], Other[than=LastRevealed[]]]]]`. Before, "that card" was "every card
+  of that kind in the library that was revealed", which said "every" and a zone for one card, and "the rest" was
+  `In[Library[…], Revealed[]]`, which was only right because the card had already left. "The number of nonland
+  cards revealed this way" still counts the revealed cards of a kind. The parser reads "the revealed land card"
+  only when a land card is what was looked for.
+- "That creature's controller reveals cards from the top of their library until they reveal …. The player puts …
+  on the bottom of their library" names the player once, as a subject, `ControllerOf[Subject[0]]`, and the rest says
+  `Subject[1]`: it was written seven times.
 - "If the revealed land card was a Mountain, this artifact deals double that damage instead" makes an `If` of the
-  sentence before it, with `Times[2, …]` of its amount, as "add … instead" does for mana (rule 608.2c).
+  sentence before it, with `Times[factor=Fixed[2], amount=…]` of its amount, as "add … instead" does for mana (rule
+  608.2c). The factor of `Times` is an `Amount`, like every number.
 - "The player puts that card onto the battlefield" names who puts it there, so the destination is
   `Battlefield[entering=[UnderControlOf[…]]]` with that player, which rule 110.2a makes true: `Move` has no player
   of its own. Where "the player may put it onto the battlefield", the `May` names the player, and the engine puts
@@ -584,9 +601,14 @@ These shapes were built before the owner reviewed them, and each one is open to 
 - "Destroy target artifact if its mana value is equal to the amount of unspent mana you have" is an `If` around the
   effect, as for "unless" (rule 608.2c), and the amount is `UnspentMana[player]` (rule 106.4).
 - "If you had no cards in hand at the beginning of this turn" is `AtBeginningOfTurn[condition]` around the condition
-  that was true then (rules 500.1 and 608.2i). "If you had a card in hand", in the next sentence, is the `otherwise`
-  of the same `If`: a player who had a card is one who did not have none. The engine remembers only the number of
-  cards in each hand as the turn began, and fails explicitly on any other condition.
+  that was true then (rules 500.1 and 608.2i). "If you had a card in hand", in the next sentence, is an `If` of its
+  own, with `AtBeginningOfTurn[Exists[a card in your hand]]`: "had" is about the same moment. It was the `otherwise`
+  of the first `If`, which the card does not say. The engine remembers only the number of cards in each hand as the
+  turn began, and fails explicitly on any other condition.
+- "No cards in hand" and "you control no artifacts" are `Unless[Exists[…]]`, the negation that "can't attack unless
+  defending player controls an Island" already has, and "a card in hand" is `Exists[…]`: the card says that
+  something is there or not, not how many (pattern 4). `Compare[Count[…], EQUAL, 0]` was replaced on the twelve
+  cards of Modern with "control no". The name `Unless` for the word "no" is open to the owner's review.
 - "That spell or ability's controller" is `ControllerOf[FromEvent[role=SPELL_OR_ABILITY]]`: the role is new, for what
   an object becomes the target of (rule 115.1). `SOURCE` was refused: it is the source of damage.
 - A prevention effect says what happens right after it prevented damage in `then`, which is empty for most:
@@ -603,9 +625,8 @@ These shapes were built before the owner reviewed them, and each one is open to 
   `Modify` of `Each[…]` with `AddTypes` and `SetPowerAndToughness[Each[StatOf[MANA_VALUE, It[]]]]`: "artifact
   creature" keeps the other types (rule 205.1b), and the artifacts that it applied to in layer 4 are the ones whose
   size it sets in layer 7b (rule 613.6).
-- "Spend only black mana on X" is the static ability `SpendOnly[mana, on=X[]]` of the spell (rules 107.3a and
-  601.2h). `on` is the `X` of the amounts; "to cast this spell" will be another value of it. The engine fails
-  explicitly when an effect changes the cost of such a spell, because the changed cost no longer shows its X.
+- "Spend only black mana on X" is the static ability `SpendOnly[mana, on=X[]]` of the spell: see "borrowed
+  abilities" below for `on`, which `SpendAsAnyColor` shares.
 - An ability on the stack is described like a spell: `ACTIVATED_ABILITY` and `TRIGGERED_ABILITY` are states beside
   `SPELL` (rules 113.3b and 113.3c), and "from an artifact source" is the filter `FromSource[source]` (rule 113.7).
   The parser reads only "activated ability".
@@ -647,20 +668,29 @@ These shapes were built before the owner reviewed them, and each one is open to 
   `Skip[players, what]` with `Skipped.EachThisTurn[part]` or `Skipped.Next[part]` replaces `SkipPhase` (rules
   500.11, 614.10 and 614.10a). Two effects were refused: one verb is one element. The engine fails for the untap
   step, the steps of combat, the end step and cleanup, and the beginning and ending phases, which no card skips yet.
-- "Takes an extra turn after this one" is `TakeExtraTurn[players, after=THIS_TURN]` (rule 500.7): "after this one"
-  is printed, as a `TurnReference`, because other cards add a turn after another turn. "The player who exiled the
-  card with the greatest mana value" is
-  `WhoExiled[Every[Objects[EXILE, WithExtreme[GREATEST, MANA_VALUE, Among[JustExiled[]]]]]]`: `JustExiled` is what
-  the last instruction that exiled cards exiled, the existing `WithExtreme` keeps the cards that are tied for
-  greatest among them, and
-  `WhoExiled` names the players who exiled them (rule 608.2c). The top card of a library is exiled by the player
-  whose library it is. "If two or more players' cards are tied for greatest, the tied players repeat this process
-  until the tie is broken" is `If[tied, [Repeat[[Move[top card of the libraries of WhoExiled[…]]]], until=Unless[tied]]]]`
-  before the extra turn, because nobody takes it while players are tied. The existing `Exiled` was refused: it
-  keeps every card that the source exiled, and only the cards of the last time are compared. An element for the
-  whole process was refused: each sentence has its own. A `Selection.Greatest` was built first and removed for
-  `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event says who exiled a card, and
-  "this way" is everything that the ability did, not the last time of a process that is repeated.
+- "Each player exiles the top card of their library. The player who exiled the card with the greatest mana value
+  takes an extra turn after this one. If two or more players' cards are tied for greatest, the tied players repeat
+  this process until the tie is broken." is three instructions in the order of the card (rule 608.2c):
+  `Move[Top[1, Library[EachPlayer[ALL]]], Exile[exiling=[By[EachPlayer[ALL]]]]]`,
+  `TakeExtraTurn[players=WhoExiled[cards=Every[Objects[EXILE, WithExtreme[GREATEST, MANA_VALUE,
+  among=JustExiled[]]]]], after=ThisTurn[]]` (rule 500.7) and `If[Tied[GREATEST, MANA_VALUE, cards=JustExiled[]],
+  [Repeat[[Move[Top[1, Library[TiedPlayers[]]], Exile[exiling=[By[TiedPlayers[]]]]]], until=Unless[Tied[…]]]]]`.
+- `JustExiled[]` is what the last instruction that exiled cards exiled; it is a reference, so it stands in
+  `among` without a wrapper. `WithExtreme` keeps the cards that are tied for greatest, and `WhoExiled` names the
+  players who exiled them. `Condition.Tied[extreme, stat, cards]` says "two or more … are tied for greatest" in the
+  words of the card, and "until the tie is broken" is its `Unless`; it replaced `Compare[Count[…], AT_LEAST, 2]` of
+  the long selection, which was written four times and is now written once. `TiedPlayers[]` is "the tied players":
+  the players who exiled the cards that `Tied` last found tied, so only the players of the last tie go on, as the
+  ruling says. A subject was refused for them: a subject is fixed at its first use, and the tied players change
+  with every repetition.
+- The engine follows the sentence about the tie before the instruction that it stands after, because nobody is "the
+  player who exiled the card with the greatest mana value" while players are tied: the model keeps the order of the
+  card, and the engine does the work. The model had the extra turn last.
+- The existing `Exiled` was refused: it keeps every card that the source exiled, and only the cards of the last time
+  are compared. An element for the whole process was refused: each sentence has its own. A `Selection.Greatest` was
+  built first and removed for `WithExtreme`. `Who[did, THIS_WAY]` was refused for "the player who exiled": no event
+  says who exiled a card, and "this way" is everything that the ability did, not the last time of a process that is
+  repeated.
 
 ## 2027-01-02: Chance is given to a game, and a card test fixes its coins
 
@@ -677,20 +707,33 @@ Three rulings of the engine from the card tests of Mirrodin:
   can't move from there (rule 111.8). It is not a card (rule 108.2b): "the top cards of a library", "reveal cards
   until" and "a creature card in a graveyard" (rule 109.2a) do not see it, and it is not drawn.
 - A player is not asked "you may" about something impossible (rule 608.2d): entering as a copy without anything to
-  copy, and casting a copy or a card that does not exist. "You may copy the exiled card" without an exiled card is
-  still asked, and copies nothing: this is what the card test of Isochron Scepter expects, and it is not consistent
-  with the other two.
-- The mana of a cost and of its additional costs, such as an entwine cost, is one payment (rules 601.2f and 601.2h).
-  Paid one after the other, the first could take the mana that only the second can use.
+  copy, casting a copy or a card that does not exist, and copying something that does not exist. So "you may copy
+  the exiled card" without an exiled card asks nothing (Isochron Scepter), and neither does "you may copy the other"
+  when only one card was exiled (Spellweaver Helix). This is one rule for the three cases: the Scepter was first
+  asked and copied nothing, which was not consistent with the other two.
+- "You may cast the copy" after several copies were made gives a choice for each copy (rule 707.12a). One question
+  can't say that, so the engine fails explicitly when there is more than one copy.
+- A copy of a card that lies in a hand, a library, a graveyard or exile until it ceases to exist is not a card
+  (rules 108.2 and 707.10a), like a token that left the battlefield: what is said of the cards of a zone is not said
+  of it. Neither is discarded, by an effect or in the cleanup step (rules 108.2b and 402.2).
+- The mana of a total cost is one payment: the cost of a spell with its additional costs, such as an entwine cost
+  (rules 601.2f and 601.2h), the costs of several effects to attack or to block (rules 508.1h to 508.1j and 509.1d to
+  509.1f), and a cost that is paid while something resolves (rule 118.3). Paid one after the other, the first could
+  take the mana that only the second can use, and the player would be asked to order them.
+- The coins of an effect that lie on the table until the effect has its results are in the state of the game, so a
+  return to an earlier state takes them back (rule 734.1). They were kept outside it.
+
 ## 2027-01-02: Controlling another player
 
 - "You control target player during that player's next turn" is
-  `ControlPlayer[controller=You[], players=Subject[index=0], during=THEIR_NEXT_TURN]` (rules 724.1 and 724.1b).
-  `THEIR_NEXT_TURN` is a second `TurnReference`, beside `THIS_TURN` of "after this one": "that player's next turn" and
-  "their next turn" are the next turn that each of the players actually takes. `Condition.DuringNext` with the player
-  named again was refused: it names a step or phase, and it could say a turn of somebody else, which rule 724.1 does
-  not know. An `Apply` of a continuous effect was refused: the effect has no duration of rule 611.2, and nothing in the
-  layers. The engine fails explicitly on an extra turn "after their next turn", on control during "this turn", and on
+  `ControlPlayer[controller=You[], players=Subject[index=0], during=NextTurnOf[player=Subject[index=0]]]` (rules
+  724.1 and 724.1b). A turn that a card names is a `TurnReference`: `ThisTurn[]` for "after this one", and
+  `NextTurnOf[player]`, which names its player, in the family of `DuringNext` and `Skipped.Next`. It is the next turn
+  that the player actually takes. A constant `THEIR_NEXT_TURN` was built first and replaced: a pronoun in a name does
+  not say whose turn it is. `Condition.DuringNext` was refused: it names a step or phase, and the effect is not a
+  condition. An `Apply` of a continuous effect was refused: the effect has no duration of rule 611.2, and nothing in
+  the layers. The engine fails explicitly on an extra turn after the next turn of a player, on control during "this
+  turn" or during the turn of somebody else than the controlled player, which rule 724.1 does not know, and on
   several controllers for one player.
 - The engine and `Decisions` keep naming the player whom the rules allow or tell to decide, and one place says who
   makes that decision: `GameState.decider`, which `Game.decider` shows (rules 724.5, 724.8 and 724.9). So the
@@ -709,10 +752,16 @@ Three rulings of the engine from the card tests of Mirrodin:
 - "Exiles the top card … face down" is `Move[…, destination=Exile[exiling=[FaceDown[]]]]`: `Exile` got the list
   `exiling` of what the card adds to the rules, as `Battlefield` has `entering`, and it is empty for a card that is
   exiled face up (rule 406.3). A value `facing=FACE_UP` on every exile was refused, and so was a destination
-  `ExileFaceDown`, a name with a suffix. "That player exiles" is `Exiling.By[player]` in the same list, as "the player
-  puts that card onto the battlefield" is `UnderControlOf`: `Move` has no player of its own, and later words refer to
-  the cards that the player exiled (rules 406.2 and 701.13a). Where the card names nobody, the engine keeps its rule:
-  the top card of a library is exiled by the player whose library it is, anything else by the controller.
+  `ExileFaceDown`, a name with a suffix.
+- Who exiles is `Exiling.By[player]` in the same list, wherever the card names the player: "that player exiles the
+  top card of …" (Shared Fate), "target player exiles a card from their graveyard" (Scrabbling Claws, Merrow
+  Bonegnawer) and "each player exiles the top card of their library" (Timesifter). `Move` has no player of its own,
+  as "the player puts that card onto the battlefield" is `UnderControlOf`, and later words refer to the cards that
+  the player exiled (rules 406.2 and 701.13a). Of several players who are named, each exiles the card that they
+  own; the engine fails when they would exile the card of somebody else. Where the card names nobody ("Exile target
+  card"), the controller of the spell or ability exiles. `WhoExiled` and `ExiledBy` rely on this: the engine no
+  longer infers that the top card of a library is exiled by the player whose library it is, which the four cards of
+  Modern with "exiles" now all say themselves.
 - "The top card of one of their opponents' libraries" is
   `Chosen[chooser=FromEvent[PLAYER], 1, Top[1, Library[OpponentsOf[FromEvent[PLAYER]]]]]`: the player chooses one of
   the top cards of the opponents' libraries, so an empty library is not a choice (rule 608.2d), and nothing happens
@@ -731,8 +780,8 @@ Three rulings of the engine from the card tests of Mirrodin:
   will be a filter in the cards. The parser reads "they" only after "each player", and "you" only after "you".
 - The engine keeps, on the card in exile, that it is face down, who exiled it and who was ever allowed to look at it
   (rules 110.5d and 406.3): the object that it becomes elsewhere knows nothing of it (rule 400.7). A face-down card
-  has no characteristics (rule 406.3a); whoever plays it must be able to look at it (rules 406.3b and 601.3f), sees
-  it as it is face up to know what it can be played as (rule 601.3e), and turns it face up just before playing it.
+  has no characteristics (rule 406.3a); whoever plays it must be able to look at it (rules 406.3b and 601.3f), and it
+  is turned face up just before it is played (rule 406.3a), which is how the engine knows what it can be played as.
   A card is played from exile when lands and spells are played from a hand (rules 305.1, 305.2 and 117.1a). The
   engine fails explicitly when an effect puts a face-down card of exile onto the battlefield or the stack otherwise.
 - The card tests got `castFromExile`, `playFromExile` and `canSeeInExile`, and a face-down card has its printed name
@@ -777,6 +826,10 @@ Three rulings of the engine from the card tests of Mirrodin:
   mana abilities", which later sets print, will be a value of it.
 - "You may spend blue mana as though it were mana of any color to pay the activation costs of this creature's
   abilities" is `SpendAsAnyColor[players, mana=[BLUE], on=ActivationCosts[sources=This[]]]` (rules 602.1a, 602.1e
-  and 609.4b). `ManaUse` is what the mana is spent on; casting spells will be another value of it. `SpendOnly` was
-  not reused: it restricts, and its `on` is the X of a cost. Colorless is not a color, so blue mana does not pay
-  for {C}. "Mana of any type" is another effect, which fails.
+  and 609.4b), and "spend only black mana on X" is `SpendOnly[mana=[BLACK], on=X[]]` (rules 107.3a and 601.2h). `on`
+  has one type for both: `ManaUse`, what the mana is spent on, with the values `X[]` and `ActivationCosts[sources]`;
+  casting spells will be another value of it. `SpendOnly` first took the `X` of the amounts, which is a number and
+  not a use of mana: the two were merged. The engine fails explicitly on "spend only" for activation costs, on "as
+  any color" for X, and when an effect changes the cost of a spell that says "spend only … on X", because the changed
+  cost no longer shows its X. Colorless is not a color, so blue mana does not pay for {C}. "Mana of any type" is
+  another effect, which fails.

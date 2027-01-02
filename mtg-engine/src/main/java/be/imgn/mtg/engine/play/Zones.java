@@ -60,12 +60,15 @@ final class Zones {
         return Optional.of(after);
     }
 
-    /** Draws a card, if there is one. A token that lies in the library until it ceases to exist is not a card. */
-    @Rule({"121.1", "121.4", "704.5b", "108.2b"})
+    /**
+     * Draws a card, if there is one. A token or a copy of a card that lies in the library until it ceases to exist is
+     * not a card.
+     */
+    @Rule({"121.1", "121.4", "704.5b", "108.2", "108.2b"})
     Optional<ObjectId> draw(PlayerId player, Board board) {
         var top = state.zone(Zone.LIBRARY, player).stream()
                 .map(board::known)
-                .filter(object -> !object.object().isTokenOffBattlefield())
+                .filter(object -> !object.object().isCeasingToExist())
                 .findFirst();
         if (top.isEmpty()) {
             state.updatePlayer(player, drawing -> drawing.withDrewFromEmptyLibrary(true));

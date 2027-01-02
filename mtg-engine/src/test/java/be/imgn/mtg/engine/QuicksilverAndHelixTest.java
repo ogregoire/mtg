@@ -356,7 +356,7 @@ class QuicksilverAndHelixTest {
     }
 
     @Test
-    @Rule("607.2a")
+    @Rule({"607.2a", "608.2d"})
     void withOnlyOneExiledCardThereIsNoOtherToCopy() {
         var exileOne = free(new Instructions.Plain(
                 List.of(new Target(Amount.of(1), new Objects(Zone.GRAVEYARD, new ObjectFilter.Any()))),
@@ -371,6 +371,8 @@ class QuicksilverAndHelixTest {
 
         assertThat(scenario.life(ALICE)).isEqualTo(21);
         assertThat(scenario.size(Zone.EXILE, ALICE)).isEqualTo(1);
+        // Copying nothing is impossible, so the player is not asked (rule 608.2d).
+        assertThat(scenario.asked()).doesNotContain(Question.MAY);
     }
 
     @Test

@@ -239,7 +239,8 @@ final class Events {
     @Rule({"509.3b", "509.3d"})
     private static Phrase<EventPattern> fights(ObjectFilter subject, ObjectFilter other) {
         return scope -> {
-            scope.mention(subject instanceof Selection.Reference reference ? reference : new Selection.This());
+            // The creature of the event, not whichever creature the description means later (rule 603.2)
+            scope.mention(mentioned(subject, EventRole.OBJECT));
             scope.mention((Selection.OfObjects) new Selection.FromEvent(EventRole.OTHER_CREATURE));
             return new EventPattern.AnyOf(
                     List.of(new EventPattern.Block(subject, other), new EventPattern.Block(other, subject)));

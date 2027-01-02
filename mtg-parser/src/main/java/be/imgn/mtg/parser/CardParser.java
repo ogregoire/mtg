@@ -35,7 +35,7 @@ public final class CardParser {
             sequence(digits(), string("+*"), (number, _) -> new PrintedNumber.StarPlus(Integer.parseInt(number))),
             digits().map(Integer::parseInt).map(PrintedNumber.Fixed::new),
             string("*").thenReturn(new PrintedNumber.Star()),
-            string("X").thenReturn(new PrintedNumber.Variable()));
+            string("X").thenReturn(new PrintedNumber.X()));
 
     /** Creates a parser. */
     public CardParser() {}

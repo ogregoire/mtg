@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
+import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
@@ -74,6 +75,11 @@ final class CostHandlers {
                 .toList();
         if (only.isEmpty()) {
             return EnumSet.allOf(ManaType.class);
+        }
+        for (var spend : only) {
+            if (!(spend.on() instanceof ManaUse.X)) {
+                throw new UnsupportedElementException(spend);
+            }
         }
         if (x > 0 && !cost.symbols().contains(ManaSymbol.Special.X)) {
             throw new UnsupportedElementException(only.getFirst());

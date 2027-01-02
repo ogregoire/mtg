@@ -219,17 +219,33 @@ class LibraryAndControlTest {
         resolve(
                 ALICE,
                 revealUntil(YOU, CREATURE),
+                new Effect.Move(new Selection.LastRevealed(), new PlayerZone.Hand(YOU)),
                 new Effect.Move(
                         new Selection.Every(new Objects(
-                                library, new ObjectFilter.AllOf(List.of(CREATURE, new Selection.Revealed())))),
-                        new PlayerZone.Hand(YOU)),
-                new Effect.Move(new Selection.In(library, new Selection.Revealed()), new Destination.Exile()),
+                                library,
+                                new ObjectFilter.AllOf(List.of(
+                                        new Selection.Revealed(),
+                                        new ObjectFilter.Other(new Selection.LastRevealed()))))),
+                        new Destination.Exile()),
                 new Effect.LoseLife(YOU, new Amount.Count(new Selection.Exiled())));
         assertThat(scenario.life(ALICE)).isEqualTo(18);
         assertThat(scenario.size(Zone.EXILE, ALICE)).isEqualTo(2);
         assertThat(scenario.size(Zone.HAND, ALICE)).isEqualTo(1);
         assertThat(scenario.size(Zone.LIBRARY, ALICE)).isEqualTo(20);
         assertThat(scenario.state().zone(Zone.LIBRARY, ALICE)).doesNotContain(creature);
+    }
+
+    @Test
+    @Rule({"608.2c", "701.20a"})
+    void noCardEndsARevealingOfALibraryWithoutSuchACard() {
+        var before = scenario.size(Zone.LIBRARY, ALICE);
+        resolve(
+                ALICE,
+                revealUntil(YOU, type(CardType.ARTIFACT)),
+                new Effect.GainLife(YOU, new Amount.Count(new Selection.Revealed())),
+                new Effect.LoseLife(OPPONENTS, new Amount.Count(new Selection.LastRevealed())));
+        assertThat(scenario.life(ALICE)).isEqualTo(20 + before);
+        assertThat(scenario.life(BOB)).isEqualTo(20);
     }
 
     @Test
@@ -242,8 +258,7 @@ class LibraryAndControlTest {
         var land = type(CardType.LAND);
         var nonland = new Amount.Count(new Objects(
                 library, new ObjectFilter.AllOf(List.of(new ObjectFilter.Not(land), new Selection.Revealed()))));
-        var revealedLand = new Selection.Every(
-                new Objects(library, new ObjectFilter.AllOf(List.of(land, new Selection.Revealed()))));
+        var revealedLand = new Selection.LastRevealed();
         resolve(
                 ALICE,
                 revealUntil(YOU, land),

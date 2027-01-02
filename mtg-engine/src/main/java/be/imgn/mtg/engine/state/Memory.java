@@ -40,6 +40,10 @@ public record Memory(Map<Key<?>, Object> values) {
     @Rule("701.20a")
     public static final Key<List<ObjectId>> REVEALED = new Key<>("revealed", List.of());
 
+    /** The cards that ended the last revealing of cards until a card of a kind was revealed. */
+    @Rule({"608.2c", "701.20a"})
+    public static final Key<List<ObjectId>> LAST_REVEALED = new Key<>("last revealed", List.of());
+
     /** The cards that a player last looked at. */
     @Rule("701.20e")
     public static final Key<List<ObjectId>> LOOKED_AT = new Key<>("looked at", List.of());
@@ -108,6 +112,10 @@ public record Memory(Map<Key<?>, Object> values) {
     /** The player who exiled each card that the instructions exiled. */
     @Rule("608.2c")
     public static final Key<Map<ObjectId, PlayerId>> EXILERS = new Key<>("exilers", Map.of());
+
+    /** The players who exiled the cards that were last found tied. */
+    @Rule("608.2c")
+    public static final Key<List<PlayerId>> TIED = new Key<>("tied", List.of());
 
     /** How something is divided among the targets. */
     @Rule("601.2d")

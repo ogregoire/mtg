@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Prevented;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -155,15 +156,23 @@ class MirrodinComparisonsTest {
     @Test
     @Rule({"500.1", "608.2i"})
     void readsWhatAPlayerHadAsTheTurnBegan() {
-        var hadNone = new Condition.AtBeginningOfTurn(new Condition.Compare(
-                new Amount.Count(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())),
-                Comparison.EQUAL,
-                Amount.of(0)));
+        var aCard = new Condition.Exists(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any()));
         assertThat(effects(abilities("Mindstorm Crown").getFirst()))
-                .containsExactly(new Effect.If(
-                        hadNone,
-                        List.of(new Effect.Draw(YOU, Amount.of(1))),
-                        List.of(new Effect.DealDamage(THIS, Amount.of(1), YOU))));
+                .containsExactly(
+                        new Effect.If(
+                                new Condition.AtBeginningOfTurn(new Condition.Unless(aCard)),
+                                List.of(new Effect.Draw(YOU, Amount.of(1))),
+                                List.of()),
+                        new Effect.If(
+                                new Condition.AtBeginningOfTurn(aCard),
+                                List.of(new Effect.DealDamage(THIS, Amount.of(1), YOU)),
+                                List.of()));
+        var glimmervoid = (Ability.Triggered) abilities("Glimmervoid").getFirst();
+        assertThat(glimmervoid.condition())
+                .isEqualTo(new Condition.Unless(new Condition.Exists(new Objects(
+                        Zone.BATTLEFIELD,
+                        new ObjectFilter.AllOf(List.of(
+                                new ObjectFilter.OfType(CardType.ARTIFACT), new ObjectFilter.ControlledBy(YOU)))))));
         assertFails(ARTIFACT_LINE, UPKEEP + "draw a card if you had no cards in hand at the beginning of this.");
         assertFails(ARTIFACT_LINE, UPKEEP + "draw a card. If you had a card in hand, ~ deals 1 damage to you.");
     }
@@ -238,7 +247,7 @@ class MirrodinComparisonsTest {
     void readsWhichManaCanBeSpentOnX() {
         assertThat(abilities("Consume Spirit").getFirst())
                 .isEqualTo(new Ability.Static(
-                        new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.BLACK), new Amount.X())));
+                        new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.BLACK), new ManaUse.X())));
         assertFails("Sorcery", "Spend only black mana.\nYou gain X life.");
         assertFails("Sorcery", "Spend only mana on X.\nYou gain X life.");
     }

@@ -22,6 +22,7 @@ import be.imgn.mtg.oracle.effect.Damage;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.effect.Entering;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Modification;
 import be.imgn.mtg.oracle.effect.Removed;
 import be.imgn.mtg.oracle.effect.Replacement;
@@ -152,7 +153,7 @@ final class Clauses {
                     List.of(List.of(new Effect.Tap(objects)), List.of(new Effect.Untap(objects)))));
 
     @Rule({"111.3", "111.4", "701.7a"})
-    static final Parser<Phrase<Effect>> CREATE_TOKENS = sequence(
+    static final Parser<Phrase<List<Effect>>> CREATE_TOKENS = sequence(
             opening("create")
                     .then(Parser.<Phrase<Amount>>anyOf(
                             phrase("a", "an").thenReturn(Phrase.of(Amount.of(1))),
@@ -327,7 +328,7 @@ final class Clauses {
             (objects, changes) -> objects.map(changed -> List.of(
                     new Effect.Apply(new Continuous.Modify(changed, changes), Duration.Fixed.UNTIL_END_OF_TURN))));
 
-    /** Control of a permanent for this turn, and what it gains for as long: "and it gains haste". */
+    /** Control of a permanent for this turn, and what it gains for as long: "and it gains haste" is one effect. */
     @Rule({"611.2a", "613.1b", "613.1f"})
     static final Parser<Phrase<List<Effect>>> CONTROL_THIS_TURN = sequence(
             opening("until end of turn")
@@ -335,12 +336,15 @@ final class Clauses {
                     .then(phrase("you gain control of"))
                     .then(References.OBJECTS),
             phrase("and it").then(Changes.GAINS).optional(),
-            (objects, abilities) -> objects.map(gained -> Stream.concat(
-                            Stream.of(List.<Modification>of(new Modification.ChangeController(new Selection.You()))),
-                            abilities.stream())
-                    .<Effect>map(changes ->
-                            new Effect.Apply(new Continuous.Modify(gained, changes), Duration.Fixed.UNTIL_END_OF_TURN))
-                    .toList()));
+            (objects, abilities) -> objects.map(gained -> List.of(new Effect.Apply(
+                    new Continuous.Modify(
+                            gained,
+                            Stream.concat(
+                                            Stream.<Modification>of(
+                                                    new Modification.ChangeController(new Selection.You())),
+                                            abilities.stream().flatMap(List::stream))
+                                    .toList()),
+                    Duration.Fixed.UNTIL_END_OF_TURN))));
 
     /** Control of a player during the next turn that the player takes. */
     @Rule({"724.1", "724.1b"})
@@ -349,8 +353,8 @@ final class Clauses {
             .then(References.TARGET_PLAYERS)
             .followedBy(phrase("during"))
             .followedBy(phrase("that player's next turn", "their next turn"))
-            .map(players -> players.map(controlled ->
-                    new Effect.ControlPlayer(new Selection.You(), controlled, TurnReference.THEIR_NEXT_TURN)));
+            .map(players -> players.map(controlled -> new Effect.ControlPlayer(
+                    new Selection.You(), controlled, new TurnReference.NextTurnOf(controlled))));
 
     /** Creatures that must block a creature this turn, whichever creatures these are by then. */
     @Rule({"509.1c", "611.2c"})
@@ -435,7 +439,9 @@ final class Clauses {
             }),
             phrase("reveals cards from the top of their library until they reveal")
                     .then(CardClauses.UNTIL_CARD)
-                    .map(CardClauses::revealUntil),
+                    .map(card -> players -> scope -> CardClauses.revealUntil(card)
+                            .apply(CardClauses.once(players, scope))
+                            .in(scope)),
             phrase("reveals their hand").thenReturn(players -> scope -> revealHand(players, scope)),
             phrase("puts").then(COUNTERS_ON).map(counters -> _ -> counters),
             phrase("exiles a")
@@ -444,7 +450,7 @@ final class Clauses {
                     .map(cards -> players -> Phrase.of(new Effect.Move(
                             new Selection.Chosen(
                                     players, Amount.of(1), new Objects(new PlayerZone.Graveyard(players), cards)),
-                            new Destination.Exile()))),
+                            new Destination.Exile(List.of(new Exiling.By(players)))))),
             phrase("puts a")
                     .then(Nouns.CARD)
                     .followedBy(phrase("from their hand on top of their library"))
@@ -548,8 +554,7 @@ final class Clauses {
                     .followedBy(phrase("deals double that damage instead"))
                     .followedBy("."),
             (cards, subtype, _) -> scope -> {
-                var condition = new Condition.Matches(
-                        new Selection.Every(scope.amongRevealed(cards)), new ObjectFilter.OfSubtype(subtype));
+                var condition = new Condition.Matches(scope.lastRevealed(cards), new ObjectFilter.OfSubtype(subtype));
                 return usual -> doubled(usual, condition);
             });
 
@@ -745,12 +750,12 @@ final class Clauses {
                             CREATE_COPY,
                             X_IS,
                             CAST_COPY,
-                            CREATE_TOKENS,
                             LAND_PLAYS,
                             GROUP_CHANGE,
                             MUST_BLOCK,
                             CONTROL_PLAYER)
                     .map(effect -> effect.map(List::of)),
+            CREATE_TOKENS,
             ManaClauses.ADD.map(Phrase::of),
             BECOMES_THIS_TURN,
             CONTROL_THIS_TURN,
@@ -979,22 +984,22 @@ final class Clauses {
             .followedBy(".");
 
     /**
-     * What happens in the other case, after a sentence that ends with "if you had no cards in hand at the beginning of
-     * this turn": a player who had a card is one who did not have none.
+     * A sentence of its own after one that ends with "if you had no cards in hand at the beginning of this turn": "had"
+     * is about the same moment, the only one that the sentence before named.
      */
-    @Rule("608.2c")
+    @Rule({"500.1", "608.2c", "608.2i"})
     static final Parser<UnaryOperator<Phrase<List<Effect>>>> IF_HAD_A_CARD = phrase("If you had a card in hand")
             .followedBy(",")
             .then(SENTENCE)
-            .map(otherwise -> effects -> scope -> {
+            .map(then -> effects -> scope -> {
                 var first = effects.in(scope);
                 if (first.size() != 1
-                        || !(first.getFirst() instanceof Effect.If(var condition, var then, var other))
+                        || !(first.getFirst() instanceof Effect.If(var condition, var _, var other))
                         || !condition.equals(Conditions.HAD_NO_CARDS)
                         || !other.isEmpty()) {
                     throw new UnclearTextException("It is not clear when the player had a card in hand");
                 }
-                return List.of(new Effect.If(condition, then, otherwise.in(scope)));
+                return List.of(first.getFirst(), new Effect.If(Conditions.HAD_A_CARD, then.in(scope), List.of()));
             });
 
     /**
@@ -1090,19 +1095,22 @@ final class Clauses {
         return all;
     }
 
-    /** Returns effects in which X is what the text says after them, which they must then use. */
-    @Rule("107.3")
-    private static Effect whereX(Effect.CreateTokens create, Optional<Amount> x) {
+    /**
+     * Returns the creation of tokens, followed by what the text says that X is: the tokens must then have X in their
+     * size.
+     */
+    @Rule({"107.3", "107.3c"})
+    private static List<Effect> whereX(Effect.CreateTokens create, Optional<Amount> x) {
         if (x.isEmpty()) {
-            return create;
+            return List.of(create);
         }
-        var variable = new PrintedNumber.Variable();
+        var variable = new PrintedNumber.X();
         if (!(create.token() instanceof TokenDefinition token
                         && token.stats() instanceof Stats.Creature(var power, var toughness))
                 || !(power.equals(variable) || toughness.equals(variable))) {
             throw new UnclearTextException("X is defined but not used");
         }
-        return new Effect.WhereX(x.get(), List.of(create));
+        return List.of(create, new Effect.XIs(x.get()));
     }
 
     @Rule({"611.2a", "702.16a"})

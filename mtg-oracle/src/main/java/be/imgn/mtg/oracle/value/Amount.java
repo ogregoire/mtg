@@ -99,9 +99,20 @@ public sealed interface Amount extends Quantity, Removed {
      * @param amount what to multiply
      */
     @Rule("107.1")
-    record Times(int factor, Amount amount) implements Amount {
+    record Times(Amount factor, Amount amount) implements Amount {
         public Times {
+            requireNonNull(factor, "factor");
             requireNonNull(amount, "amount");
+        }
+
+        /**
+         * A multiple of an amount by a number.
+         *
+         * @param factor the number
+         * @param amount what to multiply
+         */
+        public Times(int factor, Amount amount) {
+            this(Amount.of(factor), amount);
         }
     }
 

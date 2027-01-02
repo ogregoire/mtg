@@ -19,6 +19,7 @@ import be.imgn.mtg.engine.support.UnsupportedElementException;
 import be.imgn.mtg.oracle.ability.Cost;
 import be.imgn.mtg.oracle.ability.CostComponent;
 import be.imgn.mtg.oracle.ability.Instructions;
+import be.imgn.mtg.oracle.mana.ManaCost;
 import be.imgn.mtg.oracle.mana.ManaSymbol;
 import be.imgn.mtg.oracle.mana.ManaType;
 import be.imgn.mtg.oracle.select.Selection;
@@ -77,7 +78,8 @@ final class Payments {
         return pay(player, components, frame, Set.of());
     }
 
-    private Paid pay(PlayerId player, List<CostComponent> components, Frame frame, Set<ManaType> asAnyColor) {
+    private Paid pay(PlayerId player, List<CostComponent> parts, Frame frame, Set<ManaType> asAnyColor) {
+        var components = together(parts);
         var ordered = components;
         if (components.size() > 1) {
             ordered = asker.order(player, Question.COST_ORDER, components);
@@ -107,6 +109,32 @@ final class Payments {
                 components,
                 frame,
                 table.rules().spendableAsAnyColor(board, player, board.known(frame.source())));
+    }
+
+    /**
+     * Puts all the mana of a total cost together, where its first mana stands. The mana of several costs is one
+     * payment: paid one after the other, the first could take the mana that only the second can use.
+     */
+    @Rule({"118.3", "508.1h", "509.1d", "601.2f", "601.2h"})
+    static List<CostComponent> together(List<CostComponent> components) {
+        if (components.stream().filter(CostComponent.Mana.class::isInstance).count() < 2) {
+            return components;
+        }
+        var symbols = components.stream()
+                .flatMap(component ->
+                        component instanceof CostComponent.Mana mana ? mana.cost().symbols().stream() : Stream.empty())
+                .toList();
+        var total = new ArrayList<CostComponent>();
+        var isMerged = false;
+        for (var component : components) {
+            if (!(component instanceof CostComponent.Mana)) {
+                total.add(component);
+            } else if (!isMerged) {
+                total.add(new CostComponent.Mana(new ManaCost(symbols)));
+                isMerged = true;
+            }
+        }
+        return total;
     }
 
     private Payment payment(PlayerId player, Frame frame) {

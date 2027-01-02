@@ -78,6 +78,13 @@ class LibraryAndControlPhrasesTest {
         return (Instructions.Plain) instructions;
     }
 
+    /** The revealed cards other than the one that ended the revealing. */
+    private static Selection.OfObjects theRest(PlayerZone.Library library) {
+        return new Selection.Every(new Objects(
+                library,
+                new ObjectFilter.AllOf(List.of(REVEALED, new ObjectFilter.Other(new Selection.LastRevealed())))));
+    }
+
     private static Objects revealed(PlayerZone.Library library, ObjectFilter cards) {
         return new Objects(library, new ObjectFilter.AllOf(List.of(cards, REVEALED)));
     }
@@ -91,8 +98,7 @@ class LibraryAndControlPhrasesTest {
                         new Effect.Reveal(YOU, new Selection.TopUntil(YOUR_LIBRARY, LAND)),
                         new Effect.If(
                                 new Condition.Matches(
-                                        new Selection.Every(revealed(YOUR_LIBRARY, LAND)),
-                                        new ObjectFilter.OfSubtype(LandType.MOUNTAIN)),
+                                        new Selection.LastRevealed(), new ObjectFilter.OfSubtype(LandType.MOUNTAIN)),
                                 List.of(new Effect.DealDamage(
                                         THIS, new Damage.To(new Amount.Times(2, nonland), FIRST))),
                                 List.of(new Effect.DealDamage(THIS, new Damage.To(nonland, FIRST)))),
@@ -104,22 +110,30 @@ class LibraryAndControlPhrasesTest {
                 "{T}: You gain 1 life. If the revealed land card was a Mountain, "
                         + "this artifact deals double that damage instead.");
         assertFails(ARTIFACT, "{T}: Put the revealed cards on the bottom of your library in any order.");
+        assertFails(
+                ARTIFACT,
+                "{T}: Reveal cards from the top of your library until you reveal a land card. ~ deals damage"
+                        + " equal to the number of nonland cards revealed this way to any target. If the revealed"
+                        + " creature card was a Mountain, ~ deals double that damage instead.");
     }
 
     @Test
     @Rule({"110.2a", "401.4", "701.20a"})
     void anotherPlayerRevealsAndPutsTheCardOntoTheBattlefield() {
-        var controller = new Selection.ControllerOf(FIRST);
+        var controller = new Selection.Subject(1);
         var library = new PlayerZone.Library(controller);
+        assertThat(instructions(abilities("Proteus Staff").getFirst()).subjects())
+                .element(1)
+                .isEqualTo(new Selection.ControllerOf(FIRST));
         assertThat(instructions(abilities("Proteus Staff").getFirst()).effects())
                 .containsExactly(
                         new Effect.Move(
                                 FIRST, new Destination.OnBottom(new PlayerZone.Library(new Selection.OwnerOf(FIRST)))),
                         new Effect.Reveal(controller, new Selection.TopUntil(library, CREATURE)),
                         new Effect.Move(
-                                new Selection.Every(revealed(library, CREATURE)),
+                                new Selection.LastRevealed(),
                                 new Destination.Battlefield(List.of(new Entering.UnderControlOf(controller)))),
-                        new Effect.Move(new Selection.In(library, REVEALED), new Destination.OnBottom(library)));
+                        new Effect.Move(theRest(library), new Destination.OnBottom(library)));
         assertFails(
                 ARTIFACT,
                 "{T}: The player puts that card onto the battlefield and the rest on the bottom of "
@@ -139,8 +153,8 @@ class LibraryAndControlPhrasesTest {
                 .containsExactly(
                         new Effect.ChooseCardName(YOU),
                         new Effect.Reveal(YOU, new Selection.TopUntil(YOUR_LIBRARY, named)),
-                        new Effect.Move(new Selection.Every(revealed(YOUR_LIBRARY, named)), new PlayerZone.Hand(YOU)),
-                        new Effect.Move(new Selection.In(YOUR_LIBRARY, REVEALED), new Destination.Exile()),
+                        new Effect.Move(new Selection.LastRevealed(), new PlayerZone.Hand(YOU)),
+                        new Effect.Move(theRest(YOUR_LIBRARY), new Destination.Exile()),
                         new Effect.LoseLife(YOU, new Amount.Count(new Selection.Exiled())));
         assertFails("Instant", "Exile all other cards revealed this way.");
         assertFails("Instant", "Choose a card. Draw a card.");

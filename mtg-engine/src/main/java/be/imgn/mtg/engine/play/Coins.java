@@ -12,12 +12,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Flips coins. The coins of one effect lie here until the effect has its results. */
+/**
+ * Flips coins. The coins of one effect lie in the state of the game until the effect has its results, so that a return
+ * to an earlier state takes them back.
+ */
 @GameScoped
 final class Coins {
     private final GameState state;
     private final Asker asker;
-    private final List<Toss> tossed = new ArrayList<>();
 
     @Inject
     Coins(GameState state, Asker asker) {
@@ -31,26 +33,23 @@ final class Coins {
         Optional<CoinSide> call = called
                 ? Optional.of(asker.chooseOne(player, Question.COIN_CALL, List.of(CoinSide.values())))
                 : Optional.empty();
-        tossed.add(new Toss.One(new Coin(player, state.flip(), call)));
+        state.toss(List.of(new Toss.One(new Coin(player, state.flip(), call))));
     }
 
     /** Adds coins that were flipped instead of one coin, and that are its result. */
     @Rule("614.6")
     void add(List<Toss> coins) {
-        tossed.addAll(coins);
+        state.toss(coins);
     }
 
     /** Returns how many coins lie here, so that an effect can take the ones that it adds after this. */
     int count() {
-        return tossed.size();
+        return state.tossedCount();
     }
 
     /** Returns the coins that were added after the first ones, and takes them away. */
     List<Toss> takeAfter(int first) {
-        var added = tossed.subList(Math.min(first, tossed.size()), tossed.size());
-        var taken = List.copyOf(added);
-        added.clear();
-        return taken;
+        return state.takeTossedAfter(first);
     }
 
     /**

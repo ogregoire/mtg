@@ -206,7 +206,7 @@ class ImprintTest {
 
     @Test
     @Rule({"607.2a", "608.2d", "707.12"})
-    void withoutAnExiledCardNothingIsCopiedAndThePlayerIsNotAskedToCastACopy() {
+    void withoutAnExiledCardThePlayerIsNotAskedToCopyOrToCast() {
         var copy = free(Instructions.of(new Effect.May(
                 YOU,
                 List.of(
@@ -219,7 +219,7 @@ class ImprintTest {
         scenario.agree(Question.MAY);
         scenario.activate(ALICE, scepter, copy);
         scenario.resolveStack();
-        assertThat(scenario.asked()).containsOnlyOnce(Question.MAY);
+        assertThat(scenario.asked()).doesNotContain(Question.MAY);
         assertThat(scenario.size(Zone.EXILE, ALICE)).isZero();
         assertThat(scenario.size(Zone.STACK, ALICE)).isZero();
     }

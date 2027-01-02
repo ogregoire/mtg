@@ -29,7 +29,7 @@ final class TokenTexts {
                     digits().map(TokenTexts::number),
                     string("/").then(digits()).map(TokenTexts::number),
                     Stats.Creature::new),
-            phrase("X/X").thenReturn(new Stats.Creature(new PrintedNumber.Variable(), new PrintedNumber.Variable())));
+            phrase("X/X").thenReturn(new Stats.Creature(new PrintedNumber.X(), new PrintedNumber.X())));
 
     /** One or more colors, or "colorless". */
     @Rule("105.2")

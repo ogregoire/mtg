@@ -77,7 +77,11 @@ final class Selections {
     @IntoMap(value = SelectionHandler.class, key = "FromEvent")
     static SelectionHandler fromEvent() {
         return SelectionHandler.of(Selection.FromEvent.class, (selection, context) -> switch (selection.role()) {
-            case OBJECT -> List.of(object(context.event()));
+            case OBJECT ->
+                List.of(
+                        context.event() instanceof GameEvent.Block block
+                                ? sideOfAbility(block, context)
+                                : object(context.event()));
             case PLAYER -> List.of(player(context.event()));
             case SOURCE -> List.of(source(context.event()));
             case OTHER_CREATURE -> List.of(otherCreature(context));
@@ -249,6 +253,13 @@ final class Selections {
     }
 
     @Provides
+    @Rule({"608.2c", "701.20a"})
+    @IntoMap(value = SelectionHandler.class, key = "LastRevealed")
+    static SelectionHandler lastRevealed() {
+        return remembered(Selection.LastRevealed.class, Memory.LAST_REVEALED);
+    }
+
+    @Provides
     @Rule("701.20e")
     @IntoMap(value = SelectionHandler.class, key = "LookedAt")
     static SelectionHandler lookedAt() {
@@ -300,6 +311,18 @@ final class Selections {
             return blocker;
         }
         throw new UnsupportedElementException(context.event());
+    }
+
+    /**
+     * The creature of a block that the ability is about: the one on the other side than the creature that the ability
+     * knew as the other one when it triggered. Without that, it is the blocking creature.
+     */
+    @Rule({"509.3b", "509.3d", "603.2", "608.2h"})
+    private static Subject sideOfAbility(GameEvent.Block block, Context context) {
+        var other = context.frame().memory().get(Memory.OTHER_CREATURE);
+        return other.filter(block.blocker().id()::equals).isPresent()
+                ? block.attacker().id()
+                : block.blocker().id();
     }
 
     private static List<Subject> ids(List<ObjectView> objects) {
@@ -364,11 +387,14 @@ final class Selections {
         });
     }
 
-    /** Returns the cards of a library from the top. A token that lies there until it ceases to exist is not one. */
-    @Rule({"108.2b", "111.7"})
+    /**
+     * Returns the cards of a library from the top. A token or a copy of a card that lies there until it ceases to exist
+     * is not one.
+     */
+    @Rule({"108.2", "108.2b", "111.7"})
     private static List<ObjectId> cards(PlayerId owner, Context context) {
         return context.board().state().zone(Zone.LIBRARY, owner).stream()
-                .filter(object -> !context.board().known(object).object().isTokenOffBattlefield())
+                .filter(object -> !context.board().known(object).object().isCeasingToExist())
                 .toList();
     }
 
@@ -639,6 +665,17 @@ final class Selections {
                     .distinct()
                     .toList();
         });
+    }
+
+    @Provides
+    @Rule("608.2c")
+    @IntoMap(value = SelectionHandler.class, key = "TiedPlayers")
+    static SelectionHandler tiedPlayers() {
+        return SelectionHandler.of(
+                Selection.TiedPlayers.class,
+                (_, context) -> context.frame().memory().get(Memory.TIED).stream()
+                        .<Subject>map(player -> player)
+                        .toList());
     }
 
     /** Several players can have the lowest or the greatest life total: then one player chooses one of them. */

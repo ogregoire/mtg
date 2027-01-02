@@ -16,6 +16,7 @@ import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Replacement;
 import be.imgn.mtg.oracle.effect.Skipped;
 import be.imgn.mtg.oracle.effect.Uses;
@@ -243,33 +244,33 @@ class MirrodinProcessesTest {
 
     @Test
     @Rule({"500.7", "608.2c"})
-    void theTiedPlayersRepeatTheProcessBeforeAnyoneTakesTheExtraTurn() {
+    void theTiedPlayersRepeatTheProcessInTheOrderOfTheCard() {
         var ability = (Ability.Triggered) abilities("Timesifter").getFirst();
-        var greatest = new Objects(
-                Zone.EXILE,
-                new ObjectFilter.WithExtreme(
-                        Extreme.GREATEST, Stat.MANA_VALUE, new ObjectFilter.Among(new Selection.JustExiled())));
-        var winners = new Selection.WhoExiled(new Selection.Every(greatest));
-        var tied = new Condition.Compare(new Amount.Count(greatest), Comparison.AT_LEAST, Amount.of(2));
+        var compared = new Selection.JustExiled();
+        var greatest =
+                new Objects(Zone.EXILE, new ObjectFilter.WithExtreme(Extreme.GREATEST, Stat.MANA_VALUE, compared));
+        var tied = new Condition.Tied(Extreme.GREATEST, Stat.MANA_VALUE, compared);
+        var everyone = new Selection.EachPlayer(PlayerGroup.ALL);
+        var tiedPlayers = new Selection.TiedPlayers();
 
         assertThat(ability.event())
                 .isEqualTo(new EventPattern.StepBegins(TurnPart.UPKEEP, new Selection.ActivePlayer()));
+        assertThat(instructions(ability).subjects()).isEmpty();
         assertThat(instructions(ability).effects())
                 .containsExactly(
                         new Effect.Move(
-                                new Selection.Top(
-                                        Amount.of(1),
-                                        new PlayerZone.Library(new Selection.EachPlayer(PlayerGroup.ALL))),
-                                new Destination.Exile()),
+                                new Selection.Top(Amount.of(1), new PlayerZone.Library(everyone)),
+                                new Destination.Exile(List.of(new Exiling.By(everyone)))),
+                        new Effect.TakeExtraTurn(
+                                new Selection.WhoExiled(new Selection.Every(greatest)), new TurnReference.ThisTurn()),
                         new Effect.If(
                                 tied,
                                 List.of(new Effect.Repeat(
                                         List.of(new Effect.Move(
-                                                new Selection.Top(Amount.of(1), new PlayerZone.Library(winners)),
-                                                new Destination.Exile())),
+                                                new Selection.Top(Amount.of(1), new PlayerZone.Library(tiedPlayers)),
+                                                new Destination.Exile(List.of(new Exiling.By(tiedPlayers))))),
                                         new Condition.Unless(tied))),
-                                List.of()),
-                        new Effect.TakeExtraTurn(winners, TurnReference.THIS_TURN));
+                                List.of()));
         var start = "At the beginning of each upkeep, each player exiles the top card of their library. The player who"
                 + " exiled the card with the greatest mana value takes an extra turn after this one. ";
         assertFails("Artifact", start);
@@ -285,6 +286,28 @@ class MirrodinProcessesTest {
     }
 
     @Test
+    @Rule({"406.2", "701.13a"})
+    void thePlayerWhomTheCardNamesExiles() {
+        var ability = (Ability.Activated) abilities("Scrabbling Claws").getFirst();
+        var player = new Selection.Subject(0);
+
+        assertThat(instructions(ability).effects())
+                .containsExactly(new Effect.Move(
+                        new Selection.Chosen(
+                                player,
+                                Amount.of(1),
+                                new Objects(new PlayerZone.Graveyard(player), new ObjectFilter.Any())),
+                        new Destination.Exile(List.of(new Exiling.By(player)))));
+        // "Exile target card from a graveyard" names nobody.
+        assertThat(instructions((Ability.Activated)
+                                abilities("Scrabbling Claws").get(1))
+                        .effects()
+                        .getFirst())
+                .isEqualTo(new Effect.Move(player, new Destination.Exile()));
+        assertFails("Artifact", "{T}: Target player exiles a card from graveyard.");
+    }
+
+    @Test
     @Rule({"724.1", "724.1b"})
     void controllingAPlayerDuringTheirNextTurnIsAnEffectOnTheTarget() {
         var ability = (Ability.Activated) abilities("Mindslaver").getFirst();
@@ -292,8 +315,8 @@ class MirrodinProcessesTest {
         assertThat(instructions(ability).subjects())
                 .containsExactly(new Target(Amount.of(1), new TargetKind.Players(PlayerGroup.ALL)));
         assertThat(instructions(ability).effects())
-                .containsExactly(
-                        new Effect.ControlPlayer(YOU, new Selection.Subject(0), TurnReference.THEIR_NEXT_TURN));
+                .containsExactly(new Effect.ControlPlayer(
+                        YOU, new Selection.Subject(0), new TurnReference.NextTurnOf(new Selection.Subject(0))));
     }
 
     @Test

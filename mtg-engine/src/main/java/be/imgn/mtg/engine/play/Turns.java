@@ -217,10 +217,13 @@ final class Turns {
                                 .contains(player));
     }
 
-    @Rule({"514.1", "514.2"})
+    /** Only cards count for the maximum hand size, and only cards are discarded. */
+    @Rule({"514.1", "514.2", "108.2b", "111.7", "402.2"})
     private void cleanUp() {
         var active = state.turn().activePlayer();
-        var hand = state.zone(Zone.HAND, active);
+        var hand = state.zone(Zone.HAND, active).stream()
+                .filter(card -> !state.object(card).orElseThrow().isCeasingToExist())
+                .toList();
         var excess = hand.size() - MAXIMUM_HAND;
         if (excess > 0 && hasMaximumHandSize(active)) {
             performer.perform(asker.choose(active, Question.DISCARD, excess, excess, hand).stream()

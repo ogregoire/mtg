@@ -17,6 +17,7 @@ import be.imgn.mtg.oracle.card.NameChoice;
 import be.imgn.mtg.oracle.card.Named;
 import be.imgn.mtg.oracle.effect.Destination;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.Exiling;
 import be.imgn.mtg.oracle.effect.Skipped;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Phase;
@@ -33,7 +34,6 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.type.LandType;
 import be.imgn.mtg.oracle.value.Amount;
-import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.GuessOutcome;
@@ -257,23 +257,25 @@ class ChoicesOfMirrodinTest {
 
     /** "Each player exiles the top card of their library. The player who exiled the card with the greatest …" */
     private static Effect[] contest() {
-        var greatest = new Objects(
-                Zone.EXILE,
-                new ObjectFilter.WithExtreme(
-                        Extreme.GREATEST, Stat.MANA_VALUE, new ObjectFilter.Among(new Selection.JustExiled())));
-        var winners = new Selection.WhoExiled(new Selection.Every(greatest));
-        var tied = new Condition.Compare(new Amount.Count(greatest), Comparison.AT_LEAST, Amount.of(2));
+        var compared = new Selection.JustExiled();
+        var greatest =
+                new Objects(Zone.EXILE, new ObjectFilter.WithExtreme(Extreme.GREATEST, Stat.MANA_VALUE, compared));
+        var tied = new Condition.Tied(Extreme.GREATEST, Stat.MANA_VALUE, compared);
         return new Effect[] {
             top(new Selection.EachPlayer(PlayerGroup.ALL)),
+            new Effect.TakeExtraTurn(
+                    new Selection.WhoExiled(new Selection.Every(greatest)), new TurnReference.ThisTurn()),
             new Effect.If(
-                    tied, List.of(new Effect.Repeat(List.of(top(winners)), new Condition.Unless(tied))), List.of()),
-            new Effect.TakeExtraTurn(winners, TurnReference.THIS_TURN)
+                    tied,
+                    List.of(new Effect.Repeat(List.of(top(new Selection.TiedPlayers())), new Condition.Unless(tied))),
+                    List.of())
         };
     }
 
     private static Effect top(Selection.OfPlayers players) {
         return new Effect.Move(
-                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)), new Destination.Exile());
+                new Selection.Top(Amount.of(1), new PlayerZone.Library(players)),
+                new Destination.Exile(List.of(new Exiling.By(players))));
     }
 
     /** Puts a card with mana value 2 on top of a library, or a land if it is not a spell. */
@@ -350,7 +352,7 @@ class ChoicesOfMirrodinTest {
                 three.hand(
                         ALICE,
                         sorcery(new Effect.TakeExtraTurn(
-                                new Selection.EachPlayer(PlayerGroup.ALL), TurnReference.THIS_TURN))));
+                                new Selection.EachPlayer(PlayerGroup.ALL), new TurnReference.ThisTurn()))));
 
         // The turns are created in turn order from Alice, so that of Carol is the last one.
         assertThat(nextTurns(three, 5)).containsExactly(CAROL, BOB, ALICE, BOB, CAROL);

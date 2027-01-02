@@ -28,7 +28,7 @@ final class Scope {
     private final Set<Selection.OfObjects> spells = new LinkedHashSet<>();
     private final Set<Selection.OfObjects> causes = new LinkedHashSet<>();
     private Optional<PlayerZone.Library> revealedFrom = Optional.empty();
-    private Optional<Selection.OfObjects> lastRevealed = Optional.empty();
+    private Optional<ObjectFilter> lastRevealed = Optional.empty();
     private Optional<CounterKind> counters = Optional.empty();
     private Optional<Amount> counted = Optional.empty();
     private Optional<Selection.OfObjects> group = Optional.empty();
@@ -123,7 +123,19 @@ final class Scope {
     void revealUntil(PlayerZone.Library library, ObjectFilter card) {
         mention(new Selection.Revealed());
         revealedFrom = Optional.of(library);
-        lastRevealed = Optional.of(new Selection.Every(amongRevealed(card)));
+        lastRevealed = Optional.of(card);
+    }
+
+    /**
+     * Returns the card that ended the revealing, when the text names it by its kind, as in "the revealed land card":
+     * the kind must be the one that was looked for.
+     */
+    @Rule({"608.2c", "701.20a"})
+    Selection.OfObjects lastRevealed(ObjectFilter kind) {
+        if (!lastRevealed.equals(Optional.of(kind))) {
+            throw new UnclearTextException("It is not clear which revealed card is meant");
+        }
+        return new Selection.LastRevealed();
     }
 
     /** Returns the library that cards were revealed from until a card of a kind was. */
@@ -137,10 +149,18 @@ final class Scope {
         return new Objects(revealedFrom(), Nouns.allOf(List.of(cards, new Selection.Revealed())));
     }
 
-    /** Returns the cards that were revealed from a library and are still in it, such as "the rest". */
+    /**
+     * Returns "the rest" and "all other cards revealed this way": the cards that were revealed from a library, other
+     * than the one that ended the revealing.
+     */
     @Rule("701.20b")
-    Selection.OfObjects stillRevealed() {
-        return new Selection.In(revealedFrom(), new Selection.Revealed());
+    Selection.OfObjects otherRevealed() {
+        if (lastRevealed.isEmpty()) {
+            throw new UnclearTextException("No card ended a revealing");
+        }
+        return new Selection.Every(new Objects(
+                revealedFrom(),
+                Nouns.allOf(List.of(new Selection.Revealed(), new ObjectFilter.Other(new Selection.LastRevealed())))));
     }
 
     /** Returns the cards that "that many" counts, if cards were mentioned. */
@@ -202,7 +222,7 @@ final class Scope {
     /** Returns the cards that were last found, revealed, looked at or chosen, such as "that card" after a search. */
     Selection.OfObjects cards() {
         if (lastRevealed.isPresent()) {
-            return lastRevealed.get();
+            return new Selection.LastRevealed();
         }
         return objects.stream()
                 .filter(Scope::isCards)

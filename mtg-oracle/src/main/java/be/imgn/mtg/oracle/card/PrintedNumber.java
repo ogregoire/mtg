@@ -19,7 +19,7 @@ public sealed interface PrintedNumber {
 
     /** The letter X. */
     @Rule("107.3")
-    record Variable() implements PrintedNumber {}
+    record X() implements PrintedNumber {}
 
     /**
      * A star plus a number, such as 1+*.

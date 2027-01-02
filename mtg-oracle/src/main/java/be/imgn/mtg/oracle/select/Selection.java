@@ -8,6 +8,7 @@ import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.Period;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
+import be.imgn.mtg.oracle.value.Condition;
 import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Quantity;
 import java.util.List;
@@ -32,6 +33,7 @@ public sealed interface Selection extends Mention {
                     Equipped,
                     Found,
                     Revealed,
+                    LastRevealed,
                     LookedAt,
                     ChosenCards,
                     Sacrificed,
@@ -39,6 +41,7 @@ public sealed interface Selection extends Mention {
                     Exiled,
                     ExiledWith,
                     MovedTo,
+                    JustExiled,
                     Created {}
 
     /** A selection of players. */
@@ -84,8 +87,8 @@ public sealed interface Selection extends Mention {
     }
 
     /**
-     * Objects that are named otherwise, only while they are in a zone, as in "this card from your graveyard" and "the
-     * rest" of the cards that were revealed from a library.
+     * Objects that are named otherwise, only while they are in a zone, as in "this card from your graveyard", and "the
+     * rest" of the revealed cards after the cards of a kind among them were put elsewhere.
      *
      * @param zone the zone
      * @param objects the objects
@@ -244,6 +247,13 @@ public sealed interface Selection extends Mention {
     }
 
     /**
+     * The card that ended a revealing "until": the last card that was revealed, which is of the kind that was looked
+     * for, as in "that card" and "the revealed land card". It is nothing when the library had no card of the kind.
+     */
+    @Rule({"608.2c", "701.20a"})
+    record LastRevealed() implements Reference {}
+
+    /**
      * What was sacrificed to pay for this spell or ability, or because its instructions said so: "the sacrificed
      * creature", and "that creature" after "sacrifice a creature".
      */
@@ -369,7 +379,7 @@ public sealed interface Selection extends Mention {
      * the top card of their library". When a process is repeated, they are those of the last time.
      */
     @Rule("608.2c")
-    record JustExiled() implements OfObjects {}
+    record JustExiled() implements Reference {}
 
     /**
      * The player whose life total is at an end of the range of all life totals, as in "the player with the lowest life
@@ -417,4 +427,11 @@ public sealed interface Selection extends Mention {
     /** The tokens that this spell or ability has created, as in "Exile them at the beginning of the next end step". */
     @Rule({"111.1", "608.2c"})
     record Created() implements Reference {}
+
+    /**
+     * "The tied players": the players who exiled the cards that {@link Condition.Tied} last found tied. When a process
+     * is repeated, they are those of the last tie, so only the players who are still tied go on.
+     */
+    @Rule("608.2c")
+    record TiedPlayers() implements OfPlayers {}
 }

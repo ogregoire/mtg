@@ -217,10 +217,9 @@ class MirrodinOutcomesTest {
         scenario.hand(ALICE, basicLand(LandType.PLAINS));
         scenario.hand(ALICE, basicLand(LandType.PLAINS));
         var hand = new Amount.Count(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any()));
-        var create = new Effect.CreateTokens(
-                YOU, Amount.of(1), token(new PrintedNumber.Variable(), new PrintedNumber.Variable()));
+        var create = new Effect.CreateTokens(YOU, Amount.of(1), token(new PrintedNumber.X(), new PrintedNumber.X()));
 
-        scenario.resolve(ALICE, scenario.hand(ALICE, instant(new Effect.WhereX(hand, List.of(create)))));
+        scenario.resolve(ALICE, scenario.hand(ALICE, instant(create, new Effect.XIs(hand))));
         assertThat(tokens()).hasSize(1);
         assertThat(tokens().getFirst().characteristics().power()).hasValue(2);
 

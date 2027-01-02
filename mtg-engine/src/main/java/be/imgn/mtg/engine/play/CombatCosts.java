@@ -96,9 +96,9 @@ final class CombatCosts {
     }
 
     /**
-     * The total cost is determined first, and then paid at once. A cost for each of something is counted now. Costs
-     * that ask for something else than mana or life are only implemented for one creature at a time, because each is
-     * paid for the permanent that asks for it.
+     * The total cost of each player is determined first, and then paid at once: all its mana is one payment, whichever
+     * effects ask for it. A cost for each of something is counted now. Costs that ask for something else than mana or
+     * life are only implemented for one creature at a time, because each is paid for the permanent that asks for it.
      */
     @Rule({"508.1h", "508.1j", "509.1d", "509.1f"})
     private void pay(Collection<ObjectId> creatures, Pricing pricing) {

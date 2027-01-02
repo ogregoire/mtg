@@ -100,7 +100,8 @@ final class Amounts {
     static AmountHandler times() {
         return AmountHandler.of(
                 Amount.Times.class,
-                (amount, context) -> amount.factor() * context.queries().count(amount.amount(), context));
+                (amount, context) -> context.queries().count(amount.factor(), context)
+                        * context.queries().count(amount.amount(), context));
     }
 
     @Provides

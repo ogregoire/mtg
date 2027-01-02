@@ -15,10 +15,11 @@ public sealed interface Exiling {
     record FaceDown() implements Exiling {}
 
     /**
-     * A player who is named exiles it, as in "that player exiles the top card of": later words can refer to the cards
-     * that the player exiled.
+     * The player whom the card names exiles it, as in "that player exiles the top card of" and "target player exiles a
+     * card from their graveyard": later words can refer to the cards that the player exiled. Where the card names
+     * several players, as in "each player exiles the top card of their library", each of them exiles their own card.
      *
-     * @param player the player
+     * @param player the player, or the players
      */
     @Rule({"406.2", "701.13a"})
     record By(Selection.OfPlayers player) implements Exiling {

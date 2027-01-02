@@ -721,7 +721,7 @@ final class Statics {
             .followedBy(phrase("mana on X"))
             .followedBy(".")
             .map(color -> new Ability.Static(
-                    new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.of(color)), new Amount.X())));
+                    new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.of(color)), new ManaUse.X())));
 
     private Statics() {}
 

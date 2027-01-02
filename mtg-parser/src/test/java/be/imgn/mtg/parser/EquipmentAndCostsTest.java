@@ -151,8 +151,9 @@ class EquipmentAndCostsTest {
         assertThat(horns.effects().getLast())
                 .isEqualTo(new Continuous.CantBeBlocked(new Selection.Equipped(), new Blockers.MoreThan(Amount.of(1))));
         assertThat(effects(abilities("Dead-Iron Sledge").getFirst()))
-                .containsExactly(new Effect.Destroy(new Selection.Together(
-                        List.of(new Selection.Equipped(), new Selection.FromEvent(EventRole.OTHER_CREATURE)))));
+                .containsExactly(new Effect.Destroy(new Selection.Together(List.of(
+                        new Selection.FromEvent(EventRole.OBJECT),
+                        new Selection.FromEvent(EventRole.OTHER_CREATURE)))));
         assertThat(effects(abilities("Sword of Kaldra").get(1)))
                 .containsExactly(new Effect.Move(new Selection.FromEvent(EventRole.OBJECT), new Destination.Exile()));
         assertThat(effects(abilities("Worldslayer").getFirst()))

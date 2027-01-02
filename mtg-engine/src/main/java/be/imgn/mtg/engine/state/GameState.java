@@ -45,6 +45,7 @@ public final class GameState {
     private final List<Showing> showings = new ArrayList<>();
     private final Map<ObjectId, List<ObjectId>> exiledWith = new LinkedHashMap<>();
     private final List<PlayerId> extraTurns = new ArrayList<>();
+    private final List<Toss> tossed = new ArrayList<>();
     private final List<PlayerId> regularTurn = new ArrayList<>();
     private final Map<PlayerId, Integer> handsAsTurnBegan = new LinkedHashMap<>();
     private final Map<PlayerId, PlayerId> comingPlayerControl = new LinkedHashMap<>();
@@ -1026,6 +1027,39 @@ public final class GameState {
     }
 
     /**
+     * Lays down coins that were flipped for an effect, until the effect has its results.
+     *
+     * @param coins the coins
+     */
+    @Rule({"614.6", "705.1"})
+    public void toss(List<Toss> coins) {
+        tossed.addAll(coins);
+    }
+
+    /**
+     * Returns how many coins lie there, so that an effect can take the ones that are added after this.
+     *
+     * @return the number of coins
+     */
+    public int tossedCount() {
+        return tossed.size();
+    }
+
+    /**
+     * Takes away the coins that were laid down after the first ones.
+     *
+     * @param first how many coins stay
+     * @return the coins that were taken
+     */
+    @Rule("705.1")
+    public List<Toss> takeTossedAfter(int first) {
+        var added = tossed.subList(Math.min(first, tossed.size()), tossed.size());
+        var taken = List.copyOf(added);
+        added.clear();
+        return taken;
+    }
+
+    /**
      * Remembers the current state.
      *
      * @return what is needed to return to it
@@ -1049,6 +1083,7 @@ public final class GameState {
         restores.add(saved(showings));
         restores.add(saved(exiledWith));
         restores.add(saved(extraTurns));
+        restores.add(saved(tossed));
         restores.add(saved(regularTurn));
         restores.add(saved(handsAsTurnBegan));
         restores.add(saved(comingPlayerControl));

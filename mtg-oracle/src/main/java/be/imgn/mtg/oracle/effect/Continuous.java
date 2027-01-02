@@ -421,14 +421,13 @@ public sealed interface Continuous {
     }
 
     /**
-     * Only mana of some types can be spent on a part of the cost of the object with the ability, as in "Spend only
-     * black mana on X".
+     * Only mana of some types can be spent on something, as in "Spend only black mana on X".
      *
      * @param mana the types of mana
-     * @param on the part of the cost
+     * @param on what the mana is spent on
      */
     @Rule({"107.3a", "601.2h"})
-    record SpendOnly(Set<ManaType> mana, Amount.X on) implements Continuous {
+    record SpendOnly(Set<ManaType> mana, ManaUse on) implements Continuous {
         public SpendOnly {
             mana = Set.copyOf(mana);
             requireNonNull(on, "on");

@@ -30,6 +30,7 @@ import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.Comparison;
 import be.imgn.mtg.oracle.value.Condition;
+import be.imgn.mtg.oracle.value.Extreme;
 import be.imgn.mtg.oracle.value.Stat;
 import java.util.List;
 import java.util.Map;
@@ -150,11 +151,11 @@ public final class Queries {
      * @param context what the filter refers to
      * @return the objects
      */
-    @Rule({"109.2", "109.2a", "108.2b"})
+    @Rule({"109.2", "109.2a", "108.2", "108.2b"})
     public List<ObjectView> all(Objects objects, Context context) {
         return context.board().objects().stream()
                 .filter(object -> isIn(objects.zone(), object, context))
-                .filter(object -> !object.object().isTokenOffBattlefield())
+                .filter(object -> !object.object().isCeasingToExist())
                 .filter(object -> matches(objects.filter(), object, context))
                 .toList();
     }
@@ -337,5 +338,25 @@ public final class Queries {
             case ManaType _, ManaSymbol.Hybrid _, ManaSymbol.Phyrexian _ -> 1;
             case ManaSymbol.Special.SNOW_MANA -> 1;
         };
+    }
+
+    /**
+     * Returns the cards that have the greatest or the lowest value among the cards of a comparison: two or more of them
+     * are tied.
+     *
+     * @param condition the comparison
+     * @param context what the cards are described in
+     * @return the cards at that end of the range
+     */
+    @Rule({"202.3", "608.2c"})
+    public static List<ObjectView> tied(Condition.Tied condition, Context context) {
+        var cards = context.queries().objects(condition.cards(), context);
+        var values = cards.stream()
+                .flatMapToInt(card -> Queries.stat(condition.stat(), card).stream())
+                .summaryStatistics();
+        var wanted = condition.extreme() == Extreme.LOWEST ? values.getMin() : values.getMax();
+        return cards.stream()
+                .filter(card -> Queries.stat(condition.stat(), card).stream().anyMatch(value -> value == wanted))
+                .toList();
     }
 }

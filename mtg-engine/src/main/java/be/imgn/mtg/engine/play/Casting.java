@@ -93,7 +93,7 @@ final class Casting {
      * Returns a card as it is once it is face up, which is how it is played. A card that was exiled face down can be
      * played only by a player who can look at it.
      */
-    @Rule({"406.3a", "406.3b", "601.3e", "601.3f"})
+    @Rule({"406.3a", "406.3b", "601.3f"})
     private Optional<ObjectView> faceUp(ObjectView card, PlayerId player) {
         if (!card.object().isFaceDown()) {
             return Optional.of(card);

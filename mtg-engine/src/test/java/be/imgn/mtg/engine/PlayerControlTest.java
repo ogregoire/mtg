@@ -124,7 +124,7 @@ class PlayerControlTest {
                 ALICE,
                 scenario.hand(
                         ALICE,
-                        sorcery(new Effect.TakeExtraTurn(YOU, TurnReference.THIS_TURN), control(YOU, OPPONENTS))));
+                        sorcery(new Effect.TakeExtraTurn(YOU, new TurnReference.ThisTurn()), control(YOU, OPPONENTS))));
 
         // The next turn is the extra turn of Alice, during which the effect on Bob waits.
         scenario.passUntil(TurnPart.UPKEEP);
@@ -353,13 +353,13 @@ class PlayerControlTest {
     @Test
     @Rule("500.7")
     void anExtraTurnAfterTheNextTurnOfAPlayerIsNotSupported() {
-        var card = scenario.hand(ALICE, sorcery(new Effect.TakeExtraTurn(YOU, TurnReference.THEIR_NEXT_TURN)));
+        var card = scenario.hand(ALICE, sorcery(new Effect.TakeExtraTurn(YOU, new TurnReference.NextTurnOf(YOU))));
 
         assertThatThrownBy(() -> scenario.resolve(ALICE, card)).isInstanceOf(UnsupportedElementException.class);
     }
 
     private static Effect control(Selection.OfPlayers controller, Selection.OfPlayers players) {
-        return new Effect.ControlPlayer(controller, players, TurnReference.THEIR_NEXT_TURN);
+        return new Effect.ControlPlayer(controller, players, new TurnReference.NextTurnOf(players));
     }
 
     private static Effect discardOne() {

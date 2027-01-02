@@ -271,8 +271,11 @@ final class RuleEffects {
                                 .contains(player));
     }
 
-    /** Returns whether an effect keeps a player from losing the game. */
-    @Rule({"101.2", "104.3b"})
+    /**
+     * Returns whether an effect keeps a player from losing the game, with 0 or less life or after drawing from an empty
+     * library.
+     */
+    @Rule({"101.2", "104.3b", "104.3c"})
     boolean cantLose(Board board, PlayerId player) {
         return all(board).stream()
                 .anyMatch(rule -> rule.effect() instanceof Continuous.CantLose cant
@@ -309,6 +312,7 @@ final class RuleEffects {
                 var context = queries.context(board, rule.frame());
                 var applies = switch (spend.on()) {
                     case ManaUse.ActivationCosts costs -> queries.matches(costs.sources(), source, context);
+                    case ManaUse.X _ -> throw new UnsupportedElementException(spend);
                 };
                 if (applies && queries.players(spend.players(), context).contains(player)) {
                     types.addAll(spend.mana());

@@ -50,8 +50,7 @@ final class Conditions {
                     .thenReturn(NAMED_AS_EXILED),
             phrase("you control no")
                     .then(Nouns.PERMANENT)
-                    .map(filter ->
-                            new Condition.Compare(new Amount.Count(yours(filter)), Comparison.EQUAL, Amount.of(0))),
+                    .map(filter -> new Condition.Unless(new Condition.Exists(yours(filter)))),
             sequence(
                     phrase("you control an").then(URZAS),
                     phrase("and an").then(URZAS),
@@ -100,12 +99,18 @@ final class Conditions {
                             Period.THIS_TURN)),
             phrase("it's your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())));
 
-    /** What a player had as the turn began. */
+    /** A card in the hand of "you". */
+    @Rule("402.1")
+    static final Condition A_CARD_IN_HAND =
+            new Condition.Exists(new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any()));
+
+    /** What a player had as the turn began: no cards in hand. */
     @Rule({"500.1", "608.2i"})
-    static final Condition HAD_NO_CARDS = new Condition.AtBeginningOfTurn(new Condition.Compare(
-            new Amount.Count(new Objects(new PlayerZone.Hand(new Selection.You()), new ObjectFilter.Any())),
-            Comparison.EQUAL,
-            Amount.of(0)));
+    static final Condition HAD_NO_CARDS = new Condition.AtBeginningOfTurn(new Condition.Unless(A_CARD_IN_HAND));
+
+    /** What a player had as the turn began: a card in hand. */
+    @Rule({"500.1", "608.2i"})
+    static final Condition HAD_A_CARD = new Condition.AtBeginningOfTurn(A_CARD_IN_HAND);
 
     /** How much mana a player has that was not spent. */
     @Rule("106.4")

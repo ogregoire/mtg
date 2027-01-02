@@ -207,12 +207,14 @@ class MirrodinOutcomesTest {
     @Test
     @Rule({"107.3c", "111.3"})
     void readsATokenWhoseSizeIsX() {
-        var where = (Effect.WhereX) mode("Promise of Power", 1).getFirst();
-        assertThat(where.x())
-                .isEqualTo(new Amount.Count(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any())));
-        var create = (Effect.CreateTokens) where.effects().getFirst();
+        var mode = mode("Promise of Power", 1);
+        assertThat(mode.getLast())
+                .isEqualTo(new Effect.XIs(
+                        new Amount.Count(new Objects(new PlayerZone.Hand(YOU), new ObjectFilter.Any()))));
+        assertThat(mode).hasSize(2);
+        var create = (Effect.CreateTokens) mode.getFirst();
         assertThat(((TokenDefinition) create.token()).stats())
-                .isEqualTo(new Stats.Creature(new PrintedNumber.Variable(), new PrintedNumber.Variable()));
+                .isEqualTo(new Stats.Creature(new PrintedNumber.X(), new PrintedNumber.X()));
         assertFails("Sorcery", "Create an X/X black Demon creature token with flying, where X is the number of.");
         assertFails(
                 "Sorcery",
@@ -251,14 +253,13 @@ class MirrodinOutcomesTest {
     @Rule({"611.2a", "613.1b", "701.21a"})
     void readsControlThatIsGainedForATurnAndWhatWasSacrificed() {
         assertThat(mode("Grab the Reins", 0))
-                .containsExactly(
-                        new Effect.Apply(
-                                new Continuous.Modify(TARGET, List.of(new Modification.ChangeController(YOU))),
-                                Duration.Fixed.UNTIL_END_OF_TURN),
-                        new Effect.Apply(
-                                new Continuous.Modify(
-                                        TARGET, List.of(new Modification.GainAbility(KeywordAbility.Simple.HASTE))),
-                                Duration.Fixed.UNTIL_END_OF_TURN));
+                .containsExactly(new Effect.Apply(
+                        new Continuous.Modify(
+                                TARGET,
+                                List.of(
+                                        new Modification.ChangeController(YOU),
+                                        new Modification.GainAbility(KeywordAbility.Simple.HASTE))),
+                        Duration.Fixed.UNTIL_END_OF_TURN));
         assertThat(mode("Grab the Reins", 1).get(1))
                 .isEqualTo(
                         new Effect.DealDamage(THIS, new Amount.StatOf(Stat.POWER, new Selection.Sacrificed()), TARGET));

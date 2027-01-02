@@ -87,6 +87,19 @@ public record GameObject(
     }
 
     /**
+     * Returns whether this object only waits to cease to exist: a token that left the battlefield, or a copy of a card
+     * that is neither on the stack nor on the battlefield. It is not a card, so nothing that is said of the cards of a
+     * zone is said of it.
+     *
+     * @return whether it is such a token or copy
+     */
+    @Rule({"108.2", "108.2b", "111.7", "707.10a"})
+    public boolean isCeasingToExist() {
+        return isTokenOffBattlefield()
+                || (nature instanceof Nature.CardCopy && zone != Zone.STACK && zone != Zone.BATTLEFIELD);
+    }
+
+    /**
      * Returns this object with other choices.
      *
      * @param newAnnouncement what was chosen

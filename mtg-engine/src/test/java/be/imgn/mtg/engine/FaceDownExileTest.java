@@ -106,17 +106,22 @@ class FaceDownExileTest {
         scenario.resolve(ALICE, scenario.hand(ALICE, instant(exileTop(OPPONENTS, new Exiling.By(YOU)))));
         assertThat(exiler(exiled(scenario))).contains(ALICE);
 
-        // Without a name, the top card of a library is exiled by the player whose library it is.
+        // Where the card names nobody, the controller of the spell exiles, whosever library it is.
         scenario.resolve(ALICE, scenario.hand(ALICE, instant(exileTop(OPPONENTS))));
-        assertThat(exiler(exiled(scenario))).contains(BOB);
+        assertThat(exiler(exiled(scenario))).contains(ALICE);
     }
 
     @Test
     @Rule({"406.2", "608.2c"})
-    void severalNamedPlayersCannotExileOneCard() {
-        var card = scenario.hand(ALICE, instant(exileTop(OPPONENTS, new Exiling.By(ALL))));
+    void ofSeveralNamedPlayersEachExilesTheirOwnCard() {
+        scenario.resolve(ALICE, scenario.hand(ALICE, instant(exileTop(OPPONENTS, new Exiling.By(ALL)))));
+        assertThat(exiler(exiled(scenario))).contains(BOB);
 
-        assertThatThrownBy(() -> scenario.resolve(ALICE, card)).isInstanceOf(UnsupportedElementException.class);
+        // Several players who are named can't exile the card of somebody else together.
+        var three = new Scenario(List.of(ALICE, BOB, CAROL));
+        three.state().create(basicLand(LandType.ISLAND), ALICE, ALICE, Zone.LIBRARY);
+        var card = three.hand(ALICE, instant(exileTop(YOU, new Exiling.By(OPPONENTS))));
+        assertThatThrownBy(() -> three.resolve(ALICE, card)).isInstanceOf(UnsupportedElementException.class);
     }
 
     @Test

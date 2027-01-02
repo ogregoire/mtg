@@ -26,6 +26,7 @@ import be.imgn.mtg.oracle.card.Stats;
 import be.imgn.mtg.oracle.effect.Continuous;
 import be.imgn.mtg.oracle.effect.CounterKind;
 import be.imgn.mtg.oracle.effect.Effect;
+import be.imgn.mtg.oracle.effect.ManaUse;
 import be.imgn.mtg.oracle.event.EventPattern;
 import be.imgn.mtg.oracle.event.TurnPart;
 import be.imgn.mtg.oracle.mana.ManaCost;
@@ -68,7 +69,7 @@ class MirrodinAnnouncementsTest {
                 new TypeLine(Set.of(), Set.of(CardType.SORCERY), Set.of()),
                 new Stats.None(),
                 new Ability.Static(
-                        new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.BLACK), new Amount.X())),
+                        new Condition.Always(), new Continuous.SpendOnly(Set.of(ManaType.BLACK), new ManaUse.X())),
                 new Ability.Spell(Instructions.of(new Effect.GainLife(YOU, new Amount.X()))));
     }
 

@@ -20,9 +20,11 @@ import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import be.imgn.mtg.oracle.value.Amount;
 import be.imgn.mtg.oracle.value.CoinSide;
+import be.imgn.mtg.oracle.value.Condition;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -234,13 +236,28 @@ public final class Resolution {
 
     /**
      * Follows instructions. What they say can't be regenerated can't be, from before the first of them until all of
-     * them are followed, because such an effect must exist before the destruction.
+     * them are followed, because such an effect must exist before the destruction. Where one of them says what X is, X
+     * is that amount, counted now, for all of them: the definition is read before the instructions that it follows on
+     * the card.
      */
-    @Rule({"608.2c", "614.17a", "701.19c"})
+    @Rule({"107.3c", "608.2c", "614.17a", "701.19c"})
     void follow(List<Effect> effects) {
         if (all.isEmpty()) {
             all = Optional.of(effects);
         }
+        var definition = effects.stream()
+                .filter(Effect.XIs.class::isInstance)
+                .map(Effect.XIs.class::cast)
+                .findFirst();
+        if (definition.isPresent()) {
+            withX(count(definition.get().amount()), () -> followInOrder(effects));
+        } else {
+            followInOrder(effects);
+        }
+    }
+
+    private void followInOrder(List<Effect> sentences) {
+        var effects = tiesFirst(sentences);
         var protectedBefore = unregenerable.size();
         effects.stream()
                 .flatMap(effect ->
@@ -253,6 +270,22 @@ public final class Resolution {
                 && replace.event() instanceof EventPattern.Countered
                 && !earlier.contains(rule));
         unregenerable.subList(protectedBefore, unregenerable.size()).clear();
+    }
+
+    /**
+     * Returns the instructions in the order in which they are followed. A sentence that says what happens "if two or
+     * more … are tied" comes after the instruction that needs one winner on the card, and is followed before it: nobody
+     * is "the player who exiled the card with the greatest mana value" while players are tied.
+     */
+    @Rule("608.2c")
+    private static List<Effect> tiesFirst(List<Effect> effects) {
+        var ordered = new ArrayList<>(effects);
+        for (var index = 1; index < ordered.size(); index++) {
+            if (ordered.get(index) instanceof Effect.If branch && branch.condition() instanceof Condition.Tied) {
+                Collections.swap(ordered, index - 1, index);
+            }
+        }
+        return ordered;
     }
 
     private void carryOut(Effect effect) {
@@ -313,7 +346,7 @@ public final class Resolution {
 
     /** Follows instructions in which X is a number that the text gives, or that a player chooses now. */
     @Rule({"107.3c", "107.3f"})
-    void withX(int x, Runnable instructions) {
+    private void withX(int x, Runnable instructions) {
         var before = frame.x();
         frame = frame.withX(x);
         instructions.run();

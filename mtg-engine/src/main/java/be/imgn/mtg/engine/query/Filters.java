@@ -234,6 +234,20 @@ final class Filters {
 
     @Provides
     @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "LastRevealed")
+    static FilterHandler lastRevealed() {
+        return reference(Selection.LastRevealed.class);
+    }
+
+    @Provides
+    @Rule("109.1")
+    @IntoMap(value = FilterHandler.class, key = "JustExiled")
+    static FilterHandler justExiled() {
+        return reference(Selection.JustExiled.class);
+    }
+
+    @Provides
+    @Rule("109.1")
     @IntoMap(value = FilterHandler.class, key = "LookedAt")
     static FilterHandler lookedAt() {
         return reference(Selection.LookedAt.class);
