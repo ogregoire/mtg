@@ -397,6 +397,28 @@ final class Nouns {
                     .map(Optional::orElseThrow),
             SPELL_WORD.thenReturn(new Group(Described.SPELLS, new ObjectFilter.Any())));
 
+    /**
+     * Permanents or cards: the noun that follows the description decides. "Card" makes it one of cards, and anything
+     * else one of permanents, with the qualities that follow it.
+     */
+    @Rule("109.2")
+    static final Parser<Group> PERMANENT_OR_CARD = Parser.anyOf(
+            sequence(
+                            DESCRIPTION,
+                            CARD_WORD
+                                    .then(CARD_QUALITY.optional())
+                                    .<Function<Description, Optional<Group>>>map(quality -> before -> Optional.of(
+                                            new Group(Described.CARDS, cards(before.of(Described.CARDS), quality))))
+                                    .or(SUFFIX.zeroOrMore()
+                                            .map(suffixes -> before -> permanents(before, suffixes)
+                                                    .map(filter -> new Group(Described.PERMANENTS, filter)))),
+                            (before, noun) -> noun.apply(before))
+                    .suchThat(Optional::isPresent, "a clear description of permanents")
+                    .map(Optional::orElseThrow),
+            CARD_WORD
+                    .then(CARD_QUALITY.orElse(new ObjectFilter.Any()))
+                    .map(filter -> new Group(Described.CARDS, filter)));
+
     /** What makes the description before it one of spells. */
     static final Parser<Function<Description, Noun>> SPELL_NOUN = SPELL_WORD
             .<Function<Description, Noun>>thenReturn(
@@ -500,6 +522,11 @@ final class Nouns {
                 SPELL_OR_CARD.map(noun -> noun.apply(none)));
     }
 
+    /** Returns cards that are described, with what the words after "card" say of them. */
+    private static ObjectFilter cards(ObjectFilter description, Optional<ObjectFilter> quality) {
+        return quality.map(more -> allOf(List.of(description, more))).orElse(description);
+    }
+
     private static ObjectFilter spell(ObjectFilter filter) {
         return allOf(List.of(ObjectFilter.State.SPELL, filter));
     }
@@ -598,9 +625,9 @@ final class Nouns {
     }
 
     /**
-     * Permanents or spells that are described.
+     * Permanents, spells or cards that are described.
      *
-     * @param described which of the two
+     * @param described which of them
      * @param filter the description
      */
     record Group(Described described, ObjectFilter filter) {}

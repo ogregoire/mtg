@@ -9,6 +9,7 @@ import be.imgn.mtg.oracle.effect.Effect;
 import be.imgn.mtg.oracle.mana.ProducedMana;
 import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.value.Amount;
+import be.imgn.mtg.oracle.value.Condition;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
 import java.util.function.Function;
@@ -127,12 +128,14 @@ final class ManaClauses {
 
     static final Parser<List<Effect>> ADD = opening("add").then(MANA).map(mana -> mana.apply(new Selection.You()));
 
-    /** What follows an ability that adds mana, but other mana under a condition. */
+    /**
+     * What follows an ability that adds mana, but other mana if something is true, after "If", what must be true and a
+     * comma.
+     */
     @Rule({"106.4", "608.2c"})
-    static final Parser<UnaryOperator<List<Effect>>> INSTEAD = sequence(
-            phrase("If").then(Conditions.CONDITION).followedBy(","),
-            ADD.followedBy(phrase("instead")).followedBy("."),
-            (condition, other) -> usual -> {
+    static final Parser<Function<Condition, UnaryOperator<List<Effect>>>> INSTEAD = ADD.followedBy(phrase("instead"))
+            .followedBy(".")
+            .<Function<Condition, UnaryOperator<List<Effect>>>>map(other -> condition -> usual -> {
                 if (!usual.stream().allMatch(Effect.AddMana.class::isInstance)) {
                     throw new UnclearTextException("Only mana can be replaced by other mana");
                 }

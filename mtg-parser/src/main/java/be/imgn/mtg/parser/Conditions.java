@@ -144,8 +144,8 @@ final class Conditions {
                     Period.THIS_TURN));
 
     /**
-     * What can be true, in words that begin neither with "you", with the object with the ability, nor with "a" or "an",
-     * which events can also begin with.
+     * What can be true, in words that begin neither with "you", with the object with the ability, with "a" or "an",
+     * which events can also begin with, nor with "it's".
      */
     static final Parser<Condition> OF_NEITHER = Parser.<Condition>anyOf(
             phrase("it has the same name as one of the")
@@ -156,15 +156,26 @@ final class Conditions {
                     Words.ALL_WITHIN.then(Nouns.PERMANENT),
                     phrase("are").then(Types.SUBTYPE_NOUN),
                     (permanents, type) -> new Condition.AllMatch(
-                            new Objects(Zone.BATTLEFIELD, permanents), new ObjectFilter.OfSubtype(type))),
-            phrase("it's your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You())));
+                            new Objects(Zone.BATTLEFIELD, permanents), new ObjectFilter.OfSubtype(type))));
 
-    /** What can be true of anything but "you". Each alternative begins with a word of its own. */
-    static final Parser<Condition> OF_OTHERS = Parser.<Condition>anyOf(
+    /** Whose turn it is, after "it's". */
+    @Rule("102.1")
+    static final Parser<Condition> YOUR_TURN =
+            phrase("your turn").thenReturn(new Condition.DuringTurnOf(new Selection.You()));
+
+    /**
+     * What can be true of anything but "you", in words that do not begin with "it's", which a kind of object can also
+     * follow. Each alternative begins with a word of its own.
+     */
+    static final Parser<Condition> OF_OTHERS_BUT_ITS = Parser.<Condition>anyOf(
             OF_NEITHER,
             phrase("a").then(CARD_EXILED_IS),
             References.THIS.then(OF_THIS),
             phrase("an opponent").then(WAS_DEALT_DAMAGE));
+
+    /** What can be true of anything but "you". */
+    static final Parser<Condition> OF_OTHERS =
+            Parser.<Condition>anyOf(OF_OTHERS_BUT_ITS, phrase("it's").then(YOUR_TURN));
 
     /** Something that is true or not. What is said of "you" is read after that word. */
     static final Parser<Condition> CONDITION = Parser.anyOf(phrase("you").then(OF_YOU), OF_OTHERS);

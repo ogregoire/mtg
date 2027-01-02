@@ -139,7 +139,7 @@ that the engine activates, triggers and applies, so that this code never needs t
 
 Alternatives such as "[objects] deal damage", "[objects] get +1/+1" and "[objects] can't block" each read the objects
 again. That is a constant factor for flat texts, but it doubles at each level once abilities contain abilities. What comes
-first is now parsed once, and what follows is a function of it, as in `Clauses.OBJECT_CLAUSE` and
+first is now parsed once, and what follows is a function of it, as in `Clauses.OF_OBJECTS` and
 `Statics.ABOUT_OBJECTS`. The same goes for lists, for which `Lists` contains all the forms. dot-parse calls the skipping
 predicate before everything that it looks for, so `ReadingOnceTest` counts these calls: unlike time, they are the same on
 each run.
@@ -150,10 +150,38 @@ once and chooses among what can follow it (`Clauses.IMPERATIVE`), a determiner i
 objects that it can begin (`Clauses.ABOUT`, `References.RECIPIENT`), and "you" is read once before "may". A lookahead
 that reads words only to reject them is another reading, and is replaced by a branch.
 
+Four shapes do this:
+
+- **A verb, then what can follow it.** `phrase("can't")` and then a choice between "block" and "be regenerated".
+- **A subject once, then its predicate.** "This spell" is read once where the text of an instant begins, and
+  `Paragraphs.BEGUN_BY_THIS` then reads "can't be countered", a static ability, or what the spell does. After damage and
+  "and", a group is read once: a clause after it makes it the subject of that clause, and otherwise it is one more group
+  that is dealt the damage (`Clauses.AND_DAMAGE`).
+- **A value that becomes a cost or an effect.** "Sacrifice a creature" begins a cost and an instruction, with two
+  models. `Clauses.Act` holds both meanings of the verb and its object, and the words after it choose: a colon makes
+  every act a cost (`Activations.AFTER_ACTS`), a period makes it an effect, and "If you can't," after the period makes it
+  a cost again. A form that only one side has, such as "sacrifice another creature" or "sacrifice it", has only that
+  meaning, and the text fails if the other one is needed.
+- **Sentences as steps.** A sentence can change the meaning of the one before it: "You may pay {2}." offers a cost only
+  because "If you do," follows. So the instructions are a list of `Clauses.Sentence`, and each `Clauses.Step` adds a
+  sentence or changes the last one. "If" is read once (`Clauses.IF`), and what follows it is one choice among the
+  condition of the next instruction and everything that is about the sentence before.
+
+The words that the model drops, such as "creature" in "enchanted creature", are reported by the parsers that read them,
+to the `Mentions` that `Wording.reading` binds to a `ScopedValue` around the one parse of a face. This is not global
+state: the value exists only inside that call and on its thread, two parses never share it, and a parser that runs
+outside of it reports nothing.
+
 `DistinctBeginningsTest` enforces it. `GrammarWalk` reads every choice of the grammar by reflection, and the test fails
 when two alternatives of a choice begin with the same first word, or with the very same parser. The choices that still
 do are listed in its `KNOWN`, each with the reason, and a second test fails when a listed word is no longer shared: the
 list can only shrink. The check does not see two different parsers that read the same words without a literal text.
+
+The same mistake hides in a sequence: a sentence, then optionally "If …", then an instruction that can begin with "If".
+So the walk also finds every optional or repeated part that is followed by something with the same first word, through
+the sequences, the choices and the recursive rules of dot-parse, and `KNOWN_FOLLOWING` lists the places that remain, in
+the same way. Most of them are the comma, "and" or the period that ends a list, which the words after the list read
+again. The walk cannot see what follows a parser that a function creates while the text is read, as `flatMap` does.
 
 ## 2026-12-30: Mana symbols are enums
 

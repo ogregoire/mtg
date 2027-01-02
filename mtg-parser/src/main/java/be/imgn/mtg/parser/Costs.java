@@ -119,20 +119,19 @@ final class Costs {
 
     private Costs() {}
 
+    /** Returns the objects of a kind that "you" choose to pay a cost with. */
+    static Selection.OfObjects chosen(Quantity quantity, ObjectFilter filter, Location zone) {
+        return new Selection.Chosen(new Selection.You(), quantity, new Objects(zone, filter));
+    }
+
     private static Parser<Selection.OfObjects> chosen(Parser<ObjectFilter> description, Location zone) {
         return Parser.anyOf(
-                sequence(
-                        QUANTITY,
-                        description,
-                        (quantity, filter) ->
-                                new Selection.Chosen(new Selection.You(), quantity, new Objects(zone, filter))),
-                phrase("another")
-                        .then(description)
-                        .map(filter -> new Selection.Chosen(
-                                new Selection.You(),
-                                Amount.of(1),
-                                new Objects(
-                                        zone,
-                                        Nouns.allOf(List.of(new ObjectFilter.Other(new Selection.This()), filter))))));
+                sequence(QUANTITY, description, (quantity, filter) -> chosen(quantity, filter, zone)),
+                phrase("another").then(description).map(filter -> another(filter, zone)));
+    }
+
+    /** Returns one object of a kind that "you" choose to pay a cost with, other than the object with the ability. */
+    static Selection.OfObjects another(ObjectFilter filter, Location zone) {
+        return chosen(Amount.of(1), Nouns.allOf(List.of(new ObjectFilter.Other(new Selection.This()), filter)), zone);
     }
 }

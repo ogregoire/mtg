@@ -12,9 +12,11 @@ import be.imgn.mtg.oracle.ability.AdditionalCost;
 import be.imgn.mtg.oracle.ability.KeywordAbility;
 import be.imgn.mtg.oracle.ability.WrittenAbility;
 import be.imgn.mtg.oracle.select.Objects;
+import be.imgn.mtg.oracle.select.Selection;
 import be.imgn.mtg.oracle.select.Zone;
 import com.google.common.labs.parse.Parser;
 import java.util.List;
+import java.util.function.Function;
 
 /** The paragraphs of a text box. */
 @Rule("113.2c")
@@ -57,16 +59,29 @@ final class Paragraphs {
             .followedBy(".")
             .map(cost -> new AdditionalCost(cost.in(new Scope())));
 
+    /**
+     * What an instant or sorcery says when its text begins with the spell itself: that it can't be countered, which is
+     * a static ability, or what it does. The subject is read once.
+     */
+    @Rule({"113.3a", "113.6g", "608.2c"})
+    static final Parser<WrittenAbility> BEGUN_BY_THIS = sequence(
+            References.THIS_OBJECT,
+            Parser.<Function<Phrase<Selection.OfObjects>, WrittenAbility>>anyOf(
+                    Statics.CANT_BE_COUNTERED.map(ability -> _ -> ability),
+                    Clauses.AFTER_THIS.map(effects -> self -> Activations.spell(effects.apply(self)))),
+            (self, rest) -> rest.apply(self));
+
     @Rule("113.3a")
     static final Parser<List<WrittenAbility>> OF_SPELL = Parser.<WrittenAbility>anyOf(
-                    Statics.THIS_CANT_BE_COUNTERED,
                     Statics.SPEND_ONLY,
                     ADDITIONAL_COST,
                     AFFINITY,
                     ENTWINE,
-                    ACTIVATED,
+                    Activations.ACTIVATED_BY_SYMBOL,
                     Activations.triggered(Events.IN_HAND),
-                    Activations.INSTRUCTIONS.map(instructions -> ability(instructions.map(Ability.Spell::new))))
+                    Activations.BEGUN_BY_ACT,
+                    BEGUN_BY_THIS,
+                    Activations.SPELL)
             .map(List::of);
 
     static final Parser<List<WrittenAbility>> OF_PERMANENT = anyOf(
@@ -83,14 +98,12 @@ final class Paragraphs {
 
     private Paragraphs() {}
 
-    private static Ability ability(Phrase<? extends Ability> phrase) {
-        return phrase.in(new Scope());
-    }
-
     private static Parser<List<Paragraph>> paragraphs(Parser<List<WrittenAbility>> abilities) {
         var functional = abilities
                 .map(all -> new Paragraph(all, List.of()))
                 .optionallyFollowedBy(REMINDER, Paragraph::withReminder);
+        // "Will" is read twice: the type Will is one of the nouns that the subject of a static ability begins with,
+        // and that grammar cannot take a first word that was already read without a copy of itself.
         return anyOf(
                         REMINDER.map(reminder -> new Paragraph(List.of(), List.of(reminder))),
                         sequence(AbilityWords.PREFIX, functional, (word, paragraph) -> paragraph.withAbilityWord(word)),

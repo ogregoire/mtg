@@ -223,17 +223,18 @@ final class CardClauses {
                 return new Effect.May(player, List.of(action.in(scope)));
             });
 
-    /** What happens to a card that was found if it is of a kind, and otherwise, after "If". */
+    /**
+     * What happens to a card that was found if it is of a kind, and otherwise, after "If it's a", the kind and a comma.
+     */
     @Rule("608.2c")
-    static final Parser<Phrase<List<Effect>>> DEPENDING_ON_TYPE = sequence(
-            phrase("it's").then(Words.ARTICLE).then(Nouns.CARD).followedBy(","),
+    static final Parser<Function<ObjectFilter, Phrase<List<Effect>>>> DEPENDING_ON_TYPE = sequence(
             anyOf(FOUND_CARDS, PLAYER_MAY).followedBy("."),
             phrase("Otherwise")
                     .followedBy(",")
                     .then(FOUND_CARDS)
                     .followedBy(".")
                     .optional(),
-            (filter, then, otherwise) -> scope -> {
+            (then, otherwise) -> filter -> scope -> {
                 var condition = new Condition.Matches(scope.cards(), filter);
                 var first = List.of(then.in(scope));
                 return List.of(new Effect.If(

@@ -406,7 +406,12 @@ final class Statics {
             RULE_OR_RESTRICTIONS,
             GETS,
             changed(Changes.GAIN_ONLY.then(Changes.ABILITIES)),
-            phrase("is").then(Words.ARTICLE).then(anyOf(changed(ANIMATION), ANIMATION_OF_EACH)),
+            // "An" comes before "artifact creature with power and toughness each equal to", which no other article
+            // does.
+            phrase("is")
+                    .then(anyOf(
+                            phrase("an").then(anyOf(changed(ANIMATION), ANIMATION_OF_EACH)),
+                            phrase("a").then(changed(ANIMATION)))),
             changed(phrase("are").then(ARE)),
             ABOUT_THIS);
 
@@ -615,10 +620,9 @@ final class Statics {
             .followedBy(".")
             .map(mana -> always(new Continuous.EquipCostLess(new Selection.You(), mana)));
 
-    /** A static ability that instants and sorceries can also have. */
+    /** A static ability that instants and sorceries can also have, after the spell that it is about. */
     @Rule({"113.6g", "701.6a"})
-    static final Parser<Ability> THIS_CANT_BE_COUNTERED = References.THIS
-            .followedBy(phrase("can't be countered"))
+    static final Parser<Ability> CANT_BE_COUNTERED = phrase("can't be countered")
             .followedBy(".")
             .thenReturn(
                     new Ability.Static(new Condition.Always(), new Continuous.CantBeCountered(ObjectFilter.self())));

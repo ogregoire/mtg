@@ -203,18 +203,20 @@ final class References {
     /** The object with the ability, when the text says "this" and what it is. */
     static final Parser<Phrase<Selection.OfObjects>> THIS_WORD = opening("this").then(THIS_ONE);
 
+    /** Objects whose description begins with "target", "that" or "each", and what this object is attached to. */
+    static final Parser<Phrase<Selection.OfObjects>> POINTED = anyOf(
+            Words.TARGET.then(ONE_TARGET_OBJECT),
+            ATTACHED_OBJECT,
+            opening("that").then(THAT_ONE),
+            opening("each").then(EVERY_ONE));
+
     /**
      * An object or a group of objects whose description begins with a determiner of its own, or which is named. Not
      * among them: the descriptions that begin with a number, with "this", with "it" or with "all", which other words
      * can follow in some sentences.
      */
-    static final Parser<Phrase<Selection.OfObjects>> REFERRED_BUT_ALL = anyOf(
-            Words.TARGET.then(ONE_TARGET_OBJECT),
-            NAMED,
-            ATTACHED_OBJECT,
-            opening("that").then(THAT_ONE),
-            opening("each").then(EVERY_ONE),
-            opening("the").then(THE_EXILED).map(Phrase::of));
+    static final Parser<Phrase<Selection.OfObjects>> REFERRED_BUT_ALL =
+            anyOf(POINTED, NAMED, opening("the").then(THE_EXILED).map(Phrase::of));
 
     /** An object or a group of objects whose description begins with a determiner of its own, or which is named. */
     static final Parser<Phrase<Selection.OfObjects>> REFERRED = anyOf(REFERRED_BUT_ALL, Words.ALL.then(ALL));

@@ -59,16 +59,15 @@ final class Processes {
             .map(until ->
                     Phrase.of(List.of(new Effect.Repeat(List.of(new Effect.FlipCoins(new Selection.You())), until))));
 
-    /** What is true of the coins that "you" flipped for this spell or ability. */
+    /** What is true of the coins that "you" flipped for this spell or ability, after "you". */
     @Rule("705.2")
-    static final Parser<Condition> FLIPPED = phrase("you")
-            .then(Parser.<Condition>anyOf(
-                    phrase("lose a flip").thenReturn(new Condition.LostFlip(new Selection.You())),
-                    phrase("win")
-                            .then(Amounts.NUMBER)
-                            .followedBy(phrase("or more flips"))
-                            .map(amount -> new Condition.Compare(
-                                    new Amount.FlipsWon(new Selection.You()), Comparison.AT_LEAST, amount))));
+    static final Parser<Condition> FLIPS = Parser.<Condition>anyOf(
+            phrase("lose a flip").thenReturn(new Condition.LostFlip(new Selection.You())),
+            phrase("win")
+                    .then(Amounts.NUMBER)
+                    .followedBy(phrase("or more flips"))
+                    .map(amount -> new Condition.Compare(
+                            new Amount.FlipsWon(new Selection.You()), Comparison.AT_LEAST, amount)));
 
     /**
      * Players exile cards and compare them, and the tied players go on until one of them has the greatest. The
